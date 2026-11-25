@@ -45,6 +45,7 @@
   --c-surface-high: #e5e9eb;
   --c-surface-highest: #e0e3e5;
   --c-surface-variant: #e0e3e5;
+  --c-on-surface: #181c1e;
   --c-on-surface-variant: #434651;
   --c-outline: #747782;
   --c-outline-variant: #c4c6d2;
@@ -820,6 +821,7 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
   --c-surface-high: #262b2e;
   --c-surface-highest: #313639;
   --c-surface-variant: #434651;
+  --c-on-surface: #eef1f3;
   --c-on-surface-variant: #c4c6d2;
   --c-outline: #8b8e99;
   --c-outline-variant: #434651;

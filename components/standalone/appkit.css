@@ -1,0 +1,687 @@
+/*
+ * App kit — the primitives every standalone app is built from.
+ *
+ * These lived twice: once in lodge.css as `.lodge-btn`, `.lodge-sheet`,
+ * `.lodge-field`, `.lodge-row`, and again in sales-docs as forty-odd inline
+ * Tailwind strings against `--m3-*` variables that only existed inside a
+ * `.sp-assistant` wrapper. Two implementations of a button is how one of them
+ * ends up with a 36px touch target, and two implementations of a dialog is how
+ * one of them ends up without an Escape key.
+ *
+ * So the shapes live here once, prefixed `ak-`, and an app's own stylesheet
+ * keeps only what is genuinely particular to it — a room tile, a document
+ * table. Everything resolves against the `--c-*` tokens that `.crm` defines
+ * (components/crm/crm.css), which means these classes work in light and dark
+ * without a second palette.
+ *
+ * Follows DESIGN.md: flat tonal surfaces with a 1px hairline instead of a
+ * shadow, navy for structure, orange reserved for the one action in a screen
+ * that takes money. Touch targets are 44px because these screens are worked on
+ * a tablet by somebody who is also talking to a customer.
+ */
+
+/* ------------------------------------------------------------------ page */
+
+.ak-page {
+    /*
+     * `width: 100%` is load-bearing, not belt and braces.
+     *
+     * The shell's content column is a flex column, and an auto margin on a flex
+     * item's cross axis switches off the stretch that would otherwise size it —
+     * so `max-width` + `margin: 0 auto` alone leaves the page shrink-to-fit. The
+     * Rooms app carried that bug from the start: on a 1100px desktop its floor
+     * was laid out inside about 300px, which is why its tiles never filled the
+     * screen and its three desk columns stacked.
+     */
+    width: 100%;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 16px 72px;
+}
+
+.ak-page--wide { max-width: 1240px; }
+
+/* The one header shape: title, sub, actions pushed right. */
+.ak-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.ak-head__text { min-width: 0; }
+
+.ak-head__title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--c-on-surface);
+}
+
+.ak-head__sub {
+    font-size: .8125rem;
+    line-height: 1.5;
+    margin-top: 2px;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-head__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* A quiet note under a block — "nothing is charged now", a definition. */
+.ak-note {
+    font-size: .75rem;
+    line-height: 1.55;
+    color: var(--c-on-surface-variant);
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.ak-btn,
+.ak-btn-ghost,
+.ak-btn-pay,
+.ak-btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter .15s, background .15s, border-color .15s;
+}
+
+.ak-btn { background: var(--c-primary); color: var(--c-on-primary); }
+
+/* Reserved for the one moment money moves. One per screen, or it stops
+   meaning anything. */
+.ak-btn-pay {
+    background: var(--c-secondary-container, #ff7f27);
+    color: #fff;
+    width: 100%;
+}
+
+.ak-btn-ghost {
+    background: transparent;
+    color: var(--c-primary);
+    border-color: var(--c-outline-variant);
+}
+
+.ak-btn-danger {
+    background: transparent;
+    color: var(--c-error);
+    border-color: color-mix(in srgb, var(--c-error) 40%, transparent);
+}
+
+.ak-btn:hover:not(:disabled),
+.ak-btn-pay:hover:not(:disabled) { filter: brightness(1.08); }
+.ak-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--c-primary) 6%, transparent); }
+.ak-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--c-error) 8%, transparent); }
+
+.ak-btn:disabled,
+.ak-btn-ghost:disabled,
+.ak-btn-pay:disabled,
+.ak-btn-danger:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Small: a row-level action, never a primary one. */
+.ak-btn-sm {
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: .8125rem;
+}
+
+/* A bare icon button — close, edit, overflow. */
+.ak-iconbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.ak-iconbtn:hover,
+.ak-iconbtn:focus-visible { background: var(--c-surface-container); color: var(--c-on-surface); }
+
+/* --------------------------------------------------------------- surfaces */
+
+.ak-card {
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 16px;
+}
+
+.ak-card--pad { padding: 16px; }
+
+/* Section label above a card or inside one. */
+.ak-label {
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 44px 24px;
+    background: var(--c-surface-lowest);
+    border: 1px dashed var(--c-outline-variant);
+    border-radius: 16px;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-empty__title {
+    margin-top: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--c-on-surface);
+}
+
+.ak-empty__body {
+    margin-top: 4px;
+    max-width: 400px;
+    font-size: .875rem;
+    line-height: 1.55;
+}
+
+.ak-empty > .ak-btn,
+.ak-empty > .ak-btn-ghost { margin-top: 16px; }
+
+/* ------------------------------------------------------------------ chips */
+
+.ak-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    white-space: nowrap;
+    background: var(--c-surface-variant);
+    color: var(--c-on-surface-variant);
+}
+
+.ak-chip.is-info { background: color-mix(in srgb, var(--c-primary) 14%, transparent); color: var(--c-primary); }
+.ak-chip.is-good { background: color-mix(in srgb, #1b8a5a 16%, transparent); color: #1b8a5a; }
+.ak-chip.is-warn { background: color-mix(in srgb, var(--c-secondary-container, #ff7f27) 18%, transparent); color: var(--c-secondary, #9b4500); }
+.ak-chip.is-bad { background: color-mix(in srgb, var(--c-error) 14%, transparent); color: var(--c-error); }
+
+.dark .ak-chip.is-good { color: #4cc38a; }
+.dark .ak-chip.is-warn { color: var(--c-secondary-fixed-dim, #ffb68e); }
+
+/* A row of chips that act as a filter — one choice, always one selected. */
+.ak-segmented {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.ak-seg {
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--c-outline-variant);
+    background: transparent;
+    font-family: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+}
+
+.ak-seg:hover:not(.is-on) { border-color: var(--c-primary); color: var(--c-on-surface); }
+
+.ak-seg.is-on {
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+    color: var(--c-on-primary);
+}
+
+.ak-seg__count { opacity: .65; font-weight: 600; }
+
+/* ------------------------------------------------------------------- rows */
+
+/* Rows live inside one card and are separated by a hairline, rather than each
+   being its own bordered box — that is the difference between a list and a
+   pile of cards. */
+.ak-rows { display: flex; flex-direction: column; }
+
+.ak-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 14px;
+    text-align: left;
+    font-family: inherit;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--c-outline-variant);
+    color: inherit;
+    cursor: pointer;
+    transition: background .12s;
+}
+
+.ak-rows > *:last-child > .ak-row,
+.ak-rows > .ak-row:last-child { border-bottom: none; }
+
+.ak-row:hover { background: color-mix(in srgb, var(--c-primary) 4%, transparent); }
+
+.ak-row__main { flex: 1; min-width: 0; }
+
+.ak-row__name {
+    font-size: .875rem;
+    font-weight: 700;
+    color: var(--c-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ak-row__meta {
+    font-size: .75rem;
+    margin-top: 1px;
+    color: var(--c-on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ak-row__amount {
+    font-size: .875rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--c-on-surface);
+}
+
+.ak-row__chev { color: var(--c-on-surface-variant); flex: none; }
+
+/* An action sitting on a row — "Check in", "Check out". Stops the row's own
+   click, so the row still opens the detail. */
+.ak-row__act { flex: none; }
+
+/* ------------------------------------------------------------------ forms */
+
+.ak-form {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+}
+
+.ak-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+
+.ak-field > span {
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+}
+
+/* A hint under a field, in normal weight so it reads as prose. */
+.ak-field > span.ak-field__hint {
+    font-weight: 500;
+    font-size: .6875rem;
+    line-height: 1.5;
+}
+
+.ak-field--wide { grid-column: 1 / -1; }
+
+/* Inputs: one recipe, so a date picker and a text box are the same height. */
+.ak-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--c-on-surface);
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.ak-input::placeholder { color: var(--c-on-surface-variant); opacity: .75; }
+
+.ak-input:focus {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 18%, transparent);
+}
+
+.ak-input:disabled { opacity: .6; cursor: not-allowed; }
+
+textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
+
+.ak-input--num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A search box with its glyph inside. */
+.ak-search { position: relative; display: flex; align-items: center; min-width: 0; }
+
+/* Takes the rest of a row, but never squeezes below a width you can type in:
+   with `flex: 1 1 0` beside a row of filter chips it collapses to just the
+   magnifier on a phone. The basis makes it wrap to its own line instead. */
+.ak-search--grow { flex: 1 1 210px; }
+.ak-search > .msr { position: absolute; left: 11px; color: var(--c-on-surface-variant); pointer-events: none; }
+.ak-search > .ak-input { padding-left: 38px; }
+
+/* Stepper chips for a small whole number — nights, quantity. Tapping beats
+   typing on a tablet. */
+.ak-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.ak-step {
+    min-width: 44px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--c-outline-variant);
+    background: var(--c-surface-lowest);
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface);
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+}
+
+.ak-step:hover:not(.is-on) { border-color: var(--c-primary); }
+
+.ak-step.is-on {
+    border-color: var(--c-primary);
+    background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    color: var(--c-primary);
+}
+
+/* A disclosure for the fields most people never fill in. */
+.ak-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--c-primary);
+    cursor: pointer;
+}
+
+.ak-more > .msr { transition: transform .15s; }
+.ak-more.is-open > .msr { transform: rotate(180deg); }
+
+/* ------------------------------------------------- sheets and side drawers */
+
+.ak-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    background: rgba(0, 0, 0, .45);
+}
+
+/* Bottom sheet on a phone, centred dialog on a desktop — one component, so
+   neither can lose the Escape key. */
+.ak-scrim--sheet { align-items: flex-end; justify-content: center; }
+.ak-scrim--drawer { align-items: stretch; justify-content: flex-end; }
+
+.ak-sheet {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    max-height: 92vh;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 20px 20px 0 0;
+    outline: none;
+}
+
+.ak-sheet--drawer {
+    max-width: 560px;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+}
+
+.ak-sheet--lg { max-width: 760px; }
+
+@media (min-width: 640px) {
+    .ak-scrim--sheet { align-items: center; padding: 16px; }
+    .ak-sheet { border-radius: 20px; }
+    .ak-sheet--drawer { border-radius: 0; }
+}
+
+/* The head stays put while the body scrolls: on a long document the close
+   button must never be the thing you have to scroll back up for. */
+.ak-sheet__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: none;
+    padding: 16px 16px 12px 20px;
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+.ak-sheet__headtext { flex: 1; min-width: 0; }
+
+.ak-sheet__title {
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--c-on-surface);
+}
+
+.ak-sheet__sub {
+    margin-top: 2px;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-sheet__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+}
+
+/* Actions pinned to the bottom of the sheet: the primary one is always in the
+   same place, whatever the body's length. */
+.ak-sheet__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: none;
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--c-outline-variant);
+    background: var(--c-surface-lowest);
+}
+
+.ak-sheet__foot--row { flex-direction: row; }
+.ak-sheet__foot--row > * { flex: 1; }
+
+/* -------------------------------------------------------------------- bill */
+
+/* A short stack of figures ending in a total. Used by the check-out bill and
+   by a document's totals, which are the same thing on different paper. */
+.ak-bill {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--c-surface-container);
+    font-variant-numeric: tabular-nums;
+}
+
+.ak-bill__line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: .8125rem;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-bill__line > span:last-child { color: var(--c-on-surface); font-weight: 600; }
+
+.ak-bill__line.is-total {
+    padding-top: 8px;
+    border-top: 1px solid var(--c-outline-variant);
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--c-on-surface);
+}
+
+.ak-bill__line.is-total > span:last-child { font-weight: 800; }
+
+/* ----------------------------------------------------------------- tenders */
+
+.ak-tenders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 8px;
+}
+
+.ak-tender {
+    min-height: 52px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 700;
+    color: var(--c-on-surface);
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+}
+
+.ak-tender:hover:not(:disabled):not(.is-on) { border-color: var(--c-primary); }
+
+.ak-tender.is-on {
+    border-color: var(--c-primary);
+    background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+    color: var(--c-primary);
+}
+
+.ak-tender:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ----------------------------------------------------------------- metrics */
+
+.ak-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 12px;
+}
+
+.ak-metric { padding: 16px; }
+
+.ak-metric__value {
+    margin-top: 6px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--c-on-surface);
+}
+
+.ak-metric__note {
+    margin-top: 2px;
+    font-size: .6875rem;
+    line-height: 1.45;
+    color: var(--c-on-surface-variant);
+}
+
+/* ------------------------------------------------------------------ tables */
+
+.ak-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+
+.ak-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--c-on-surface-variant);
+    border-bottom: 1px solid var(--c-outline-variant);
+    white-space: nowrap;
+}
+
+.ak-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--c-outline-variant);
+    color: var(--c-on-surface);
+}
+
+.ak-table tbody tr:last-child td { border-bottom: none; }
+.ak-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ------------------------------------------------------------------ banner */
+
+/* An inline message about this screen — an error, or what happens next. */
+.ak-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+
+.ak-banner__text { flex: 1; min-width: 0; }
+
+.ak-banner.is-bad {
+    background: color-mix(in srgb, var(--c-error) 10%, transparent);
+    color: var(--c-error);
+}
+
+.ak-banner.is-good {
+    background: color-mix(in srgb, #1b8a5a 12%, transparent);
+    color: #1b8a5a;
+}
+
+.dark .ak-banner.is-good { color: #4cc38a; }
+
+.ak-banner.is-info {
+    background: color-mix(in srgb, var(--c-primary) 9%, transparent);
+    color: var(--c-on-surface);
+}
+
+/* --------------------------------------------------------------- utilities */
+
+.ak-stack { display: flex; flex-direction: column; gap: 12px; }
+.ak-stack--sm { gap: 8px; }
+.ak-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak-grow { flex: 1; min-width: 0; }
+.ak-nums { font-variant-numeric: tabular-nums; }
