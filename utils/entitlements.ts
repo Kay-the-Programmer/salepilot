@@ -12,6 +12,15 @@ export const MODULES = {
     TEAM_MEMBERS: 'team_members',
     AUTO_REORDER: 'auto_reorder',
     AI_ASSISTANT: 'ai_assistant',
+    /**
+     * A lodge's rooms: what rooms exist, who is in them tonight, and what
+     * the rooms earned. Gated rather than core — unlike a bar's open bill,
+     * which is just ringing up a sale, this ships a booking layer
+     * (availability across dates, one room never let twice) that is a job
+     * of its own. The server decides and answers 402; this id is only what
+     * the launcher tile is gated on.
+     */
+    LODGE: 'lodge',
     QUICK_IMPORT: 'quick_import',
     ADVANCED_REPORTS: 'advanced_reports',
     UNLIMITED_PRODUCTS: 'unlimited_products',

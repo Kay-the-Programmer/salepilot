@@ -55,6 +55,11 @@ export const STANDALONE_APPS: AppDef[] = [
     { name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
     // Restaurants, bars and cafes only — see AppDef.mode.
     { name: 'Menu', page: 'menu', route: 'menu', desc: 'Sections, dishes and drinks you sell', iconName: 'restaurant_menu', requires: 'menu', group: 'Sell', mode: 'hospitality' },
+    // Lodges and guesthouses. Deliberately gated on the CAPABILITY and not on
+    // `mode`: business_mode holds one value, and a lodge with a restaurant is
+    // the ordinary case — forcing a choice between the two would be wrong. The
+    // module gate also has no localStorage fallback to go stale.
+    { name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell' },
     { name: 'Stock', page: 'inv', route: 'inv', desc: 'What you have, what is running low', iconName: 'inventory_2', requires: 'inventory', group: 'Stock' },
     { name: 'Staff', page: 'team', route: 'team', desc: 'Who can use the shop and what they can do', iconName: 'manage_accounts', requires: 'users', group: 'Setup' },
     { name: 'Buy Stock', page: 'procure', route: 'procure', desc: 'Suppliers and orders you place', iconName: 'shopping_cart_checkout', requires: 'suppliers', group: 'Stock' },

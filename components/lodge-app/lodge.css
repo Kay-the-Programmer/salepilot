@@ -1,0 +1,264 @@
+/*
+ * Rooms app (lodges and guesthouses) — only the floor and the desk.
+ *
+ * The buttons, sheets, fields, rows, chips, bills, tenders, metrics and tables
+ * this app is built from used to be declared here as `.lodge-*` and declared
+ * again, differently, in Quotes & Invoices. They now live once in
+ * standalone/appkit.css as `ak-*`, so a fix to a touch target or a dialog's
+ * Escape key lands in both apps.
+ *
+ * What is left is the part no other app has: a grid of room tiles that says
+ * what every room is doing tonight, and the three columns a receptionist works
+ * a shift from.
+ *
+ * Follows DESIGN.md: flat tonal surfaces with a 1px hairline rather than
+ * shadows, navy for structure, orange reserved for conversion — which here is
+ * exactly one button, "Check out & charge", because that is the only place in
+ * the app where money changes hands.
+ */
+
+/* ------------------------------------------------------------- the day nav */
+
+/* Which night the floor is showing. The desk works in tonight, but a booking
+   taken for tomorrow has to be visible before tomorrow, and `listRooms`
+   already accepts a day — this is the control that was missing. */
+.lodge-daynav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 999px;
+    background: var(--c-surface-lowest);
+}
+
+.lodge-daynav__label {
+    min-width: 118px;
+    padding: 0 6px;
+    text-align: center;
+    font-size: .8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface);
+}
+
+.lodge-daynav__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.lodge-daynav__step:hover:not(:disabled) { background: var(--c-surface-container); color: var(--c-on-surface); }
+.lodge-daynav__step:disabled { opacity: .35; cursor: not-allowed; }
+
+/* ---------------------------------------------- the floor: one tile a room */
+
+.lodge-floor {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 10px;
+}
+
+/* Holds the tile and its two controls, which sit beside it rather than inside
+   it — a button within a button is invalid markup and browsers disagree about
+   which one a tap lands on. */
+.lodge-room-slot { position: relative; display: flex; }
+
+.lodge-room {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 124px;
+    padding: 13px;
+    /* Room for the edit control top-right and the quick action bottom-right. */
+    padding-right: 44px;
+    padding-bottom: 46px;
+    text-align: left;
+    font-family: inherit;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-left-width: 3px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+.lodge-room:hover { background: color-mix(in srgb, var(--c-primary) 4%, var(--c-surface-lowest)); }
+
+/* State is carried on the left edge AND in the chip's words, never by colour
+   alone — a colour-blind receptionist must be able to read the floor. */
+.lodge-room.is-free { border-left-color: var(--c-outline-variant); }
+.lodge-room.is-occupied { border-left-color: var(--c-primary); }
+.lodge-room.is-arriving { border-left-color: var(--c-secondary-container, #ff7f27); }
+.lodge-room.is-out_of_service {
+    border-left-color: var(--c-error);
+    background: color-mix(in srgb, var(--c-error) 4%, var(--c-surface-lowest));
+}
+
+.lodge-room__name {
+    font-size: 1.0625rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--c-on-surface);
+}
+
+/* The tile is a flex column, so a chip in it would otherwise stretch to the
+   full width and read as a banner rather than a label. It cannot be set on
+   `.ak-chip` itself: in a row, flex-start would un-centre it. */
+.lodge-room > .ak-chip { align-self: flex-start; }
+
+.lodge-room__type,
+.lodge-room__guest,
+.lodge-room__rate {
+    font-size: .75rem;
+    color: var(--c-on-surface-variant);
+}
+
+.lodge-room__guest {
+    font-weight: 600;
+    color: var(--c-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lodge-room__rate {
+    position: absolute;
+    left: 13px;
+    bottom: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 36px, because this is tapped with a thumb on a tablet at a front desk — and
+   a phone has no right-click, so without it an owner could set a lodge up on a
+   desktop and then never change a rate from behind the counter. */
+.lodge-room__edit {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    opacity: .5;
+    transition: opacity .15s, background .15s;
+}
+
+.lodge-room__edit:hover,
+.lodge-room__edit:focus-visible { opacity: 1; background: var(--c-surface-container); }
+
+/* The one move this room is waiting for — check a guest in, check one out —
+   straight off the tile, rather than through the stay sheet to find the same
+   button. Two taps a guest, times a morning's arrivals. */
+.lodge-room__quick {
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--c-primary);
+    background: var(--c-surface-lowest);
+    font-family: inherit;
+    font-size: .75rem;
+    font-weight: 800;
+    color: var(--c-primary);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.lodge-room__quick:hover:not(:disabled) { background: var(--c-primary); color: var(--c-on-primary); }
+.lodge-room__quick:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Checking out takes money, so it wears the conversion colour — the same rule
+   the check-out sheet's button follows. */
+.lodge-room__quick.is-pay {
+    border-color: var(--c-secondary-container, #ff7f27);
+    color: var(--c-secondary, #9b4500);
+}
+
+.lodge-room__quick.is-pay:hover:not(:disabled) {
+    background: var(--c-secondary-container, #ff7f27);
+    color: #fff;
+}
+
+.dark .lodge-room__quick.is-pay { color: var(--c-secondary-fixed-dim, #ffb68e); }
+
+/* -------------------------------- the desk: arrivals, in house, departures */
+
+.lodge-desk {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(272px, 1fr));
+    gap: 10px;
+}
+
+.lodge-desk__col {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.lodge-desk__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--c-outline-variant);
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--c-on-surface-variant);
+}
+
+.lodge-desk__head > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+
+.lodge-desk__count {
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--c-surface-container);
+    text-align: center;
+    color: var(--c-on-surface);
+}
+
+.lodge-desk__none {
+    padding: 16px 14px;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--c-on-surface-variant);
+}
+
+/* ------------------------------------------------------------- the paywall */
+
+.lodge-locked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    padding: 24px;
+    text-align: center;
+    color: var(--c-on-surface-variant);
+}

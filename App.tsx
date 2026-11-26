@@ -137,6 +137,14 @@ export default function App() {
                                 <Route path="/menu" element={<Dashboard />} />
                                 <Route path="/menu/import" element={<Dashboard />} />
 
+                                {/* Rooms (lodges and guesthouses) — declared explicitly
+                                    rather than left to the catch-all, which would open the
+                                    app to anyone who typed the URL. Dashboard checks the
+                                    page permission and the tier. */}
+                                <Route path="/lodge" element={<Dashboard />} />
+                                <Route path="/lodge/bookings" element={<Dashboard />} />
+                                <Route path="/lodge/revenue" element={<Dashboard />} />
+
                                 {/* Standalone pages that replaced the legacy admin shell */}
                                 {/* The Reports app is retired: it was a second analytics
                                     surface over the same /reports/dashboard data as the

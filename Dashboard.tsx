@@ -20,6 +20,7 @@ const InventoryApp = lazy(() => import('@/components/inventory-app/InventoryApp'
 const TeamApp = lazy(() => import('@/components/team-app/TeamApp'));
 const ProcureApp = lazy(() => import('@/components/procure-app/ProcureApp'));
 const MenuApp = lazy(() => import('@/components/menu-app/MenuApp'));
+const LodgeApp = lazy(() => import('@/components/lodge-app/LodgeApp'));
 const AssistantApp = lazy(() => import('@/pages/assistant/AssistantApp'));
 const AuditApp = lazy(() => import('@/pages/audit/AuditApp'));
 const NotificationsApp = lazy(() => import('@/pages/notifications/NotificationsApp'));
@@ -86,6 +87,7 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
     dash: 'reports',
     crm: 'customers',
     menu: 'menu',
+    lodge: 'lodge',
     inv: 'inventory',
     team: 'users',
     procure: 'suppliers',
@@ -1724,6 +1726,50 @@ export default function Dashboard() {
                             onDeleteCategory={handleDeleteCategory}
                             onRefresh={fetchData}
                             onNavigate={(s) => navigate(s === 'menu' ? '/menu' : `/menu/${s}`)}
+                            onExit={() => navigate('/')}
+                            onLogout={handleLogout}
+                        />
+                    </Suspense>
+                </NotificationProvider>
+            </OnboardingProvider>
+        );
+    }
+
+    // ── Standalone Rooms app (/lodge, /lodge/bookings, /lodge/revenue) ──
+    // Gated on the page permission here. The TIER is left to the app itself,
+    // which asks the server and shows its own upsell on a 402 rather than
+    // bouncing the user back to the dashboard with no explanation. The backend
+    // refuses the API either way, so this check is presentation, not security.
+    //
+    // Deliberately NOT gated on business mode. A lodge with a restaurant is the
+    // ordinary case and business_mode holds one value, so rooms are a capability
+    // a store has rather than a shape it takes.
+    const lodgeParts = location.pathname.split('/');
+    if (lodgeParts[1] === 'lodge' && currentUser) {
+        const lodgeAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
+        if (!lodgeAllowedPages.includes('lodge')) {
+            return <Navigate to="/" replace />;
+        }
+        const lodgeSection = (lodgeParts[2] === 'bookings' || lodgeParts[2] === 'revenue'
+            ? lodgeParts[2]
+            : 'rooms') as 'rooms' | 'bookings' | 'revenue';
+        return (
+            <OnboardingProvider user={currentUser}>
+                <NotificationProvider user={currentUser}>
+                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                        <LodgeApp
+                            section={lodgeSection}
+                            user={currentUser}
+                            storeSettings={storeSettings}
+                            // No `locked` prop on purpose: the app asks the
+                            // server and shows its upsell on a 402. Guessing
+                            // here would get a TRIAL store wrong, since the
+                            // trial unlocks everything server-side while
+                            // `hasModule` would read it as locked.
+                            // A stay settles into a real sale, so the shared
+                            // data this dispatcher owns is stale afterwards.
+                            onRefresh={fetchData}
+                            onNavigate={(s) => navigate(s === 'rooms' ? '/lodge' : `/lodge/${s}`)}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
                         />
