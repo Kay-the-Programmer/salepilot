@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Product, StoreSettings, Category } from '../types';
 import { api } from '../services/api';
 import ProductSelector from '../components/marketing/ProductSelector';
@@ -29,6 +29,8 @@ const MarketingPage: React.FC = () => {
 
     // AI State
     const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+    /** Re-entrancy guard for `handleGeneratePoster` — see the comment there. */
+    const generatingRef = useRef(false);
     const [aiImageUrl, setAiImageUrl] = useState<string | null>(null);
 
     useEffect(() => {
@@ -66,6 +68,10 @@ const MarketingPage: React.FC = () => {
 
     const handleGeneratePoster = async () => {
         if (!selectedProduct) return;
+        // Each run is a paid image generation, and the Generate button has no
+        // disabled state of its own, so the ref is what stops a second click.
+        if (generatingRef.current) return;
+        generatingRef.current = true;
 
         setIsGeneratingAi(true);
         // Switch to preview tab on mobile when starting generation
@@ -100,6 +106,7 @@ const MarketingPage: React.FC = () => {
             console.error("Failed to generate AI poster", error);
             // On complete failure, canvas fallback is used automatically (aiImageUrl remains null)
         } finally {
+            generatingRef.current = false;
             setIsGeneratingAi(false);
         }
     };

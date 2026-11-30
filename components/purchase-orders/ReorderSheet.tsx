@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Product, PurchaseOrder, StoreSettings, Supplier } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { api } from '../../services/api';
@@ -38,6 +38,7 @@ const ReorderSheet: React.FC<Props> = ({
     const [supplierId, setSupplierId] = useState<string>('');
     const [qtyText, setQtyText] = useState('');
     const [placing, setPlacing] = useState(false);
+    const placingRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
     const [placed, setPlaced] = useState<PlacedOrder | null>(null);
 
@@ -72,7 +73,10 @@ const ReorderSheet: React.FC<Props> = ({
     const step = (dir: 1 | -1) => setQtyText(fmtQty(Math.max(0, num(qtyText) + dir * carton), isKg));
 
     const place = async () => {
-        if (!supplier || qty <= 0 || placing) return;
+        // `placing` is state, so the copy this closure captured is still false
+        // for a second tap that lands before the re-render. The ref is not.
+        if (!supplier || qty <= 0 || placing || placingRef.current) return;
+        placingRef.current = true;
         setPlacing(true);
         setError(null);
         if (product.supplierId !== supplier.id && !product.supplierId) {
@@ -85,6 +89,7 @@ const ReorderSheet: React.FC<Props> = ({
             supplier: { id: supplier.id, name: supplier.name },
             items: [{ productId: product.id, productName: product.name, sku: product.sku, quantity: qty, costPrice: cost, receivedQuantity: 0 }],
         }], storeSettings);
+        placingRef.current = false;
         setPlacing(false);
         if (done[0]) { setPlaced(done[0]); onPlaced(); }
         if (err) setError(err);

@@ -42,6 +42,7 @@ import { useToast } from '../contexts/ToastContext';
 import { useOnboarding } from '../contexts/OnboardingContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ONBOARDING_ACTIONS } from '../services/onboardingService';
+import { blankProduct } from '../components/products/productModel';
 
 interface InventoryPageProps {
     products: Product[];
@@ -251,27 +252,10 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
     const handleOpenAddModal = (initialValues?: Partial<Omit<Product, 'id'>>) => {
         const newProduct: Product = {
-            id: '', // Empty ID signifies creation
-            name: '',
-            description: '',
-            sku: `${storeSettings.skuPrefix}${Math.floor(10000 + Math.random() * 90000)}`,
-            categoryId: undefined,
-            price: 0,
-            stock: 0,
-            imageUrls: [],
-            status: 'active',
-            barcode: '',
-            costPrice: 0,
-            supplierId: undefined,
-            brand: '',
-            reorderPoint: 0,
-            safetyStock: 0,
-            weight: 0,
-            dimensions: '',
-            variants: [],
-            customAttributes: {},
-            unitOfMeasure: 'unit',
-            ...initialValues
+            // Empty ID signifies creation.
+            id: '',
+            ...blankProduct(storeSettings.skuPrefix),
+            ...initialValues,
         };
         setEditingProduct(newProduct);
         setIsEditingProduct(true);
@@ -792,6 +776,27 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     const isWide = useMediaQuery('(min-width: 1280px)');
     const isSplit = isWide && activeTab === 'products' && !!selectedProductId && !isEditingProduct;
 
+    /**
+     * The categories list, built once and rendered in two places — the desktop
+     * content column and the phone's Categories tab. Declared here rather than
+     * inline so the phone cannot end up with a second, divergent one; that is
+     * how the phone lost the rest of the toolbar in the first place.
+     */
+    const categoriesPanel = (
+        <CategoryList
+            categories={categories}
+            products={products}
+            searchTerm={searchTerm}
+            onEdit={handleOpenEditCategoryModal}
+            onDelete={onDeleteCategory || (() => { })}
+            isLoading={isLoading}
+            error={error}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategory={handleSelectCategory}
+            onAddCategory={canManageProducts ? handleAddFirstCategory : undefined}
+        />
+    );
+
     return (
         <div className="h-[100dvh] w-full bg-background flex flex-col overflow-hidden relative selection:bg-primary/30">
             {/* Skip to content link for accessibility */}
@@ -945,6 +950,16 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     onQuickStock={canManageProducts ? (p) => handleOpenStockModal(p) : undefined}
                     canManage={canManageProducts}
                     isLoading={isLoading}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    categoriesSlot={categoriesPanel}
+                    onManualLookup={() => setIsManualLookupOpen(true)}
+                    showArchived={showArchived}
+                    setShowArchived={setShowArchived}
+                    onImportCsv={canManageProducts ? () => setImportOpen(true) : undefined}
+                    onExportCsv={handleExportCsv}
+                    onExportLowStock={handleExportLowStock}
+                    onAddCategory={canManageProducts ? handleOpenAddCategoryModal : undefined}
                     embedded={embedded}
                 />
             )}
@@ -1005,18 +1020,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                             </div>
                         ) : (
                             <div className="h-full overflow-y-auto scroll-smooth pb-[100px] md:pb-24 p-2 md:p-4">
-                                <CategoryList
-                                    categories={categories}
-                                    products={products}
-                                    searchTerm={searchTerm}
-                                    onEdit={handleOpenEditCategoryModal}
-                                    onDelete={onDeleteCategory || (() => { })}
-                                    isLoading={isLoading}
-                                    error={error}
-                                    selectedCategoryId={selectedCategoryId}
-                                    onSelectCategory={handleSelectCategory}
-                                    onAddCategory={canManageProducts ? handleAddFirstCategory : undefined}
-                                />
+                                {categoriesPanel}
                             </div>
                         )}
                     </div>

@@ -1,17 +1,17 @@
 import React from 'react';
 import { Product } from '../../types';
-import { buildAssetUrl } from '@/services/api';
 import { BellAlertIcon } from '../icons';
-import { ProductPlaceholderIcon, productImageUrl } from '../products/productImage';
+import ProductSummaryCard from './ProductSummaryCard';
 
 interface OutOfStockModalProps {
     isOpen: boolean;
     onClose: () => void;
-    product: Product;
+    /** Null whenever no product is in hand — the dialog stays mounted. */
+    product: Product | null;
 }
 
 const OutOfStockModal: React.FC<OutOfStockModalProps> = ({ isOpen, onClose, product }) => {
-    if (!isOpen) return null;
+    if (!isOpen || !product) return null;
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
@@ -41,30 +41,14 @@ const OutOfStockModal: React.FC<OutOfStockModalProps> = ({ isOpen, onClose, prod
                     </div>
 
                     {/* Product Info Card */}
-                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                        <div className="flex items-center gap-3">
-                            {productImageUrl(product) ? (
-                                <img
-                                    src={buildAssetUrl(productImageUrl(product)!)}
-                                    alt={product.name}
-                                    className="w-16 h-16 object-cover rounded-lg"
-                                />
-                            ) : (
-                                <div className="w-16 h-16 bg-slate-200 rounded-lg flex items-center justify-center">
-                                    <ProductPlaceholderIcon className="w-8 h-8 text-slate-400" />
-                                </div>
-                            )}
-                            <div className="flex-1">
-                                <h4 className="font-semibold text-slate-900 text-sm">{product.name}</h4>
-                                <p className="text-xs text-slate-500 mt-0.5">SKU: {product.sku || 'N/A'}</p>
-                                <div className="mt-1">
-                                    <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
-                                        0 in stock
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <ProductSummaryCard
+                        product={product}
+                        badge={
+                            <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                                0 in stock
+                            </span>
+                        }
+                    />
                 </div>
 
                 {/* Footer */}

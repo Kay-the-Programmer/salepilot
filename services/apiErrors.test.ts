@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messageForStatus, OFFLINE_MESSAGE, NetworkError, errorText } from './apiErrorMessages';
+import { messageForStatus, OFFLINE_MESSAGE, NetworkError, errorText, isNetworkError } from './apiErrorMessages';
 
 /**
  * Most screens put `err.message` straight into a toast, so whatever this layer
@@ -108,5 +108,46 @@ describe('NetworkError', () => {
     const err = new NetworkError(new TypeError('Failed to fetch'));
     expect(err.isNetworkError).toBe(true);
     expect((err as { cause?: unknown }).cause).toBeInstanceOf(TypeError);
+  });
+});
+
+describe('isNetworkError', () => {
+  it('recognises a request that never reached the server', () => {
+    expect(isNetworkError(new NetworkError())).toBe(true);
+    expect(isNetworkError(new NetworkError(new TypeError('Failed to fetch')))).toBe(true);
+  });
+
+  it('does NOT recognise one by its wording — the bug this replaced', () => {
+    // Every mutation in `api.ts` used to ask `message.includes('failed to
+    // fetch')` to decide whether to queue the write. NetworkError's message is
+    // written for the shopkeeper, so that test answered false for the one
+    // error it existed to catch: the write was dropped and the person told to
+    // try again. The two assertions below are the whole defect in two lines.
+    const err = new NetworkError();
+    expect(err.message.toLowerCase()).not.toContain('failed to fetch');
+    expect(isNetworkError(err)).toBe(true);
+  });
+
+  it('still catches a raw Chrome TypeError from a bare fetch', () => {
+    // Services that call fetch without going through `request` throw the
+    // browser's own error, with no flag on it. Only Chrome's wording is
+    // matched — Firefox says "NetworkError when attempting to fetch
+    // resource", Safari says "Load failed" — so the string check is a
+    // courtesy, not a contract. Anything that must be reliable goes through
+    // `request`, which sets the flag.
+    expect(isNetworkError(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkError({ message: 'NetworkError when attempting to fetch resource.' })).toBe(false);
+    expect(isNetworkError({ message: 'Load failed' })).toBe(false);
+  });
+
+  it('is false for a server that answered', () => {
+    // A 400/409/500 reached the server. Queueing those would replay a write
+    // the server has already refused.
+    expect(isNetworkError(new Error('Not enough stock to sell 5 of these.'))).toBe(false);
+    expect(isNetworkError(undefined)).toBe(false);
+    expect(isNetworkError(null)).toBe(false);
+    expect(isNetworkError({})).toBe(false);
+    expect(isNetworkError({ message: 42 })).toBe(false);
+    expect(isNetworkError({ isNetworkError: 'yes' })).toBe(false);
   });
 });

@@ -1,13 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { api } from '../../services/api';
 import { getCurrentUser } from '../../services/authService';
 import { useToast } from '../../contexts/ToastContext';
-import Modal from '../ui/Modal';
 import { INPUT_CLASS } from '../../utils/ui';
 import {
     ArrowLeftIcon,
-    ChatBubbleLeftRightIcon,
     CheckCircleIcon,
 } from '../icons';
 
@@ -59,23 +57,29 @@ const MOODS: { v: number; emoji: string; label: string }[] = [
     { v: 5, emoji: '😍', label: 'Love it' },
 ];
 
-// Routes where the floating trigger should stay hidden: unauthenticated flows
-// and the legal pages.
-const HIDDEN_PREFIXES = [
-    '/login', '/register', '/forgot', '/reset', '/verify', '/store-setup',
-    '/privacy', '/terms',
-];
-
 const STEP_ORDER: Step[] = ['mood', 'type', 'message'];
 
-const FeedbackWidget: React.FC = () => {
+/**
+ * The three-step feedback flow — mood, category, message.
+ *
+ * This used to be a floating button pinned to the bottom-right corner of
+ * every screen, which is exactly where a phone puts its own primary action:
+ * it sat on top of the till's Pay button and the inventory Add button. So the
+ * flow lives here as a plain form and the Feedback app renders it on a page
+ * of its own, reachable from the apps menu like everything else.
+ */
+export const FeedbackForm: React.FC<{
+    /** Called once the thank-you has been shown, e.g. to navigate away. */
+    onDone?: () => void;
+    /** Rendered in the header row, where the page wants its own control. */
+    headerExtra?: React.ReactNode;
+}> = ({ onDone, headerExtra }) => {
     const location = useLocation();
     const { showToast } = useToast();
     const user = getCurrentUser();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const [open, setOpen] = useState(false);
     const [step, setStep] = useState<Step>('mood');
     const [type, setType] = useState<FeedbackType>('general');
     const [typeTouched, setTypeTouched] = useState(false);
@@ -84,16 +88,10 @@ const FeedbackWidget: React.FC = () => {
     const [submitting, setSubmitting] = useState(false);
     const [done, setDone] = useState(false);
 
-    const hidden = useMemo(
-        () => HIDDEN_PREFIXES.some(p => location.pathname === p || location.pathname.startsWith(p + '/')) ||
-            location.pathname === '/pos',
-        [location.pathname]
-    );
-
     // Clear any pending auto-advance timer on unmount.
     useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
-    if (!user || hidden) return null;
+    if (!user) return null;
 
     const firstName = (user.name || '').trim().split(' ')[0];
     const activeType = TYPES.find(t => t.id === type)!;
@@ -111,10 +109,9 @@ const FeedbackWidget: React.FC = () => {
         setDone(false);
     };
 
-    const close = () => {
-        setOpen(false);
-        // Delay the reset so the modal doesn't visibly flip back mid fade-out.
-        setTimeout(reset, 200);
+    const finish = () => {
+        reset();
+        onDone?.();
     };
 
     const goTo = (s: Step) => {
@@ -165,7 +162,7 @@ const FeedbackWidget: React.FC = () => {
             }, { skipQueue: true });
             setDone(true);
             showToast('Thanks! Your feedback was sent.', 'success');
-            setTimeout(close, 1800);
+            setTimeout(finish, 1800);
         } catch (err: any) {
             showToast(err?.message || 'Could not send feedback. Please try again.', 'error');
         } finally {
@@ -188,24 +185,7 @@ const FeedbackWidget: React.FC = () => {
             : `${activeType.emoji} ${activeType.desc}`;
 
     return (
-        <>
-            {/* Floating trigger — a compact icon button that expands to its label only
-                on hover, so it stays out of the way. Hidden while the modal is open, and
-                kept below the modal layer (z-40) so any dialog cleanly covers it. */}
-            {!open && (
-                <button
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    className="group fixed bottom-4 right-4 md:bottom-5 md:right-5 z-40 flex items-center h-12 rounded-full bg-sp-navy text-white shadow-lg shadow-sp-navy/25 hover:bg-sp-navy-light hover:shadow-xl transition-all duration-300 active:scale-95 pl-3.5 pr-3.5 hover:pr-5 print:hidden"
-                    aria-label="Send feedback"
-                    title="Send feedback"
-                >
-                    <ChatBubbleLeftRightIcon className="w-5 h-5 shrink-0" />
-                    <span className="max-w-0 group-hover:max-w-[110px] overflow-hidden whitespace-nowrap opacity-0 group-hover:opacity-100 group-hover:ml-2 text-sm font-bold transition-all duration-300">Feedback</span>
-                </button>
-            )}
-
-            <Modal open={open} onClose={close} size="md" disabled={submitting}>
+        <div className="bg-surface border border-brand-border rounded-2xl overflow-hidden flex flex-col">
                 {done ? (
                     <div className="flex flex-col items-center justify-center text-center px-8 py-14">
                         <div className="w-20 h-20 rounded-full bg-success-muted text-success flex items-center justify-center mb-4 animate-in zoom-in-50 duration-300">
@@ -218,7 +198,7 @@ const FeedbackWidget: React.FC = () => {
                     </div>
                 ) : (
                     <>
-                        {/* Custom header: back (steps 2–3) + title + progress + close */}
+                        {/* Header: back (steps 2–3) + title + progress */}
                         <div className="p-5 pb-4 border-b border-brand-border shrink-0">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-2 min-w-0">
@@ -237,14 +217,7 @@ const FeedbackWidget: React.FC = () => {
                                         <p className="text-sm text-brand-text-muted mt-0.5 truncate">{subhead}</p>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={close}
-                                    disabled={submitting}
-                                    className="shrink-0 p-2 -mr-1 text-brand-text-muted hover:text-brand-text hover:bg-surface-variant rounded-lg transition-all disabled:opacity-50 active:scale-95"
-                                    aria-label="Close"
-                                >
-                                    <span className="material-symbols-rounded text-[20px]">close</span>
-                                </button>
+                                {headerExtra}
                             </div>
                             {/* Progress bar */}
                             <div className="mt-3.5 flex items-center gap-1.5">
@@ -385,9 +358,8 @@ const FeedbackWidget: React.FC = () => {
                         </div>
                     </>
                 )}
-            </Modal>
-        </>
+        </div>
     );
 };
 
-export default FeedbackWidget;
+export default FeedbackForm;

@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Product, Category, StoreSettings, User } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { asNumber, stockStatus } from './stockStatus';
 import Logo from '../../assets/logo.png';
 import QuickStockButton from './QuickStockButton';
+import InventoryActionsSheet, { InventoryAction } from './InventoryActionsSheet';
 
 interface InventoryMobileShellProps {
     products: Product[]; // already filtered + sorted
@@ -13,8 +14,19 @@ interface InventoryMobileShellProps {
     user: User;
     searchTerm: string;
     setSearchTerm: (s: string) => void;
-    categoryFilter: string; // 'all' or category id (accepted for API parity)
+    categoryFilter: string; // 'all' or a category id
     setCategoryFilter: (id: string) => void;
+    /** Which half of the app the phone is looking at. */
+    activeTab: 'products' | 'categories';
+    setActiveTab: (tab: 'products' | 'categories') => void;
+    /**
+     * The categories list, rendered when that tab is on.
+     *
+     * Passed in rather than built here so the phone shows the very same
+     * `CategoryList` the desktop does — the alternative was a second
+     * category list that would have drifted from the first.
+     */
+    categoriesSlot?: React.ReactNode;
     sortOrder: 'asc' | 'desc';
     onToggleSort: () => void;
     onSelectProduct: (product: Product) => void;
@@ -25,10 +37,26 @@ interface InventoryMobileShellProps {
     onQuickStock?: (product: Product) => void;
     canManage: boolean;
     isLoading: boolean;
+    /** Opens the type-a-barcode lookup. */
+    onManualLookup: () => void;
+    showArchived: boolean;
+    setShowArchived: (show: boolean) => void;
+    onImportCsv?: () => void;
+    onExportCsv: () => void;
+    onExportLowStock: () => void;
+    onAddCategory?: () => void;
     /** When rendered inside the standalone Inventory app (which already has a top
      *  bar), hide this shell's brand row so there's only one mobile header. */
     embedded?: boolean;
 }
+
+/** A 24×24 stroked path, the icon shape every row in the actions sheet uses. */
+const Glyph: React.FC<{ d: string }> = ({ d }) => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={d} />
+    </svg>
+);
 
 /**
  * Minimal Velocity product card (mobile). Flat surface, 1px hairline, navy
@@ -91,6 +119,11 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     user,
     searchTerm,
     setSearchTerm,
+    categoryFilter,
+    setCategoryFilter,
+    activeTab,
+    setActiveTab,
+    categoriesSlot,
     sortOrder,
     onToggleSort,
     onSelectProduct,
@@ -100,14 +133,76 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     onQuickStock,
     canManage,
     isLoading,
+    onManualLookup,
+    showArchived,
+    setShowArchived,
+    onImportCsv,
+    onExportCsv,
+    onExportLowStock,
+    onAddCategory,
     embedded = false,
 }) => {
     const navigate = useNavigate();
+    const [actionsOpen, setActionsOpen] = useState(false);
+    const onProducts = activeTab === 'products';
 
     const categoryName = (id?: string) => (id ? (categories.find(c => c.id === id)?.name || 'Uncategorized') : 'Uncategorized');
 
     const initials = (user?.name || user?.email || 'U')
         .replace(/[^a-zA-Z ]/g, '').trim().split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase() || 'U';
+
+    // Everything the desktop toolbar offers that will not fit on a phone's
+    // top row. The view-mode toggle is deliberately absent: the phone has one
+    // view, cards, so there is nothing to toggle between.
+    const actions: InventoryAction[] = [
+        {
+            id: 'lookup',
+            label: 'Look up a barcode',
+            hint: 'Type a barcode to find the product',
+            icon: <Glyph d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5ZM13.5 13.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75Z" />,
+            onClick: onManualLookup,
+        },
+        {
+            id: 'archived',
+            label: showArchived ? 'Hide archived products' : 'Show archived products',
+            icon: <Glyph d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />,
+            onClick: () => setShowArchived(!showArchived),
+            active: showArchived,
+        },
+        {
+            id: 'low-stock',
+            label: 'Low-stock report',
+            hint: 'A PDF of everything running out',
+            icon: <Glyph d="M12 10v6m0 0-3-3m3 3 3-3m2 8H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" />,
+            onClick: onExportLowStock,
+        },
+        {
+            id: 'export-csv',
+            label: 'Export to CSV',
+            hint: 'These products, as a spreadsheet',
+            icon: <Glyph d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />,
+            onClick: onExportCsv,
+        },
+    ];
+
+    if (canManage && onImportCsv) {
+        actions.push({
+            id: 'import-csv',
+            label: 'Import from CSV',
+            hint: 'Add or update products in bulk',
+            icon: <Glyph d="M12 16.5V9.75m0 0-3 3m3-3 3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />,
+            onClick: onImportCsv,
+        });
+    }
+
+    if (canManage && onAddCategory) {
+        actions.push({
+            id: 'new-category',
+            label: 'New category',
+            icon: <Glyph d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />,
+            onClick: onAddCategory,
+        });
+    }
 
     return (
         <div className="md:hidden flex flex-col flex-1 min-h-0 bg-background">
@@ -131,6 +226,24 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                     </div>
                 )}
 
+                {/* Products / Categories — the desktop's segmented control. Without
+                    it the categories half of the app was unreachable on a phone. */}
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-variant" role="tablist" aria-label="Inventory section">
+                    {(['products', 'categories'] as const).map(tab => (
+                        <button
+                            key={tab}
+                            role="tab"
+                            aria-selected={activeTab === tab}
+                            onClick={() => setActiveTab(tab)}
+                            className={`flex-1 h-9 rounded-md text-sm font-bold capitalize transition-colors ${activeTab === tab
+                                ? 'bg-surface text-primary shadow-sm'
+                                : 'text-brand-text-muted'}`}
+                        >
+                            {tab}
+                        </button>
+                    ))}
+                </div>
+
                 {/* Search (with inline scan) + Add — mirrors the desktop toolbar */}
                 <div className="flex items-center gap-2">
                     <div className="flex-1 flex items-center h-11 px-3 rounded-lg bg-surface-variant border-2 border-transparent transition-colors focus-within:bg-surface focus-within:border-secondary">
@@ -141,8 +254,8 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search products or SKUs..."
-                        aria-label="Search products"
+                        placeholder={onProducts ? 'Search products or SKUs…' : 'Search categories…'}
+                        aria-label={onProducts ? 'Search products' : 'Search categories'}
                         className="w-full bg-transparent border-none outline-none focus:ring-0 text-sm mx-2 text-brand-text placeholder:text-brand-text-muted"
                     />
                     {searchTerm && (
@@ -154,29 +267,79 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                     )}
-                    <span className="shrink-0 w-px h-5 bg-brand-border mx-1" />
-                    <button
-                        type="button"
-                        onClick={onScan}
-                        className="shrink-0 -mr-1 w-7 h-7 flex items-center justify-center rounded-md text-brand-text-muted active:scale-90 transition"
-                        aria-label="Scan barcode"
-                    >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8V6a2 2 0 0 1 2-2h2" /><path d="M17 4h2a2 2 0 0 1 2 2v2" /><path d="M21 16v2a2 2 0 0 1-2 2h-2" /><path d="M7 20H5a2 2 0 0 1-2-2v-2" /><path d="M7 12h10" /></svg>
-                        </button>
+                    {onProducts && (
+                        <>
+                            <span className="shrink-0 w-px h-5 bg-brand-border mx-1" />
+                            <button
+                                type="button"
+                                onClick={onScan}
+                                className="shrink-0 -mr-1 w-7 h-7 flex items-center justify-center rounded-md text-brand-text-muted active:scale-90 transition"
+                                aria-label="Scan barcode"
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8V6a2 2 0 0 1 2-2h2" /><path d="M17 4h2a2 2 0 0 1 2 2v2" /><path d="M21 16v2a2 2 0 0 1-2 2h-2" /><path d="M7 20H5a2 2 0 0 1-2-2v-2" /><path d="M7 12h10" /></svg>
+                            </button>
+                        </>
+                    )}
                     </div>
+                    {/* The rest of the desktop toolbar, one tap away. */}
+                    {onProducts && (
+                        <button
+                            type="button"
+                            onClick={() => setActionsOpen(true)}
+                            className={`shrink-0 w-11 h-11 flex items-center justify-center rounded-lg border transition-transform active:scale-95 ${showArchived
+                                ? 'bg-primary/10 border-primary/40 text-primary'
+                                : 'bg-surface-variant border-brand-border text-brand-text-muted'}`}
+                            aria-label="More inventory actions"
+                            aria-haspopup="dialog"
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" />
+                            </svg>
+                        </button>
+                    )}
                     {canManage && (
                         <button
-                            onClick={onAddProduct}
+                            onClick={onProducts ? onAddProduct : (onAddCategory ?? onAddProduct)}
                             className="shrink-0 w-11 h-11 flex items-center justify-center rounded-lg bg-primary text-white active:scale-95 transition-transform"
-                            aria-label="Add product"
+                            aria-label={onProducts ? 'Add product' : 'Add category'}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
                         </button>
                     )}
                 </div>
+
+                {/* Category filter. The state existed and was already applied to
+                    the product list, but nothing ever rendered the chips, so the
+                    filter could not be reached from a phone at all. */}
+                {onProducts && categories.length > 0 && (
+                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-0.5">
+                        {[{ id: 'all', name: 'All' }, ...categories].map(c => (
+                            <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => setCategoryFilter(c.id)}
+                                aria-pressed={categoryFilter === c.id}
+                                className={`shrink-0 h-8 px-3 rounded-full text-xs font-bold whitespace-nowrap border transition active:scale-95 ${categoryFilter === c.id
+                                    ? 'bg-primary text-white border-primary'
+                                    : 'bg-surface text-brand-text-muted border-brand-border'}`}
+                            >
+                                {c.name}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </header>
 
-            {/* List */}
+            {/* Categories — the very same list the desktop renders, handed in
+                by the page rather than rebuilt here. */}
+            {!onProducts && (
+                <main className="flex-1 overflow-y-auto p-3 pb-32">
+                    {categoriesSlot}
+                </main>
+            )}
+
+            {/* Products */}
+            {onProducts && (
             <main className="flex-1 overflow-y-auto p-4 space-y-3 pb-32">
                 <div className="flex justify-between items-center">
                     <h2 className="text-xs font-semibold text-brand-text-muted uppercase tracking-wider">{products.length} {products.length === 1 ? 'item' : 'items'}</h2>
@@ -214,7 +377,13 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                     ))
                 )}
             </main>
+            )}
 
+            <InventoryActionsSheet
+                open={actionsOpen}
+                onClose={() => setActionsOpen(false)}
+                actions={actions}
+            />
         </div>
     );
 };

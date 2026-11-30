@@ -1,14 +1,17 @@
 import React from 'react';
 import { Product, User, StoreSettings } from '../../types';
-import { api, buildAssetUrl } from '@/services/api';
+import { useGuardedAction } from '../../hooks/useGuardedAction';
+import { asNumber } from '../inventory/stockStatus';
+import { api } from '@/services/api';
 import { BellAlertIcon } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
-import { ProductPlaceholderIcon, productImageUrl } from '../products/productImage';
+import ProductSummaryCard from './ProductSummaryCard';
 
 interface LowStockAlertModalProps {
     isOpen: boolean;
     onClose: () => void;
-    product: Product;
+    /** Null whenever no product is in hand — the dialog stays mounted. */
+    product: Product | null;
     user: User;
     storeSettings: StoreSettings;
 }
@@ -21,13 +24,22 @@ const LowStockAlertModal: React.FC<LowStockAlertModalProps> = ({
     storeSettings
 }) => {
     const { showToast } = useToast();
-    if (!isOpen) return null;
 
-    const stockCount = typeof (product as any).stock === 'number'
-        ? (product as any).stock
-        : (parseFloat(String((product as any).stock)) || 0);
+    // `product` is null whenever the till has no product in hand, which is
+    // most of the time — this dialog stays mounted on /pos and is shown by a
+    // flag. So nothing above the guard below may dereference it: reading
+    // `product.stock` here is what broke the whole POS screen on arrival.
+    const stockCount = asNumber(product?.stock);
 
-    const handleSendAlert = async () => {
+    // Guarded: the button had no busy state at all, so two taps sent the admin
+    // two identical restock alerts.
+    //
+    // Declared above the `isOpen` guard below, with the other hooks. Hooks
+    // have to run in the same order on every render, and a hook placed under
+    // an early return runs only while the dialog is open — which React
+    // rejects outright the moment it opens.
+    const [handleSendAlert, sending] = useGuardedAction(async () => {
+        if (!product) return;
         try {
             await api.post('/notifications/low-stock', {
                 productId: product.id,
@@ -43,7 +55,9 @@ const LowStockAlertModal: React.FC<LowStockAlertModalProps> = ({
             console.error('Failed to send low stock notification:', error);
             showToast('Failed to send notification. Please try again.', 'error');
         }
-    };
+    });
+
+    if (!isOpen || !product) return null;
 
     return (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
@@ -73,33 +87,17 @@ const LowStockAlertModal: React.FC<LowStockAlertModalProps> = ({
                     </div>
 
                     {/* Product Info Card */}
-                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                        <div className="flex items-center gap-3">
-                            {productImageUrl(product) ? (
-                                <img
-                                    src={buildAssetUrl(productImageUrl(product)!)}
-                                    alt={product.name}
-                                    className="w-16 h-16 object-cover rounded-lg"
-                                />
-                            ) : (
-                                <div className="w-16 h-16 bg-slate-200 rounded-lg flex items-center justify-center">
-                                    <ProductPlaceholderIcon className="w-8 h-8 text-slate-400" />
-                                </div>
-                            )}
-                            <div className="flex-1">
-                                <h4 className="font-semibold text-slate-900 text-sm">{product.name}</h4>
-                                <p className="text-xs text-slate-500 mt-0.5">SKU: {product.sku || 'N/A'}</p>
-                                <div className="mt-1 flex items-center gap-2">
-                                    <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-                                        {stockCount} left
-                                    </span>
-                                    <span className="text-xs text-slate-500">
-                                        Reorder at: {product.reorderPoint || storeSettings.lowStockThreshold}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <ProductSummaryCard
+                        product={product}
+                        badge={<>
+                            <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                                {stockCount} left
+                            </span>
+                            <span className="text-xs text-slate-500">
+                                Reorder at: {product.reorderPoint || storeSettings.lowStockThreshold}
+                            </span>
+                        </>}
+                    />
                 </div>
 
                 {/* Footer */}
@@ -112,9 +110,10 @@ const LowStockAlertModal: React.FC<LowStockAlertModalProps> = ({
                     </button>
                     <button
                         onClick={handleSendAlert}
-                        className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl hover:shadow-lg transition-all duration-200"
+                        disabled={sending}
+                        className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl hover:shadow-lg transition-all duration-200 disabled:opacity-60"
                     >
-                        Send Alert
+                        {sending ? 'Sending…' : 'Send Alert'}
                     </button>
                 </div>
             </div>

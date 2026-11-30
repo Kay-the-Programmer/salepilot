@@ -1,0 +1,239 @@
+/*
+ * The user guide's reading styles.
+ *
+ * Everything here is prose, so the rules are about reading rather than about
+ * chrome: a measured line length, generous line height, and callouts that are
+ * distinguishable at a glance without shouting. Colours come from the `--c-*`
+ * tokens `.crm` defines, so this works in light and dark with no second
+ * palette and no hard-coded greys.
+ */
+
+.help {
+    display: block;
+}
+
+.help-search {
+    margin-bottom: 18px;
+}
+
+/* ------------------------------------------------------------------ articles */
+
+.help-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.help-article {
+    background: var(--c-surface-container-lowest, var(--c-surface));
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 18px;
+    overflow: hidden;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.help-article.is-open {
+    border-color: color-mix(in srgb, var(--c-primary) 38%, var(--c-outline-variant));
+    box-shadow: 0 6px 20px -14px color-mix(in srgb, var(--c-primary) 60%, transparent);
+}
+
+.help-article__head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    /* A deliberately large target: this is read on a phone, one-handed. */
+    padding: 15px 16px;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.help-article__head:hover {
+    background: color-mix(in srgb, var(--c-primary) 4%, transparent);
+}
+
+.help-article__head:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: -3px;
+}
+
+.help-article__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Only ever shown in search results, where the chapter is the missing context. */
+.help-article__crumb {
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--c-primary);
+}
+
+.help-article__title {
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--c-on-surface);
+}
+
+.help-article__sub {
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--c-on-surface-variant);
+}
+
+.help-article__chev {
+    flex: none;
+    color: var(--c-on-surface-variant);
+}
+
+.help-article__body {
+    padding: 2px 16px 18px;
+    border-top: 1px solid var(--c-outline-variant);
+    margin-top: -1px;
+}
+
+/* --------------------------------------------------------------------- prose */
+
+.help-p,
+.help-steps,
+.help-bullets {
+    /* About 70 characters at this size — long enough not to feel choppy, short
+       enough that the eye finds the next line without hunting. */
+    max-width: 68ch;
+    font-size: .875rem;
+    line-height: 1.68;
+    color: var(--c-on-surface);
+}
+
+.help-p {
+    margin: 14px 0 0;
+}
+
+.help-steps,
+.help-bullets {
+    margin: 14px 0 0;
+    padding-left: 0;
+    list-style: none;
+    counter-reset: help-step;
+}
+
+.help-steps > li,
+.help-bullets > li {
+    position: relative;
+    padding-left: 32px;
+    margin-top: 9px;
+}
+
+.help-steps > li::before {
+    counter-increment: help-step;
+    content: counter(help-step);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: .6875rem;
+    font-weight: 800;
+    background: color-mix(in srgb, var(--c-primary) 14%, transparent);
+    color: var(--c-primary);
+}
+
+.help-bullets > li::before {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 11px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--c-primary);
+}
+
+.help-article__body > :first-child {
+    margin-top: 12px;
+}
+
+/* ------------------------------------------------------------------ callouts */
+
+.help-callout {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 16px 0 0;
+    padding: 11px 13px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    max-width: 68ch;
+}
+
+.help-callout p {
+    margin: 0;
+    font-size: .8125rem;
+    line-height: 1.6;
+}
+
+.help-callout .msr {
+    flex: none;
+    margin-top: 1px;
+}
+
+.help-callout__label {
+    font-weight: 800;
+}
+
+.help-callout.is-note {
+    background: color-mix(in srgb, var(--c-primary) 7%, transparent);
+    border-color: color-mix(in srgb, var(--c-primary) 22%, transparent);
+    color: var(--c-on-surface);
+}
+
+.help-callout.is-note .msr,
+.help-callout.is-note .help-callout__label { color: var(--c-primary); }
+
+.help-callout.is-tip {
+    background: color-mix(in srgb, #1b8a5a 9%, transparent);
+    border-color: color-mix(in srgb, #1b8a5a 26%, transparent);
+    color: var(--c-on-surface);
+}
+
+.help-callout.is-tip .msr,
+.help-callout.is-tip .help-callout__label { color: #1b8a5a; }
+
+.help-callout.is-warn {
+    background: color-mix(in srgb, var(--c-error) 8%, transparent);
+    border-color: color-mix(in srgb, var(--c-error) 24%, transparent);
+    color: var(--c-on-surface);
+}
+
+.help-callout.is-warn .msr,
+.help-callout.is-warn .help-callout__label { color: var(--c-error); }
+
+/* ------------------------------------------------------------------- printing */
+
+/* Somebody will want a chapter on paper for a new cashier. Give them the prose
+   and nothing else — no rail, no chevrons — with every article opened out,
+   which works because a closed body is hidden rather than absent. */
+@media print {
+    .crm-rail,
+    .crm-bar,
+    .help-search,
+    .help-article__chev { display: none !important; }
+
+    .help-article,
+    .help-article__body { border: 0; box-shadow: none; }
+
+    .help-article__body[hidden] { display: block !important; }
+}

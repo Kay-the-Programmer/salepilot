@@ -94,6 +94,22 @@ Each feature below is launched as a tile from the **Discover** launcher (`compon
 - **Full POS / Sales** (`pages/SalesPage.tsx`, `components/sales/*`, `components/pos/PosShell.tsx`, `PosDashboard.tsx`).
 - **Functions:** `handleProcessSale`, `handleRecordPayment` (partial/credit), `handleProcessReturn`; barcode scanning (`barcodeService`, `UnifiedScannerModal`); offline sale queueing with optimistic stock/customer‑balance updates.
 
+### 4.2a Rooms — lodges and guesthouses *(Branches tier)*
+- **Rooms app** (`components/lodge-app/*`, `services/lodge.ts`, backend `src/api/lodge.routes.ts` +
+  `src/controllers/lodge.controller.ts`, schema in `src/init_lodge.ts`).
+- **Sections:** the floor (a tile per room, with tonight's guest and state), the front desk
+  (arriving / in house / leaving / never arrived), and what the rooms earn (revenue, occupancy, ADR, RevPAR,
+  per room and per kind of room).
+- **The shape:** a room *type* is an ordinary product with `track_stock = false`, filed under a "Rooms"
+  category whose revenue account is `4020 Room Revenue`. Rooms and bookings have their own tables because a
+  night is dated and perishable, but a stay settles through `POST /sales` — so tax, COGS, the journal, the
+  VAT return, the dashboard and the product report all count a room exactly as they count a crate of drinks.
+- **The invariant:** no room is let twice over the same night. The controller locks the room row and
+  re-checks the overlap inside the transaction; a `daterange` exclusion constraint is the net underneath.
+  Check-out is **exclusive**, so a same-day turnover is legal.
+- **Permissions:** `bookings:operate` (front desk), `rooms:manage` and `bookings:void` (manager). All writes
+  pass `skipQueue` — a booking is shared state and must not settle into the offline queue.
+
 ### 4.3 Inventory & Products
 - **Inventory Manager app** (`components/inventory-app/InventoryApp.tsx`) + `pages/InventoryPage.tsx`, `components/products/*`, `components/inventory/*`.
 - **Stock takes** (`pages/StockTakePage.tsx`), **Categories** (`pages/CategoriesPage.tsx`).
@@ -168,24 +184,41 @@ Each feature below is launched as a tile from the **Discover** launcher (`compon
 
 ---
 
-## 5. Monetizable Modules
+## 5. What is paid for
 
-Defined in `utils/entitlements.ts` (`MODULES`); each maps a feature to an add‑on the Super Admin catalog can price.
+Pricing and packaging live in **[PRICING.md](PRICING.md)**; the tier table itself is
+`s-back/src/services/plans.ts`, mirrored by `utils/entitlements.ts` (`MODULES`, `PLAN_LIMITS`,
+`PLAN_MODULES`). Three tiers, priced per shop per month: **Till** K149, **Shop** K399, **Branches** K549,
+after a 14-day trial that opens everything.
 
-| Module id | Unlocks |
-|---|---|
-| `advanced_reports` | Deep analytics, P&L/cashflow export |
-| `ai_assistant` | Business Assistant (Gemini) |
-| `whatsapp_messaging` | WhatsApp send + Inbox |
-| `sms_messaging` | SMS messaging |
-| `social_marketing` | Marketing Suite (Facebook) |
-| `team_members` | Additional team users |
-| `auto_reorder` | Automated reorder suggestions |
-| `quick_import` | Bulk product import |
-| `public_tracking` | Customer shipment tracking |
-| `unlimited_products` | Removes product cap |
+The ladder is built out of jobs, not caps. Paid capabilities:
 
-Gating flow: backend returns **402** for a locked module → `PaywallHost` shows upgrade prompt. Page→module map is loaded live from `/subscriptions/page-modules` (falls back to static `PAGE_MODULES`).
+| Capability id | Unlocks | Tier |
+|---|---|---|
+| `books` | Accounting Hub: ledger, journals, supplier bills, statements, cash flow, VAT return, period lock | Shop |
+| `receivables` | Quotations, invoices, customer accounts with credit limits, statements | Shop |
+| `auto_reorder` | Reorder suggestions grouped into draft POs | Shop |
+| `sms_messaging` | SMS to customers | Shop |
+| `ai_assistant` | Business Assistant — on every tier, metered (100 / 1,000 / 5,000 per month) | All |
+| `multi_shop` | All shops on one dashboard — **declared, not built**; not advertised | Branches |
+| `lodge` | Rooms app: rooms and rates, bookings without double-letting, check-in/out, room revenue | Branches |
+
+Staff logins are the one capacity dial: **3 / 8 / unlimited**. Products and shops are uncapped on every tier.
+
+**Never gated**, because it would break ringing up a sale or seeing what the sale was worth: the till and
+offline selling, inventory of any size and bulk import, true margin and the sales dashboard, till sessions
+and manager overrides, suppliers and purchase orders, customers and loyalty, the WhatsApp inbox, mobile money
+at the counter, restaurant/bar mode, and the tax engine.
+
+**Retired** (once sold as add-ons, now included on every tier): `advanced_reports`, `unlimited_products`,
+`team_members`, `quick_import`, `whatsapp_messaging`, `payment_gateway`. `social_marketing` is off sale
+because the Marketing Suite is not in the launcher; `public_tracking` is gone with Logistics.
+
+Gating flow: the backend answers **402** with `SUBSCRIPTION_REQUIRED` (lapsed — full-screen lock),
+`PLAN_LIMIT` (at a ceiling) or `FEATURE_NOT_IN_PLAN` (on a higher tier — soft nudge naming the tier), and
+`SubscriptionRequiredHost` presents each differently. A tier refusal on a plain `GET` is deliberately silent,
+so a start-up fetch never throws a modal at login. The page→capability map is loaded live from
+`/subscriptions/page-modules` (falling back to the static `PAGE_MODULES`).
 
 ---
 

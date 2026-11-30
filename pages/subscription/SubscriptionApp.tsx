@@ -12,6 +12,7 @@ import '../assistant/assistant.css';
 import './subscription.css';
 import { formatMoneyByCode } from '../../utils/currency';
 import { errorText } from '../../services/apiErrorMessages';
+import SidebarBrand from '../../components/standalone/SidebarBrand';
 
 const CustomPaymentModal = React.lazy(() => import('../../components/subscription/CustomPaymentModal'));
 
@@ -31,8 +32,20 @@ type View = 'manage' | 'plans';
 const money = formatMoneyByCode;
 
 
-const tierLabel = (index: number, total: number) =>
-  index === 0 ? 'Basic' : index === total - 1 ? 'Maximum' : 'Advanced';
+/**
+ * The kicker above a tier's name. The tiers are named for the shopkeeper now
+ * (Till / Shop / Branches — see `PRICING.md`), so this says who the tier is
+ * for rather than repeating a generic "Basic / Advanced / Maximum" ladder.
+ */
+const TIER_KICKERS: Record<string, string> = {
+  plan_basic: 'One till',
+  plan_pro: 'A shop with staff',
+  plan_enterprise: 'Several shops',
+};
+
+const tierLabel = (planId: string, index: number, total: number) =>
+  TIER_KICKERS[planId]
+  || (index === 0 ? 'Entry' : index === total - 1 ? 'Largest' : 'Most shops');
 
 const SubscriptionApp: React.FC = () => {
   const navigate = useNavigate();
@@ -49,6 +62,8 @@ const SubscriptionApp: React.FC = () => {
 
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /** Re-entrancy guard for `handlePayment` — see the comment there. */
+  const payingRef = useRef(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [planToPay, setPlanToPay] = useState<BackendPlan | null>(null);
   const [currentReference, setCurrentReference] = useState<string | null>(null);
@@ -141,6 +156,9 @@ const SubscriptionApp: React.FC = () => {
   }, [planToPay, showToast, fetchHistory]);
 
   const handlePayment = useCallback(async (method: 'card' | 'mobile-money', phoneNumber?: string) => {
+    // This takes money. `loading` only disables the button on the next render,
+    // so the ref is what stops a second click starting a second collection.
+    if (payingRef.current) return;
     if (!planToPay) return;
     if (!user?.currentStoreId) { showToast('No shop is selected. Pick one from My Shops, then try again.', 'error'); return; }
     setLoading(true);
@@ -176,6 +194,8 @@ const SubscriptionApp: React.FC = () => {
       console.error('Payment Error:', e);
       showToast(e.message || 'Failed to process payment. Please try again.', 'error');
       setLoading(false);
+    } finally {
+      payingRef.current = false;
     }
   }, [planToPay, isAnnual, user, showToast, pollVerification]);
 
@@ -245,6 +265,7 @@ const SubscriptionApp: React.FC = () => {
     <div className="sp-assistant sp-subscription h-full flex flex-col overflow-hidden">
       {/* Top app bar */}
       <StandaloneTopBar
+        label="Billing & Plans"
         className="relative flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-4 md:px-8 z-20"
         currentRoute="subscription"
         navItems={[
@@ -258,7 +279,8 @@ const SubscriptionApp: React.FC = () => {
       <div className="flex-1 min-h-0 flex">
         {/* Desktop sidebar */}
         <aside className="hidden lg:flex flex-col w-72 flex-shrink-0 m3-bg-surface-low border-r m3-border-outline-variant">
-          <div className="p-4">
+          <SidebarBrand label="Billing & Plans" className="sp-brand--inset" />
+          <div className="px-4 pb-4">
             <div className="flex items-center gap-3 p-3 m3-bg-surface-container rounded-xl">
               <span className="w-10 h-10 rounded-lg m3-bg-primary-container m3-text-on-primary-container flex items-center justify-center">
                 <span className="material-symbols-outlined" style={{ fontSize: 22 }}>shield_person</span>
@@ -510,8 +532,14 @@ const PlansView: React.FC<{
   <div className="sp-fade-in">
     {/* Hero */}
     <div className="text-center mb-8">
-      <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface mb-2">Scale your business with SalePilot</h2>
-      <p className="text-base md:text-lg m3-text-on-surface-variant max-w-2xl mx-auto">Choose a plan that matches your business velocity. Upgrade or downgrade anytime as you grow.</p>
+      <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface mb-2">Pick the plan that fits your shop</h2>
+      <p className="text-base md:text-lg m3-text-on-surface-variant max-w-2xl mx-auto">
+        Selling, stock and your real profit are in every plan — including when the network drops. The bigger
+        plans add staff logins, your books, and invoices for customers who owe you. Change plan any time.
+      </p>
+      <p className="text-sm m3-text-on-surface-variant max-w-2xl mx-auto mt-2">
+        Priced per shop. Web, Windows and Android are all included — no charge per device.
+      </p>
     </div>
 
     {/* Billing toggle */}
@@ -545,7 +573,7 @@ const PlansView: React.FC<{
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 m3-bg-primary m3-text-on-primary text-[11px] font-bold px-4 py-1 rounded-full uppercase tracking-widest shadow">Most popular</div>
               )}
               <div className="mb-4">
-                <span className={`text-xs font-semibold uppercase tracking-wider ${featured ? 'm3-text-primary' : 'm3-text-on-surface-variant'}`}>{tierLabel(i, plans.length)}</span>
+                <span className={`text-xs font-semibold uppercase tracking-wider ${featured ? 'm3-text-primary' : 'm3-text-on-surface-variant'}`}>{tierLabel(plan.id, i, plans.length)}</span>
                 <h3 className="text-2xl font-semibold m3-text-on-surface mt-1">{plan.name}</h3>
               </div>
               <div className={isAnnual ? 'mb-2' : 'mb-6'}>
@@ -597,15 +625,15 @@ const PlansView: React.FC<{
         <span className="material-symbols-outlined m3-text-on-primary-container" style={{ fontSize: 96, opacity: 0.9 }}>rocket_launch</span>
       </div>
       <div>
-        <h3 className="text-xl font-bold m3-text-on-surface mb-4">Unlock full growth potential</h3>
+        <h3 className="text-xl font-bold m3-text-on-surface mb-4">What you get either way</h3>
         <div className="space-y-4">
           <div className="flex gap-4">
             <div className="w-12 h-12 shrink-0 rounded-xl m3-bg-primary-fixed flex items-center justify-center">
               <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 24 }}>bolt</span>
             </div>
             <div>
-              <p className="text-sm font-semibold m3-text-on-surface">Instant activation</p>
-              <p className="text-sm m3-text-on-surface-variant">New features unlock immediately after you confirm your upgrade. No downtime.</p>
+              <p className="text-sm font-semibold m3-text-on-surface">The till never stops</p>
+              <p className="text-sm m3-text-on-surface-variant">Every plan sells offline and syncs when the network comes back. A change of plan takes effect at once, with no downtime.</p>
             </div>
           </div>
           <div className="flex gap-4">
@@ -613,8 +641,8 @@ const PlansView: React.FC<{
               <span className="material-symbols-outlined m3-text-secondary" style={{ fontSize: 24 }}>lock_open</span>
             </div>
             <div>
-              <p className="text-sm font-semibold m3-text-on-surface">No hidden fees</p>
-              <p className="text-sm m3-text-on-surface-variant">Transparent pricing with local taxes included in every quote.</p>
+              <p className="text-sm font-semibold m3-text-on-surface">Nothing hidden</p>
+              <p className="text-sm m3-text-on-surface-variant">One price per shop, taxes included, every device covered. No per-till charge and no setup fee.</p>
             </div>
           </div>
         </div>

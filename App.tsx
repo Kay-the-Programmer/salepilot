@@ -7,7 +7,6 @@ import LoadingSpinner from './components/LoadingSpinner';
 import ErrorBoundary from './components/ErrorBoundary';
 import SubscriptionRequiredHost from './components/SubscriptionRequiredHost';
 import TrialBanner from './components/TrialBanner';
-import FeedbackWidget from './components/feedback/FeedbackWidget';
 import CommandPalette from './components/CommandPalette';
 import SessionExpiredHost from './components/SessionExpiredHost';
 import { LogoutModalProvider } from './contexts/LogoutModalContext';
@@ -17,6 +16,7 @@ import { AppSwitcherProvider } from './contexts/AppSwitcherContext';
 const Dashboard = lazy(() => import('@/Dashboard'));
 const SubscriptionPage = lazy(() => import('@/pages/subscription/SubscriptionApp'));
 const DownloadsPage = lazy(() => import('@/pages/downloads/DownloadsApp'));
+const FeedbackPage = lazy(() => import('@/pages/feedback/FeedbackApp'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'));
@@ -155,6 +155,9 @@ export default function App() {
                                 <Route path="/subscription" element={<SubscriptionPage />} />
                                 {/* Desktop app installer downloads (own shell) */}
                                 <Route path="/downloads" element={<DownloadsPage />} />
+
+                                {/* Feedback — an app in the menu, not a floating bubble */}
+                                <Route path="/feedback" element={<FeedbackPage />} />
                                 <Route path="/user-guide" element={<Dashboard />} />
                                 <Route path="/support" element={<Dashboard />} />
 
@@ -214,9 +217,6 @@ export default function App() {
 
                     {/* Warns before the trial/subscription runs out, and through grace */}
                     <TrialBanner />
-
-                    {/* Global feedback capture — floating trigger + modal for any signed-in user */}
-                    <FeedbackWidget />
 
                     {/* Ctrl/Cmd+K search across every app, product and customer */}
                     <CommandPalette />

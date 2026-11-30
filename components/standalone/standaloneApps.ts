@@ -71,8 +71,14 @@ export const STANDALONE_APPS: AppDef[] = [
     { name: 'Activity Log', page: 'audit', route: 'audit', desc: 'Who did what, and when', iconName: 'manage_search', requires: 'audit-trail', group: 'Setup' },
     { name: 'Notifications', page: 'notify', route: 'notify', desc: 'Alerts and messages', iconName: 'notifications', requires: 'notifications', group: 'Setup' },
     { name: 'My Account', page: 'account', route: 'account', desc: 'Your name, password and preferences', iconName: 'account_circle', requires: 'profile', group: 'Setup' },
+    // Every role can read the guide, so it is gated on the page every role has.
+    { name: 'User Guide', page: 'user-guide', route: 'user-guide', desc: 'How to use every part of SalePilot', iconName: 'menu_book', requires: 'user-guide', group: 'Setup' },
     // Gated on 'profile' so every role can fetch the till installer, not just owners.
     { name: 'Desktop App', page: 'downloads', route: 'downloads', desc: 'Install the till on Windows', iconName: 'download', requires: 'profile', group: 'Setup' },
+    // Was a button fixed to the corner of every screen, where it covered the
+    // till's Pay button and inventory's Add. Gated on 'profile' so anyone
+    // signed in can report a problem — a cashier hits more of them than an owner.
+    { name: 'Feedback', page: 'feedback', route: 'feedback', desc: 'Report a bug or send us an idea', iconName: 'chat', requires: 'profile', group: 'Setup' },
 ];
 
 /** Pages the role is entitled to — mirrors Dashboard's `posAllowedPages`. */

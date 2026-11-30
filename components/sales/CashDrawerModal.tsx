@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PosIcon from './PosIcon';
 import { StoreSettings } from '@/types.ts';
@@ -54,6 +54,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
     const [view, setView] = useState<View>('loading');
     const [session, setSession] = useState<CashSession | null>(null);
     const [busy, setBusy] = useState(false);
+    const busyRef = useRef(false);
     const [error, setError] = useState<string | null>(null);
 
     const [float, setFloat] = useState('');
@@ -124,6 +125,11 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
     if (!isOpen) return null;
 
     const run = async (fn: () => Promise<void>) => {
+        // A ref, not just `busy`: the buttons only grey out on the next render,
+        // so two clicks inside one frame would both see busy === false and both
+        // record their movement.
+        if (busyRef.current) return;
+        busyRef.current = true;
         setBusy(true);
         setError(null);
         try {
@@ -131,6 +137,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
         } catch (e: any) {
             setError(e?.message || 'Something went wrong.');
         } finally {
+            busyRef.current = false;
             setBusy(false);
         }
     };

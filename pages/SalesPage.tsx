@@ -113,6 +113,12 @@ interface SalesPageProps {
     /** Receipt setup writes store settings; this keeps the app's copy in step
      *  so the next receipt prints the header that was just configured. */
     onSettingsSaved?: (settings: StoreSettings) => void;
+    /**
+     * Saves a name and number captured at the till straight into Customers.
+     * Answers with the saved record, or null when it could only be queued —
+     * see CustomerSelect.
+     */
+    onCreateCustomer?: (details: { name: string; phone: string }) => Promise<Customer | null>;
 }
 
 const SalesPage: React.FC<SalesPageProps> = ({
@@ -128,6 +134,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     onLogout,
     initialView,
     onSettingsSaved,
+    onCreateCustomer,
 }) => {
     const navigate = useNavigate();
     // Used directly (rather than through a prop) where a toast
@@ -154,7 +161,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     const [discount, setDiscount] = useState<string>('0');
     const [discountType, setDiscountType] = useState<'amount' | 'percentage'>('amount');
     // A held sale keeps everything about the customer, not just the items.
-    type HeldSale = { cart: CartItem[]; discount: string; discountType: 'amount' | 'percentage'; customer: Customer | null; phone: string; heldAt: string };
+    type HeldSale = { cart: CartItem[]; discount: string; discountType: 'amount' | 'percentage'; customer: Customer | null; phone: string; name?: string; heldAt: string };
     const [heldSales, setHeldSales] = useState<HeldSale[]>([]);
     const [showReceiptModal, setShowReceiptModal] = useState(false);
     // Reachable before any sale is made. Pairing a printer used to mean
@@ -366,6 +373,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // Phone number collected at the POS — backend auto-saves it to the customer
     // (find-or-create by phone when no customer is selected).
     const [customerPhone, setCustomerPhone] = useState('');
+    // Name typed alongside the number at the till. Saved to Customers on the
+    // spot when the shop is online; otherwise it rides on the sale and the
+    // server writes the customer when the sale lands.
+    const [customerNameInput, setCustomerNameInput] = useState('');
     const [showCustomerPicker, setShowCustomerPicker] = useState(false);
     // Progressive disclosure: 'cart' = building the order, 'payment' = method/charge step,
     // 'confirm' = mobile-money gateway/manual confirmation step.
@@ -459,6 +470,8 @@ const SalesPage: React.FC<SalesPageProps> = ({
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
     const [cashReceived, setCashReceived] = useState<string>('');
     const [isProcessing, setIsProcessing] = useState(false);
+    /** Set before any await in `processTransaction`; see the guard there. */
+    const processingRef = useRef(false);
     // Sale date, so a store moving off paper books can enter past sales and have
     // them land in the right day's reports. Defaults to today, every sale.
     const todayStr = useMemo(() => {
@@ -676,6 +689,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         setDiscountType('amount');
         setSelectedCustomer(null);
         setCustomerPhone('');
+        setCustomerNameInput('');
         setAppliedStoreCredit(0);
         setCashReceived('');
         setMobileMoneyNumber('');
@@ -800,15 +814,16 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 setDiscountType(saved.discountType || 'amount');
                 setSelectedCustomer(saved.customer || null);
                 setCustomerPhone(saved.phone || '');
+                setCustomerNameInput(saved.name || '');
             }
         } catch { /* storage off or corrupt: start empty */ }
     }, [posKey]);
     useEffect(() => {
         if (posLoadedRef.current !== posKey) return;
         try {
-            localStorage.setItem(posKey, JSON.stringify({ cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, held: heldSales }));
+            localStorage.setItem(posKey, JSON.stringify({ cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, held: heldSales }));
         } catch { /* storage full or off */ }
-    }, [posKey, cart, discount, discountType, selectedCustomer, customerPhone, heldSales]);
+    }, [posKey, cart, discount, discountType, selectedCustomer, customerPhone, customerNameInput, heldSales]);
 
     const clearCart = useCallback(() => {
         if (cart.length === 0) return;
@@ -818,7 +833,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
 
     const handleHoldSale = () => {
         if (cart.length === 0) return;
-        setHeldSales([...heldSales, { cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, heldAt: new Date().toISOString() }]);
+        setHeldSales([...heldSales, { cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, heldAt: new Date().toISOString() }]);
         resetSale();
         showToast('Sale held for later', 'info');
     };
@@ -834,6 +849,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         setDiscountType(h.discountType || 'amount');
         setSelectedCustomer(h.customer);
         setCustomerPhone(h.phone || '');
+        setCustomerNameInput(h.name || '');
         setHeldSales(heldSales.filter((_, i) => i !== index));
         showToast(h.customer ? `${h.customer.name}'s sale is back` : `Held sale #${index + 1} recalled`, 'success');
     };
@@ -1061,7 +1077,11 @@ const SalesPage: React.FC<SalesPageProps> = ({
             return;
         }
 
-        if (isProcessing) return;
+        // The ref is what actually holds the line. `isProcessing` is state, so
+        // the copy this closure captured is still false for a second click that
+        // lands before React re-renders — and this one finalises a sale.
+        if (isProcessing || processingRef.current) return;
+        processingRef.current = true;
 
         const method = tender?.method ?? selectedPaymentMethod;
         const isCash = isCashTender(method, storeSettings);
@@ -1096,7 +1116,11 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 discount: discountAmount,
                 storeCreditUsed: finalAppliedCredit,
                 customerId: selectedCustomer?.id,
-                customerName: selectedCustomer?.name,
+                // A name typed at the till but not yet saved (offline, or the
+                // save was refused) still travels with the sale, so the
+                // customer the server writes carries the name the cashier was
+                // given rather than "Customer 09…".
+                customerName: selectedCustomer?.name || customerNameInput.trim() || undefined,
                 // Collected number wins; fall back to the mobile-money number so
                 // gateway payments auto-capture the customer's phone too.
                 customerPhone: (customerPhone.trim() || mobileMoneyNumber.trim()) || undefined,
@@ -1162,6 +1186,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
             console.error('Transaction failed:', error);
             showToast('Transaction failed. Please try again.', 'error');
         } finally {
+            processingRef.current = false;
             setIsProcessing(false);
         }
     };
@@ -1683,14 +1708,19 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         </p>
                                     </div>
                                     <div className="cart__head-actions">
+                                        {/* The one way in to a customer's name and
+                                            number, labelled rather than left as a
+                                            bare glyph: capturing details is a thing
+                                            a cashier has to be able to find. */}
                                         <button
                                             type="button"
-                                            className={`v2-iconbtn${selectedCustomer ? ' cart__method--active' : ''}`}
-                                            aria-label="Add customer to sale"
+                                            className={`cart__customer-btn${selectedCustomer ? ' cart__method--active' : ''}`}
+                                            aria-label={selectedCustomer ? `Customer: ${selectedCustomer.name}` : 'Add customer name and phone'}
                                             aria-expanded={showCustomerPicker}
                                             onClick={() => setShowCustomerPicker(v => !v)}
                                         >
-                                            <PosIcon name={selectedCustomer ? 'person' : 'person_add'} size={20} />
+                                            <PosIcon name={selectedCustomer ? 'person' : 'person_add'} size={18} />
+                                            <span>{selectedCustomer ? selectedCustomer.name : 'Customer'}</span>
                                         </button>
                                         <button
                                             type="button"
@@ -1729,6 +1759,9 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                             }}
                                             customerPhone={customerPhone}
                                             onCustomerPhoneChange={setCustomerPhone}
+                                            customerName={customerNameInput}
+                                            onCustomerNameChange={setCustomerNameInput}
+                                            onCreateCustomer={onCreateCustomer}
                                         />
                                     </div>
                                 )}
@@ -1933,6 +1966,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                         console.error('Approved sale still failed:', e);
                         showToast('That approval was not accepted. Ask a manager again.', 'error');
                     } finally {
+                        processingRef.current = false;
                         setIsProcessing(false);
                     }
                 }}
@@ -1953,7 +1987,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     setShowOutOfStockModal(false);
                     setOutOfStockProduct(null);
                 }}
-                product={outOfStockProduct!}
+                product={outOfStockProduct}
             />
 
             <LowStockAlertModal
@@ -1962,7 +1996,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     setShowLowStockAlert(false);
                     setLowStockProduct(null);
                 }}
-                product={lowStockProduct!}
+                product={lowStockProduct}
                 user={user}
                 storeSettings={storeSettings}
             />
