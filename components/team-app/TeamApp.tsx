@@ -45,8 +45,9 @@ export const TeamApp: React.FC<TeamAppProps> = ({
     }, [toast]);
 
     const overview = useMemo(() => buildTeamOverview(users), [users]);
-    // Staff logins are a plan capacity, not an add-on: every tier can manage a
-    // team, the entry tier just holds fewer logins (owner + one cashier).
+    // Staff logins are the one capacity dial in the pricing, because a shop
+    // with more people on the register genuinely is a bigger shop. Every tier
+    // can manage a team; the entry tier holds 3 logins (owner + two cashiers).
     const seatLimit = limitsForPlan(user?.subscriptionPlan).seats;
     const canAdd = withinLimit(overview.total, seatLimit);
 

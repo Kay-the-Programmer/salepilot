@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Product, Category, Supplier, StoreSettings } from '../../types';
 import { api, buildAssetUrl } from '../../services/api';
 import CameraCaptureModal from '../CameraCaptureModal';
-import SupplierFormModal from '../suppliers/SupplierFormModal';
+import SupplierForm from '../suppliers/SupplierForm';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 import { useProductForm } from '../../hooks/useProductForm';
@@ -692,7 +692,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                     showToast('Photo captured', 'success');
                 }}
             />
-            <SupplierFormModal
+            <SupplierForm
                 isOpen={isSupplierModalOpen}
                 onClose={() => setIsSupplierModalOpen(false)}
                 onSave={handleCreateSupplier}

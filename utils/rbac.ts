@@ -50,6 +50,13 @@ export type Permission =
     // `void` writes an unpaid bill off, which stays with a manager.
     | 'tabs:operate'
     | 'tabs:void'
+    // A lodge's rooms. `rooms:manage` is the owner's job — what rooms exist and
+    // what they cost. `bookings:operate` is the front desk: book, check in,
+    // check out. `bookings:void` writes a stay off, which is a night's trade
+    // lost, so it stays with a manager.
+    | 'rooms:manage'
+    | 'bookings:operate'
+    | 'bookings:void'
     | 'ai:use';
 
 const STORE_PERMISSIONS: Permission[] = [
@@ -59,6 +66,7 @@ const STORE_PERMISSIONS: Permission[] = [
     'customers:create', 'customers:manage', 'reports:dashboard', 'reports:sales',
     'messaging:read', 'messaging:send', 'messaging:manage',
     'tabs:operate', 'tabs:void',
+    'rooms:manage', 'bookings:operate', 'bookings:void',
     'ai:use',
 ];
 
@@ -68,12 +76,15 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     admin: [...STORE_PERMISSIONS],
     inventory_manager: [
         'inventory:read', 'inventory:manage', 'suppliers:manage', 'purchasing:manage',
-        'reports:dashboard', 'settings:read', 'ai:use',
+        'reports:dashboard', 'settings:read',
+        'rooms:manage', 'bookings:operate', 'bookings:void',
+        'ai:use',
     ],
     staff: [
         'inventory:read', 'sales:read', 'sales:perform', 'returns:perform', 'customers:read',
         'customers:create', 'reports:sales', 'settings:read',
         'expenses:record', 'sales_docs:create', 'tabs:operate',
+        'bookings:operate',
         'messaging:read', 'messaging:send', 'ai:use',
     ],
     customer: [],
@@ -115,6 +126,13 @@ export const PAGE_ACCESS: Record<string, Role[]> = {
     // reprice the Mains mid-service. The Menu app itself only opens for stores
     // in hospitality mode (see AppDef.mode in standaloneApps.ts).
     'menu':                     ['admin', 'inventory_manager'],
+
+    // Rooms (lodges and guesthouses). Front-desk staff need this: booking a
+    // room and checking a guest in IS their job, unlike building a menu. What
+    // they cannot do is set up rooms or write a stay off — those are gated on
+    // 'rooms:manage' and 'bookings:void' inside the app. The app itself only
+    // opens for a store whose tier includes the Lodge capability.
+    'lodge':                    ['admin', 'inventory_manager', 'staff'],
 
     // Inventory & products
     'inventory':                ['admin', 'inventory_manager', 'staff'],

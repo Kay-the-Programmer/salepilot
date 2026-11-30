@@ -1,20 +1,9 @@
 import React, { useState } from 'react';
+import { formatTimeAgo } from '../../utils/date';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../contexts/NotificationContext';
 import StandaloneShell from '../../components/standalone/StandaloneShell';
 
-const timeAgo = (ts: string) => {
-  const diff = Date.now() - new Date(ts).getTime();
-  if (isNaN(diff)) return '';
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min${m > 1 ? 's' : ''} ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} hour${h > 1 ? 's' : ''} ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `${d} day${d > 1 ? 's' : ''} ago`;
-  return new Date(ts).toLocaleDateString();
-};
 
 const iconFor = (type?: string): { icon: string; tone: string } => {
   const t = (type || '').toLowerCase();
@@ -91,7 +80,7 @@ const NotificationsApp: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className={`text-sm truncate ${unread ? 'font-bold m3-text-on-surface' : 'font-semibold m3-text-on-surface-variant'}`}>{n.title}</h3>
-                      <span className="text-[11px] m3-text-on-surface-variant shrink-0">{timeAgo(n.createdAt)}</span>
+                      <span className="text-[11px] m3-text-on-surface-variant shrink-0">{formatTimeAgo(n.createdAt)}</span>
                     </div>
                     <p className="text-[13px] m3-text-on-surface-variant mt-0.5 line-clamp-2">{n.message}</p>
                     {n.senderName && <p className="text-[11px] m3-text-outline mt-1">{n.senderName}</p>}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { setupRecaptcha, sendPhoneOtp } from '../../services/firebase/auth';
 import { api } from '../../services/api';
+import { useGuardedAction } from '../../hooks/useGuardedAction';
 import '../../pages/assistant/assistant.css';
 
 interface AccountVerificationStatus {
@@ -32,7 +33,7 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
 
     const handleStartPhoneVerification = async () => { setError(null); setPhoneStep('enter_phone'); };
 
-    const handleSendSMS = async () => {
+    const [handleSendSMS, sendingSms] = useGuardedAction(async () => {
         if (!phone || phone.length < 8) { setError('Please enter a valid phone number with country code (e.g. +1234567890).'); return; }
         setError(null); setPhoneStep('loading');
         try {
@@ -43,9 +44,9 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
         } catch (err: any) {
             setError(err?.message ?? 'Failed to send SMS. Check the number and try again.'); setPhoneStep('enter_phone');
         }
-    };
+    });
 
-    const handleVerifyOtp = async () => {
+    const [handleVerifyOtp, verifyingOtp] = useGuardedAction(async () => {
         if (!otp || otp.length < 4) { setError('Please enter the 6-digit SMS code.'); return; }
         setError(null); setPhoneStep('loading');
         try {
@@ -56,7 +57,7 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
         } catch (err: any) {
             setError(err?.message ?? 'Invalid code. Please try again.'); setPhoneStep('enter_otp');
         }
-    };
+    });
 
     const resetPhone = () => { setPhoneStep('idle'); setPhone(''); setOtp(''); setError(null); setConfirmationResult(null); };
 
@@ -96,7 +97,7 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
                         {error && <p className="text-xs font-bold m3-text-error">{error}</p>}
                         <div className="flex gap-2">
                             <button onClick={resetPhone} className="flex-1 py-2.5 text-xs font-bold m3-text-on-surface-variant border m3-border-outline-variant rounded-xl active:scale-95 transition">Cancel</button>
-                            <button onClick={handleSendSMS} className="flex-[2] py-2.5 text-xs font-bold m3-text-on-primary m3-bg-primary rounded-xl active:scale-95 transition">Send SMS code</button>
+                            <button onClick={handleSendSMS} disabled={sendingSms} className="flex-[2] py-2.5 text-xs font-bold m3-text-on-primary m3-bg-primary rounded-xl active:scale-95 transition disabled:opacity-60">{sendingSms ? 'Sending…' : 'Send SMS code'}</button>
                         </div>
                     </div>
                 )}
@@ -108,7 +109,7 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
                         {error && <p className="text-xs font-bold m3-text-error">{error}</p>}
                         <div className="flex gap-2">
                             <button onClick={resetPhone} className="flex-1 py-2.5 text-xs font-bold m3-text-on-surface-variant border m3-border-outline-variant rounded-xl active:scale-95 transition">Cancel</button>
-                            <button onClick={handleVerifyOtp} className="flex-[2] py-2.5 text-xs font-bold m3-text-on-primary m3-bg-primary rounded-xl active:scale-95 transition">Confirm code</button>
+                            <button onClick={handleVerifyOtp} disabled={verifyingOtp} className="flex-[2] py-2.5 text-xs font-bold m3-text-on-primary m3-bg-primary rounded-xl active:scale-95 transition disabled:opacity-60">{verifyingOtp ? 'Checking…' : 'Confirm code'}</button>
                         </div>
                     </div>
                 )}

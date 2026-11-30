@@ -92,3 +92,57 @@ export const formatDocumentDate = (input?: string | number | Date | null, fallba
     const d = toDate(input);
     return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : fallback;
 };
+
+/**
+ * Elapsed time in words — "just now", "5 mins ago", "3 hours ago", "2 days
+ * ago", "4 months ago", "2 years ago".
+ *
+ * There were four of these: this file's `formatRelativeDate` (the short
+ * "5m ago" form, used in dense lists), `crmModel.timeAgo`, and byte-identical
+ * copies pasted into the Audit and Notifications pages. The two pages stopped
+ * counting after a week and printed a bare `toLocaleDateString()` instead,
+ * so one list said "3 months ago" and the next said "21/08/2026" for the same
+ * age of entry.
+ *
+ * A time in the future — a clock a little ahead, a stamp written optimistically
+ * — reads as "just now" rather than a negative count.
+ *
+ * `formatRelativeDate` stays: it is the compact form, and a table column is
+ * not the place for "4 months ago". This is the spelled-out one.
+ */
+export const formatTimeAgo = (input?: string | number | Date | null, fallback = ''): string => {
+    const date = toDate(input);
+    if (!date) return fallback;
+
+    const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+
+    const diff = Date.now() - date.getTime();
+    if (diff < 60_000) return 'just now';
+
+    const mins = Math.floor(diff / 60_000);
+    if (mins < 60) return plural(mins, 'min');
+
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return plural(hours, 'hour');
+
+    const days = Math.floor(hours / 24);
+    if (days < 30) return plural(days, 'day');
+
+    const months = Math.floor(days / 30);
+    if (months < 12) return plural(months, 'month');
+
+    return plural(Math.floor(months / 12), 'year');
+};
+
+/**
+ * Whole days from now until a date — negative once it has passed, null when
+ * there is no date or it cannot be read.
+ *
+ * Rounded up, so a subscription expiring in six hours reads "1 day left"
+ * rather than "0": the shop still has today.
+ */
+export const daysUntil = (input?: string | number | Date | null): number | null => {
+    const date = toDate(input);
+    if (!date) return null;
+    return Math.ceil((date.getTime() - Date.now()) / 86_400_000);
+};

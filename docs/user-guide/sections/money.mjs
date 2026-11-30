@@ -1,0 +1,196 @@
+/** Chapter 6 — reports, expenses and the books. */
+
+export default [
+    {
+        id: 'money',
+        title: 'Money and reports',
+        icon: 'money',
+        summary: 'What you took, what you spent, what you actually made, and what to tell the tax office.',
+        articles: [
+            {
+                id: 'dashboard-numbers',
+                title: 'What the numbers on your dashboard mean',
+                summary: 'Takings, profit and margin are three different things.',
+                apps: ['web', 'desktop', 'android'],
+                keywords: ['dashboard', 'revenue', 'profit', 'margin', 'takings', 'reports', 'numbers'],
+                blocks: [
+                    { p: "The figures at the top of your dashboard are the health of the shop in five numbers. They are worth understanding properly, because three of them are routinely confused with each other." },
+                    {
+                        bullets: [
+                            "**Sales** (or revenue) — what you sold, at the price you sold it for, before tax and after discounts. This is not your profit and it is not what is in the drawer.",
+                            "**Cost of goods** — what those same goods cost you to buy. This comes from the cost prices on your products.",
+                            "**Gross profit** — sales minus cost of goods. This is the money the shop actually generated.",
+                            "**Margin** — gross profit as a percentage of sales. Useful because it is comparable between a quiet week and a busy one.",
+                            "**Expenses** — rent, wages, transport, airtime. Gross profit minus expenses is what you really made.",
+                        ],
+                    },
+                    { p: "A sale counts on the day you handed over the goods, whether the customer paid cash or took it on account. That is the honest way to measure a shop, but it means your revenue figure and your cash figure will not match — and should not." },
+                    { p: "Change the period with the date picker at the top. Today, this week, this month, or any range you choose.", only: ['web', 'desktop'] },
+                    { p: "Change the period at the top of the **Reports** tab.", only: ['android'] },
+                    { warn: "If your cost prices are missing or out of date, profit and margin are fiction while sales stays correct. That is the single commonest reason the dashboard looks wrong." },
+                ],
+            },
+            {
+                id: 'sales-reports',
+                title: 'Sales reports',
+                summary: 'What sold, when, to whom, and by which cashier.',
+                apps: ['web', 'android'],
+                keywords: ['sales report', 'reports', 'history', 'cashier', 'daily', 'export'],
+                blocks: [
+                    { p: "Open **Sales Reports** for the detail behind the headline figures.", only: ['web'] },
+                    { p: "The **Reports** tab holds the detail behind the headline figures.", only: ['android'] },
+                    {
+                        bullets: [
+                            "**Sales** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines.",
+                            "**Products** — what sold most, what earned most, and what has not moved at all. The second and third of those are usually more useful than the first.",
+                        ],
+                        only: ['web'],
+                    },
+                    { p: "You get the day's takings, the sales behind them and the expenses against them, and you can open any sale to see its lines and reprint the receipt.", only: ['android'] },
+                    { tip: "The list of what has not sold is the most valuable report in the app and the least read. Money tied up in stock nobody wants is money you cannot spend on stock they do." },
+                    { p: "Any report can be exported as a PDF or a spreadsheet from the button at the top of it.", only: ['web'] },
+                    { p: "Reports can be exported as a PDF to share or print.", only: ['android'] },
+                ],
+            },
+            {
+                id: 'record-expenses',
+                title: 'Record what you spend',
+                summary: 'Rent, transport, airtime, wages — everything that is not stock.',
+                apps: ['web', 'desktop', 'android'],
+                keywords: ['expense', 'spend', 'cost', 'rent', 'transport', 'petty cash', 'overhead'],
+                blocks: [
+                    { p: "Your takings minus the cost of your goods is not your profit, because the shop costs money to run. Recording expenses is what turns a sales figure into an answer to the question of whether the business is working." },
+                    {
+                        steps: [
+                            "Open **Expenses** and choose to record one.",
+                            "Choose what kind of expense it is — rent, transport, wages, airtime, and so on.",
+                            "Type the amount and the date, and say how it was paid.",
+                            "Add a short note so that it still makes sense in three months. Save.",
+                        ],
+                        only: ['web'],
+                    },
+                    {
+                        steps: [
+                            "Choose **Record expense** from the account menu.",
+                            "Choose what kind of expense it is, type the amount, and say how it was paid.",
+                            "Add a short note and save.",
+                        ],
+                        only: ['desktop'],
+                    },
+                    {
+                        steps: [
+                            "Open the **Reports** tab and go to expenses, then record one.",
+                            "Choose what kind of expense it is, type the amount, and say how it was paid.",
+                            "Add a short note and save.",
+                        ],
+                        only: ['android'],
+                    },
+                    { p: "Each kind of expense is tied to an account in the books, so recording it here also puts it in the right place in your ledger without you thinking about accounting at all.", only: ['web'] },
+                    { p: "A cost that comes out of the till in cash — a delivery fee, a bag of ice — should be recorded here, not left as a difference in the drawer at cash-up." },
+                    { tip: "Record expenses the day they happen. A notebook you write up at month end always ends up missing a third of them, and the third you forget is why your profit looks better than your bank balance." },
+                ],
+            },
+            {
+                id: 'recurring-expenses',
+                title: 'Costs that come every month',
+                summary: 'Rent and wages, entered once.',
+                apps: ['web'],
+                keywords: ['recurring', 'monthly', 'rent', 'salary', 'subscription', 'standing'],
+                blocks: [
+                    { p: "Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once as recurring expenses in **Books** and they are recorded for you each month instead of being forgotten." },
+                    {
+                        steps: [
+                            "Open **Books** and go to **Expenses**.",
+                            "Add a recurring expense: the amount, the account it belongs to, and how often it repeats.",
+                            "Save. It is recorded on schedule from then on.",
+                        ],
+                    },
+                    { note: "Review these twice a year. A recurring expense for something you stopped paying for quietly understates your profit for as long as nobody notices." },
+                ],
+            },
+            {
+                id: 'books-overview',
+                title: 'The books, in plain language',
+                summary: 'What the Books app is for, and what you need to touch.',
+                apps: ['web'],
+                keywords: ['books', 'accounting', 'ledger', 'double entry', 'accounts', 'journal'],
+                blocks: [
+                    { p: "**Books** is proper double-entry accounting, which is the thing you would otherwise pay somebody a few hundred Kwacha a month to keep. The good news is that it mostly keeps itself: every sale, refund, expense, bill and payment you record anywhere in SalePilot posts itself into the ledger." },
+                    { p: "You do not need to understand accounting to use the parts that matter. These are the sections, and what each is for:" },
+                    {
+                        bullets: [
+                            "**Overview** — the health of the books at a glance, and a warning if something does not add up.",
+                            "**Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.",
+                            "**Customers owe you** — everybody with an unpaid balance, oldest first.",
+                            "**Bills to pay** — everybody you owe, with due dates.",
+                            "**Expenses** — what you spend, including recurring costs.",
+                            "**Tax (VAT)** — the figures for your return.",
+                            "**Accounts** — the list of categories money is filed under. Set up for you; change it only if you know why.",
+                            "**Journal** — every entry the system has made. A record, not somewhere you normally type.",
+                        ],
+                    },
+                    { note: "Books is part of the Shop plan and above." },
+                    { warn: "Avoid making manual journal entries unless an accountant has told you exactly what to enter. Everything else in the app posts correctly on its own, and a hand-made entry is the one thing that can put the books out." },
+                ],
+            },
+            {
+                id: 'profit-and-loss',
+                title: 'Your profit and loss, and your cash flow',
+                summary: 'The two statements that answer different questions.',
+                apps: ['web'],
+                keywords: ['profit and loss', 'p&l', 'income statement', 'cash flow', 'statement'],
+                blocks: [
+                    { p: "These two live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not." },
+                    { p: "**Profit and loss** asks: did the shop earn more than it spent over this period? It counts a sale when the goods left, whether or not the money has arrived." },
+                    { p: "**Cash flow** asks: did more money come in than went out? It counts money when it actually moved." },
+                    { p: "A shop can be profitable and still run out of cash — that is what happens when customers owe you and you have paid your suppliers. Reading both is how you see it coming." },
+                    { p: "Both can be exported as a PDF for a bank, a landlord or an accountant." },
+                ],
+            },
+            {
+                id: 'vat-return',
+                title: 'Work out your VAT',
+                summary: 'What you charged, what you were charged, and the difference.',
+                apps: ['web'],
+                keywords: ['vat', 'tax', 'return', 'zra', 'output', 'input', 'tpin'],
+                blocks: [
+                    { p: "If your shop is registered for VAT, **Tax (VAT)** in **Books** adds up the period for you:" },
+                    {
+                        bullets: [
+                            "**Output tax** — the VAT in the sales you made.",
+                            "**Input tax** — the VAT in the purchases and expenses you were charged.",
+                            "**The difference** — what you owe, or what you are owed back.",
+                        ],
+                    },
+                    { p: "These come from the same tax calculation the till used on each sale, so the figure you declare is the one your customers were actually charged." },
+                    { warn: "SalePilot works out the numbers; it does not file your return. Check them against your own records and file through the proper channel." },
+                    { tip: "The figures are only right if products carry the correct tax treatment and your expenses are recorded. A shop that never records a purchase will overstate what it owes." },
+                ],
+            },
+            {
+                id: 'period-lock',
+                title: 'Close off a month so it cannot change',
+                summary: 'Lock a period once it has been reported on.',
+                apps: ['web'],
+                keywords: ['lock', 'close', 'period', 'month end', 'audit'],
+                blocks: [
+                    { p: "Once you have declared a month's VAT or shown the figures to somebody, you do not want last month quietly changing. Locking the period stops anything being added to or altered before that date." },
+                    { p: "A correction after a lock is made in the current period instead, which is how accounting is supposed to work — the old statement stays the one you showed people, and the fix is visible as a fix." },
+                ],
+            },
+            {
+                id: 'ask-salepilot',
+                title: 'Ask SalePilot about your shop',
+                summary: 'Questions in ordinary words, answered from your own numbers.',
+                apps: ['web'],
+                keywords: ['ai', 'assistant', 'ask', 'questions', 'help', 'insight'],
+                blocks: [
+                    { p: "**Ask SalePilot** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month." },
+                    { p: "It reads your shop's data to answer, so the answers are about your shop and not general advice. Every plan includes a monthly allowance of questions; the bigger plans include more." },
+                    { note: "It can also write a product description for you, which saves time when you are loading a lot of new lines." },
+                    { warn: "Check anything you are going to act on against the report it came from. It is a quick way to find a number, not a replacement for your books." },
+                ],
+            },
+        ],
+    },
+];

@@ -55,6 +55,11 @@ export const STANDALONE_APPS: AppDef[] = [
     { name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
     // Restaurants, bars and cafes only — see AppDef.mode.
     { name: 'Menu', page: 'menu', route: 'menu', desc: 'Sections, dishes and drinks you sell', iconName: 'restaurant_menu', requires: 'menu', group: 'Sell', mode: 'hospitality' },
+    // Lodges and guesthouses. Deliberately gated on the CAPABILITY and not on
+    // `mode`: business_mode holds one value, and a lodge with a restaurant is
+    // the ordinary case — forcing a choice between the two would be wrong. The
+    // module gate also has no localStorage fallback to go stale.
+    { name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell' },
     { name: 'Stock', page: 'inv', route: 'inv', desc: 'What you have, what is running low', iconName: 'inventory_2', requires: 'inventory', group: 'Stock' },
     { name: 'Staff', page: 'team', route: 'team', desc: 'Who can use the shop and what they can do', iconName: 'manage_accounts', requires: 'users', group: 'Setup' },
     { name: 'Buy Stock', page: 'procure', route: 'procure', desc: 'Suppliers and orders you place', iconName: 'shopping_cart_checkout', requires: 'suppliers', group: 'Stock' },
@@ -66,8 +71,14 @@ export const STANDALONE_APPS: AppDef[] = [
     { name: 'Activity Log', page: 'audit', route: 'audit', desc: 'Who did what, and when', iconName: 'manage_search', requires: 'audit-trail', group: 'Setup' },
     { name: 'Notifications', page: 'notify', route: 'notify', desc: 'Alerts and messages', iconName: 'notifications', requires: 'notifications', group: 'Setup' },
     { name: 'My Account', page: 'account', route: 'account', desc: 'Your name, password and preferences', iconName: 'account_circle', requires: 'profile', group: 'Setup' },
+    // Every role can read the guide, so it is gated on the page every role has.
+    { name: 'User Guide', page: 'user-guide', route: 'user-guide', desc: 'How to use every part of SalePilot', iconName: 'menu_book', requires: 'user-guide', group: 'Setup' },
     // Gated on 'profile' so every role can fetch the till installer, not just owners.
     { name: 'Desktop App', page: 'downloads', route: 'downloads', desc: 'Install the till on Windows', iconName: 'download', requires: 'profile', group: 'Setup' },
+    // Was a button fixed to the corner of every screen, where it covered the
+    // till's Pay button and inventory's Add. Gated on 'profile' so anyone
+    // signed in can report a problem — a cashier hits more of them than an owner.
+    { name: 'Feedback', page: 'feedback', route: 'feedback', desc: 'Report a bug or send us an idea', iconName: 'chat', requires: 'profile', group: 'Setup' },
 ];
 
 /** Pages the role is entitled to — mirrors Dashboard's `posAllowedPages`. */

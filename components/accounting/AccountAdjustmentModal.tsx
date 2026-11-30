@@ -7,6 +7,7 @@ import {
     XMarkIcon,
 } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
+import { ModalActions } from '../ui/ModalActions';
 
 interface AccountAdjustmentModalProps {
     isOpen: boolean;
@@ -172,21 +173,7 @@ const AccountAdjustmentModal: React.FC<AccountAdjustmentModalProps> = ({
                         </div>
                     </div>
 
-                    <div className="bg-surface-variant px-6 py-5 border-t border-brand-border flex flex-col-reverse sm:flex-row justify-end gap-3">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="w-full sm:w-auto px-6 py-2.5 text-sm font-bold text-brand-text-muted hover:bg-surface-variant rounded-xl transition-all duration-200 active:scale-95 transition-all duration-300"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            className="w-full sm:w-auto px-6 py-2.5 text-sm font-black text-white bg-primary rounded-xl hover:shadow-lg hover:shadow-lg transition-all duration-200"
-                        >
-                            Apply Adjustment
-                        </button>
-                    </div>
+                    <ModalActions onCancel={onClose} submitLabel="Apply Adjustment" />
                 </form>
             </div>
         </div>,

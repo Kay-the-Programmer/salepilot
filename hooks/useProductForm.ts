@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Product, Category, StoreSettings, CustomAttribute } from '../types';
 import { generateDescription as fetchAIDescription } from '../services/geminiService';
 import { api } from '../services/api';
+import { blankProduct } from '../components/products/productModel';
 
 interface UseProductFormProps {
     productToEdit?: Product | null;
@@ -17,27 +18,10 @@ export const useProductForm = ({
     categories,
     storeSettings
 }: UseProductFormProps) => {
-    const getInitialProductState = useCallback((): Omit<Product, 'id'> => ({
-        name: '',
-        description: '',
-        sku: `${storeSettings.skuPrefix}${Math.floor(10000 + Math.random() * 90000)}`,
-        categoryId: undefined,
-        price: 0,
-        stock: 0,
-        imageUrls: [],
-        status: 'active',
-        barcode: '',
-        costPrice: 0,
-        supplierId: undefined,
-        brand: '',
-        reorderPoint: 0,
-        safetyStock: 0,
-        weight: 0,
-        dimensions: '',
-        variants: [],
-        customAttributes: {},
-        unitOfMeasure: 'unit',
-    }), [storeSettings.skuPrefix]);
+    const getInitialProductState = useCallback(
+        (): Omit<Product, 'id'> => blankProduct(storeSettings.skuPrefix),
+        [storeSettings.skuPrefix],
+    );
 
     const [product, setProduct] = useState<Omit<Product, 'id'>>(getInitialProductState());
     const [images, setImages] = useState<string[]>([]);

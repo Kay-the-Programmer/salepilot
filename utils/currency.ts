@@ -1,5 +1,3 @@
-import { StoreSettings } from '../types';
-
 /**
  * Currency formatter for contexts without per-store `StoreSettings` (platform/admin,
  * customer portal, etc.). Replaces the ad-hoc `new Intl.NumberFormat(...)` blocks that
@@ -84,28 +82,56 @@ export const isCashMethod = (
 export const isMobileMoneyMethod = (name: string | undefined | null): boolean =>
     ['mobile', 'lenco', 'mtn', 'airtel'].some(k => (name || '').toLowerCase().includes(k));
 
-export const formatCurrency =(amount: number | string | undefined, settings: StoreSettings): string => {
-    // Convert string to number if needed
-    const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
+/** Anything carrying a store's currency — `StoreSettings`, a partial of one
+ *  loaded mid-flight, or nothing at all. */
+export interface CurrencyLike {
+    currency?: { symbol?: string; position?: 'before' | 'after' } | null;
+}
 
-    if (numericAmount === undefined || isNaN(numericAmount)) {
-        return settings.currency.position === 'before'
-            ? `${settings.currency.symbol}0.00`
-            : `0.00${settings.currency.symbol}`;
-    }
+export interface MoneyStyle {
+    /**
+     * Prose rounding: no trailing `.00`, and whole units from 1,000 up.
+     * "You sold K12,400 today" rather than "K12,400.00". For figures a
+     * customer or an accountant reads, leave it off.
+     */
+    round?: boolean;
+}
 
-    const isNegative = numericAmount < 0;
-    const absAmount = Math.abs(numericAmount);
+/**
+ * The app's money formatter. Every amount a person reads goes through here.
+ *
+ * There were four of these. This one, `pdfMoney`, `crmModel.formatMoney` and
+ * the assistant's own, and they disagreed in ways that showed: the two newer
+ * copies grouped with `toLocaleString(undefined)`, so the same K1,234.56
+ * printed as "K1.234,56" in CRM for anyone whose browser is set to German
+ * while the till beside it still said "K1,234.56", and they wrote a negative
+ * as "K-20" against this one's "-K20". The copies existed for one honest
+ * reason, recorded in `pdfMoney`: this function used to demand a non-null
+ * `StoreSettings`, and exporters, PDF builders and the CRM all render before
+ * settings have loaded. So that is fixed here rather than worked around
+ * again — settings are optional, and without them the number is shown
+ * unadorned, which is the one safe answer. Inventing a "$" for a Zambian
+ * shop is not.
+ */
+export const formatCurrency = (
+    amount: number | string | null | undefined,
+    settings?: CurrencyLike | null,
+    style: MoneyStyle = {},
+): string => {
+    const parsed = typeof amount === 'string' ? parseFloat(amount) : Number(amount ?? 0);
+    const safe = Number.isFinite(parsed) ? parsed : 0;
 
+    const symbol = settings?.currency?.symbol ?? '';
+    const position = settings?.currency?.position ?? 'before';
+
+    const whole = style.round && Math.abs(safe) >= 1000;
     const numberPart = new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: style.round ? 0 : 2,
+        maximumFractionDigits: whole ? 0 : 2,
         useGrouping: true,
-    }).format(absAmount);
+    }).format(Math.abs(safe));
 
-    const combined = settings.currency.position === 'before'
-        ? `${settings.currency.symbol}${numberPart}`
-        : `${numberPart}${settings.currency.symbol}`;
-
-    return isNegative ? `-${combined}` : combined;
+    const combined = position === 'after' ? `${numberPart}${symbol}` : `${symbol}${numberPart}`;
+    // Minus in front of the whole thing, never between symbol and digits.
+    return safe < 0 ? `-${combined}` : combined;
 };

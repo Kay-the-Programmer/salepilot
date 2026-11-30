@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useToast } from '../../contexts/ToastContext';
 
 interface LencoPayProps {
@@ -43,6 +43,8 @@ const LencoPayButton: React.FC<LencoPayProps> = ({
     const { showToast } = useToast();
     const [isScriptLoaded, setIsScriptLoaded] = useState(false);
     const [isInternalProcessing, setIsInternalProcessing] = useState(false);
+    /** Re-entrancy guard for `handlePayment` — see the comment there. */
+    const payingRef = useRef(false);
 
     useEffect(() => {
         // ... (existing script loading logic remains same)
@@ -75,6 +77,18 @@ const LencoPayButton: React.FC<LencoPayProps> = ({
     }, []);
 
     const handlePayment = async () => {
+        // A ref, not `isInternalProcessing`: that only disables the button on
+        // the next render, and the popup path below never raised it at all.
+        if (payingRef.current) return;
+        payingRef.current = true;
+        try {
+            await startPayment();
+        } finally {
+            payingRef.current = false;
+        }
+    };
+
+    const startPayment = async () => {
         console.log('Proceed with Lenco clicked', { paymentChannel, providedReference });
 
         // Use merchant key if provided, otherwise fallback to env
@@ -149,25 +163,38 @@ const LencoPayButton: React.FC<LencoPayProps> = ({
             customer: safeCustomer,
         };
 
-        try {
-            window.LencoPay.getPaid({
-                ...payload,
-                onSuccess: (response: any) => {
-                    console.log('Lenco success:', response);
-                    onSuccess(response);
-                },
-                onClose: () => {
-                    if (onClose) onClose();
-                },
-                onConfirmationPending: () => {
-                    if (onConfirmationPending) {
-                        onConfirmationPending({ reference });
-                    }
-                },
-            });
-        } catch (err) {
-            console.error('Error invoking LencoPay:', err);
-        }
+        // `getPaid` returns as soon as the popup is up, so the guard has to be
+        // held until Lenco says how it went — otherwise it releases while the
+        // customer is still looking at the prompt.
+        setIsInternalProcessing(true);
+        await new Promise<void>((resolve) => {
+            let settled = false;
+            const done = () => { if (!settled) { settled = true; resolve(); } };
+            try {
+                window.LencoPay.getPaid({
+                    ...payload,
+                    onSuccess: (response: any) => {
+                        console.log('Lenco success:', response);
+                        done();
+                        onSuccess(response);
+                    },
+                    onClose: () => {
+                        done();
+                        if (onClose) onClose();
+                    },
+                    onConfirmationPending: () => {
+                        done();
+                        if (onConfirmationPending) {
+                            onConfirmationPending({ reference });
+                        }
+                    },
+                });
+            } catch (err) {
+                console.error('Error invoking LencoPay:', err);
+                done();
+            }
+        });
+        setIsInternalProcessing(false);
     };
 
     return (

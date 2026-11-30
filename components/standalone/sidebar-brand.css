@@ -1,0 +1,105 @@
+/* ============================================================
+   Sidebar brand signature
+   ============================================================
+   One header for every app sidebar: the SalePilot logo on top, the app's
+   own small label underneath. It started as the POS terminal rail's brand
+   block, which was the only sidebar that showed the actual logo — every
+   other app drew a Material icon beside a "SalePilot <App>" string, so the
+   product had sixteen different-looking front doors.
+
+   The styles live here rather than in crm.css or pos-shell.css because the
+   shells do not share a token vocabulary: the POS rail is built on the
+   --v2-* scale, the standalone rails on crm.css's --c-* scale, and the
+   Material shells (Settings, Assistant, Subscription) on Tailwind classes.
+   Only the --color-* triplets in index.css are defined for all of them, so
+   those are what this file uses, with literal fallbacks so the header still
+   reads correctly if it is ever mounted outside the themed tree.
+   ============================================================ */
+
+.sp-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px 20px;
+  flex-shrink: 0;
+}
+
+.sp-brand__logo {
+  height: 26px;
+  width: auto;
+  object-fit: contain;
+  align-self: flex-start;
+}
+
+.sp-brand__label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  padding-left: 2px;
+  color: rgb(var(--color-text-muted, 67 70 81));
+}
+
+/* The POS drawer closes from inside the brand block, so the button has to
+   sit at the top-right of the column rather than above the logo. */
+.sp-brand > .sp-brand__slot {
+  align-self: flex-end;
+  margin-bottom: 2px;
+}
+
+/* The Material shells (Settings, Assistant, Subscription) sit their rails on a
+   20px gutter rather than the rails' 8px one, so they take the roomier inset
+   instead of a Tailwind padding utility — those load in an order this file
+   cannot count on, and a px-5 that sometimes loses to .sp-brand is worse than
+   no modifier at all. */
+.sp-brand--inset { padding: 20px 20px 16px; }
+
+/* ---------- The same signature in a mobile top bar ----------
+   Centred between the app switcher and the sections menu, with the logo over
+   the label rather than beside it.
+
+   It is a plain flex child, not absolutely centred as the bare logo used to
+   be. Absolute centring looks identical until a bar grows a third thing —
+   Marketing's "Connected" pill, a notification dot — and then the pill is
+   drawn straight over the wordmark, because an absolute box cannot be
+   budged by its siblings. Instead the two control clusters are `flex: 1 1 0`,
+   which splits the leftover space evenly and leaves this block exactly in
+   the middle, and this block is the only one that shrinks, so a long label
+   ellipses rather than shoving a button off the bar.
+
+   Not clickable: the bar's buttons are either side of it, and a 10px label
+   is not a tap target. */
+.sp-brand--bar {
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  pointer-events: none;
+}
+.sp-brand--bar .sp-brand__logo { height: 22px; align-self: center; }
+.sp-brand--bar .sp-brand__label {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  padding-left: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* The bar's left and right control clusters. A flex basis of zero with an
+   equal grow factor splits the leftover space down the middle, so the brand
+   between them lands dead centre whatever each side is holding. The
+   `fit-content` floor is what stops a zero basis collapsing the cluster to
+   nothing on a narrow phone and letting its buttons spill over the brand —
+   below that width the brand gives way instead, which is the only one of
+   the three that can lose a few pixels harmlessly. */
+.sp-bar__side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+.sp-bar__side--end { justify-content: flex-end; }
+.sp-bar__side > * { flex-shrink: 0; }

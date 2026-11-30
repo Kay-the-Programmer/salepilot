@@ -112,9 +112,13 @@ describe('closingStockModel', () => {
         const report = buildClosingStockReport(products, mockCategories, mockSettings);
         const csv = buildClosingStockCsv(report, mockSettings);
 
-        expect(csv).toContain('"SKU","Barcode","Product Name"');
+        // RFC 4180 quotes only what has to be quoted — which is what every
+        // other export in the app does, now that they share one escaper.
+        expect(csv).toContain('SKU,Barcode,Product Name');
         expect(csv).toContain('"Coffee ""Special"" Blend"');
         expect(csv).toContain('--- SUMMARY ---');
-        expect(csv).toContain('"Total Closing Stock Valuation (Cost):"');
+        expect(csv).toContain('Total Closing Stock Valuation (Cost):');
+        // Rows are CRLF-separated, as Excel and the RFC expect.
+        expect(csv.split('\r\n').length).toBeGreaterThan(5);
     });
 });

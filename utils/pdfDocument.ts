@@ -3,6 +3,7 @@ import autoTable, { UserOptions } from 'jspdf-autotable';
 import { StoreSettings } from '../types';
 import { api, buildAssetUrl } from '../services/api';
 import { formatDocumentDate } from './date';
+import { formatCurrency } from './currency';
 import SalePilotMarkUrl from '../assets/salepilot.png';
 
 /**
@@ -43,22 +44,14 @@ export interface PdfLogo {
 /**
  * Grouped, two-decimal money for PDFs.
  *
- * Deliberately mirrors `formatCurrency` (utils/currency) rather than calling it:
- * that helper requires a non-null `StoreSettings`, and several exporters build
- * documents before settings have loaded.
+ * It used to mirror `formatCurrency` instead of calling it, because that
+ * helper demanded a non-null `StoreSettings` and exporters build documents
+ * before settings have loaded. `formatCurrency` now takes them as optional,
+ * so this is the same function and the name is kept only because every
+ * exporter reads better for it.
  */
-export const pdfMoney = (n: number | string | null | undefined, settings: PdfSettings): string => {
-    const num = typeof n === 'string' ? parseFloat(n) : Number(n ?? 0);
-    const safe = Number.isFinite(num) ? num : 0;
-    const symbol = settings?.currency?.symbol ?? '';
-    const value = new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-        useGrouping: true,
-    }).format(Math.abs(safe));
-    const combined = settings?.currency?.position === 'after' ? `${value}${symbol}` : `${symbol}${value}`;
-    return safe < 0 ? `-${combined}` : combined;
-};
+export const pdfMoney = (n: number | string | null | undefined, settings: PdfSettings): string =>
+    formatCurrency(n, settings);
 
 /** Grouped plain number — quantities, counts, stock levels. */
 export const pdfNumber = (n: number | string | null | undefined): string => {

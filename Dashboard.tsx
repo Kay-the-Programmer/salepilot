@@ -20,6 +20,7 @@ const InventoryApp = lazy(() => import('@/components/inventory-app/InventoryApp'
 const TeamApp = lazy(() => import('@/components/team-app/TeamApp'));
 const ProcureApp = lazy(() => import('@/components/procure-app/ProcureApp'));
 const MenuApp = lazy(() => import('@/components/menu-app/MenuApp'));
+const LodgeApp = lazy(() => import('@/components/lodge-app/LodgeApp'));
 const AssistantApp = lazy(() => import('@/pages/assistant/AssistantApp'));
 const AuditApp = lazy(() => import('@/pages/audit/AuditApp'));
 const NotificationsApp = lazy(() => import('@/pages/notifications/NotificationsApp'));
@@ -36,7 +37,7 @@ const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
 // The Super Admin platform pages now live inside a single standalone app shell
 // (its own navigation + brand chrome), opened from the app switcher like the other apps.
 const SuperAdminApp = lazy(() => import('@/components/superadmin-app/SuperAdminApp'));
-const UserGuidePage = lazy(() => import('@/pages/UserGuidePage'));
+const HelpApp = lazy(() => import('@/components/help-app/HelpApp'));
 const SupportPage = lazy(() => import('@/pages/SupportPage'));
 
 import { useToast } from './contexts/ToastContext';
@@ -45,6 +46,7 @@ import { useLogoutModal } from './contexts/LogoutModalContext';
 import { useAppSwitcher } from './contexts/AppSwitcherContext';
 import { getCurrentUser, logout, getUsers, saveUser, deleteUser, verifySession, changePassword } from './services/authService';
 import { api, getOnlineStatus, syncOfflineMutations, getPendingMutationCount } from './services/api';
+import { isNetworkError } from './services/apiErrorMessages';
 import { dbService } from './services/dbService';
 import {
     BuildingStorefrontIcon
@@ -86,6 +88,7 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
     dash: 'reports',
     crm: 'customers',
     menu: 'menu',
+    lodge: 'lodge',
     inv: 'inventory',
     team: 'users',
     procure: 'suppliers',
@@ -908,6 +911,41 @@ export default function Dashboard() {
             );
             fetchData();
         } catch (err: any) { showToast(err.message, 'error'); }
+    };
+
+    /**
+     * Save a name and number captured at the till straight into Customers.
+     *
+     * Deliberately not the generic save handler: the till needs the saved
+     * record back to attach to the sale in the same tap, and it must not
+     * trigger a full app refetch in the middle of serving someone. Offline it
+     * answers null rather than queueing a POST — the sale already carries the
+     * name and number, and the server find-or-creates the customer by phone
+     * when the sale lands, so queueing one too would make two records for the
+     * same person.
+     */
+    const handleCreateCustomerAtTill = async (details: { name: string; phone: string }): Promise<Customer | null> => {
+        if (!navigator.onLine) return null;
+        let result: any;
+        try {
+            result = await api.post<Customer>('/customers', {
+                name: details.name,
+                phone: details.phone || undefined,
+            }, { skipQueue: true });
+        } catch (err: any) {
+            // A dead connection is not a refusal — the sale carries the details
+            // and the server writes the customer when it lands. Anything the
+            // server actually said (a 403, a validation error) reaches the till.
+            if (isNetworkError(err)) return null;
+            throw err;
+        }
+        if ((result as any)?.offline || !(result as any)?.id) return null;
+        const created = result as Customer;
+        setCustomers(prev => [...prev, created]);
+        try {
+            await dbService.bulkPut('customers', [{ ...created, storeId: currentUser?.currentStoreId } as Customer]);
+        } catch { /* cache is best-effort */ }
+        return created;
     };
 
     const handleDeleteCustomer = async (customerId: string) => {
@@ -1733,6 +1771,50 @@ export default function Dashboard() {
         );
     }
 
+    // ── Standalone Rooms app (/lodge, /lodge/bookings, /lodge/revenue) ──
+    // Gated on the page permission here. The TIER is left to the app itself,
+    // which asks the server and shows its own upsell on a 402 rather than
+    // bouncing the user back to the dashboard with no explanation. The backend
+    // refuses the API either way, so this check is presentation, not security.
+    //
+    // Deliberately NOT gated on business mode. A lodge with a restaurant is the
+    // ordinary case and business_mode holds one value, so rooms are a capability
+    // a store has rather than a shape it takes.
+    const lodgeParts = location.pathname.split('/');
+    if (lodgeParts[1] === 'lodge' && currentUser) {
+        const lodgeAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
+        if (!lodgeAllowedPages.includes('lodge')) {
+            return <Navigate to="/" replace />;
+        }
+        const lodgeSection = (lodgeParts[2] === 'bookings' || lodgeParts[2] === 'revenue'
+            ? lodgeParts[2]
+            : 'rooms') as 'rooms' | 'bookings' | 'revenue';
+        return (
+            <OnboardingProvider user={currentUser}>
+                <NotificationProvider user={currentUser}>
+                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                        <LodgeApp
+                            section={lodgeSection}
+                            user={currentUser}
+                            storeSettings={storeSettings}
+                            // No `locked` prop on purpose: the app asks the
+                            // server and shows its upsell on a 402. Guessing
+                            // here would get a TRIAL store wrong, since the
+                            // trial unlocks everything server-side while
+                            // `hasModule` would read it as locked.
+                            // A stay settles into a real sale, so the shared
+                            // data this dispatcher owns is stale afterwards.
+                            onRefresh={fetchData}
+                            onNavigate={(s) => navigate(s === 'rooms' ? '/lodge' : `/lodge/${s}`)}
+                            onExit={() => navigate('/')}
+                            onLogout={handleLogout}
+                        />
+                    </Suspense>
+                </NotificationProvider>
+            </OnboardingProvider>
+        );
+    }
+
     // ── Standalone User Manager app (/team, /team/roles) ──
     // Admin-only. Adding an extra user beyond the free seat is a premium add-on.
     const teamParts = location.pathname.split('/');
@@ -1836,7 +1918,7 @@ export default function Dashboard() {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : 'sell'} onSettingsSaved={setStoreSettings} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : 'sell'} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
         );
 
         return (
@@ -1918,15 +2000,36 @@ export default function Dashboard() {
         );
     }
 
-    // ── User guide & support (universal help pages, standalone chrome) ──
-    if (seg === 'user-guide' || seg === 'support') {
-        if (seg === 'support' && !allowedPages.includes('support')) return <Navigate to="/" replace />;
+    // ── The user guide (/user-guide) ──
+    // A standalone app rather than a page in the generic shell: it is a book
+    // with chapters, so it wants the rail every other app has, and the same
+    // guide is compiled into the Windows and Android apps from one source.
+    if (seg === 'user-guide') {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
                     <Suspense fallback={suspenseFallback}>
-                        <StandaloneShell title={seg === 'support' ? 'Support' : 'User Guide'}>
-                            {seg === 'support' ? <SupportPage /> : <UserGuidePage />}
+                        <HelpApp
+                            user={currentUser}
+                            onExit={() => navigate('/')}
+                            onLogout={handleLogout}
+                        />
+                    </Suspense>
+                    {accountOverlays}
+                </NotificationProvider>
+            </OnboardingProvider>
+        );
+    }
+
+    // ── Support (universal help page, standalone chrome) ──
+    if (seg === 'support') {
+        if (!allowedPages.includes('support')) return <Navigate to="/" replace />;
+        return (
+            <OnboardingProvider user={currentUser}>
+                <NotificationProvider user={currentUser}>
+                    <Suspense fallback={suspenseFallback}>
+                        <StandaloneShell title="Support">
+                            <SupportPage />
                         </StandaloneShell>
                     </Suspense>
                     {accountOverlays}

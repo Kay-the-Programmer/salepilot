@@ -1,10 +1,16 @@
 import React from 'react';
+import { User } from '../../types';
 import { getCurrentUser } from '../../services/authService';
 import AppSwitcher from './AppSwitcher';
 import AppNavMenu, { AppNavItem } from './AppNavMenu';
-import Logo from '../../assets/logo.png';
+import SidebarBrand from './SidebarBrand';
 
 interface StandaloneTopBarProps {
+    /**
+     * The app's small label under the logo — the same string its sidebar
+     * shows, so the header reads the same whichever width you are at.
+     */
+    label: string;
     /** The current app's own sections, surfaced in the right-hand menu. */
     navItems?: AppNavItem[];
     /** Route of this app, to highlight it in the app switcher (e.g. 'crm'). */
@@ -14,6 +20,10 @@ interface StandaloneTopBarProps {
     onLogout?: () => void;
     /** Override the bar element classes (e.g. a different hide breakpoint). */
     className?: string;
+    /** Override the icon-button classes, for the crm.css-styled rails. */
+    iconClassName?: string;
+    /** The signed-in user, where the app already has it to hand. */
+    user?: User | null;
     /** App-specific controls rendered just after the app switcher (left). */
     leftExtra?: React.ReactNode;
     /** App-specific controls rendered just before the menu (right). */
@@ -23,25 +33,39 @@ interface StandaloneTopBarProps {
 const ICON_BTN = 'inline-flex items-center justify-center w-10 h-10 rounded-full text-brand-text-muted hover:bg-surface-variant active:scale-90 transition';
 
 /**
- * The unified standalone-app mobile top bar: an app switcher on the left, the
- * SalePilot logo centred, and the current app's sections menu + light/dark
- * toggle on the right. Pulls the signed-in user itself so apps that don't pass
- * `user` down can still use it.
+ * The mobile top bar every app wears: the app switcher on the left, the
+ * SalePilot signature centred — logo over the app's own label, the same
+ * block the sidebar opens with — and the sections menu on the right.
+ *
+ * There were five of these. This file held the Tailwind one (Settings,
+ * Assistant, Downloads, Marketing, Subscription) and AppShell, Expenses,
+ * Business Manager and Super Admin each repeated the crm.css one inline,
+ * right down to the centred `<img>`. They agreed on the shape and nothing
+ * else, so the bars drifted: only the Tailwind one took `leftExtra`, only
+ * the inline ones could show a notification dot, and none of them named the
+ * app you were actually in.
+ *
+ * Now there is one bar and two skins. `className` and `iconClassName` are
+ * the whole difference — the crm.css apps pass their own classes because
+ * their stylesheet, not Tailwind, is what is loaded in that tree.
  */
 export const StandaloneTopBar: React.FC<StandaloneTopBarProps> = ({
-    navItems = [], currentRoute, onExit, onLogout, className, leftExtra, rightExtra,
+    label, navItems = [], currentRoute, onExit, onLogout,
+    className, iconClassName, user, leftExtra, rightExtra,
 }) => {
-    const user = getCurrentUser();
+    // Apps that don't thread `user` down still need one for the switcher.
+    const currentUser = user ?? getCurrentUser();
+    const iconBtn = iconClassName ?? ICON_BTN;
     return (
         <header className={className ?? 'relative md:hidden flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-3 z-20'}>
-            <div className="flex items-center gap-1 min-w-0">
-                <AppSwitcher user={user} currentRoute={currentRoute} triggerClassName={ICON_BTN} />
+            <div className="sp-bar__side">
+                <AppSwitcher user={currentUser} currentRoute={currentRoute} triggerClassName={iconBtn} />
                 {leftExtra}
             </div>
-            <img src={Logo} alt="SalePilot" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-7 w-auto pointer-events-none" />
-            <div className="flex items-center gap-1">
+            <SidebarBrand label={label} className="sp-brand--bar" />
+            <div className="sp-bar__side sp-bar__side--end">
                 {rightExtra}
-                <AppNavMenu items={navItems} onExit={onExit} onLogout={onLogout} triggerClassName={ICON_BTN} />
+                <AppNavMenu items={navItems} onExit={onExit} onLogout={onLogout} triggerClassName={iconBtn} />
             </div>
         </header>
     );

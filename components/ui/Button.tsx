@@ -19,7 +19,7 @@ export function Button({
 }: ButtonProps) {
     const baseClasses = "items-center justify-center font-medium rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed";
 
-    // Size classes (default to standard size used in SupplierFormModal)
+    // Size classes (default to the standard form-button size)
     const sizeClasses = "px-4 py-2.5";
 
     const variantClasses = {

@@ -4,10 +4,23 @@ import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { Product, StoreSettings } from '../types';
 import { formatCurrency } from '../utils/currency';
+import { printHtml, snapshotForPrint } from '../utils/printHtml';
+import { useToast } from '../contexts/ToastContext';
 import { Button } from './ui/Button';
 import {
     XMarkIcon,
 } from './icons';
+
+
+/** The label's own print stylesheet — the print window gets none of the app's. */
+const PRINT_CSS = `
+    body { text-align: center; font-family: sans-serif; }
+    .label-container { display: inline-block; padding: 1rem; border: 1px dashed #ccc; }
+    h3 { margin: 0 0 0.25rem; }
+    p { margin: 0; font-size: 1.25rem; font-weight: bold; }
+    img, canvas { max-width: 100%; }
+    .codes { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 0.5rem; }
+`;
 
 interface LabelPrintModalProps {
     isOpen: boolean;
@@ -20,6 +33,7 @@ const LabelPrintModal: React.FC<LabelPrintModalProps> = ({ isOpen, onClose, prod
     const barcodeRef = useRef<HTMLCanvasElement>(null);
     const qrCodeRef = useRef<HTMLCanvasElement>(null);
     const printAreaRef = useRef<HTMLDivElement>(null);
+    const { showToast } = useToast();
 
     useEffect(() => {
         if (isOpen && product) {
@@ -46,20 +60,18 @@ const LabelPrintModal: React.FC<LabelPrintModalProps> = ({ isOpen, onClose, prod
     }, [isOpen, product]);
 
     const handlePrint = () => {
-        const printContents = printAreaRef.current?.innerHTML;
-        const printWindow = window.open('', '', 'height=600,width=800');
-
-        if (printWindow && printContents) {
-            printWindow.document.write('<html><head><title>Print Label</title>');
-            printWindow.document.write('<style>body { text-align: center; font-family: sans-serif; } .label-container { display: inline-block; padding: 1rem; border: 1px dashed #ccc; } h3 { margin: 0 0 0.25rem; } p { margin: 0; font-size: 1.25rem; font-weight: bold; } canvas { max-width: 100%; } .codes { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 0.5rem; } </style>');
-            printWindow.document.write('</head><body>');
-            printWindow.document.write(printContents);
-            printWindow.document.write('</body></html>');
-            printWindow.document.close();
-            printWindow.focus();
-            printWindow.print();
-            printWindow.close();
-        }
+        if (!printAreaRef.current) return;
+        // `snapshotForPrint` is what makes the barcode come out: the label is
+        // drawn into a <canvas>, and a canvas copied through innerHTML carries
+        // the element but not the pixels, so this printed an empty box.
+        printHtml({
+            title: 'Print Label',
+            body: snapshotForPrint(printAreaRef.current),
+            styles: PRINT_CSS,
+            width: 800,
+            height: 600,
+            onBlocked: message => showToast(message, 'error'),
+        });
     };
 
     if (!isOpen || !product) return null;

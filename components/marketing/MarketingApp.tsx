@@ -59,6 +59,7 @@ export const MarketingApp: React.FC<MarketingAppProps> = ({ onUpgrade, onLogout 
         <div className="h-full flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
             {/* Header */}
             <StandaloneTopBar
+                label="Marketing"
                 className="relative flex-shrink-0 flex items-center justify-between border-b border-brand-border bg-surface px-3 h-16 z-20"
                 currentRoute="marketing"
                 onLogout={onLogout}

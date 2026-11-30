@@ -11,9 +11,14 @@ import { useNavigate } from 'react-router-dom';
  * layer fires `salepilot:subscription-required` for exactly this, and billing
  * stays reachable from inside the lock so the button always works.
  *
- * `salepilot:plan-limit` is the softer case: they are paid up but at a
- * ceiling (shops, staff logins, products), so the app keeps working and this
- * only explains what ran out.
+ * `salepilot:plan-limit` is the softer case: they are paid up but at a ceiling
+ * (staff logins), so the app keeps working and this only explains what ran out.
+ *
+ * `salepilot:feature-locked` is softer still: they are paid up and inside every
+ * ceiling, but the thing they just reached for — the books, invoices, reorder
+ * suggestions, SMS — belongs to a higher tier. It names the tier that includes
+ * it rather than saying "upgrade", and it never fires for a background read.
+ * See `PRICING.md`.
  */
 
 interface LapseDetail {
@@ -29,6 +34,23 @@ interface LimitDetail {
     message?: string;
 }
 
+interface LockedDetail {
+    module?: string;
+    requiredPlan?: string;
+    requiredPlanName?: string;
+    message?: string;
+}
+
+/** What each paid capability is called to a shopkeeper. */
+const MODULE_LABELS: Record<string, string> = {
+    books: 'Keeping your books',
+    receivables: 'Quotes, invoices and money owed to you',
+    auto_reorder: 'Buying suggestions',
+    sms_messaging: 'SMS to customers',
+    multi_shop: 'All your shops on one dashboard',
+    lodge: 'Rooms and bookings',
+};
+
 const LIMIT_LABELS: Record<string, string> = {
     stores: 'shops',
     seats: 'staff logins',
@@ -39,21 +61,26 @@ const SubscriptionRequiredHost: React.FC = () => {
     const navigate = useNavigate();
     const [lapse, setLapse] = useState<LapseDetail | null>(null);
     const [limit, setLimit] = useState<LimitDetail | null>(null);
+    const [locked, setLocked] = useState<LockedDetail | null>(null);
 
     useEffect(() => {
         const onLapse = (e: Event) => setLapse((e as CustomEvent).detail || {});
         const onLimit = (e: Event) => setLimit((e as CustomEvent).detail || {});
+        const onLocked = (e: Event) => setLocked((e as CustomEvent).detail || {});
         window.addEventListener('salepilot:subscription-required', onLapse as EventListener);
         window.addEventListener('salepilot:plan-limit', onLimit as EventListener);
+        window.addEventListener('salepilot:feature-locked', onLocked as EventListener);
         return () => {
             window.removeEventListener('salepilot:subscription-required', onLapse as EventListener);
             window.removeEventListener('salepilot:plan-limit', onLimit as EventListener);
+            window.removeEventListener('salepilot:feature-locked', onLocked as EventListener);
         };
     }, []);
 
     const toBilling = useCallback(() => {
         setLapse(null);
         setLimit(null);
+        setLocked(null);
         navigate('/subscription');
     }, [navigate]);
 
@@ -108,7 +135,7 @@ const SubscriptionRequiredHost: React.FC = () => {
                     </h2>
                     <p className="mt-2 text-sm text-brand-text-muted">
                         {limit.message || `Your plan includes ${limit.allowed} ${what}.`}
-                        {' '}Every feature is included on every plan — a larger plan simply raises this ceiling.
+                        {' '}A larger plan raises this ceiling — nothing you have already set up changes.
                     </p>
                     <div className="mt-5 flex gap-2">
                         <button
@@ -122,6 +149,43 @@ const SubscriptionRequiredHost: React.FC = () => {
                             className="flex-1 py-3 rounded-xl font-semibold bg-sp-navy text-white active:scale-[0.98] transition"
                         >
                             See plans
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (locked) {
+        const what = MODULE_LABELS[locked.module || ''] || 'This';
+        const tier = locked.requiredPlanName;
+        return (
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="feature-locked-title"
+                className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
+            >
+                <div className="w-full max-w-md rounded-2xl bg-surface border border-brand-border shadow-xl p-6">
+                    <h2 id="feature-locked-title" className="text-lg font-bold text-brand-text">
+                        {what} {tier ? `is on ${tier}` : 'is on a larger plan'}
+                    </h2>
+                    <p className="mt-2 text-sm text-brand-text-muted">
+                        {locked.message
+                            || 'Your plan does not include this yet. Everything else in your shop carries on as normal.'}
+                    </p>
+                    <div className="mt-5 flex gap-2">
+                        <button
+                            onClick={() => setLocked(null)}
+                            className="flex-1 py-3 rounded-xl font-semibold border border-brand-border text-brand-text"
+                        >
+                            Not now
+                        </button>
+                        <button
+                            onClick={toBilling}
+                            className="flex-1 py-3 rounded-xl font-semibold bg-sp-navy text-white active:scale-[0.98] transition"
+                        >
+                            {tier ? `See ${tier}` : 'See plans'}
                         </button>
                     </div>
                 </div>

@@ -5,10 +5,10 @@ import { toDateInputValue } from '../../utils/date';
 import {
     ChevronDownIcon,
     CreditCardIcon,
-    XMarkIcon,
 } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
 import { Modal } from '../ui/Modal';
+import { DialogHeader } from '../ui/DialogHeader';
 
 interface UnifiedRecordPaymentModalProps {
     isOpen: boolean;
@@ -16,6 +16,12 @@ interface UnifiedRecordPaymentModalProps {
     title?: string;
     invoiceId: string;
     invoiceNumber?: string;
+    /**
+     * What the thing being paid is called. 'Invoice' for the books, 'Order'
+     * for a shop order — the modal is the same either way, and was copied
+     * once already for want of this one word.
+     */
+    documentLabel?: string;
     balanceDue: number;
     customerOrSupplierName?: string;
     paymentMethods: { id: string; name: string; }[];
@@ -33,6 +39,7 @@ const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
     title = 'Record Payment',
     invoiceId,
     invoiceNumber,
+    documentLabel = 'Invoice',
     balanceDue,
     customerOrSupplierName,
     paymentMethods,
@@ -66,7 +73,7 @@ const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
             const n = parseFloat(amount);
             showToast(
                 n > balanceDue + 0.001
-                    ? `That is more than the ${formatCurrency(balanceDue, storeSettings as any)} still due on this invoice.`
+                    ? `That is more than the ${formatCurrency(balanceDue, storeSettings)} still due on this ${documentLabel.toLowerCase()}.`
                     : 'Enter how much was paid. It must be more than zero.',
                 'error',
             );
@@ -79,21 +86,12 @@ const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
     return (
         <Modal open onClose={onClose} size="lg" sheet ariaLabel="Record payment">
                 <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
-                    {/* Header */}
-                    <div className="flex items-center justify-between gap-3 px-6 py-5 border-b border-brand-border">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                <CreditCardIcon className="w-5 h-5 text-primary" />
-                            </div>
-                            <div className="min-w-0">
-                                <h3 className="text-lg font-bold text-brand-text tracking-tight leading-tight">{title}</h3>
-                                <p className="text-xs text-brand-text-muted truncate">Invoice {invoiceNumber || invoiceId}</p>
-                            </div>
-                        </div>
-                        <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg text-brand-text-muted hover:bg-surface-variant transition-colors flex-shrink-0">
-                            <XMarkIcon className="w-5 h-5" />
-                        </button>
-                    </div>
+                    <DialogHeader
+                        icon={<CreditCardIcon className="w-5 h-5 text-primary" />}
+                        title={title}
+                        subtitle={`${documentLabel} ${invoiceNumber || invoiceId}`}
+                        onClose={onClose}
+                    />
 
                     {/* Body */}
                     <div className="px-6 py-6 space-y-6 overflow-y-auto flex-1 custom-scrollbar">

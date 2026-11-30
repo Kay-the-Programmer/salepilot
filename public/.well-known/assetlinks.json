@@ -1,10 +1,11 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "space.salepilot",
-    "sha256_cert_fingerprints":
-    ["4C:9C:B9:67:C7:3D:E1:26:11:38:65:42:83:C5:D1:08:41:C5:09:49:39:93:BF:0C:9D:FD:8D:CF:17:FB:52:6D"]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.salepilot",
+      "sha256_cert_fingerprints":
+        ["71:19:4F:1A:F4:B5:37:1F:25:F8:CC:3E:3E:A8:01:86:CB:9B:8A:5E:F7:CA:14:58:6C:10:A1:F3:50:08:D9:83"]
+    }
   }
-}]
-
+]

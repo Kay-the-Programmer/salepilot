@@ -25,6 +25,18 @@ export const subscriptionStatusMeta: Record<string, { tone: PillTone; label: str
     canceled: { tone: 'neutral', label: 'Canceled' },
 };
 
+/**
+ * The subscription statuses a human may pick, in the order they are offered.
+ *
+ * Taken from the map above so there is one answer to "what statuses are
+ * there" — the three `<select>`s across the Super Admin pages each spelled
+ * the four `<option>`s out by hand, which is three places to forget when a
+ * fifth status arrives.
+ */
+export const SUBSCRIPTION_STATUS_OPTIONS = (
+    ['trial', 'active', 'past_due', 'canceled'] as const
+).map(value => ({ value, label: subscriptionStatusMeta[value].label }));
+
 /** Order fulfillment status → pill tone + label. */
 export const fulfillmentStatusMeta: Record<string, { tone: PillTone; label: string }> = {
     pending: { tone: 'amber', label: 'Pending' },
@@ -45,6 +57,22 @@ export const paymentStatusMeta: Record<string, { tone: PillTone; label: string }
     pending: { tone: 'amber', label: 'Pending' },
     overdue: { tone: 'danger', label: 'Overdue' },
     unpaid: { tone: 'danger', label: 'Unpaid' },
+};
+
+/**
+ * Platform payment-record status → pill tone + label.
+ *
+ * The platform's own payment rows, not a shop's invoices — hence separate
+ * from `paymentStatusMeta` above, which speaks of paid / overdue / unpaid.
+ * This was written out twice, identically, in the Subscriptions and Store
+ * Details pages.
+ */
+export const paymentRecordStatusMeta: Record<string, { tone: PillTone; label: string }> = {
+    completed: { tone: 'success', label: 'Paid' },
+    pending: { tone: 'amber', label: 'Pending' },
+    failed: { tone: 'danger', label: 'Failed' },
+    canceled: { tone: 'neutral', label: 'Canceled' },
+    cancelled: { tone: 'neutral', label: 'Canceled' },
 };
 
 /** Purchase-order status → pill tone + label. */
@@ -72,6 +100,7 @@ export const subscriptionMeta = (s?: string) => subscriptionStatusMeta[s ?? ''] 
 export const fulfillmentMeta = (s?: string) => fulfillmentStatusMeta[s ?? ''] ?? { tone: 'neutral' as PillTone, label: s ?? '—' };
 export const paymentMeta = (s?: string) => paymentStatusMeta[s ?? ''] ?? { tone: 'neutral' as PillTone, label: s ?? '—' };
 export const purchaseOrderMeta = (s?: string) => purchaseOrderStatusMeta[s ?? ''] ?? { tone: 'neutral' as PillTone, label: s ?? '—' };
+export const paymentRecordMeta = (s?: string) => paymentRecordStatusMeta[(s ?? '').toLowerCase()] ?? { tone: 'neutral' as PillTone, label: s || '—' };
 
 /** Warm bg+text classes for a tone — for badges that keep their own markup/sizing. */
 export const toneClass = (tone: PillTone) => TONE_CLASS[tone];

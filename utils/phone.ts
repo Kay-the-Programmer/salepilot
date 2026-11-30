@@ -37,3 +37,35 @@ export const phoneError = (value: string): string | null => {
     if (digits > PHONE_MAX_DIGITS) return `A phone number cannot be longer than ${PHONE_MAX_DIGITS} digits.`;
     return null;
 };
+
+/**
+ * The part of a number that identifies the person, for comparing two numbers
+ * that were written differently.
+ *
+ * 0977 123456 and +260 977 123456 are one phone, and a shop will write a
+ * regular's number both ways within the same week. The country code and the
+ * trunk "0" are the whole difference, so the comparison is on the last nine
+ * digits — the national significant number across the markets this runs in.
+ * A shorter number compares whole, because there is nothing to strip.
+ *
+ * The same rule is applied by the server when it matches a number taken at a
+ * till against the shop's customers, so the till and the server never disagree
+ * about whether two numbers are the same person.
+ */
+export const phoneKey = (value: string | null | undefined): string => {
+    const digits = (value ?? '').replace(/\D/g, '');
+    return digits.length > 9 ? digits.slice(-9) : digits;
+};
+
+/** Are these two numbers the same person's? Blank and too-short never match. */
+export const samePhone = (a: string | null | undefined, b: string | null | undefined): boolean => {
+    const key = phoneKey(a);
+    return key.length >= PHONE_MIN_DIGITS && key === phoneKey(b);
+};
+
+/**
+ * What a partly-typed number should look for. Leading zeros go, so typing the
+ * local form of a number finds a customer stored in international form.
+ */
+export const phoneSearchNeedle = (typed: string): string =>
+    phoneKey(typed).replace(/^0+/, '');

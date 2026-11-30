@@ -10,6 +10,7 @@ import { buildReceiptBytes, receiptCode } from '../../utils/receiptEscPos';
 import { PrinterError, PrinterStatus, getOpenDrawer, getPaperWidth, getPrinterStatus, isSupported, printBytes, reconnect } from '../../services/thermalPrinter';
 import { useToast } from '../../contexts/ToastContext';
 import { receiptWhatsAppLink } from '../../utils/receiptWhatsApp';
+import { printHtml, snapshotForPrint } from '../../utils/printHtml';
 
 interface ReceiptModalProps {
     isOpen: boolean;
@@ -136,32 +137,12 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
     };
 
     const handleBrowserPrint = () => {
-        if (!modalPrintAreaRef.current || !barcodeRef.current) return;
+        if (!modalPrintAreaRef.current) return;
 
-        const printWindow = window.open('', '', 'height=600,width=400');
-        if (!printWindow) {
-            showToast("Could not open print window. Please check your browser's pop-up settings.", "error");
-            return;
-        }
-
-        const barcodeDataUrl = barcodeRef.current.toDataURL();
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = modalPrintAreaRef.current.innerHTML;
-
-        const canvas = tempDiv.querySelector('canvas');
-        if (canvas) {
-            const img = document.createElement('img');
-            img.src = barcodeDataUrl;
-            img.style.maxWidth = '100%';
-            img.style.height = 'auto';
-            canvas.parentNode?.replaceChild(img, canvas);
-        }
-
-        const finalHtml = tempDiv.innerHTML;
-
-        printWindow.document.write('<html><head><title>Receipt</title>');
-        printWindow.document.write(`
-            <style>
+        // The barcode is a <canvas>; `snapshotForPrint` turns it into an
+        // <img> so it survives the copy into the print window.
+        const body = snapshotForPrint(modalPrintAreaRef.current);
+        const styles = `
                 @page { margin: 0; }
                 body {
                     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -214,17 +195,16 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                 * { color: #000 !important; background: transparent !important; }
                 .barcode-wrapper { text-align: center; margin-top: 20px; }
                 .barcode-wrapper img { margin: 0 auto; display: block; }
-            </style>
-        `);
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(finalHtml);
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-        }, 250);
+        `;
+
+        printHtml({
+            title: 'Receipt',
+            body,
+            styles,
+            width: 400,
+            height: 600,
+            onBlocked: message => showToast(message, 'error'),
+        });
     };
 
     return createPortal(

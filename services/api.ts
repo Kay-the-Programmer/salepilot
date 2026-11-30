@@ -147,7 +147,7 @@ export const getAuthHeaders = (): Record<string, string> => {
 
 // Error wording lives in its own module so it is pure and testable.
 export { OFFLINE_MESSAGE, NetworkError, messageForStatus } from './apiErrorMessages';
-import { NetworkError, messageForStatus } from './apiErrorMessages';
+import { NetworkError, messageForStatus, isNetworkError } from './apiErrorMessages';
 
 // Lightweight HTTP error with status and optional payload for better UI handling
 export class HttpError extends Error {
@@ -206,14 +206,22 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
     //  • SUBSCRIPTION_REQUIRED — the trial or subscription has lapsed past its
     //    grace. Nothing in the shop works until they pay, so this is not an
     //    in-context upsell; it takes over the screen.
-    //  • PLAN_LIMIT — they are inside their plan but at a ceiling (shops,
-    //    staff logins, products). Offers an upgrade to a larger tier.
-    //  • module — legacy per-feature lock. Kept because the gates still exist
-    //    and a store mid-migration may still hit one.
+    //  • PLAN_LIMIT — they are inside their plan but at a ceiling (staff
+    //    logins). Offers an upgrade to a larger tier.
+    //  • FEATURE_NOT_IN_PLAN — they are paid up, but this capability belongs to
+    //    a higher tier (the books, invoices, reorder suggestions, SMS). A soft
+    //    nudge naming the tier, not a lock. `MODULE_LOCKED` is the same thing
+    //    under its older name, still sent by a couple of controllers.
     //
     // Each is broadcast for a global host to present, then still thrown so the
     // calling feature fails gracefully.
+    //
+    // A tier refusal on a plain GET is deliberately silent: the app fetches the
+    // ledger, supplier invoices and recurring costs for every shop at start-up,
+    // and a shopkeeper on the entry tier must not be met by a modal at login.
+    // Only something they did — a POST, PUT, PATCH or DELETE — earns a nudge.
     if (resp.status === 402 && body && typeof body === 'object' && typeof window !== 'undefined') {
+      const method = String(init.method || 'GET').toUpperCase();
       try {
         if (body.code === 'SUBSCRIPTION_REQUIRED') {
           window.dispatchEvent(new CustomEvent('salepilot:subscription-required', {
@@ -223,16 +231,14 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
           window.dispatchEvent(new CustomEvent('salepilot:plan-limit', {
             detail: { limit: body.limit, allowed: body.allowed, used: body.used, message },
           }));
-        } else if (body.module) {
-          // A module 402 used to open a separate add-on paywall offering that
-          // one feature for a monthly fee. Nothing is sold per feature any
-          // more — every tier includes everything, and modules are granted by
-          // the subscription and revoked when it lapses — so a module 402 can
-          // only mean the subscription is not active. That is the same thing
-          // SUBSCRIPTION_REQUIRED means, so it takes the same route and the
-          // user sees one explanation instead of two competing ones.
-          window.dispatchEvent(new CustomEvent('salepilot:subscription-required', {
-            detail: { message, module: body.module },
+        } else if ((body.code === 'FEATURE_NOT_IN_PLAN' || body.code === 'MODULE_LOCKED' || body.module) && method !== 'GET') {
+          window.dispatchEvent(new CustomEvent('salepilot:feature-locked', {
+            detail: {
+              module: body.module,
+              requiredPlan: body.requiredPlan,
+              requiredPlanName: body.requiredPlanName,
+              message,
+            },
           }));
         }
       } catch (_) { }
@@ -421,7 +427,67 @@ const ENDPOINT_TO_STORE: Record<string, string> = {
   '/settings': 'settings'
 };
 
-export const api = {
+/**
+ * Mutations that are in flight right now, keyed by what they would write.
+ *
+ * The server can already recognise a mutation it has seen before: every call
+ * carries an `X-Idempotency-Key` and `idempotency.middleware` replays the
+ * first reply instead of writing again. But that key is minted PER CALL, so it
+ * only protects a RETRY of one call. Two clicks on Save are two calls with two
+ * different keys, and the server has no way to know they were meant to be one.
+ *
+ * Disabling the button covers most of it — React flushes a click's state
+ * update before the next click is handled — but not the cases where the busy
+ * flag is only raised after an `await` (a confirmation dialog, a validation
+ * round-trip), and not a form that submits on Enter held down. Those are
+ * exactly the paths where the user never meant two.
+ *
+ * So a second identical mutation that arrives while the first is still out
+ * joins the first instead of starting its own. Both callers get the same
+ * result, which is what an accidental double click should produce: one write.
+ * A deliberate repeat — clicking Save again after the first finished — starts
+ * its own request as before, because by then nothing is in flight.
+ */
+const inFlightMutations = new Map<string, Promise<any>>();
+
+/**
+ * What makes two mutations "the same": method, endpoint and body. `null` means
+ * it cannot be compared safely (a FormData upload, an unserialisable body), in
+ * which case the call is left alone.
+ */
+function mutationKey(method: string, endpoint: string, body: any): string | null {
+  if (typeof FormData !== 'undefined' && body instanceof FormData) return null;
+  try {
+    return `${method} ${endpoint} ${JSON.stringify(body ?? null)}`;
+  } catch {
+    return null;
+  }
+}
+
+function dedupeMutation<T>(
+  method: string,
+  endpoint: string,
+  body: any,
+  run: () => Promise<T>,
+): Promise<T> {
+  const key = mutationKey(method, endpoint, body);
+  if (!key) return run();
+  const existing = inFlightMutations.get(key) as Promise<T> | undefined;
+  if (existing) {
+    devLog('[api] joined an identical in-flight mutation:', method, endpoint);
+    return existing;
+  }
+  const tracked = run().finally(() => { inFlightMutations.delete(key); });
+  inFlightMutations.set(key, tracked);
+  return tracked;
+}
+
+/** Test seam: forget anything still recorded as in flight. */
+export function __resetInFlightMutations(): void {
+  inFlightMutations.clear();
+}
+
+const liveApi = {
   async get<T>(endpoint: string, options: { useCache?: boolean; store?: string } = {}): Promise<T> {
     const isOnline = getOnlineStatus();
     const cacheStore = options.store || ENDPOINT_TO_STORE[endpoint.split('?')[0]];
@@ -507,11 +573,28 @@ export const api = {
     };
 
     const isAuth = endpoint.includes('/auth/');
-    // The idempotency key is only attached when a mutation is REPLAYED from the
-    // offline queue (see syncOfflineMutations) — never on the live request. That
-    // keeps normal online traffic free of a custom header, so it can't trip a
-    // CORS preflight against a backend that hasn't allow-listed
-    // x-idempotency-key. Auth requests are never queued, so they carry no key.
+    // One key, minted BEFORE the live attempt and reused by every replay of it.
+    //
+    // It has to be on the live request. The dangerous failure is not being
+    // offline — it is a POST that reaches the server, is written, and whose
+    // REPLY is lost. The browser calls that a failure, so the sale is queued
+    // and replayed. With the first key on it, the server recognises the write
+    // it already did and replays its cached 201 (`idempotency.middleware`).
+    // With a fresh key it has nothing to recognise, and writes a SECOND sale.
+    // Paid once, banked twice.
+    //
+    // The web client cannot lean on the transactionId instead, the way desktop
+    // and Android do: it sends `temp_*`, which `createSale` deliberately
+    // refuses in favour of a server-minted `SALE-*`, so there is no stable
+    // client id for the unique constraint to catch. The key is the only
+    // defence this client has.
+    //
+    // The header was kept off live traffic to avoid a CORS preflight, but
+    // `x-idempotency-key` is allow-listed by the API (`index.ts`), and these
+    // requests already carry Authorization, a CSRF header and an explicit
+    // Content-Type — each of which forces a preflight on its own. There was
+    // nothing left to save. Auth requests are never queued, so they carry no
+    // key.
     const clientRequestId = isAuth ? undefined : genClientRequestId();
 
     if (!getOnlineStatus()) {
@@ -523,10 +606,10 @@ export const api = {
     }
 
     try {
-      return await request<T>(endpoint, reqOptions);
+      return await request<T>(endpoint, reqOptions, clientRequestId);
     } catch (err: any) {
       // Network errors -> queue; server errors should bubble up
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         if (options.skipQueue || isAuth) throw err;
         const optimistic = await applyOptimisticUpdate(endpoint, 'POST', body);
         return queueAndReturn<T>(endpoint, reqOptions, body, { clientRequestId, optimistic });
@@ -549,9 +632,9 @@ export const api = {
     }
 
     try {
-      return await request<T>(endpoint, options);
+      return await request<T>(endpoint, options, clientRequestId);
     } catch (err: any) {
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         const optimistic = await applyOptimisticUpdate(endpoint, 'PUT', body);
         return queueAndReturn<T>(endpoint, options, body, { clientRequestId, optimistic });
       }
@@ -583,9 +666,9 @@ export const api = {
     }
 
     try {
-      return await request<T>(endpoint, options);
+      return await request<T>(endpoint, options, clientRequestId);
     } catch (err: any) {
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         if (opts.skipQueue) throw err;
         const optimistic = await applyOptimisticUpdate(endpoint, 'PATCH', body);
         return queueAndReturn<T>(endpoint, options, body, { clientRequestId, optimistic });
@@ -622,9 +705,9 @@ export const api = {
     }
 
     try {
-      return await request<T>(endpoint, reqOptions);
+      return await request<T>(endpoint, reqOptions, clientRequestId);
     } catch (err: any) {
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         if (options.skipQueue) throw err;
         const optimistic = await applyOptimisticUpdate(endpoint, 'DELETE', {});
         return queueAndReturn<T>(endpoint, reqOptions, {}, { clientRequestId, optimistic });
@@ -647,9 +730,9 @@ export const api = {
       return queueAndReturn<T>(endpoint, options, formData, { clientRequestId, optimistic });
     }
     try {
-      return await request<T>(endpoint, options);
+      return await request<T>(endpoint, options, clientRequestId);
     } catch (err: any) {
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         const obj: any = {};
         formData.forEach((v, k) => { if (!(v instanceof Blob)) obj[k] = v; });
         const optimistic = await applyOptimisticUpdate(endpoint, 'POST', obj);
@@ -673,9 +756,9 @@ export const api = {
       return queueAndReturn<T>(endpoint, options, formData, { clientRequestId, optimistic });
     }
     try {
-      return await request<T>(endpoint, options);
+      return await request<T>(endpoint, options, clientRequestId);
     } catch (err: any) {
-      if (err?.message?.toLowerCase?.().includes('failed to fetch')) {
+      if (isNetworkError(err)) {
         const obj: any = {};
         formData.forEach((v, k) => { if (!(v instanceof Blob)) obj[k] = v; });
         const optimistic = await applyOptimisticUpdate(endpoint, 'PUT', obj);
@@ -683,6 +766,45 @@ export const api = {
       }
       throw err;
     }
+  },
+};
+
+/**
+ * The API every screen uses: `liveApi`, with the writing methods guarded
+ * against the same write going out twice at once. See `inFlightMutations`.
+ *
+ * FormData uploads (`postFormData` / `putFormData`) pass through untouched —
+ * two files cannot be compared, so there is nothing to match them on.
+ */
+export const api = {
+  ...liveApi,
+
+  post<T>(
+    endpoint: string,
+    body?: any,
+    options: { useCache?: boolean; store?: string; skipQueue?: boolean } = {},
+  ): Promise<T | (T & { offline: true })> {
+    return dedupeMutation('POST', endpoint, body, () => liveApi.post<T>(endpoint, body, options));
+  },
+
+  put<T>(endpoint: string, body?: any): Promise<T | (T & { offline: true })> {
+    return dedupeMutation('PUT', endpoint, body, () => liveApi.put<T>(endpoint, body));
+  },
+
+  patch<T>(
+    endpoint: string,
+    body?: any,
+    opts: { skipQueue?: boolean } = {},
+  ): Promise<T | (T & { offline: true })> {
+    return dedupeMutation('PATCH', endpoint, body, () => liveApi.patch<T>(endpoint, body, opts));
+  },
+
+  delete<T>(
+    endpoint: string,
+    body?: any,
+    options: { skipQueue?: boolean } = {},
+  ): Promise<T | (T & { offline: true })> {
+    return dedupeMutation('DELETE', endpoint, body, () => liveApi.delete<T>(endpoint, body, options));
   },
 };
 
@@ -737,14 +859,6 @@ const BACKOFF_MAX_MS = 5 * 60_000;
 // Module-level guard: a reconnect event and the startup/timer paths can fire at
 // once — without this they would replay the same items twice.
 let _syncInFlight = false;
-
-function isNetworkError(e: any): boolean {
-  // The flag is the reliable signal (see NetworkError). The string check stays
-  // for anything throwing the browser's TypeError without passing through
-  // `request` — a bare fetch in a service, say.
-  if (e?.isNetworkError === true) return true;
-  return typeof e?.message === 'string' && e.message.toLowerCase().includes('failed to fetch');
-}
 
 /** A 4xx (except 408 timeout / 429 rate-limit) won't succeed on retry — dead-letter it. */
 function isPermanentError(e: any): boolean {

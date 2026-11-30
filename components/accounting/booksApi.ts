@@ -1,5 +1,6 @@
 import { api } from '../../services/api';
 import { Sale } from '../../types';
+import { downloadCsv as saveCsv } from '../../utils/csv';
 
 /**
  * Books reports from the server (s-back books.controller), computed over the
@@ -123,18 +124,6 @@ export const presetDates = (p: PeriodPreset): { from: string; to: string } | nul
 export const niceDate = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Download rows as a CSV file (for the accountant). */
-export const downloadCsv = (fileName: string, rows: (string | number)[][]) => {
-    const esc = (v: string | number) => {
-        const t = String(v ?? '');
-        return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-    };
-    const blob = new Blob([rows.map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+/** Books exports go out through the app's one CSV path. */
+export const downloadCsv = (fileName: string, rows: (string | number)[][]) =>
+    saveCsv(fileName, rows);

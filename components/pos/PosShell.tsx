@@ -5,7 +5,7 @@ import AssistantLauncher from '../../pages/assistant/AssistantLauncher';
 import AppSwitcherOverlay from '../standalone/AppSwitcherOverlay';
 import { recordAppUse } from '../standalone/appUsage';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
-import Logo from '../../assets/logo.png';
+import SidebarBrand from '../standalone/SidebarBrand';
 import '../../pages/sale-v2.css';
 import './pos-shell.css';
 
@@ -48,15 +48,13 @@ export const PosShell: React.FC<PosShellProps> = ({
     useEffect(() => { recordAppUse('pos'); }, []);
     const renderNav = (inDrawer: boolean) => (
         <>
-            <div className="posshell__brand">
+            <SidebarBrand label="POS Terminal">
                 {inDrawer && (
-                    <button type="button" className="v2-iconbtn posshell__drawer-close" aria-label="Close menu" onClick={onCloseDrawer}>
+                    <button type="button" className="v2-iconbtn sp-brand__slot" aria-label="Close menu" onClick={onCloseDrawer}>
                         <PosIcon name="close" size={20} />
                     </button>
                 )}
-                <img src={Logo} alt="SalePilot" />
-                <span className="posshell__brand-sub">POS Terminal</span>
-            </div>
+            </SidebarBrand>
 
             <nav className="posshell__nav">
                 {NAV.map(item => (

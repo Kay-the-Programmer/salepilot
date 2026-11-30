@@ -2552,3 +2552,36 @@
 }
 
 .menutile__tag--low { color: #9b4500; }
+
+/* ---------- Customer on the sale (cart header) ---------- */
+/* Labelled, not a bare glyph: the cashier has to be able to find where a
+   customer's name and number go. Truncates rather than pushing the close
+   button off the header when the name is long. */
+.cart__customer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+  max-width: 10rem;
+  height: 40px;
+  padding: 0 var(--v2-space-3);
+  border: 1px solid var(--v2-color-border);
+  border-radius: var(--v2-radius-md);
+  background: var(--v2-color-surface);
+  color: var(--v2-color-text);
+  font-family: inherit;
+  font-size: var(--v2-text-xs);
+  font-weight: var(--v2-weight-bold);
+  cursor: pointer;
+  transition: all var(--v2-duration-fast) var(--v2-ease);
+}
+
+.cart__customer-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart__customer-btn:hover {
+  background: var(--v2-color-surface-2);
+  border-color: var(--v2-color-border-strong);
+}

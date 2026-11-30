@@ -97,3 +97,25 @@ export const errorText = (err: unknown, fallback: string): string => {
   const looksInternal = /^[A-Z]\w*Error\b|\bundefined\b|\bnull\b|^\{|^\[|\bat \w+ \(/.test(trimmed);
   return looksInternal ? fallback : trimmed;
 };
+
+/**
+ * Did this request never reach the server?
+ *
+ * Lives here, beside [NetworkError], because every caller that has to choose
+ * between "queue this and replay it" and "tell them it failed" asks this
+ * question, and getting it wrong loses a sale. It used to be answered in
+ * `api.ts` by matching the words "failed to fetch" against `err.message` —
+ * which stopped being true the moment [OFFLINE_MESSAGE] was written for the
+ * shopkeeper instead. [NetworkError]'s own comment warned that this would
+ * happen; six call sites in `api.ts` kept matching on the words anyway, and so
+ * silently stopped queueing anything.
+ *
+ * The flag is the signal. The string check stays for anything that throws the
+ * browser's own TypeError without passing through `request` — a bare `fetch`
+ * in a service, say.
+ */
+export const isNetworkError = (e: unknown): boolean => {
+  if ((e as { isNetworkError?: unknown })?.isNetworkError === true) return true;
+  const msg = (e as { message?: unknown })?.message;
+  return typeof msg === 'string' && msg.toLowerCase().includes('failed to fetch');
+};

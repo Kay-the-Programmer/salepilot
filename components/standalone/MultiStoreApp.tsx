@@ -11,13 +11,12 @@ import { formatMoney } from '../../utils/currency';
 import { formatDate } from '../../utils/date';
 import { StatSparkline } from '../reports/charts/StatSparkline';
 import { Icon, Avatar } from '../crm/CrmBits';
-import AppSwitcher from './AppSwitcher';
-import AppNavMenu from './AppNavMenu';
 import RailThemeButton from './RailThemeButton';
-import Logo from '../../assets/logo.png';
 import '../crm/crm.css';
 import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../services/apiErrorMessages';
+import SidebarBrand from './SidebarBrand';
+import StandaloneTopBar from './StandaloneTopBar';
 
 interface MultiStoreAppProps {
     user: User;
@@ -418,13 +417,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
         <div className="crm">
             {/* Desktop rail */}
             <aside className="crm-rail" aria-label="Business Manager navigation">
-                <div className="crm-rail__brand">
-                    <span className="crm-bar__logo"><Icon name="domain" size={22} fill={1} /></span>
-                    <div className="crm-rail__brand-text">
-                        <span className="crm-rail__brand-title">Business Manager</span>
-                        <span className="crm-rail__brand-sub">All your businesses</span>
-                    </div>
-                </div>
+                <SidebarBrand label="Business Manager" />
 
                 <nav className="crm-rail__nav">
                     {NAV.map(item => (
@@ -458,18 +451,16 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
 
             {/* Content column */}
             <div className="crm-body">
-                <header className="crm-bar crm-bar--mobile">
-                    <AppSwitcher user={user} currentRoute="businesses" triggerClassName="crm-iconbtn" />
-                    <img src={Logo} alt="SalePilot" className="crm-bar__brandlogo" />
-                    <div className="crm-bar__actions">
-                        <AppNavMenu
-                            items={NAV.map(n => ({ icon: n.icon, label: n.label, active: section === n.id, onClick: () => setSection(n.id) }))}
-                            onExit={() => navigate('/')}
-                            onLogout={onLogout}
-                            triggerClassName="crm-iconbtn"
-                        />
-                    </div>
-                </header>
+                <StandaloneTopBar
+                    className="crm-bar crm-bar--mobile"
+                    iconClassName="crm-iconbtn"
+                    label="Business Manager"
+                    user={user}
+                    currentRoute="businesses"
+                    navItems={NAV.map(n => ({ icon: n.icon, label: n.label, active: section === n.id, onClick: () => setSection(n.id) }))}
+                    onExit={() => navigate('/')}
+                    onLogout={onLogout}
+                />
 
                 <main className="flex-1 overflow-y-auto bg-background">
                     {section === 'overview' ? renderOverview() : renderBusinesses()}

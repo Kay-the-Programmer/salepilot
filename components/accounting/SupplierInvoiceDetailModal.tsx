@@ -2,12 +2,12 @@ import React from 'react';
 import { SupplierInvoice, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate } from '../../utils/date';
+import { DialogHeader } from '../ui/DialogHeader';
 import {
     BanknotesIcon,
     BuildingOfficeIcon,
     CalendarIcon,
     ClipboardDocumentListIcon,
-    XMarkIcon,
 } from '../icons';
 
 interface SupplierInvoiceDetailModalProps {
@@ -53,24 +53,13 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                 className="relative bg-surface w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-slide-up sm:animate-scale-up max-h-[95vh]"
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-3 px-6 py-5 border-b border-brand-border">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <ClipboardDocumentListIcon className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-lg font-bold text-brand-text tracking-tight leading-tight">Invoice Details</h3>
-                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>
-                            </div>
-                            <p className="text-xs text-brand-text-muted truncate">Ref: {invoice.invoiceNumber}</p>
-                        </div>
-                    </div>
-                    <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg text-brand-text-muted hover:bg-surface-variant transition-colors flex-shrink-0">
-                        <XMarkIcon className="w-5 h-5" />
-                    </button>
-                </div>
+                <DialogHeader
+                    icon={<ClipboardDocumentListIcon className="w-5 h-5 text-primary" />}
+                    title="Invoice Details"
+                    subtitle={<>Ref: {invoice.invoiceNumber}</>}
+                    badge={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>}
+                    onClose={onClose}
+                />
 
                 {/* Body */}
                 <div className="px-6 py-6 overflow-y-auto flex-1 custom-scrollbar space-y-6">

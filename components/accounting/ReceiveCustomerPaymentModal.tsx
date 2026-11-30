@@ -6,19 +6,16 @@ import { useToast } from '../../contexts/ToastContext';
 import { Modal } from '../ui/Modal';
 import { XMarkIcon } from '../icons';
 import { toDateInputValue } from '../../utils/date';
+import { allocatePayment, byDueThenIssued, isOpen, outstanding, settlementInvalid, totalOutstanding } from './settlement';
 
 /** What a customer still owes on one invoice. */
-const dueOn = (s: Sale) => Math.max(0, Math.round(((Number(s.total) || 0) - (Number(s.amountPaid) || 0)) * 100) / 100);
+const dueOn = (s: Sale) => outstanding(s.total, s.amountPaid);
 
 /** Their unpaid invoices in the order the server settles them: due date, then sale date. */
 export const openInvoicesOf = (sales: Sale[], customerId: string): Sale[] =>
     sales
-        .filter(s => s.customerId === customerId && s.paymentStatus !== 'paid' && dueOn(s) > 0.004)
-        .sort((a, b) => {
-            const ad = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-            const bd = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-            return ad - bd || new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-        });
+        .filter(s => s.customerId === customerId && s.paymentStatus !== 'paid' && isOpen(dueOn(s)))
+        .sort(byDueThenIssued<Sale>(s => s.dueDate, s => s.timestamp));
 
 /**
  * A customer pays toward everything they owe in one go. The server applies it
@@ -51,7 +48,7 @@ const ReceiveCustomerPaymentModal: React.FC<{
         .filter(x => x.open.length > 0), [customers, sales]);
 
     const open = useMemo(() => (who ? openInvoicesOf(sales, who) : []), [sales, who]);
-    const owed = Math.round(open.reduce((a, s) => a + dueOn(s), 0) * 100) / 100;
+    const owed = totalOutstanding(open, dueOn);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -68,20 +65,15 @@ const ReceiveCustomerPaymentModal: React.FC<{
     useEffect(() => { setAmount(owed > 0 ? owed.toFixed(2) : ''); }, [who, owed]);
 
     // Which invoices this amount settles, oldest first — exactly what the server does.
-    const allocation = useMemo(() => {
-        let left = Math.round((parseFloat(amount) || 0) * 100) / 100;
-        return open.map(s => {
-            const due = dueOn(s);
-            const take = Math.min(due, Math.max(0, left));
-            left = Math.round((left - take) * 100) / 100;
-            return { s, due, take };
-        });
-    }, [open, amount]);
+    const allocation = useMemo(
+        () => allocatePayment(open, parseFloat(amount) || 0, dueOn).map(a => ({ s: a.doc, due: a.due, take: a.take })),
+        [open, amount],
+    );
 
     if (!isOpen) return null;
 
     const value = Math.round((parseFloat(amount) || 0) * 100) / 100;
-    const invalid = !who || !(value > 0) || value > owed + 0.005;
+    const invalid = settlementInvalid(who, value, owed);
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();

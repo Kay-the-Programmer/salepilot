@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Supplier } from '../../types';
 import { Icon } from '../crm/CrmBits';
+// The form is laid out in crm.css's form-overlay language; imported here so
+// it stands up wherever it is mounted, not only inside an app that happens
+// to have loaded that stylesheet already.
+import '../crm/crm.css';
 
-interface ProcureSupplierFormProps {
+interface SupplierFormProps {
     isOpen: boolean;
     onClose: () => void;
     /** May return a promise; the form shows Saving and blocks a second tap until it settles. */
@@ -17,11 +21,19 @@ const getInitialState = (): Omit<Supplier, 'id'> => ({
 const TERM_OPTIONS = ['Net 15', 'Net 30', 'Net 60', 'Due on receipt'];
 
 /**
- * Add / edit supplier — redesigned to the M3 two-column layout. The logic is
- * preserved from SupplierFormModal: same fields, the same name-required
- * validation and the same finalSupplier payload (id = sup_<ts> for new).
+ * Add / edit a supplier. The one supplier form.
+ *
+ * There were two: this one, and a 383-line `SupplierFormModal` on the old
+ * dark palette that the product editor still opened when you added a
+ * supplier mid-product. Same eight fields, same name-required rule, same
+ * payload — its own header even said so — but a shop adding a supplier from
+ * Procure and a shop adding one from a product saw two different screens,
+ * and only this one refuses a second tap while it is saving.
+ *
+ * It lived under `procure-app/` while the product editor was its other
+ * caller, which is why it was easier to copy than to reach for.
  */
-export const ProcureSupplierForm: React.FC<ProcureSupplierFormProps> = ({ isOpen, onClose, onSave, supplierToEdit }) => {
+export const SupplierForm: React.FC<SupplierFormProps> = ({ isOpen, onClose, onSave, supplierToEdit }) => {
     const [supplier, setSupplier] = useState(getInitialState());
     const [error, setError] = useState('');
 
@@ -161,4 +173,4 @@ export const ProcureSupplierForm: React.FC<ProcureSupplierFormProps> = ({ isOpen
     );
 };
 
-export default ProcureSupplierForm;
+export default SupplierForm;

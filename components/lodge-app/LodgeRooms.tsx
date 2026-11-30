@@ -1,0 +1,546 @@
+import React, { useMemo, useState } from 'react';
+import { StoreSettings } from '../../types';
+import { Icon } from '../crm/CrmBits';
+import { Chip, Disclosure, EmptyState, Field, Sheet, StepPicker } from '../standalone/AppKit';
+import DayNav from './DayNav';
+import {
+    ROOM_STATE_LABEL,
+    lodgeMoney,
+    addDays,
+    roomStateOn,
+    summariseRooms,
+    today,
+    type LodgeRoom,
+    type RoomState,
+} from './lodgeModel';
+import type { BookingInput, RoomInput } from '../../services/lodge';
+
+interface LodgeRoomsProps {
+    rooms: LodgeRoom[];
+    loading: boolean;
+    storeSettings: StoreSettings | null;
+    /** The night the floor is shown for. */
+    date: string;
+    onDateChange: (date: string) => void;
+    canManageRooms: boolean;
+    busy: boolean;
+    onAddRoom: (input: RoomInput) => Promise<void>;
+    onUpdateRoom: (id: string, input: Partial<RoomInput>) => Promise<void>;
+    onBook: (input: BookingInput) => Promise<void>;
+    /** Open the stay behind an occupied or reserved room. */
+    onOpenBooking: (bookingId: string) => void;
+    /** Check a guest in without opening the stay first. */
+    onCheckIn: (bookingId: string) => void;
+    /** Go straight to the check-out sheet from the tile. */
+    onCheckOut: (bookingId: string) => void;
+}
+
+const STATE_ORDER: RoomState[] = ['free', 'arriving', 'occupied', 'out_of_service'];
+
+const STATE_TONE: Record<RoomState, 'neutral' | 'info' | 'warn' | 'bad'> = {
+    free: 'neutral',
+    occupied: 'info',
+    arriving: 'warn',
+    out_of_service: 'bad',
+};
+
+/**
+ * The floor: one tile per room, saying what it is doing on the chosen night.
+ *
+ * This is the screen a front desk leaves open all day, so it answers one
+ * question first — what can I sell tonight — and every action starts from
+ * tapping a room rather than from a menu. A free room opens the booking form
+ * with its rate already in; an occupied one opens the stay; and the move a room
+ * is actually waiting for sits on the tile itself, so checking a guest in is one
+ * tap rather than three.
+ */
+export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
+    rooms, loading, storeSettings, date, onDateChange, canManageRooms, busy,
+    onAddRoom, onUpdateRoom, onBook, onOpenBooking, onCheckIn, onCheckOut,
+}) => {
+    const [adding, setAdding] = useState(false);
+    const [editing, setEditing] = useState<LodgeRoom | null>(null);
+    const [booking, setBooking] = useState<LodgeRoom | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    const counts = useMemo(() => summariseRooms(rooms, date), [rooms, date]);
+    const roomTypes = useMemo(
+        () => Array.from(new Set(rooms.map(r => r.roomType))).sort(),
+        [rooms],
+    );
+
+    // --- add / edit a room ------------------------------------------------
+
+    const [roomForm, setRoomForm] = useState({
+        name: '', roomType: '', rate: '', costPrice: '', capacity: '', note: '',
+    });
+    const [roomMore, setRoomMore] = useState(false);
+
+    const openAdd = () => {
+        // Prefill the type and rate from the last room added: a lodge adds six
+        // identical rooms in a row, and retyping the rate six times is the
+        // difference between setting this up and giving up on it.
+        const last = rooms[rooms.length - 1];
+        setRoomForm({
+            name: '',
+            roomType: last?.roomType || 'Standard Room',
+            rate: last ? String(last.rate) : '',
+            costPrice: '',
+            capacity: '',
+            note: '',
+        });
+        setRoomMore(false);
+        setAdding(true);
+    };
+
+    const openEdit = (room: LodgeRoom) => {
+        setRoomForm({
+            name: room.name,
+            roomType: room.roomType,
+            rate: String(room.rate),
+            costPrice: '',
+            capacity: room.capacity ? String(room.capacity) : '',
+            note: room.note || '',
+        });
+        setRoomMore(false);
+        setEditing(room);
+    };
+
+    const roomPayload = (): RoomInput | null => {
+        const name = roomForm.name.trim();
+        const rate = Number.parseFloat(roomForm.rate);
+        if (!name || !Number.isFinite(rate) || rate <= 0) return null;
+        const capacity = Number.parseInt(roomForm.capacity, 10);
+        const costPrice = Number.parseFloat(roomForm.costPrice);
+        return {
+            name,
+            roomType: roomForm.roomType.trim() || 'Standard Room',
+            rate,
+            costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : undefined,
+            capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null,
+            note: roomForm.note.trim() || null,
+        };
+    };
+
+    const submitRoom = async () => {
+        const payload = roomPayload();
+        if (!payload || saving) return;
+        setSaving(true);
+        try {
+            if (editing) {
+                await onUpdateRoom(editing.id, payload);
+                setEditing(null);
+            } else {
+                await onAddRoom(payload);
+                // Stay open with the type and rate kept, name cleared: the next
+                // room is almost always the one next door.
+                setRoomForm(prev => ({ ...prev, name: '', note: '' }));
+            }
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const retire = async (room: LodgeRoom) => {
+        setSaving(true);
+        try {
+            await onUpdateRoom(room.id, { status: room.status === 'active' ? 'out_of_service' : 'active' });
+            setEditing(null);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    // --- book a room ------------------------------------------------------
+
+    const [bookForm, setBookForm] = useState({ guestName: '', guestPhone: '', nights: 1, rate: '', note: '' });
+    const [bookMore, setBookMore] = useState(false);
+
+    const openBook = (room: LodgeRoom) => {
+        setBookForm({ guestName: '', guestPhone: '', nights: 1, rate: String(room.rate), note: '' });
+        setBookMore(false);
+        setBooking(room);
+    };
+
+    const submitBooking = async () => {
+        if (!booking || saving) return;
+        const guestName = bookForm.guestName.trim();
+        const nights = bookForm.nights;
+        if (!guestName || nights < 1) return;
+        const rate = Number.parseFloat(bookForm.rate);
+        setSaving(true);
+        try {
+            await onBook({
+                roomId: booking.id,
+                guestName,
+                guestPhone: bookForm.guestPhone.trim() || undefined,
+                // Arriving on the night being looked at — which is why the day
+                // nav matters: booking tomorrow means stepping to tomorrow.
+                checkIn: date,
+                // Nights in, dates out: nobody at a desk thinks in exclusive
+                // departure dates, but that is what the server stores.
+                checkOut: addDays(date, nights),
+                rate: Number.isFinite(rate) && rate > 0 ? rate : undefined,
+                note: bookForm.note.trim() || undefined,
+            });
+            setBooking(null);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const bookingRate = Number.parseFloat(bookForm.rate) || 0;
+
+    // --- render -----------------------------------------------------------
+
+    const sorted = useMemo(
+        () => [...rooms].sort((a, b) => {
+            const sa = STATE_ORDER.indexOf(roomStateOn(a, date));
+            const sb = STATE_ORDER.indexOf(roomStateOn(b, date));
+            if (sa !== sb) return sa - sb;
+            return a.name.localeCompare(b.name, undefined, { numeric: true });
+        }),
+        [rooms, date],
+    );
+
+    return (
+        <>
+            <header className="ak-head">
+                <div className="ak-head__text">
+                    <h1 className="ak-head__title">Rooms</h1>
+                    <p className="ak-head__sub">
+                        {rooms.length === 0
+                            ? 'No rooms yet'
+                            : `${counts.free} free · ${counts.arriving} arriving · ${counts.occupied} occupied`
+                              + (counts.out_of_service ? ` · ${counts.out_of_service} out of service` : '')}
+                    </p>
+                </div>
+                <div className="ak-head__actions">
+                    {rooms.length > 0 && <DayNav date={date} onChange={onDateChange} />}
+                    {canManageRooms && rooms.length > 0 && (
+                        <button type="button" className="ak-btn-ghost" onClick={openAdd}>
+                            <Icon name="add" size={18} /> Add a room
+                        </button>
+                    )}
+                </div>
+            </header>
+
+            {loading && rooms.length === 0 && (
+                <div className="ak-empty"><span>Loading your rooms…</span></div>
+            )}
+
+            {!loading && rooms.length === 0 && (
+                <EmptyState
+                    icon="hotel"
+                    title="No rooms yet"
+                    body={'Add your first room and its nightly rate. Each kind of room becomes something you '
+                        + 'can sell, so what the rooms earn turns up in your reports and your books alongside '
+                        + 'everything else you sell.'}
+                    action={canManageRooms ? (
+                        <button type="button" className="ak-btn" onClick={openAdd}>
+                            <Icon name="add" size={18} /> Add your first room
+                        </button>
+                    ) : undefined}
+                />
+            )}
+
+            {rooms.length > 0 && (
+                <div className="lodge-floor">
+                    {sorted.map(room => {
+                        const state = roomStateOn(room, date);
+                        const bookingId = room.currentBookingId;
+                        // The one move this room is waiting for, if any. Only on
+                        // today's floor: you cannot check a guest in tomorrow.
+                        const quick = date !== today() || !bookingId
+                            ? null
+                            : state === 'arriving' && room.currentStatus === 'reserved'
+                                ? { label: 'Check in', icon: 'login', pay: false, run: () => onCheckIn(bookingId) }
+                                : state === 'occupied'
+                                    ? { label: 'Check out', icon: 'logout', pay: true, run: () => onCheckOut(bookingId) }
+                                    : null;
+                        return (
+                            <div key={room.id} className="lodge-room-slot">
+                                <button
+                                    type="button"
+                                    className={`lodge-room is-${state}`}
+                                    onClick={() => {
+                                        if (bookingId) onOpenBooking(bookingId);
+                                        else if (state === 'free') openBook(room);
+                                        else if (canManageRooms) openEdit(room);
+                                    }}
+                                    onContextMenu={e => {
+                                        if (!canManageRooms) return;
+                                        e.preventDefault();
+                                        openEdit(room);
+                                    }}
+                                >
+                                    <span className="lodge-room__name">{room.name}</span>
+                                    <Chip tone={STATE_TONE[state]}>{ROOM_STATE_LABEL[state]}</Chip>
+                                    {room.currentGuestName
+                                        ? (
+                                            <>
+                                                <span className="lodge-room__guest">{room.currentGuestName}</span>
+                                                <span className="lodge-room__type">
+                                                    {state === 'occupied'
+                                                        ? `out ${room.currentCheckOut}`
+                                                        : `in ${room.currentCheckIn}`}
+                                                </span>
+                                            </>
+                                        )
+                                        : <span className="lodge-room__type">{room.roomType}</span>}
+                                    <span className="lodge-room__rate">
+                                        {lodgeMoney(room.rate, storeSettings)} a night
+                                    </span>
+                                </button>
+
+                                {canManageRooms && !quick && (
+                                    <button
+                                        type="button"
+                                        className="lodge-room__edit"
+                                        aria-label={`Change room ${room.name}`}
+                                        title={`Change room ${room.name}`}
+                                        onClick={() => openEdit(room)}
+                                    >
+                                        <Icon name="edit" size={16} />
+                                    </button>
+                                )}
+
+                                {quick && (
+                                    <button
+                                        type="button"
+                                        className={`lodge-room__quick${quick.pay ? ' is-pay' : ''}`}
+                                        disabled={busy}
+                                        onClick={quick.run}
+                                    >
+                                        <Icon name={quick.icon} size={14} /> {quick.label}
+                                    </button>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {rooms.length > 0 && (
+                <p className="ak-note" style={{ marginTop: 12 }}>
+                    Tap a free room to book it, or a taken one to see the stay.
+                    {date !== today() && ' You are looking at a future night — step back to today to check guests in.'}
+                </p>
+            )}
+
+            {/* --- add / edit a room --- */}
+            {(adding || editing) && (
+                <Sheet
+                    title={editing ? `Room ${editing.name}` : 'Add a room'}
+                    subtitle={editing
+                        ? 'A new rate applies to new bookings only — a stay already taken keeps its price.'
+                        : 'Rooms of the same kind share a rate, and each kind becomes something you can sell.'}
+                    onClose={() => { setAdding(false); setEditing(null); }}
+                    footer={(
+                        <>
+                            <button
+                                type="button"
+                                className="ak-btn"
+                                onClick={submitRoom}
+                                disabled={saving || !roomPayload()}
+                            >
+                                {saving ? 'Saving…' : editing ? 'Save room' : 'Add room'}
+                            </button>
+                            {editing && (
+                                <button type="button" className="ak-btn-ghost" onClick={() => retire(editing)} disabled={saving}>
+                                    {editing.status === 'active' ? 'Mark out of service' : 'Put back in service'}
+                                </button>
+                            )}
+                            {adding && !editing && (
+                                <button
+                                    type="button"
+                                    className="ak-btn-ghost"
+                                    onClick={() => setAdding(false)}
+                                    disabled={saving}
+                                >
+                                    Done adding rooms
+                                </button>
+                            )}
+                        </>
+                    )}
+                >
+                    <div className="ak-form">
+                        <Field label="Name or number">
+                            <input
+                                className="ak-input"
+                                value={roomForm.name}
+                                onChange={e => setRoomForm(p => ({ ...p, name: e.target.value }))}
+                                placeholder="101"
+                                autoFocus
+                            />
+                        </Field>
+                        <Field label="Rate a night">
+                            <input
+                                className="ak-input ak-input--num"
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                inputMode="decimal"
+                                value={roomForm.rate}
+                                onChange={e => setRoomForm(p => ({ ...p, rate: e.target.value }))}
+                                placeholder="450"
+                            />
+                        </Field>
+                        <Field label="Kind of room" wide>
+                            <input
+                                className="ak-input"
+                                value={roomForm.roomType}
+                                onChange={e => setRoomForm(p => ({ ...p, roomType: e.target.value }))}
+                                placeholder="Standard Room"
+                                list="lodge-room-types"
+                            />
+                            <datalist id="lodge-room-types">
+                                {roomTypes.map(t => <option key={t} value={t} />)}
+                            </datalist>
+                        </Field>
+                    </div>
+
+                    <div style={{ marginTop: 12 }}>
+                        <Disclosure
+                            label={roomMore ? 'Fewer details' : 'More details'}
+                            open={roomMore}
+                            onToggle={() => setRoomMore(v => !v)}
+                        >
+                            <div className="ak-form" style={{ marginTop: 10 }}>
+                                <Field label="Sleeps">
+                                    <input
+                                        className="ak-input ak-input--num"
+                                        type="number"
+                                        min={1}
+                                        max={99}
+                                        value={roomForm.capacity}
+                                        onChange={e => setRoomForm(p => ({ ...p, capacity: e.target.value }))}
+                                        placeholder="2"
+                                    />
+                                </Field>
+                                <Field
+                                    label="Cost to service a night"
+                                    hint={'Leave blank and a room reads as all profit. Fill it in and your room '
+                                        + 'margin accounts for linen, laundry and toiletries.'}
+                                >
+                                    <input
+                                        className="ak-input ak-input--num"
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        inputMode="decimal"
+                                        value={roomForm.costPrice}
+                                        onChange={e => setRoomForm(p => ({ ...p, costPrice: e.target.value }))}
+                                        placeholder="0.00"
+                                    />
+                                </Field>
+                                <Field label="Note" wide>
+                                    <input
+                                        className="ak-input"
+                                        value={roomForm.note}
+                                        onChange={e => setRoomForm(p => ({ ...p, note: e.target.value }))}
+                                        placeholder="Ground floor, garden view"
+                                    />
+                                </Field>
+                            </div>
+                        </Disclosure>
+                    </div>
+                </Sheet>
+            )}
+
+            {/* --- book a room --- */}
+            {booking && (
+                <Sheet
+                    title={`Book ${booking.name}`}
+                    subtitle={`${booking.roomType} · arriving ${date === today() ? 'today' : date}`}
+                    onClose={() => setBooking(null)}
+                    footer={(
+                        <>
+                            <button
+                                type="button"
+                                className="ak-btn"
+                                onClick={submitBooking}
+                                disabled={saving || !bookForm.guestName.trim() || bookForm.nights < 1}
+                            >
+                                {saving
+                                    ? 'Booking…'
+                                    : `Book ${bookForm.nights} night${bookForm.nights === 1 ? '' : 's'}`
+                                      + ` · ${lodgeMoney(bookingRate * bookForm.nights, storeSettings)}`}
+                            </button>
+                            <p className="ak-note" style={{ textAlign: 'center' }}>
+                                Nothing is charged now — the guest pays at check-out.
+                            </p>
+                        </>
+                    )}
+                >
+                    <div className="ak-stack">
+                        <Field label="Guest">
+                            <input
+                                className="ak-input"
+                                value={bookForm.guestName}
+                                onChange={e => setBookForm(p => ({ ...p, guestName: e.target.value }))}
+                                placeholder="Jane Mwale"
+                                autoFocus
+                            />
+                        </Field>
+
+                        <Field
+                            label="Nights"
+                            hint={`Leaves ${addDays(date, bookForm.nights)}`}
+                        >
+                            <StepPicker
+                                ariaLabel="Nights"
+                                value={bookForm.nights}
+                                onChange={n => setBookForm(p => ({ ...p, nights: n }))}
+                            />
+                        </Field>
+                    </div>
+
+                    {/* No bill block here: the button already reads
+                        "Book 3 nights · K1,350.00", and saying it twice on a
+                        sheet this short is noise, not reassurance. */}
+                    <div style={{ marginTop: 14 }}>
+                        <Disclosure
+                            label={bookMore ? 'Fewer details' : 'Phone, rate or a note'}
+                            open={bookMore}
+                            onToggle={() => setBookMore(v => !v)}
+                        >
+                            <div className="ak-form" style={{ marginTop: 10 }}>
+                                <Field label="Phone">
+                                    <input
+                                        className="ak-input"
+                                        type="tel"
+                                        value={bookForm.guestPhone}
+                                        onChange={e => setBookForm(p => ({ ...p, guestPhone: e.target.value }))}
+                                        placeholder="097…"
+                                    />
+                                </Field>
+                                <Field label="Rate a night" hint="Only for this stay">
+                                    <input
+                                        className="ak-input ak-input--num"
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        inputMode="decimal"
+                                        value={bookForm.rate}
+                                        onChange={e => setBookForm(p => ({ ...p, rate: e.target.value }))}
+                                    />
+                                </Field>
+                                <Field label="Note" wide>
+                                    <input
+                                        className="ak-input"
+                                        value={bookForm.note}
+                                        onChange={e => setBookForm(p => ({ ...p, note: e.target.value }))}
+                                        placeholder="Arriving late, airport pickup"
+                                    />
+                                </Field>
+                            </div>
+                        </Disclosure>
+                    </div>
+                </Sheet>
+            )}
+        </>
+    );
+};
+
+export default LodgeRooms;

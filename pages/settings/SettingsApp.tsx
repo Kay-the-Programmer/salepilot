@@ -23,6 +23,7 @@ import NotificationSettingsSection from '../../components/settings/sections/Noti
 import BarcodeScannerSection from '../../components/settings/sections/BarcodeScannerSection';
 import ReferralSection from '../../components/settings/sections/ReferralSection';
 import { useToast } from '../../contexts/ToastContext';
+import SidebarBrand from '../../components/standalone/SidebarBrand';
 
 type Category = 'store' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'notifications' | 'verification' | 'referrals' | 'scanner' | 'billing';
 
@@ -214,10 +215,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
     <div className="sp-assistant sp-settings h-full flex overflow-hidden">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex flex-col w-72 flex-shrink-0 m3-bg-surface border-r m3-border-outline-variant">
-        <div className="h-16 flex items-center gap-2 px-5 flex-shrink-0">
-          <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 26 }}>settings</span>
-          <div className="leading-tight"><p className="font-bold m3-text-primary">Settings</p><p className="text-[11px] m3-text-on-surface-variant">Store configuration</p></div>
-        </div>
+        <SidebarBrand label="Store Settings" className="sp-brand--inset" />
         <nav className="flex-1 px-3 py-2 overflow-y-auto sp-scroll">
           {(['Store', 'System'] as const).map((grp) => (
             <div key={grp} className="mb-2">
@@ -241,6 +239,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
         {/* Mobile master list (Apple Settings style) */}
         <div className={`md:hidden flex-1 min-h-0 overflow-y-auto sp-scroll m3-bg-surface-low ${mobileDetail ? 'hidden' : 'block'}`}>
           <StandaloneTopBar
+            label="Store Settings"
             className="relative flex-shrink-0 flex items-center justify-between border-b border-brand-border bg-surface px-3 h-16 z-20"
             currentRoute="config"
             onExit={() => navigate('/')}

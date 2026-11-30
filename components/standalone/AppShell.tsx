@@ -2,10 +2,9 @@ import React from 'react';
 import { User } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
 import AssistantLauncher from '../../pages/assistant/AssistantLauncher';
-import AppSwitcher from './AppSwitcher';
-import AppNavMenu from './AppNavMenu';
+import SidebarBrand from './SidebarBrand';
+import StandaloneTopBar from './StandaloneTopBar';
 import RailThemeButton from './RailThemeButton';
-import Logo from '../../assets/logo.png';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import '../crm/crm.css';
 import '../../pages/assistant/assistant.css';
@@ -46,10 +45,10 @@ export interface AppShellProps<Id extends string = string> {
     /** This app's route segment, so the switcher can highlight it. */
     route: string;
     /**
-     * Rail brand block. `title` is optional because not every app wants two
-     * lines there — Inventory shows only the subtitle.
+     * The small label under the logo in the rail header, e.g. "Stock Manager".
+     * The logo itself is the same everywhere, so this is all an app supplies.
      */
-    brand: { icon: string; title?: string; sub: string };
+    brandLabel: string;
     /** Accessible name for the desktop rail. */
     navLabel: string;
     nav: AppShellNavItem<Id>[];
@@ -67,7 +66,7 @@ export interface AppShellProps<Id extends string = string> {
 }
 
 export function AppShell<Id extends string = string>({
-    user, route, brand, navLabel, nav, active,
+    user, route, brandLabel, navLabel, nav, active,
     onNavigate, onExit, onLogout,
     actions = [], assistant = true, contentClassName, children,
 }: AppShellProps<Id>) {
@@ -85,13 +84,7 @@ export function AppShell<Id extends string = string>({
         <div className="crm">
             {/* Desktop navigation rail */}
             <aside className="crm-rail" aria-label={navLabel}>
-                <div className="crm-rail__brand">
-                    <span className="crm-bar__logo"><Icon name={brand.icon} size={22} fill={1} /></span>
-                    <div className="crm-rail__brand-text">
-                        {brand.title && <span className="crm-rail__brand-title">{brand.title}</span>}
-                        <span className="crm-rail__brand-sub">{brand.sub}</span>
-                    </div>
-                </div>
+                <SidebarBrand label={brandLabel} />
 
                 <nav className="crm-rail__nav">
                     {nav.map(item => (
@@ -133,18 +126,16 @@ export function AppShell<Id extends string = string>({
 
             {/* Content column (with mobile top bar) */}
             <div className="crm-body">
-                <header className="crm-bar crm-bar--mobile">
-                    <AppSwitcher user={user} currentRoute={route} triggerClassName="crm-iconbtn" />
-                    <img src={Logo} alt="SalePilot" className="crm-bar__brandlogo" />
-                    <div className="crm-bar__actions">
-                        <AppNavMenu
-                            items={menuItems}
-                            onExit={onExit}
-                            onLogout={onLogout}
-                            triggerClassName="crm-iconbtn"
-                        />
-                    </div>
-                </header>
+                <StandaloneTopBar
+                    className="crm-bar crm-bar--mobile"
+                    iconClassName="crm-iconbtn"
+                    label={brandLabel}
+                    user={user}
+                    currentRoute={route}
+                    navItems={menuItems}
+                    onExit={onExit}
+                    onLogout={onLogout}
+                />
 
                 {contentClassName
                     ? <div className={contentClassName} style={{ minHeight: '100%' }}>{children}</div>

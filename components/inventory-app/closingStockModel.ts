@@ -1,6 +1,7 @@
 import { Product, Category, StoreSettings } from '../../types';
 import { num } from '../crm/crmModel';
 import { thresholdFor } from './inventoryModel';
+import { downloadTextFile, toCsv } from '../../utils/csv';
 
 export type ClosingStockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'negative';
 
@@ -213,72 +214,50 @@ export const buildClosingStockCsv = (
         'Stock Status',
     ];
 
-    const escapeCsv = (val: unknown): string => {
-        if (val === null || val === undefined) return '""';
-        const str = String(val);
-        return `"${str.replace(/"/g, '""')}"`;
-    };
-
     const rows = summary.items.map(item => [
-        escapeCsv(item.sku),
-        escapeCsv(item.barcode),
-        escapeCsv(item.name),
-        escapeCsv(item.categoryName),
-        escapeCsv(item.unitOfMeasure),
-        escapeCsv(item.stock),
-        escapeCsv(item.reorderPoint),
-        escapeCsv(item.costPrice.toFixed(2)),
-        escapeCsv(item.retailPrice.toFixed(2)),
-        escapeCsv(item.totalCostValue.toFixed(2)),
-        escapeCsv(item.totalRetailValue.toFixed(2)),
-        escapeCsv(item.potentialProfit.toFixed(2)),
-        escapeCsv(`${item.marginPct.toFixed(1)}%`),
-        escapeCsv(
-            item.status === 'in_stock'
-                ? 'In Stock'
-                : item.status === 'low_stock'
-                    ? 'Low Stock'
-                    : item.status === 'negative'
-                        ? 'Negative Stock'
-                        : 'Out of Stock'
-        ),
+        item.sku,
+        item.barcode,
+        item.name,
+        item.categoryName,
+        item.unitOfMeasure,
+        item.stock,
+        item.reorderPoint,
+        item.costPrice.toFixed(2),
+        item.retailPrice.toFixed(2),
+        item.totalCostValue.toFixed(2),
+        item.totalRetailValue.toFixed(2),
+        item.potentialProfit.toFixed(2),
+        `${item.marginPct.toFixed(1)}%`,
+        item.status === 'in_stock'
+            ? 'In Stock'
+            : item.status === 'low_stock'
+                ? 'Low Stock'
+                : item.status === 'negative'
+                    ? 'Negative Stock'
+                    : 'Out of Stock',
     ]);
 
     // Add summary footer lines to the CSV
-    const summaryRows = [
+    const summaryRows: unknown[][] = [
         [],
-        [escapeCsv('--- SUMMARY ---')],
-        [escapeCsv('Report Generated:'), escapeCsv(summary.generatedAt.toLocaleString())],
-        [escapeCsv('Total SKUs:'), escapeCsv(summary.totalSkus)],
-        [escapeCsv('Total Units on Hand:'), escapeCsv(summary.totalUnits)],
-        [escapeCsv('Total Closing Stock Valuation (Cost):'), escapeCsv(summary.totalCostValue.toFixed(2))],
-        [escapeCsv('Total Expected Retail Value:'), escapeCsv(summary.totalRetailValue.toFixed(2))],
-        [escapeCsv('Total Potential Gross Profit:'), escapeCsv(summary.potentialProfit.toFixed(2))],
-        [escapeCsv('Overall Gross Margin %:'), escapeCsv(`${summary.overallMarginPct.toFixed(1)}%`)],
-        [escapeCsv('Missing Cost Price Count:'), escapeCsv(summary.missingCostCount)],
+        ['--- SUMMARY ---'],
+        ['Report Generated:', summary.generatedAt.toLocaleString()],
+        ['Total SKUs:', summary.totalSkus],
+        ['Total Units on Hand:', summary.totalUnits],
+        ['Total Closing Stock Valuation (Cost):', summary.totalCostValue.toFixed(2)],
+        ['Total Expected Retail Value:', summary.totalRetailValue.toFixed(2)],
+        ['Total Potential Gross Profit:', summary.potentialProfit.toFixed(2)],
+        ['Overall Gross Margin %:', summary.overallMarginPct.toFixed(1) + '%'],
+        ['Missing Cost Price Count:', summary.missingCostCount],
     ];
 
-    const allLines = [
-        headers.map(h => `"${h}"`).join(','),
-        ...rows.map(r => r.join(',')),
-        ...summaryRows.map(r => r.join(',')),
-    ];
-
-    return allLines.join('\r\n');
+    // Quoting is the shared escaper's job now; this report used to quote
+    // every cell while the other six exports quoted only what RFC 4180
+    // requires, so the same figures opened differently depending on which
+    // screen produced them.
+    return toCsv([headers, ...rows, ...summaryRows]);
 };
 
-/**
- * Triggers a browser download of the CSV data.
- */
-export const downloadClosingStockCsv = (filename: string, csvContent: string) => {
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-};
+/** Triggers a browser download of the CSV data. */
+export const downloadClosingStockCsv = (filename: string, csvContent: string) =>
+    downloadTextFile(filename, csvContent);

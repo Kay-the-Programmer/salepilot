@@ -45,6 +45,7 @@
   --c-surface-high: #e5e9eb;
   --c-surface-highest: #e0e3e5;
   --c-surface-variant: #e0e3e5;
+  --c-on-surface: #181c1e;
   --c-on-surface-variant: #434651;
   --c-outline: #747782;
   --c-outline-variant: #c4c6d2;
@@ -81,10 +82,6 @@
 
 /* Desktop navigation rail (mirrors the standalone POS rail). Hidden on mobile. */
 .crm-rail { display: none; }
-.crm-rail__brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 20px; }
-.crm-rail__brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.crm-rail__brand-title { font-size: 16px; font-weight: 700; color: var(--c-primary); white-space: nowrap; }
-.crm-rail__brand-sub { font-size: 12px; font-weight: 500; color: var(--c-on-surface-variant); }
 .crm-rail__nav { display: flex; flex-direction: column; gap: 4px; }
 .crm-rail__item {
   display: flex; align-items: center; gap: 12px; width: 100%;
@@ -148,11 +145,6 @@
 .crm-bar__navlink:hover { background: var(--c-surface-low); color: var(--c-on-bg); }
 .crm-bar__navlink.is-active { color: var(--c-primary); font-weight: 700; background: rgba(0, 43, 107, 0.1); }
 .crm-bar__actions { display: flex; align-items: center; gap: 6px; }
-/* Centred SalePilot brand logo, sat between the left/right control clusters. */
-.crm-bar__brandlogo {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  height: 26px; width: auto; pointer-events: none;
-}
 .crm-iconbtn {
   width: 40px; height: 40px; border-radius: var(--c-radius-pill);
   display: inline-flex; align-items: center; justify-content: center;
@@ -820,6 +812,7 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
   --c-surface-high: #262b2e;
   --c-surface-highest: #313639;
   --c-surface-variant: #434651;
+  --c-on-surface: #eef1f3;
   --c-on-surface-variant: #c4c6d2;
   --c-outline: #8b8e99;
   --c-outline-variant: #434651;

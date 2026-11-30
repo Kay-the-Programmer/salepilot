@@ -1,0 +1,316 @@
+/*
+ * Quotations & invoices — only what the app kit does not already give.
+ *
+ * Everything generic (buttons, sheets, fields, rows, chips, bills, tables) is
+ * in standalone/appkit.css. What is left here is the paperwork itself: the
+ * letterhead block, the line-item editor's grid, and the type-ahead that adds
+ * a product to a document.
+ *
+ * This replaces the previous arrangement, where the whole screen was inline
+ * Tailwind against `--m3-*` variables that only existed inside a
+ * `.sp-assistant` wrapper — remove the wrapper and every surface rendered
+ * transparent.
+ */
+
+/* --------------------------------------------------------------- letterhead */
+
+/* The top of the document, the same shape the PDF prints. */
+.sd-letterhead {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+.sd-letterhead__logo {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    object-fit: contain;
+    border-radius: 10px;
+    background: var(--c-surface-container);
+}
+
+.sd-letterhead__name {
+    font-size: .9375rem;
+    font-weight: 800;
+    color: var(--c-on-surface);
+}
+
+.sd-letterhead__line {
+    font-size: .75rem;
+    color: var(--c-on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The logo control in the page header: a thumbnail that is also the file input. */
+.sd-logo-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px 0 8px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 12px;
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    background: transparent;
+    transition: border-color .15s, color .15s;
+}
+
+.sd-logo-pick:hover { border-color: var(--c-primary); color: var(--c-on-surface); }
+
+.sd-logo-pick img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    border-radius: 6px;
+    background: var(--c-surface-container);
+}
+
+/* ---------------------------------------------------------- two-up metadata */
+
+/* "Billed to" beside "Dates", as on the paper. */
+.sd-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.sd-meta__value {
+    margin-top: 4px;
+    font-size: .8125rem;
+    line-height: 1.6;
+    color: var(--c-on-surface);
+}
+
+.sd-meta__value strong { font-weight: 700; }
+
+/* ------------------------------------------------------------- the type-ahead */
+
+/* Adding a product to a document: type, pick, it becomes a line. This is the
+   fast path, which is why it sits above the lines rather than inside them. */
+.sd-pick { position: relative; }
+
+.sd-pick__menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 264px;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 12px;
+    box-shadow: var(--c-elev-2, 0 12px 30px -10px rgba(0, 0, 0, .25));
+}
+
+.sd-pick__opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.sd-pick__opt:hover,
+.sd-pick__opt.is-active { background: color-mix(in srgb, var(--c-primary) 10%, transparent); }
+
+.sd-pick__opt-name {
+    flex: 1;
+    min-width: 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--c-on-surface);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sd-pick__opt-sub {
+    font-size: .75rem;
+    color: var(--c-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sd-pick__none {
+    padding: 10px;
+    font-size: .8125rem;
+    color: var(--c-on-surface-variant);
+}
+
+/* --------------------------------------------------------- the line editor */
+
+/* A header row of column labels and then bare inputs, instead of a label on
+   every field of every row — on a five-line quotation that was twenty labels
+   saying the same four words. */
+.sd-lines {
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.sd-line {
+    display: grid;
+    /* description | qty | unit price | line total | remove */
+    grid-template-columns: minmax(0, 1fr) 76px 112px 104px 40px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+.sd-line:last-child { border-bottom: none; }
+
+.sd-line--head {
+    padding: 8px 10px;
+    background: var(--c-surface-container);
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--c-on-surface-variant);
+}
+
+.sd-line--head > span:nth-child(n+2) { text-align: right; }
+
+/* No prices on a delivery note, so the row loses two columns rather than
+   showing empty ones. */
+.sd-lines.is-unpriced .sd-line { grid-template-columns: minmax(0, 1fr) 76px 40px; }
+
+.sd-line__desc { grid-area: desc; min-width: 0; }
+.sd-line__qty { grid-area: qty; }
+.sd-line__price { grid-area: price; }
+.sd-line__drop { grid-area: drop; display: flex; align-items: center; justify-content: center; }
+
+.sd-line__total {
+    grid-area: total;
+    text-align: right;
+    font-size: .875rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface);
+}
+
+.sd-line__sku {
+    display: block;
+    margin-top: 2px;
+    font-size: .6875rem;
+    color: var(--c-on-surface-variant);
+}
+
+/* The column headings do this job on a wide screen. */
+.sd-line__cap { display: none; }
+
+/* Inputs inside a line are flatter than a standalone field: the row's own
+   border already does the containing. */
+.sd-line .ak-input {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-color: transparent;
+    background: transparent;
+}
+
+.sd-line .ak-input:hover { border-color: var(--c-outline-variant); }
+.sd-line .ak-input:focus { border-color: var(--c-primary); background: var(--c-surface-lowest); }
+
+/* Add a free-text line: a dashed full-width target, clearly the end of the
+   list rather than another row. */
+.sd-addline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border: 1px dashed var(--c-outline-variant);
+    border-radius: 12px;
+    background: none;
+    font-family: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+}
+
+.sd-addline:hover { border-color: var(--c-primary); color: var(--c-primary); }
+
+@media (min-width: 600px) {
+    .sd-line { grid-template-areas: 'desc qty price total drop'; }
+    .sd-lines.is-unpriced .sd-line { grid-template-areas: 'desc qty drop'; }
+}
+
+@media (max-width: 599px) {
+    /*
+     * A five-column row cannot hold a description on a phone, so the line
+     * becomes two: what it is, then the numbers under it. The heading row goes
+     * with it — which is why each number carries its own small caption here.
+     * Without them the row reads as two bare figures and nothing says which is
+     * the price.
+     */
+    .sd-line,
+    .sd-lines.is-unpriced .sd-line {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+        grid-template-areas:
+            'desc desc desc'
+            'qty price drop';
+        row-gap: 8px;
+    }
+
+    .sd-lines.is-unpriced .sd-line { grid-template-areas: 'desc desc desc' 'qty qty drop'; }
+
+    .sd-line__total { display: none; }
+    .sd-line--head { display: none; }
+
+    .sd-line__cap {
+        display: block;
+        margin-bottom: 2px;
+        font-size: .625rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .05em;
+        color: var(--c-on-surface-variant);
+    }
+
+    /* On a phone the inputs need their own edges back: with no heading row
+       above them, a borderless box does not read as somewhere to type. */
+    .sd-line .ak-input { border-color: var(--c-outline-variant); }
+}
+
+/* ------------------------------------------------------------ bank details */
+
+.sd-banks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+}
+
+.sd-bank {
+    padding: 10px 12px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 10px;
+}
+
+.sd-bank__row { display: flex; gap: 8px; font-size: .75rem; line-height: 1.6; }
+.sd-bank__row dt { width: 96px; flex: none; color: var(--c-on-surface-variant); }
+.sd-bank__row dd { font-weight: 700; color: var(--c-on-surface); word-break: break-all; }
