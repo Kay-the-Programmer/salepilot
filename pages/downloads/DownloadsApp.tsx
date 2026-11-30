@@ -102,6 +102,7 @@ const DownloadsApp: React.FC = () => {
     return (
         <div className="sp-assistant downloads-app flex flex-col h-screen bg-brand-bg">
             <StandaloneTopBar
+                label="Desktop App"
                 className="relative flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-4 md:px-8 z-20"
                 currentRoute="downloads"
                 navItems={[{ icon: 'download', label: 'Desktop App', active: true, onClick: () => {} }]}

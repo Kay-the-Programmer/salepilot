@@ -14,6 +14,7 @@ import {
 import AssistantChat from './AssistantChat';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import './assistant.css';
+import SidebarBrand from '../../components/standalone/SidebarBrand';
 
 type View = 'dashboard' | 'chat';
 
@@ -169,13 +170,7 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
     <div className="sp-assistant h-full flex overflow-hidden">
       {/* Desktop sidebar rail */}
       <aside className="hidden md:flex flex-col w-60 flex-shrink-0 m3-bg-surface border-r m3-border-outline-variant">
-        <div className="h-16 flex items-center gap-2 px-5 flex-shrink-0">
-          <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 26 }}>auto_awesome</span>
-          <div className="leading-tight min-w-0">
-            <p className="font-bold m3-text-primary truncate">Business Assistant</p>
-            <p className="text-[11px] m3-text-on-surface-variant">SalePilot AI Suite</p>
-          </div>
-        </div>
+        <SidebarBrand label="Business Assistant" className="sp-brand--inset" />
         <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto sp-scroll">
           <RailItem icon="dashboard" label="Dashboard" active={view === 'dashboard'} onClick={goHome} />
           <RailItem icon="forum" label="Assistant" active={view === 'chat'} onClick={() => openChat()} />
@@ -204,6 +199,7 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
       <div className="flex-1 min-h-0 flex flex-col">
         {/* Mobile top app bar */}
         <StandaloneTopBar
+          label="Business Assistant"
           currentRoute="assistant"
           navItems={[
             { icon: 'dashboard', label: 'Home', active: view === 'dashboard', onClick: goHome },

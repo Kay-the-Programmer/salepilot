@@ -2,9 +2,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
-import AppSwitcher from '../standalone/AppSwitcher';
-import AppNavMenu from '../standalone/AppNavMenu';
-import Logo from '../../assets/logo.png';
 import RailThemeButton from '../standalone/RailThemeButton';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import SuperAdminDashboard from '../../pages/superadmin/SuperAdminDashboard';
@@ -20,6 +17,8 @@ import SuperAdminDownloads from '../../pages/superadmin/SuperAdminDownloads';
 import WhatsAppConversationsPage from '../../pages/WhatsAppConversationsPage';
 import WhatsAppSettingsPage from '../../pages/WhatsAppSettingsPage';
 import '../crm/crm.css';
+import SidebarBrand from '../standalone/SidebarBrand';
+import StandaloneTopBar from '../standalone/StandaloneTopBar';
 
 export type SuperSection = 'overview' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'settings';
 
@@ -120,13 +119,7 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
         <div className="crm">
             {/* Desktop rail */}
             <aside className="crm-rail" aria-label="Super Admin navigation">
-                <div className="crm-rail__brand">
-                    <span className="crm-bar__logo"><Icon name="admin_panel_settings" size={22} fill={1} /></span>
-                    <div className="crm-rail__brand-text">
-                        <span className="crm-rail__brand-title">Super Admin</span>
-                        <span className="crm-rail__brand-sub">Platform control</span>
-                    </div>
-                </div>
+                <SidebarBrand label="Super Admin" />
 
                 <nav className="crm-rail__nav">
                     {NAV.map(item => (
@@ -168,21 +161,19 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
 
             {/* Content column */}
             <div className="crm-body">
-                <header className="crm-bar crm-bar--mobile">
-                    <AppSwitcher user={user} currentRoute="superadmin" triggerClassName="crm-iconbtn" />
-                    <img src={Logo} alt="SalePilot" className="crm-bar__brandlogo" />
-                    <div className="crm-bar__actions">
-                        <AppNavMenu
-                            items={[
-                                ...NAV.map(n => ({ icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) })),
-                                ...(onStoreMode ? [{ icon: 'storefront', label: 'Store Mode', onClick: onStoreMode }] : []),
-                            ]}
-                            onExit={onExit}
-                            onLogout={onLogout}
-                            triggerClassName="crm-iconbtn"
-                        />
-                    </div>
-                </header>
+                <StandaloneTopBar
+                    className="crm-bar crm-bar--mobile"
+                    iconClassName="crm-iconbtn"
+                    label="Super Admin"
+                    user={user}
+                    currentRoute="superadmin"
+                    navItems={[
+                        ...NAV.map(n => ({ icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) })),
+                        ...(onStoreMode ? [{ icon: 'storefront', label: 'Store Mode', onClick: onStoreMode }] : []),
+                    ]}
+                    onExit={onExit}
+                    onLogout={onLogout}
+                />
 
                 {content}
             </div>

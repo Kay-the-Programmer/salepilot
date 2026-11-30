@@ -2,19 +2,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User, StoreSettings } from '../../types';
 import { api } from '../../services/api';
 import { formatCurrency, paymentMethodsOf } from '../../utils/currency';
-import { Icon, Avatar } from '../crm/CrmBits';
-import AppSwitcher from '../standalone/AppSwitcher';
-import AppNavMenu from '../standalone/AppNavMenu';
-import RailThemeButton from '../standalone/RailThemeButton';
-import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import { useToast } from '../../contexts/ToastContext';
 import LoadingSpinner from '../LoadingSpinner';
-import Logo from '../../assets/logo.png';
 import '../crm/crm.css';
 // Defines the `.sp-assistant` scope carrying the --m3-* variables and m3-*
 // utilities used below (same import AccountingShell makes).
 import '../../pages/assistant/assistant.css';
 import { toDateInputValue } from '../../utils/date';
+import AppShell from '../standalone/AppShell';
 import {
     ON_ACCOUNT,
     QUICK_CATEGORY_NAMES,
@@ -61,7 +56,6 @@ const today = () => toDateInputValue(new Date());
  */
 export const ExpensesApp: React.FC<ExpensesAppProps> = ({ user, storeSettings, onExit, onLogout }) => {
     const { showToast } = useToast();
-    const { openAppSwitcher } = useAppSwitcher();
 
     const [expenseAccounts, setExpenseAccounts] = useState<ExpenseAccountOption[]>([]);
     const [paymentAccounts, setPaymentAccounts] = useState<ExpenseAccountOption[]>([]);
@@ -177,54 +171,22 @@ export const ExpensesApp: React.FC<ExpensesAppProps> = ({ user, storeSettings, o
     const noAccounts = !loading && expenseAccounts.length === 0;
 
     return (
-        <div className="crm">
-            <aside className="crm-rail" aria-label="Expenses navigation">
-                <div className="crm-rail__brand">
-                    <span className="crm-bar__logo"><Icon name="receipt_long" size={22} fill={1} /></span>
-                    <div className="crm-rail__brand-text">
-                        <span className="crm-rail__brand-title">Expenses</span>
-                        <span className="crm-rail__brand-sub">Record spending</span>
-                    </div>
-                </div>
-
-                <nav className="crm-rail__nav">
-                    <button type="button" className="crm-rail__item is-active" aria-current="page">
-                        <Icon name="receipt_long" size={22} fill={1} />My Expenses
-                    </button>
-                </nav>
-
-                <div className="crm-rail__foot">
-                    <button type="button" className="crm-rail__item" onClick={openAppSwitcher}>
-                        <Icon name="apps" size={22} /> Menu
-                    </button>
-                    <RailThemeButton />
-                    <button type="button" className="crm-rail__item crm-rail__item--logout" onClick={onLogout}>
-                        <Icon name="logout" size={22} /> Logout
-                    </button>
-                    <div className="crm-rail__user">
-                        <Avatar name={user?.name} src={user?.profilePicture} size={36} />
-                        <div className="crm-rail__user-info">
-                            <span className="crm-rail__user-name">{user?.name}</span>
-                            <span className="crm-rail__user-role">{user?.role}</span>
-                        </div>
-                    </div>
-                </div>
-            </aside>
-
-            <div className="crm-body">
-                <header className="crm-bar crm-bar--mobile">
-                    <AppSwitcher user={user} currentRoute="expenses" triggerClassName="crm-iconbtn" />
-                    <img src={Logo} alt="SalePilot" className="crm-bar__brandlogo" />
-                    <div className="crm-bar__actions">
-                        <AppNavMenu
-                            items={[{ icon: 'receipt_long', label: 'Expenses', active: true, onClick: () => { } }]}
-                            onExit={onExit}
-                            onLogout={onLogout}
-                            triggerClassName="crm-iconbtn"
-                        />
-                    </div>
-                </header>
-
+        // The app frame — rail, mobile bar, app switcher, theme, logout — is
+        // AppShell's, as it is for the other ten standalone apps. This file
+        // used to draw its own copy of all of it, so a fix to the shell
+        // landed everywhere except here.
+        <AppShell
+            user={user}
+            route="expenses"
+            brandLabel="Expenses"
+            navLabel="Expenses navigation"
+            nav={[{ id: 'expenses', label: 'My Expenses', icon: 'receipt_long' }]}
+            active="expenses"
+            onNavigate={() => { }}
+            onExit={onExit}
+            onLogout={onLogout}
+            assistant={false}
+        >
                 {/* `sp-assistant` scopes the --m3-* variables and m3-* utilities
                     used below; without it every surface renders transparent. */}
                 <main className="sp-assistant p-4 sm:p-6 overflow-y-auto">
@@ -414,9 +376,7 @@ export const ExpensesApp: React.FC<ExpensesAppProps> = ({ user, storeSettings, o
                         )}
                     </div>
                 </main>
-            </div>
-
-        </div>
+        </AppShell>
     );
 };
 

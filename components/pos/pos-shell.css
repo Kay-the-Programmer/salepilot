@@ -23,14 +23,6 @@
   border-right: 1px solid var(--v2-color-border);
   padding: var(--v2-space-5) var(--v2-space-4);
 }
-.posshell__brand {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--v2-space-2) var(--v2-space-2) var(--v2-space-4);
-}
-.posshell__brand img { height: 26px; width: auto; object-fit: contain; align-self: flex-start; }
-.posshell__brand-sub { font-size: var(--v2-text-xs); font-weight: var(--v2-weight-medium); color: var(--v2-color-text-muted); padding-left: 2px; }
 
 .posshell__nav { display: flex; flex-direction: column; gap: 4px; }
 .posshell__navitem {
@@ -92,9 +84,6 @@
   animation: posshell-slidein var(--v2-duration) var(--v2-ease);
 }
 @keyframes posshell-slidein { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-.posshell__drawer-close {
-  margin-left: auto;
-}
 
 @media (max-width: 860px) {
   .posshell__rail--desktop { display: none; }
