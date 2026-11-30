@@ -1,4 +1,6 @@
 import { Customer, Sale, StoreSettings } from '../../types';
+import { formatCurrency } from '../../utils/currency';
+import { formatTimeAgo } from '../../utils/date';
 
 /**
  * CRM domain model — every metric is DERIVED client-side from the data the
@@ -331,13 +333,15 @@ export const buildOverview = (
 
 /* ---------------- Formatting helpers ---------------- */
 
-export const formatMoney = (amount: unknown, settings?: StoreSettings | null): string => {
-    const symbol = settings?.currency?.symbol ?? '$';
-    const position = settings?.currency?.position ?? 'before';
-    const value = num(amount);
-    const formatted = value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return position === 'after' ? `${formatted}${symbol}` : `${symbol}${formatted}`;
-};
+/**
+ * CRM money. A thin alias now: this used to be its own formatter, grouping
+ * with the browser's locale while the rest of the app grouped with en-US, so
+ * a customer's lifetime value could read "K1.234,56" on one screen and
+ * "K1,234.56" on the next. Kept as a name because the CRM screens read better
+ * for it, and because it takes `unknown` straight out of the API.
+ */
+export const formatMoney = (amount: unknown, settings?: StoreSettings | null): string =>
+    formatCurrency(num(amount), settings);
 
 export const formatCompact = (n: number): string => {
     if (!Number.isFinite(n)) return '0';
@@ -346,21 +350,14 @@ export const formatCompact = (n: number): string => {
     return `${Math.round(n)}`;
 };
 
-export const timeAgo = (input?: string | Date | null): string => {
-    const d = parseApiDate(input ?? null);
-    if (!d) return '';
-    const diff = Date.now() - d.getTime();
-    if (diff < 60000) return 'just now'; // also covers small clock skew / future stamps
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins} min${mins === 1 ? '' : 's'} ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
-    const monthsAgo = Math.floor(days / 30);
-    if (monthsAgo < 12) return `${monthsAgo} month${monthsAgo === 1 ? '' : 's'} ago`;
-    return `${Math.floor(monthsAgo / 12)} year${monthsAgo < 24 ? '' : 's'} ago`;
-};
+/**
+ * Elapsed time in words. The ladder lives in `utils/date`; what is particular
+ * to the CRM is the parse — `parseApiDate` reads a timestamp that arrives
+ * without a timezone as UTC, which the plain `new Date()` the shared helper
+ * uses would read as local and report two hours out in Zambia.
+ */
+export const timeAgo = (input?: string | Date | null): string =>
+    formatTimeAgo(parseApiDate(input ?? null), '');
 
 export const formatMonthYear = (input?: string | Date | null): string => {
     const d = parseApiDate(input ?? null);

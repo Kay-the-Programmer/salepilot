@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { api } from '../../services/api';
 import { useNavigate } from 'react-router-dom';
-import { formatDate as fmtDate } from '../../utils/date';
+import { formatDate as fmtDate, daysUntil } from '../../utils/date';
 import { formatMoney } from '../../utils/currency';
 import { INPUT_CLASS } from '../../utils/ui';
 import Modal from '../../components/ui/Modal';
-import { StatusPill, subscriptionMeta, PillTone } from '../../components/ui/StatusPill';
+import { StatusPill, subscriptionMeta, paymentRecordMeta, SUBSCRIPTION_STATUS_OPTIONS } from '../../components/ui/StatusPill';
 import {
     CreditCardIcon,
     CalendarIcon,
@@ -100,13 +100,6 @@ interface SubscriptionStats {
 const CURRENCY_SYMBOL: Record<string, string> = { ZMW: 'K', USD: '$', EUR: '€', GBP: '£', CAD: '$' };
 
 /** Whole days from now until a date (negative = past). null when no date. */
-const daysUntil = (dateStr?: string | null): number | null => {
-    if (!dateStr) return null;
-    const t = new Date(dateStr).getTime();
-    if (isNaN(t)) return null;
-    return Math.ceil((t - Date.now()) / 86_400_000);
-};
-
 /** Human summary + urgency tone for a subscription expiry date. */
 const expiryInfo = (dateStr?: string | null): { label: string; className: string } => {
     const days = daysUntil(dateStr);
@@ -115,18 +108,6 @@ const expiryInfo = (dateStr?: string | null): { label: string; className: string
     if (days === 0) return { label: 'Expires today', className: 'text-danger font-semibold' };
     if (days <= 7) return { label: `${days} day${days !== 1 ? 's' : ''} left`, className: 'text-sp-amber font-semibold' };
     return { label: `${days} days left`, className: 'text-brand-text-muted' };
-};
-
-/** Payment record status → pill tone + label. */
-const paymentRowMeta = (s?: string): { tone: PillTone; label: string } => {
-    switch ((s || '').toLowerCase()) {
-        case 'completed': return { tone: 'success', label: 'Paid' };
-        case 'pending': return { tone: 'amber', label: 'Pending' };
-        case 'failed': return { tone: 'danger', label: 'Failed' };
-        case 'canceled':
-        case 'cancelled': return { tone: 'neutral', label: 'Canceled' };
-        default: return { tone: 'neutral', label: s || '—' };
-    }
 };
 
 const SuperAdminSubscriptions: React.FC = () => {
@@ -448,10 +429,9 @@ const SuperAdminSubscriptions: React.FC = () => {
                                         onChange={(e) => setStatusFilter(e.target.value as any)}
                                     >
                                         <option value="all">All Statuses</option>
-                                        <option value="active">Active</option>
-                                        <option value="trial">Trial</option>
-                                        <option value="past_due">Past Due</option>
-                                        <option value="canceled">Canceled</option>
+                                        {SUBSCRIPTION_STATUS_OPTIONS.map(o => (
+                                            <option key={o.value} value={o.value}>{o.label}</option>
+                                        ))}
                                     </select>
                                 </div>
                                 <button
@@ -690,8 +670,8 @@ const SuperAdminSubscriptions: React.FC = () => {
                                                 {formatDate(p.paidAt)}
                                             </td>
                                             <td className="px-6 py-4">
-                                                <StatusPill tone={paymentRowMeta(p.status).tone}>
-                                                    {paymentRowMeta(p.status).label}
+                                                <StatusPill tone={paymentRecordMeta(p.status).tone}>
+                                                    {paymentRecordMeta(p.status).label}
                                                 </StatusPill>
                                             </td>
                                         </tr>
@@ -731,10 +711,9 @@ const SuperAdminSubscriptions: React.FC = () => {
                                 onChange={e => setManageForm(prev => ({ ...prev, subscriptionStatus: e.target.value as any }))}
                                 disabled={savingManage}
                             >
-                                <option value="trial">Trial</option>
-                                <option value="active">Active</option>
-                                <option value="past_due">Past Due</option>
-                                <option value="canceled">Canceled</option>
+                                {SUBSCRIPTION_STATUS_OPTIONS.map(o => (
+                                    <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
                             </select>
                         </div>
 

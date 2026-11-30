@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Category, Product, StoreSettings } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
+import { downloadTextFile } from '../../utils/csv';
 import { Icon } from '../crm/CrmBits';
 import {
     MENU_CSV_TEMPLATE,
@@ -70,15 +71,8 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
         }
     };
 
-    const downloadTemplate = () => {
-        const blob = new Blob([MENU_CSV_TEMPLATE], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'salepilot-menu-template.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-    };
+    const downloadTemplate = () =>
+        downloadTextFile('salepilot-menu-template.csv', MENU_CSV_TEMPLATE);
 
     /**
      * Create the sections first, then the items.

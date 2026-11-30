@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StoreSettings } from '../../types';
 import { buildAssetUrl } from '../../services/api';
-import { formatCurrency, formatMoney } from '../../utils/currency';
+import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate, toDateInputValue } from '../../utils/date';
 import { Icon } from '../crm/CrmBits';
 import LoadingSpinner from '../LoadingSpinner';
@@ -53,7 +53,7 @@ export const DocList: React.FC<DocListProps> = ({
     const [search, setSearch] = useState('');
 
     const money = (n: number | string | undefined) =>
-        (storeSettings?.currency ? formatCurrency(n, storeSettings) : formatMoney(n));
+        formatCurrency(n, storeSettings);
     const todayStr = toDateInputValue(new Date());
 
     const counts = useMemo(() => {

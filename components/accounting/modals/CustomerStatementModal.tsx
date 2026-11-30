@@ -2,12 +2,27 @@ import React, { useRef } from 'react';
 import { Customer, Sale, StoreSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
 import { formatDocumentDate } from '../../../utils/date';
+import { printHtml, snapshotForPrint } from '../../../utils/printHtml';
 import {
     DocumentChartBarIcon,
     PrinterIcon,
     XMarkIcon,
 } from '../../icons';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../../contexts/ToastContext';
+
+/** The statement's own print stylesheet — the print window gets none of the app's. */
+const PRINT_CSS = `
+    body { font-family: sans-serif; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background-color: #f2f2f2; }
+    tr:nth-child(even) { background-color: #f9f9f9; }
+    .text-right { text-align: right; }
+    .header { margin-bottom: 20px; }
+    h1, h2, h3 { margin: 0; }
+    .total-row { font-weight: bold; background-color: #f2f2f2; }
+`;
 
 interface CustomerStatementModalProps {
     isOpen: boolean;
@@ -19,6 +34,7 @@ interface CustomerStatementModalProps {
 
 const CustomerStatementModal: React.FC<CustomerStatementModalProps> = ({ isOpen, onClose, customer, sales, storeSettings }) => {
     const printRef = useRef<HTMLDivElement>(null);
+    const { showToast } = useToast();
 
     if (!isOpen) return null;
 
@@ -53,18 +69,15 @@ const CustomerStatementModal: React.FC<CustomerStatementModalProps> = ({ isOpen,
     });
 
     const handlePrint = () => {
-        const printContents = printRef.current?.innerHTML;
-        const printWindow = window.open('', '', 'height=800,width=600');
-        if (printWindow && printContents) {
-            printWindow.document.write('<html lang="en"><head><title>Customer Statement</title>');
-            printWindow.document.write('<style>body{font-family:sans-serif;font-size:12px;} table{width:100%;border-collapse:collapse;} th,td{border:1px solid #ddd;padding:8px;text-align:left;} th{background-color:#f2f2f2;} tr:nth-child(even){background-color:#f9f9f9;} .text-right{text-align:right;} .header{margin-bottom:20px;} h1,h2,h3{margin:0;} .total-row{font-weight:bold;background-color:#f2f2f2;}</style>');
-            printWindow.document.write('</head><body>');
-            printWindow.document.write(printContents);
-            printWindow.document.write('</body></html>');
-            printWindow.document.close();
-            printWindow.focus();
-            setTimeout(() => { printWindow.print(); printWindow.close(); }, 250);
-        }
+        if (!printRef.current) return;
+        printHtml({
+            title: 'Customer Statement',
+            body: snapshotForPrint(printRef.current),
+            styles: PRINT_CSS,
+            width: 600,
+            height: 800,
+            onBlocked: message => showToast(message, 'error'),
+        });
     };
 
     const LABEL = 'text-[11px] font-bold text-brand-text-muted uppercase tracking-wider';

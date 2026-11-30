@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { api } from '../../services/api';
+import { downloadTextFile } from '../../utils/csv';
 import {
     buildTemplateCsv, FIELD_LABELS, ImportField, IMPORT_FIELDS,
     canonicalField, parseCsvGrid, parseProductCsv,
@@ -131,15 +132,8 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
         }
     };
 
-    const downloadTemplate = () => {
-        const blob = new Blob([buildTemplateCsv()], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'salepilot-product-import-template.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-    };
+    const downloadTemplate = () =>
+        downloadTextFile('salepilot-product-import-template.csv', buildTemplateCsv());
 
     if (!isOpen) return null;
 

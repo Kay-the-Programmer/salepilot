@@ -1,4 +1,5 @@
 import { totalRevenue } from '../../utils/revenue';
+import { downloadCsv } from '../../utils/csv';
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import type {
   Account, JournalEntry, Sale, Expense, SupplierInvoice, StoreSettings,
@@ -570,12 +571,7 @@ function exportLedgerCSV(entries: JournalEntry[]) {
     const c = e.lines.filter((l) => l.type === 'credit').reduce((a, l) => a + l.amount, 0);
     rows.push([fmtLocalDate(e.date), e.description, e.reference || '', e.source?.type || '', String(d), String(c)]);
   });
-  const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `ledger_${new Date().toISOString().split('T')[0]}.csv`; a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv(`ledger_${new Date().toISOString().split('T')[0]}.csv`, rows);
 }
 
 export default AccountingApp;

@@ -1,27 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Supplier, SupplierInvoice, StoreSettings } from '../../types';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrency, paymentMethodsOf } from '../../utils/currency';
 import { api } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { Modal } from '../ui/Modal';
 import { XMarkIcon } from '../icons';
 import { toDateInputValue } from '../../utils/date';
+import { allocatePayment, byDueThenIssued, isOpen, outstanding, settlementInvalid, totalOutstanding } from './settlement';
 
 /** What is still owed on one supplier bill. */
-const dueOn = (b: SupplierInvoice) => Math.max(0, Math.round(((Number(b.amount) || 0) - (Number(b.amountPaid) || 0)) * 100) / 100);
+const dueOn = (b: SupplierInvoice) => outstanding(b.amount, b.amountPaid);
 
 /** Their unpaid bills in the order the server pays them: due date, then bill date. */
 export const openBillsOf = (bills: SupplierInvoice[], supplierId: string): SupplierInvoice[] =>
     bills
-        .filter(b => b.supplierId === supplierId && dueOn(b) > 0.004)
-        .sort((a, b) => {
-            const ad = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-            const bd = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-            return ad - bd || new Date(a.invoiceDate).getTime() - new Date(b.invoiceDate).getTime();
-        });
+        .filter(b => b.supplierId === supplierId && isOpen(dueOn(b)))
+        .sort(byDueThenIssued<SupplierInvoice>(b => b.dueDate, b => b.invoiceDate));
 
-/** How the shop paid: each lands in its own money account in the books. */
-const METHODS = ['Cash', 'Mobile Money', 'Bank transfer'];
+/**
+ * How the shop paid. Taken from the store's own configured tenders, the same
+ * list the till and Receive Payment offer — this used to be a hardcoded
+ * 'Cash' / 'Mobile Money' / 'Bank transfer', so a shop that had set up its
+ * tenders saw them everywhere except here, and the method written into the
+ * books for a supplier payment was a name no other screen used.
+ */
 
 /**
  * Pay a supplier toward everything you owe them in one go. The server applies
@@ -37,7 +39,7 @@ const PaySupplierModal: React.FC<{
     onPaid: () => void;
 }> = ({ isOpen, onClose, suppliers, bills, storeSettings, supplierId, onPaid }) => {
     const { showToast } = useToast();
-    const methods = METHODS.map(name => ({ id: name, name }));
+    const methods = paymentMethodsOf(storeSettings);
     const customerId = supplierId;
     const [who, setWho] = useState(customerId || '');
     const [amount, setAmount] = useState('');
@@ -59,7 +61,7 @@ const PaySupplierModal: React.FC<{
         .filter(x => x.open.length > 0), [people, bills]);
 
     const open = useMemo(() => (who ? openBillsOf(bills, who) : []), [bills, who]);
-    const owed = Math.round(open.reduce((a, s) => a + dueOn(s), 0) * 100) / 100;
+    const owed = totalOutstanding(open, dueOn);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -76,20 +78,15 @@ const PaySupplierModal: React.FC<{
     useEffect(() => { setAmount(owed > 0 ? owed.toFixed(2) : ''); }, [who, owed]);
 
     // Which invoices this amount settles, oldest first — exactly what the server does.
-    const allocation = useMemo(() => {
-        let left = Math.round((parseFloat(amount) || 0) * 100) / 100;
-        return open.map(s => {
-            const due = dueOn(s);
-            const take = Math.min(due, Math.max(0, left));
-            left = Math.round((left - take) * 100) / 100;
-            return { s, due, take };
-        });
-    }, [open, amount]);
+    const allocation = useMemo(
+        () => allocatePayment(open, parseFloat(amount) || 0, dueOn).map(a => ({ s: a.doc, due: a.due, take: a.take })),
+        [open, amount],
+    );
 
     if (!isOpen) return null;
 
     const value = Math.round((parseFloat(amount) || 0) * 100) / 100;
-    const invalid = !who || !(value > 0) || value > owed + 0.005;
+    const invalid = settlementInvalid(who, value, owed);
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();

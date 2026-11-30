@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../../services/api';
 import { formatCurrency } from '../../../utils/currency';
+import { downloadCsv } from '../../../utils/csv';
 import { StoreSettings } from '../../../types';
 import {
     createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
@@ -55,12 +56,6 @@ const COLUMNS: { key: SortKey; label: string; align: 'left' | 'right' }[] = [
     { key: 'revenue', label: 'Revenue', align: 'right' },
     { key: 'profit', label: 'Profit', align: 'right' },
 ];
-
-/** RFC-4180 quoting — product names routinely contain commas. */
-const csvCell = (value: unknown): string => {
-    const s = value === null || value === undefined ? '' : String(value);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 
 /** Human names for the sort, used on the export header. */
 const SORT_LABEL: Record<SortKey, string> = {
@@ -137,16 +132,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
             r.name, r.sku || '', r.categoryName, r.quantity, r.returnedQuantity,
             r.transactionCount, r.revenue.toFixed(2), r.cost.toFixed(2), r.profit.toFixed(2),
         ]);
-        const csv = [headers, ...body].map(line => line.map(csvCell).join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.setAttribute('href', url);
-        link.setAttribute('download', `product_sales_${fromDay}_to_${toDay}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        downloadCsv(`product_sales_${fromDay}_to_${toDay}.csv`, [headers, ...body]);
     };
 
     /**

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Supplier, Product, PurchaseOrder, SupplierInvoice, StoreSettings } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
 import { num, formatMoney } from '../crm/crmModel';
-import ProcureSupplierForm from './ProcureSupplierForm';
+import SupplierForm from '../suppliers/SupplierForm';
 import ProcureSupplierProfile from './ProcureSupplierProfile';
 import { OPEN_STATUSES } from './procureModel';
 import { useConfirm } from '../ui/useConfirm';
@@ -22,7 +22,7 @@ interface ProcureSuppliersProps {
 /**
  * Supplier directory + profile — redesigned in the M3 design while preserving
  * the original logic: search by name/email/contact, a profile detail view,
- * add/edit through the M3 ProcureSupplierForm, and delete.
+ * add/edit through the shared SupplierForm, and delete.
  */
 export const ProcureSuppliers: React.FC<ProcureSuppliersProps> = ({
     suppliers, products, purchaseOrders, supplierInvoices, storeSettings, onSaveSupplier, onDeleteSupplier, onPlaceOrder,
@@ -94,7 +94,7 @@ export const ProcureSuppliers: React.FC<ProcureSuppliersProps> = ({
                     onDelete={() => handleDelete(selected)}
                     onPlaceOrder={() => onPlaceOrder(selected.id)}
                 />
-                <ProcureSupplierForm
+                <SupplierForm
                     isOpen={formOpen}
                     onClose={() => { setFormOpen(false); setEditing(null); }}
                     onSave={handleSave}
@@ -178,7 +178,7 @@ export const ProcureSuppliers: React.FC<ProcureSuppliersProps> = ({
                 </div>
             )}
 
-            <ProcureSupplierForm
+            <SupplierForm
                 isOpen={formOpen}
                 onClose={() => { setFormOpen(false); setEditing(null); }}
                 onSave={handleSave}

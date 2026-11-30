@@ -1,13 +1,14 @@
 import React from 'react';
 import { Sale, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
+import { printHtml } from '../../utils/printHtml';
 import { formatDocumentDate } from '../../utils/date';
 import {
     ClipboardDocumentListIcon,
     PrinterIcon,
-    XMarkIcon,
 } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
+import { DialogHeader } from '../ui/DialogHeader';
 
 interface SalesInvoiceDetailModalProps {
     isOpen: boolean;
@@ -37,17 +38,7 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
     const statusLabel = isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Pending';
 
     const handlePrint = () => {
-        const printWindow = window.open('', '', 'height=800,width=600');
-        if (!printWindow) {
-            showToast('Could not open print window. Please check your browser\'s pop-up blocker settings.', 'error');
-            return;
-        }
-
-        const html = `
-            <html>
-                <head>
-                    <title>Invoice ${invoice.transactionId}</title>
-                    <style>
+        const styles = `
                         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #333; }
                         .container { max-width: 800px; margin: 0 auto; padding: 20px; }
                         .header, .footer { text-align: center; margin-bottom: 20px; }
@@ -63,9 +54,9 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
                         .totals td { border: none; }
                         .totals .label { font-weight: 600; }
                         .balance-due { font-size: 1.2em; font-weight: bold; color: #d9534f; }
-                    </style>
-                </head>
-                <body>
+        `;
+
+        const body = `
                     <div class="container">
                         <div class="header">
                             <h1>Invoice</h1>
@@ -135,17 +126,16 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
                             </table>
                         </div>
                     </div>
-                </body>
-            </html>
         `;
 
-        printWindow.document.write(html);
-        printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
-            printWindow.print();
-            printWindow.close();
-        }, 250);
+        printHtml({
+            title: `Invoice ${invoice.transactionId}`,
+            styles,
+            body,
+            width: 600,
+            height: 800,
+            onBlocked: message => showToast(message, 'error'),
+        });
     };
 
     return (
@@ -156,24 +146,13 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
                 className="relative bg-surface w-full max-w-3xl rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-slide-up sm:animate-scale-up max-h-[95vh]"
                 onClick={(e) => e.stopPropagation()}
             >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-3 px-6 py-5 border-b border-brand-border">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <ClipboardDocumentListIcon className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <h3 className="text-lg font-bold text-brand-text tracking-tight leading-tight">Invoice Details</h3>
-                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>
-                            </div>
-                            <p className="text-xs text-brand-text-muted truncate">#{invoice.transactionId}</p>
-                        </div>
-                    </div>
-                    <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg text-brand-text-muted hover:bg-surface-variant transition-colors flex-shrink-0">
-                        <XMarkIcon className="w-5 h-5" />
-                    </button>
-                </div>
+                <DialogHeader
+                    icon={<ClipboardDocumentListIcon className="w-5 h-5 text-primary" />}
+                    title="Invoice Details"
+                    subtitle={<>#{invoice.transactionId}</>}
+                    badge={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>}
+                    onClose={onClose}
+                />
 
                 {/* Body */}
                 <div className="px-6 py-6 overflow-y-auto flex-1 custom-scrollbar space-y-6">

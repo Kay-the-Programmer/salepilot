@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Customer, Product, StoreSettings } from '../../types';
 import { api } from '../../services/api';
 import { computeTax, toTaxClass } from '../../utils/tax';
-import { formatCurrency, formatMoney } from '../../utils/currency';
+import { formatCurrency } from '../../utils/currency';
 import { toDateInputValue } from '../../utils/date';
 import { Icon } from '../crm/CrmBits';
 import { Disclosure, Field, Sheet } from '../standalone/AppKit';
@@ -74,7 +74,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
     const [receivedBy, setReceivedBy] = useState(initial.receivedBy || '');
 
     const money = (n: number | string | undefined) =>
-        (storeSettings?.currency ? formatCurrency(n, storeSettings) : formatMoney(n));
+        formatCurrency(n, storeSettings);
 
     // How a receipt can be paid comes from Settings → POS & checkout, so the
     // boxes ticked on the printed receipt are the store's own methods.

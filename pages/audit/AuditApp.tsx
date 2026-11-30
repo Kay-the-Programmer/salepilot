@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatTimeAgo } from '../../utils/date';
 import type { AuditLog, User } from '../../types';
 import StandaloneShell from '../../components/standalone/StandaloneShell';
 import './audit.css';
@@ -30,18 +31,6 @@ const categorize = (action: string): Category => {
 const isCritical = (action: string) =>
   /fail|failed|delete|deleted|remove|unauthor|error|breach|denied|suspicious|lock/i.test(action || '');
 
-const timeAgo = (ts: string) => {
-  const diff = Date.now() - new Date(ts).getTime();
-  if (isNaN(diff)) return '';
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min${m > 1 ? 's' : ''} ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} hour${h > 1 ? 's' : ''} ago`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `${d} day${d > 1 ? 's' : ''} ago`;
-  return new Date(ts).toLocaleDateString();
-};
 
 const FILTERS: { id: 'all' | Category; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -156,7 +145,7 @@ const AuditApp: React.FC<AuditAppProps> = ({ logs }) => {
                           <span className="w-8 h-8 rounded-full m3-bg-primary m3-text-on-primary flex items-center justify-center text-[11px] font-bold shrink-0">{initials}</span>
                           <div className="min-w-0">
                             <h3 className="text-sm font-semibold m3-text-on-surface truncate">{log.userName || 'Unknown'}</h3>
-                            <p className="text-[11px] m3-text-on-surface-variant">{timeAgo(log.timestamp)}</p>
+                            <p className="text-[11px] m3-text-on-surface-variant">{formatTimeAgo(log.timestamp)}</p>
                           </div>
                         </div>
                         <span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 20, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}>expand_more</span>

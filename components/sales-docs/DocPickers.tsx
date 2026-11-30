@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Customer, Product, StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
-import { formatCurrency, formatMoney } from '../../utils/currency';
+import { formatCurrency } from '../../utils/currency';
 
 /**
  * The two type-aheads a document is built from.
@@ -19,7 +19,7 @@ import { formatCurrency, formatMoney } from '../../utils/currency';
 
 /** Money that survives the first frames, before settings have arrived. */
 const money = (amount: number | string | undefined, settings: StoreSettings | null) =>
-    (settings?.currency ? formatCurrency(amount, settings) : formatMoney(amount));
+    formatCurrency(amount, settings);
 
 /* ------------------------------------------------------------------ shared */
 

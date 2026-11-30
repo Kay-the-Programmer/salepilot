@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StoreSettings, BANK_ACCOUNT_FIELDS } from '../../types';
 import { buildAssetUrl } from '../../services/api';
-import { formatCurrency, formatMoney } from '../../utils/currency';
+import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate, toDateInputValue } from '../../utils/date';
 import { waChatLink } from '../../utils/whatsapp';
 import { Icon } from '../crm/CrmBits';
@@ -46,7 +46,7 @@ export const DocDetail: React.FC<DocDetailProps> = ({
     const isQuote = doc.docType === 'quotation';
     const priced = isPriced(doc.docType);
     const money = (n: number | string | undefined) =>
-        (storeSettings?.currency ? formatCurrency(n, storeSettings) : formatMoney(n));
+        formatCurrency(n, storeSettings);
 
     // Bank accounts the store offers on invoices; the same filter the PDF applies.
     const invoiceBanks = (storeSettings?.bankAccounts || []).filter(b => b.showOnInvoices !== false);

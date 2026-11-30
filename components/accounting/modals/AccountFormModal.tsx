@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Account, AccountType } from '../../../types';
+import { ModalActions } from '../../ui/ModalActions';
 import {
     InformationCircleIcon,
     PencilIcon,
@@ -126,21 +127,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
                         )}
                     </div>
 
-                    <div className="px-6 py-5 border-t border-brand-border bg-white/50 flex flex-col-reverse sm:flex-row justify-end gap-3">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="w-full sm:w-auto px-6 py-2.5 text-sm font-bold text-brand-text-muted hover:bg-surface-variant rounded-xl transition-all duration-200 active:scale-95 transition-all duration-300"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            className="w-full sm:w-auto px-6 py-2.5 text-sm font-black text-white bg-primary rounded-xl hover:shadow-lg hover:shadow-lg transition-all duration-200"
-                        >
-                            Save Account
-                        </button>
-                    </div>
+                    <ModalActions onCancel={onClose} submitLabel="Save Account" />
                 </form>
             </div>
         </div>,

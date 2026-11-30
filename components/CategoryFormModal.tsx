@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Category, CustomAttribute, Account } from '../types';
 import { InputField } from './ui/InputField';
 import { Button } from './ui/Button';
+import { FormErrorBanner } from './ui/FormErrorBanner';
 import {
     ChevronDownIcon,
     PlusIcon,
@@ -31,6 +32,12 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({ isOpen, onClose, 
     const [category, setCategory] = useState(getInitialState());
     const [error, setError] = useState('');
     const [activeSection, setActiveSection] = useState<string>('basic'); // For accordion on mobile
+    // Must be declared up here with the rest. It used to sit beside
+    // `handleSubmit`, below the `if (!isOpen) return null` — so the component
+    // ran six hooks while closed and seven while open, and React refused the
+    // render the moment the dialog opened ("Rendered more hooks than during
+    // the previous render"). Every hook belongs above the early return.
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
@@ -73,8 +80,6 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({ isOpen, onClose, 
         const newAttributes = category.attributes.filter((_, i) => i !== index);
         setCategory(prev => ({ ...prev, attributes: newAttributes }));
     };
-
-    const [saving, setSaving] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -137,14 +142,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({ isOpen, onClose, 
                 {/* Form content - scrollable */}
                 <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
                     <div className="px-4 py-4 sm:px-6 space-y-6">
-                        {error && (
-                            <div className="bg-danger-muted border border-danger/30 p-3.5 rounded-lg flex items-center gap-3">
-                                <svg className="h-5 w-5 shrink-0 text-danger" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                                </svg>
-                                <p className="text-sm text-danger font-semibold">{error}</p>
-                            </div>
-                        )}
+                        <FormErrorBanner message={error} />
 
                         {/* Mobile section tabs */}
                         <div className="sm:hidden flex gap-2 overflow-x-auto scrollbar-hide">

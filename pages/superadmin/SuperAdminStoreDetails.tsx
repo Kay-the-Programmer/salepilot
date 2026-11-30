@@ -3,11 +3,11 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { useNavigate } from 'react-router-dom';
 import DeleteStoreModal from '../../components/superadmin/DeleteStoreModal';
-import { formatDate } from '../../utils/date';
+import { formatDate, daysUntil } from '../../utils/date';
 import { formatMoney } from '../../utils/currency';
 import { INPUT_CLASS } from '../../utils/ui';
 import Modal from '../../components/ui/Modal';
-import { StatusPill, storeMeta, subscriptionMeta, PillTone } from '../../components/ui/StatusPill';
+import { StatusPill, storeMeta, subscriptionMeta, paymentRecordMeta, SUBSCRIPTION_STATUS_OPTIONS } from '../../components/ui/StatusPill';
 import {
     ArrowLeftIcon,
     BuildingStorefrontIcon,
@@ -92,25 +92,6 @@ interface SmsSenderState {
 const modMoney = (n: number, c = 'ZMW') => `${c === 'ZMW' ? 'K' : c === 'USD' ? '$' : ''}${(Number.isFinite(n) ? n : 0).toLocaleString()}`;
 
 /** Whole days from now until a date (negative = past). null when no date. */
-const daysUntil = (dateStr?: string | null): number | null => {
-    if (!dateStr) return null;
-    const t = new Date(dateStr).getTime();
-    if (isNaN(t)) return null;
-    return Math.ceil((t - Date.now()) / 86_400_000);
-};
-
-/** Payment record status → pill tone + label. */
-const paymentRowMeta = (s?: string): { tone: PillTone; label: string } => {
-    switch ((s || '').toLowerCase()) {
-        case 'completed': return { tone: 'success', label: 'Paid' };
-        case 'pending': return { tone: 'amber', label: 'Pending' };
-        case 'failed': return { tone: 'danger', label: 'Failed' };
-        case 'canceled':
-        case 'cancelled': return { tone: 'neutral', label: 'Canceled' };
-        default: return { tone: 'neutral', label: s || '—' };
-    }
-};
-
 const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId }) => {
     const { confirm } = useConfirm();
     const navigate = useNavigate();
@@ -395,8 +376,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                                         {formatDate(p.paidAt)}
                                                     </td>
                                                     <td className="px-6 py-3">
-                                                        <StatusPill tone={paymentRowMeta(p.status).tone}>
-                                                            {paymentRowMeta(p.status).label}
+                                                        <StatusPill tone={paymentRecordMeta(p.status).tone}>
+                                                            {paymentRecordMeta(p.status).label}
                                                         </StatusPill>
                                                     </td>
                                                 </tr>
@@ -643,10 +624,9 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                 onChange={e => setSubForm(prev => ({ ...prev, subscriptionStatus: e.target.value }))}
                                 disabled={savingSub}
                             >
-                                <option value="trial">Trial</option>
-                                <option value="active">Active</option>
-                                <option value="past_due">Past Due</option>
-                                <option value="canceled">Canceled</option>
+                                {SUBSCRIPTION_STATUS_OPTIONS.map(o => (
+                                    <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
                             </select>
                         </div>
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User, StoreSettings, Customer, Product, Sale } from '../../types';
 import { api } from '../../services/api';
-import { formatCurrency, formatMoney } from '../../utils/currency';
+import { formatCurrency } from '../../utils/currency';
 import { announceLogoUpdate } from '../../utils/pdfDocument';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
@@ -75,7 +75,7 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
     );
 
     const money = useCallback(
-        (n: number | string | undefined) => (settings?.currency ? formatCurrency(n, settings) : formatMoney(n)),
+        (n: number | string | undefined) => formatCurrency(n, settings),
         [settings],
     );
 
@@ -247,7 +247,7 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
             user={user}
             route="quotes"
             navLabel="Quotes and invoices navigation"
-            brand={{ icon: 'description', title: 'SalePilot Documents', sub: 'Quotes & invoices' }}
+            brandLabel="Quotes & Invoices"
             nav={NAV}
             active={tab}
             onNavigate={t => { setTab(t); setSelected(null); }}

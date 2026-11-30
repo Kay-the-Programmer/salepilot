@@ -1,3 +1,4 @@
+import { downloadTextFile, csvCell } from '../../utils/csv';
 /**
  * Minimal RFC 4180 CSV reader.
  *
@@ -139,13 +140,6 @@ export const buildTemplateCsv = (): string => {
     return [header, ...examples].join('\n');
 };
 
-/** Wraps a value in quotes only when it would otherwise break the grid. */
-const csvCell = (value: unknown): string => {
-    if (value === null || value === undefined) return '';
-    const s = String(value);
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 /** The subset of a product the CSV round-trip carries. */
 export interface ExportableProduct {
     name: string;
@@ -190,14 +184,10 @@ export const buildProductCsv = (
     return [header, ...lines].join('\r\n');
 };
 
-/** Hands the browser a CSV file to save. */
-export const downloadCsv = (filename: string, csv: string): void => {
-    // Excel only honours UTF-8 in a .csv when the BOM is present.
-    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-};
+/**
+ * Hands the browser a CSV file to save. The product export builds its own
+ * body (its own column order, its own header row), so it saves a string
+ * rather than rows — the BOM, the anchor and the revoke are the shared ones.
+ */
+export const downloadCsv = (filename: string, csv: string): void =>
+    downloadTextFile(filename, csv);

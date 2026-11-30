@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatRelativeDate, toDateInputValue } from './date';
+import { daysUntil, formatRelativeDate, formatTimeAgo, toDateInputValue } from './date';
 
 /**
  * Clocks and calendars, which the app got wrong in two separate ways.
@@ -63,5 +63,55 @@ describe('toDateInputValue', () => {
         // What the API now sends for a DATE column. It must survive a round
         // trip into a date input unchanged.
         expect(toDateInputValue('2026-08-11')).toBe('2026-08-11');
+    });
+});
+
+describe('formatTimeAgo', () => {
+    it('reads a fresh stamp as "just now"', () => {
+        expect(formatTimeAgo(new Date())).toBe('just now');
+    });
+
+    it('counts minutes, hours and days in words', () => {
+        const ago = (ms: number) => new Date(Date.now() - ms);
+        expect(formatTimeAgo(ago(60_000))).toBe('1 min ago');
+        expect(formatTimeAgo(ago(5 * 60_000))).toBe('5 mins ago');
+        expect(formatTimeAgo(ago(60 * 60_000))).toBe('1 hour ago');
+        expect(formatTimeAgo(ago(3 * 60 * 60_000))).toBe('3 hours ago');
+        expect(formatTimeAgo(ago(26 * 60 * 60_000))).toBe('1 day ago');
+    });
+
+    it('keeps counting past a week, where the page copies gave up and printed a date', () => {
+        const days = (n: number) => new Date(Date.now() - n * 86_400_000);
+        expect(formatTimeAgo(days(10))).toBe('10 days ago');
+        expect(formatTimeAgo(days(60))).toBe('2 months ago');
+        expect(formatTimeAgo(days(800))).toBe('2 years ago');
+    });
+
+    it('reads a stamp from the future as "just now" rather than a negative count', () => {
+        expect(formatTimeAgo(new Date(Date.now() + 30_000))).toBe('just now');
+    });
+
+    it('returns the fallback for nothing or nonsense', () => {
+        expect(formatTimeAgo(null)).toBe('');
+        expect(formatTimeAgo('not a date')).toBe('');
+        expect(formatTimeAgo(undefined, '—')).toBe('—');
+    });
+});
+
+describe('daysUntil', () => {
+    it('rounds up, so a few hours left is still a day', () => {
+        expect(daysUntil(new Date(Date.now() + 6 * 60 * 60_000))).toBe(1);
+    });
+
+    it('goes negative once the date has passed', () => {
+        expect(daysUntil(new Date(Date.now() - 3 * 86_400_000))).toBe(-3);
+        // Part of a day past still counts as the day it passed, not the one before.
+        expect(daysUntil(new Date(Date.now() - 2.5 * 86_400_000))).toBe(-2);
+    });
+
+    it('is null without a usable date', () => {
+        expect(daysUntil(null)).toBeNull();
+        expect(daysUntil('')).toBeNull();
+        expect(daysUntil('nonsense')).toBeNull();
     });
 });

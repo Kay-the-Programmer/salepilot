@@ -10,6 +10,7 @@
 import { api } from '../../services/api';
 import { parseApiDate } from '../../components/crm/crmModel';
 import type { Product, Sale, Customer, StoreSettings } from '../../types';
+import { formatCurrency } from '../../utils/currency';
 
 export interface CurrencyContext {
   symbol: string;
@@ -38,13 +39,15 @@ export interface BusinessInsights {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export const formatMoney = (amount: number, c: CurrencyContext): string => {
-  const n = (isFinite(amount) ? amount : 0).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: amount >= 1000 ? 0 : 2,
-  });
-  return c.position === 'after' ? `${n} ${c.symbol}` : `${c.symbol}${n}`;
-};
+/**
+ * Money inside the assistant's prose — "You sold K12,400 today", so no
+ * trailing `.00` and whole units from a thousand up. That rounding is the
+ * only thing particular to it; the grouping and the sign now come from the
+ * one formatter, so a figure the assistant quotes matches the screen the
+ * reader checks it against.
+ */
+export const formatMoney = (amount: number, c: CurrencyContext): string =>
+  formatCurrency(amount, { currency: { symbol: c.symbol, position: c.position } }, { round: true });
 
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
