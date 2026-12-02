@@ -28,7 +28,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import usePageTracking from "./src/hooks/usePageTracking";
 import { initGA } from "./src/utils/analytics";
 import { api } from './services/api';
-import { setPageModules } from './utils/entitlements';
+import { setPageModules, setPlanConfig, PlanConfigEntry } from './utils/entitlements';
 import { installNumberInputWheelGuard } from './utils/numberInputWheelGuard';
 
 
@@ -43,6 +43,14 @@ export default function App() {
         // the live catalog (falls back to the static map on failure).
         api.get<Record<string, string>>('/subscriptions/page-modules')
             .then(setPageModules)
+            .catch(() => { /* keep static fallback */ });
+        // And the tiers themselves — names, prices, capacity and which
+        // capabilities each one includes — so a packaging change made in the
+        // Super Admin console shows up here without a release. The static tier
+        // table in `utils/entitlements` carries the first paint and an offline
+        // start, so nothing waits on this.
+        api.get<PlanConfigEntry[]>('/subscriptions/plans')
+            .then(setPlanConfig)
             .catch(() => { /* keep static fallback */ });
     }, []);
 

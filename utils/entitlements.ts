@@ -1,12 +1,19 @@
 import { StoreSettings } from '../types';
 
 /**
- * Mirror of the server's tier table (`s-back/src/services/plans.ts`).
+ * What each tier is called, holds and includes.
  *
- * The SERVER is authoritative — it answers 402 and that refusal is what a
- * shopkeeper ultimately sees. This copy exists only so the UI can lock a tile,
- * grey out a button or show a meter before the round trip. Keep the two in
- * step; the reasoning behind every price and gate is in `PRICING.md`.
+ * Two layers. The **configured** tiers come from the server at boot —
+ * `GET /subscriptions/plans`, installed by {@link setPlanConfig} — so a name,
+ * a price, a seat ceiling or a capability changed in the Super Admin console
+ * reaches this UI without a release. The **static** tables below mirror
+ * `s-back/src/services/plans.ts` and are the fallback for the first paint and
+ * for an offline start, so nothing here depends on that fetch having landed.
+ *
+ * The SERVER is still authoritative — it answers 402 and that refusal is what a
+ * shopkeeper ultimately sees. This file exists so the UI can lock a tile, grey
+ * out a button or show a meter before the round trip. The reasoning behind
+ * every price and gate is in `PRICING.md`.
  */
 
 /**
@@ -136,13 +143,88 @@ export const PLAN_MODULES: Record<string, readonly string[]> = {
     ],
 };
 
-/** Capacity for a plan id — the entry tier when it is unknown or missing. */
-export const limitsForPlan = (planId?: string | null): PlanLimits =>
-    (planId && PLAN_LIMITS[planId]) ? PLAN_LIMITS[planId] : PLAN_LIMITS.plan_basic;
+/* --------------------------- Configured tiers ----------------------------- */
+
+/**
+ * A tier exactly as `GET /subscriptions/plans` sends it. Every field after
+ * `interval` may be missing on an older backend, so each is read defensively
+ * and falls back to the static table.
+ */
+export interface PlanConfigEntry {
+    id: string;
+    name: string;
+    price: number;
+    currency: string;
+    interval: 'month' | 'year';
+    description?: string;
+    features?: string[];
+    /** Capacity as configured. `-1` = unlimited. */
+    limits?: Partial<PlanLimits>;
+    /** Paid capabilities this tier includes (core ones are implicit). */
+    moduleIds?: string[];
+    aiRequestsLimit?: number;
+    isPopular?: boolean;
+    sortOrder?: number;
+}
+
+/** The configured tiers; null until the fetch lands (or when it fails). */
+let configuredPlans: PlanConfigEntry[] | null = null;
+
+/**
+ * Install the tiers the server is actually selling and gating on. Call once at
+ * boot with the body of `GET /subscriptions/plans`; pass `null` to go back to
+ * the static tables (the tests do this between cases).
+ */
+export const setPlanConfig = (plans: PlanConfigEntry[] | null | undefined): void => {
+    configuredPlans = Array.isArray(plans) && plans.length
+        ? plans.filter(p => p && typeof p.id === 'string')
+        : null;
+};
+
+/** The configured tiers, cheapest first — for a pricing card or an upsell. */
+export const planConfig = (): PlanConfigEntry[] =>
+    configuredPlans ? [...configuredPlans].sort((a, b) => (a.price || 0) - (b.price || 0)) : [];
+
+const configuredPlan = (planId?: string | null): PlanConfigEntry | undefined =>
+    planId ? configuredPlans?.find(p => p.id === planId) : undefined;
+
+/** The entry tier: the cheapest tier on sale, or the shipped one. */
+const entryPlanId = (): string => planConfig()[0]?.id || 'plan_basic';
+
+/* ----------------------------- Tier lookups ------------------------------- */
+
+/**
+ * Capacity for a plan id — the entry tier when it is unknown or missing.
+ *
+ * A configured ceiling wins field by field, so a Super Admin who raises only
+ * the seat count does not blank the rest.
+ */
+export const limitsForPlan = (planId?: string | null): PlanLimits => {
+    const effectiveId = planId || entryPlanId();
+    const staticBase = PLAN_LIMITS[effectiveId] || PLAN_LIMITS.plan_basic;
+    const live = configuredPlan(effectiveId)?.limits;
+    if (!live) return staticBase;
+    const merged: PlanLimits = { ...staticBase };
+    for (const key of ['stores', 'seats', 'products', 'aiRequests'] as const) {
+        const v = Number((live as any)[key]);
+        if (Number.isFinite(v)) merged[key] = v;
+    }
+    return merged;
+};
 
 /** The tier's name, for copy that has to say which plan is meant. */
 export const planName = (planId?: string | null): string =>
-    (planId && PLAN_NAMES[planId]) || PLAN_NAMES.plan_basic;
+    configuredPlan(planId)?.name
+    || (planId && PLAN_NAMES[planId])
+    || configuredPlan(entryPlanId())?.name
+    || PLAN_NAMES.plan_basic;
+
+/** Which paid capabilities a tier includes, as configured. */
+export const modulesForPlan = (planId?: string | null): readonly string[] => {
+    const live = configuredPlan(planId);
+    if (live) return live.moduleIds ?? [];
+    return (planId && PLAN_MODULES[planId]) || [];
+};
 
 /** Whether a limit allows one more of something. */
 export const withinLimit = (used: number, limit: number): boolean => limit === -1 || used < limit;
@@ -150,9 +232,17 @@ export const withinLimit = (used: number, limit: number): boolean => limit === -
 /** How a limit reads in a sentence. */
 export const describeLimit = (limit: number): string => (limit === -1 ? 'unlimited' : String(limit));
 
-/** The cheapest tier that includes a capability, so copy can name it. */
-export const cheapestPlanWith = (moduleId: string): string | undefined =>
-    ['plan_basic', 'plan_pro', 'plan_enterprise'].find(id => PLAN_MODULES[id]?.includes(moduleId));
+/**
+ * The cheapest tier that includes a capability, so copy can name it — read off
+ * the configured tiers when they are loaded, so an upsell points at the tier a
+ * shopkeeper would really have to buy today.
+ */
+export const cheapestPlanWith = (moduleId: string): string | undefined => {
+    const live = planConfig().find(p => (p.moduleIds ?? []).includes(moduleId));
+    if (live) return live.id;
+    if (configuredPlans) return undefined;
+    return ['plan_basic', 'plan_pro', 'plan_enterprise'].find(id => PLAN_MODULES[id]?.includes(moduleId));
+};
 
 /* ----------------------------- Capability checks --------------------------- */
 
@@ -176,7 +266,7 @@ export const hasModule = (settings: StoreSettings | null | undefined, moduleId: 
     // it. Callers that must be right about this should ask the server and
     // honour its 402 rather than pre-locking on this; the Rooms app does.
     const planId = (settings as any)?.subscriptionPlan as string | undefined;
-    return !!planId && !!PLAN_MODULES[planId]?.includes(moduleId);
+    return !!planId && modulesForPlan(planId).includes(moduleId);
 };
 
 /**

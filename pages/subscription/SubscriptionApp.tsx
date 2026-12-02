@@ -244,10 +244,16 @@ const SubscriptionApp: React.FC = () => {
   const initial = (user?.name?.trim()?.[0] || 'S').toUpperCase();
   const activePlan = useMemo(() => plans.find((p) => p.id === user?.subscriptionPlan) || null, [plans, user]);
   // Per-month display price (annual shows the discounted monthly-equivalent).
-  const planPrice = (p: BackendPlan) => (isAnnual ? Math.round(p.price * 0.8) : p.price);
+  /**
+   * The yearly discount the SERVER will apply, taken from the pricing API. The
+   * client used to hardcode 20%: changing `ANNUAL_DISCOUNT_PERCENT` moved what
+   * was charged while every card here went on promising the old saving.
+   */
+  const annualDiscount = (plans.find(p => typeof p.annualDiscountPercent === 'number')?.annualDiscountPercent ?? 20) / 100;
+  const planPrice = (p: BackendPlan) => (isAnnual ? Math.round(p.price * (1 - annualDiscount)) : p.price);
   // Actual amount charged now (annual = 12 months at 20% off). Mirrors backend
   // ANNUAL_DISCOUNT_PERCENT default; the backend amount is authoritative at charge time.
-  const planChargeAmount = (p: BackendPlan) => (isAnnual ? Math.round(p.price * 12 * 0.8) : p.price);
+  const planChargeAmount = (p: BackendPlan) => (isAnnual ? Math.round(p.price * 12 * (1 - annualDiscount)) : p.price);
 
   const goPlans = () => setView('plans');
   const goManage = () => setView('manage');
@@ -316,6 +322,7 @@ const SubscriptionApp: React.FC = () => {
                 plans={plans} fetchingPlans={fetchingPlans} isAnnual={isAnnual} setIsAnnual={setIsAnnual}
                 activePlanId={user?.subscriptionPlan} loading={loading} selectedPlan={selectedPlan}
                 onSelect={handleSelectPlan} planPrice={planPrice}
+                annualDiscount={annualDiscount}
                 subscriptionStatus={user?.subscriptionStatus}
               />
             )}
@@ -550,9 +557,11 @@ const PlansView: React.FC<{
   plans: BackendPlan[]; fetchingPlans: boolean; isAnnual: boolean; setIsAnnual: (b: boolean) => void;
   activePlanId?: string; loading: boolean; selectedPlan: string | null;
   onSelect: (id: string) => void; planPrice: (p: BackendPlan) => number;
+  /** The yearly discount the server will charge, as a fraction (0.2 = 20% off). */
+  annualDiscount: number;
   /** Subscription state, so the shop's own tier stays payable on a trial or after a lapse. */
   subscriptionStatus?: string;
-}> = ({ plans, fetchingPlans, isAnnual, setIsAnnual, activePlanId, loading, selectedPlan, onSelect, planPrice, subscriptionStatus }) => (
+}> = ({ plans, fetchingPlans, isAnnual, setIsAnnual, activePlanId, loading, selectedPlan, onSelect, planPrice, annualDiscount, subscriptionStatus }) => (
   <div className="sp-fade-in">
     {/* Hero */}
     <div className="text-center mb-8">
@@ -572,7 +581,7 @@ const PlansView: React.FC<{
       <button onClick={() => setIsAnnual(!isAnnual)} className={`relative w-14 h-8 rounded-full p-1 transition-colors ${isAnnual ? 'm3-bg-primary-container' : 'm3-bg-surface-high'}`} aria-label="Toggle billing period">
         <span className="toggle-knob block w-6 h-6 m3-bg-primary rounded-full shadow-md" style={{ transform: isAnnual ? 'translateX(24px)' : 'translateX(0)' }} />
       </button>
-      <span className={`text-sm font-bold ${isAnnual ? 'm3-text-primary' : 'm3-text-on-surface-variant'}`}>Yearly <span className="m3-text-secondary">(Save 20%)</span></span>
+      <span className={`text-sm font-bold ${isAnnual ? 'm3-text-primary' : 'm3-text-on-surface-variant'}`}>Yearly <span className="m3-text-secondary">(Save {Math.round(annualDiscount * 100)}%)</span></span>
     </div>
 
     {/* Pricing grid */}
@@ -585,7 +594,11 @@ const PlansView: React.FC<{
     ) : (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         {plans.map((plan, i) => {
-          const featured = plan.id === 'plan_pro';
+          // The tier the console marks as the one to highlight. Older
+          // backends do not send the flag, so fall back to the shipped middle
+          // tier rather than highlighting nothing.
+          const anyFlagged = plans.some(p => typeof p.isPopular === 'boolean');
+          const featured = anyFlagged ? !!plan.isPopular : plan.id === 'plan_pro';
           const isActive = activePlanId === plan.id;
           const paymentDue = subscriptionStatus === 'trial'
             || subscriptionStatus === 'past_due'
@@ -606,7 +619,7 @@ const PlansView: React.FC<{
               </div>
               {isAnnual && plan.price > 0 && (
                 <p className="text-xs m3-text-secondary font-medium mb-6">
-                  {money(Math.round(plan.price * 12 * 0.8), cur)} billed today · save {money(Math.round(plan.price * 12 * 0.2), cur)}/yr
+                  {money(Math.round(plan.price * 12 * (1 - annualDiscount)), cur)} billed today · save {money(Math.round(plan.price * 12 * annualDiscount), cur)}/yr
                 </p>
               )}
               <ul className="flex-1 space-y-3 mb-8">

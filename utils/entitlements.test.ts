@@ -3,16 +3,25 @@ import {
     MODULES, CORE_MODULES, PLAN_LIMITS, PLAN_MODULES, PLAN_NAMES,
     limitsForPlan, withinLimit, describeLimit, planName, cheapestPlanWith,
     hasModule, isPageEntitled, PAGE_MODULES, setPageModules,
+    setPlanConfig, planConfig, modulesForPlan,
 } from './entitlements';
+import type { PlanConfigEntry } from './entitlements';
 import type { StoreSettings } from '../types';
 
 /**
- * This file is a mirror of the server's tier table
+ * Two things are pinned here.
+ *
+ * The **static tables** are a mirror of the server's shipped tier table
  * (`s-back/src/services/plans.ts`), and a mirror that drifts is worse than no
  * mirror: the UI would lock a capability the shop has paid for, or offer one it
- * has not. These tests pin the numbers and the sets, so a change on the server
- * that is not copied here fails loudly. The pricing itself is argued in
- * `PRICING.md`.
+ * has not. Those tests pin the numbers and the sets, so a change on the server
+ * that is not copied here fails loudly.
+ *
+ * The **configured tiers** are what the server is really selling, fetched at
+ * boot and installed with `setPlanConfig`. Those tests pin that the mirror
+ * yields to them — a price, a name, a ceiling or a capability changed in the
+ * Super Admin console has to reach this UI, which is the whole point of the
+ * fetch. The pricing itself is argued in `PRICING.md`.
  */
 
 const settings = (enabledModules?: string[], subscriptionPlan?: string) =>
@@ -160,5 +169,79 @@ describe('page gating', () => {
         expect(isPageEntitled(settings([]), 'extra')).toBe(false);
         expect(isPageEntitled(settings([MODULES.MULTI_SHOP]), 'extra')).toBe(true);
         setPageModules(null);
+    });
+});
+
+describe('configured tiers (Super Admin console)', () => {
+    const configured: PlanConfigEntry[] = [
+        {
+            id: 'plan_basic', name: 'Counter', price: 99, currency: 'ZMW', interval: 'month',
+            limits: { seats: 2 }, moduleIds: [MODULES.AI_ASSISTANT, MODULES.BOOKS],
+        },
+        {
+            id: 'plan_pro', name: 'Shopfront', price: 450, currency: 'ZMW', interval: 'month',
+            limits: { seats: 12 }, moduleIds: [MODULES.AI_ASSISTANT, MODULES.BOOKS, MODULES.LODGE],
+        },
+        {
+            id: 'plan_market', name: 'Market', price: 900, currency: 'ZMW', interval: 'month',
+            limits: { seats: -1 }, moduleIds: [MODULES.AI_ASSISTANT, MODULES.LODGE],
+        },
+    ];
+
+    it('falls back to the shipped table until the fetch lands', () => {
+        setPlanConfig(null);
+        expect(planName('plan_basic')).toBe('Till');
+        expect(limitsForPlan('plan_basic').seats).toBe(3);
+        expect(planConfig()).toEqual([]);
+    });
+
+    it('takes the configured name, so a renamed tier reads correctly', () => {
+        setPlanConfig(configured);
+        expect(planName('plan_basic')).toBe('Counter');
+        expect(planName('plan_pro')).toBe('Shopfront');
+        setPlanConfig(null);
+    });
+
+    it('takes a configured ceiling field by field, keeping the rest', () => {
+        setPlanConfig(configured);
+        const limits = limitsForPlan('plan_basic');
+        expect(limits.seats).toBe(2);              // configured
+        expect(limits.products).toBe(-1);          // untouched by the console
+        expect(withinLimit(2, limits.seats)).toBe(false);
+        setPlanConfig(null);
+    });
+
+    it('knows a tier the console invented, and names it', () => {
+        setPlanConfig(configured);
+        expect(planName('plan_market')).toBe('Market');
+        expect(limitsForPlan('plan_market').seats).toBe(-1);
+        expect(modulesForPlan('plan_market')).toContain(MODULES.LODGE);
+        setPlanConfig(null);
+    });
+
+    it('gates on the capabilities the console assigned, not the shipped ones', () => {
+        setPlanConfig(configured);
+        // `books` shipped on Shop and above; the console moved it to the entry tier.
+        expect(modulesForPlan('plan_basic')).toContain(MODULES.BOOKS);
+        expect(hasModule(settings(undefined, 'plan_basic'), MODULES.BOOKS)).toBe(true);
+        // And `sms_messaging` shipped on Shop but the console took it off.
+        expect(hasModule(settings(undefined, 'plan_pro'), MODULES.SMS_MESSAGING)).toBe(false);
+        setPlanConfig(null);
+    });
+
+    it('points an upsell at the cheapest tier that includes it today', () => {
+        setPlanConfig(configured);
+        expect(cheapestPlanWith(MODULES.BOOKS)).toBe('plan_basic');
+        expect(cheapestPlanWith(MODULES.LODGE)).toBe('plan_pro');
+        setPlanConfig(null);
+        // Back on the shipped table, books is a Shop capability again.
+        expect(cheapestPlanWith(MODULES.BOOKS)).toBe('plan_pro');
+    });
+
+    it('ignores an empty or malformed answer rather than blanking the tiers', () => {
+        setPlanConfig([]);
+        expect(planName('plan_basic')).toBe('Till');
+        setPlanConfig(undefined);
+        expect(limitsForPlan('plan_pro').seats).toBe(8);
     });
 });
