@@ -18,6 +18,13 @@ interface CatalogModule {
     active: boolean;
     sortOrder: number;
 }
+/** Capacity per tier. `-1` means unlimited, exactly as on the server. */
+interface PlanLimits {
+    stores: number;
+    seats: number;
+    products: number;
+    aiRequests: number;
+}
 interface CatalogPlan {
     id: string;
     name: string;
@@ -27,6 +34,8 @@ interface CatalogPlan {
     interval: 'month' | 'year';
     moduleIds: string[];
     features: string[];
+    /** Capacity ceilings; absent on an older backend, so always read defensively. */
+    limits?: Partial<PlanLimits>;
     aiRequestsLimit: number;
     isPopular: boolean;
     active: boolean;
@@ -86,7 +95,8 @@ const SuperAdminCatalog: React.FC = () => {
     });
     const blankPlan = (): CatalogPlan => ({
         id: '', name: '', description: '', price: 0, currency: 'ZMW', interval: 'month',
-        moduleIds: [], features: [], aiRequestsLimit: 0, isPopular: false, active: true, sortOrder: (plans.length + 1),
+        moduleIds: [], features: [], limits: { stores: -1, seats: 3, products: -1 },
+        aiRequestsLimit: 0, isPopular: false, active: true, sortOrder: (plans.length + 1),
     });
 
     return (
@@ -210,6 +220,11 @@ const PlanCard: React.FC<{ p: CatalogPlan; modules: CatalogModule[]; onEdit: () 
             {p.active ? <Pill tone="green">Active</Pill> : <Pill tone="muted">Inactive</Pill>}
             <Pill tone="muted">{p.moduleIds.length} module{p.moduleIds.length === 1 ? '' : 's'}</Pill>
             <Pill tone="muted">AI: {p.aiRequestsLimit === -1 ? '∞' : p.aiRequestsLimit}</Pill>
+            <Pill tone="muted">
+                {typeof p.limits?.seats === 'number'
+                    ? (p.limits.seats === -1 ? '∞ logins' : `${p.limits.seats} login${p.limits.seats === 1 ? '' : 's'}`)
+                    : 'logins: default'}
+            </Pill>
         </div>
         <p className="text-xs text-brand-text-muted">
             {p.moduleIds.length ? p.moduleIds.map(id => modules.find(m => m.id === id)?.name || id).join(', ') : 'Core only'}
@@ -341,6 +356,18 @@ const PlanEditor: React.FC<{ initial: CatalogPlan; modules: CatalogModule[]; onC
     const isNew = !initial.id;
     const set = (patch: Partial<CatalogPlan>) => setF(prev => ({ ...prev, ...patch }));
     const toggleModule = (id: string) => set({ moduleIds: f.moduleIds.includes(id) ? f.moduleIds.filter(m => m !== id) : [...f.moduleIds, id] });
+    /** A capacity ceiling as the form shows it ('' while the field is empty). */
+    const limit = (key: keyof PlanLimits): number | '' => {
+        const v = f.limits?.[key];
+        return typeof v === 'number' ? v : '';
+    };
+    /** Keep the AI allowance and the capacity block as one number. */
+    const setLimit = (key: keyof PlanLimits, raw: string) => {
+        const n = raw === '' ? undefined : Math.trunc(parseInt(raw, 10));
+        const next = { ...(f.limits || {}) } as Partial<PlanLimits>;
+        if (n == null || Number.isNaN(n)) delete next[key]; else next[key] = n < 0 ? -1 : n;
+        set({ limits: next });
+    };
     const includedTotal = useMemo(() => f.moduleIds.reduce((sum, id) => sum + (modules.find(m => m.id === id)?.price || 0), 0), [f.moduleIds, modules]);
 
     const save = async () => {
@@ -410,6 +437,32 @@ const PlanEditor: React.FC<{ initial: CatalogPlan; modules: CatalogModule[]; onC
                     <Field label="AI requests / mo (-1 = ∞)"><input type="number" className={INPUT_CLASS} value={f.aiRequestsLimit} onChange={e => set({ aiRequestsLimit: parseInt(e.target.value) || 0 })} /></Field>
                     <Field label="Sort order"><input type="number" className={INPUT_CLASS} value={f.sortOrder} onChange={e => set({ sortOrder: parseInt(e.target.value) || 0 })} /></Field>
                 </div>
+
+                {/* Capacity. These are enforced server-side (seat count on invite,
+                    product count on import) and mirrored by every client, so what
+                    is typed here is what a shop on this tier can actually do. */}
+                <Field label="Capacity (-1 = unlimited)">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <label className="block">
+                            <span className="text-xs font-semibold text-brand-text-muted">Staff logins</span>
+                            <input type="number" className={INPUT_CLASS} value={limit('seats')}
+                                onChange={e => setLimit('seats', e.target.value)} />
+                        </label>
+                        <label className="block">
+                            <span className="text-xs font-semibold text-brand-text-muted">Products</span>
+                            <input type="number" className={INPUT_CLASS} value={limit('products')}
+                                onChange={e => setLimit('products', e.target.value)} />
+                        </label>
+                        <label className="block">
+                            <span className="text-xs font-semibold text-brand-text-muted">Shops per owner</span>
+                            <input type="number" className={INPUT_CLASS} value={limit('stores')}
+                                onChange={e => setLimit('stores', e.target.value)} />
+                        </label>
+                    </div>
+                    <p className="text-xs text-brand-text-muted mt-1.5">
+                        Staff logins count the owner. Products and shops ship unlimited — each shop is its own subscription.
+                    </p>
+                </Field>
 
                 <Field label="Feature bullets (one per line)">
                     <textarea className={INPUT_CLASS} rows={4} value={featuresText} onChange={e => setFeaturesText(e.target.value)} placeholder={'Unlimited Products\nPriority Support'} />
