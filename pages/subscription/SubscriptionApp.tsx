@@ -351,8 +351,32 @@ const ManageView: React.FC<{
   const lastMethod = history.find((h) => h.paymentMethod)?.paymentMethod;
   const statusActive = user?.subscriptionStatus === 'active' || user?.subscriptionStatus === 'trial';
   const isPaidActive = user?.subscriptionStatus === 'active' && !!activePlan;
-  const planName = activePlan?.name || (user?.subscriptionPlan ? user.subscriptionPlan : 'Free / Trial');
-  const cur = activePlan?.currency || 'ZMW';
+
+  // No shop attached to this login (a staff account that was never bound to a
+  // store, or one whose store has gone). Every subscription field arrives null
+  // because the server reads them by joining on current_store_id, and the page
+  // used to read that as "Free / Trial — you are not on a paid plan yet",
+  // which is a billing claim about a shop we are not even looking at.
+  const noShop = !user?.currentStoreId;
+
+  // The shop is paying but no plan id is recorded against it. Saying "not on a
+  // paid plan yet" here contradicts the Active badge beside it, so fall back to
+  // what was actually paid rather than inventing a free tier.
+  const lastPaid = history.find((h) => typeof h.amount === 'number' && h.amount > 0);
+  const planUnknown = !activePlan && !noShop && statusActive;
+
+  const planName = noShop
+    ? 'No shop selected'
+    : (activePlan?.name
+        || (user?.subscriptionPlan ? user.subscriptionPlan : (planUnknown ? 'Subscription active' : 'Free / Trial')));
+  const cur = activePlan?.currency || lastPaid?.currency || 'ZMW';
+
+  const planBlurb = noShop
+    ? 'This login is not attached to a shop yet, so there is no subscription to show. Pick or create a shop first.'
+    : (activePlan?.description
+        || (planUnknown
+            ? 'Your shop is active, but no plan is recorded against it. The amount below is your last payment.'
+            : 'You are not on a paid plan yet. Choose a plan to unlock advanced features.'));
 
   // Paying for the plan you are already on is the common case now that there
   // is no free tier: a trial converting, or a lapsed shop settling up. It is
@@ -403,13 +427,13 @@ const ManageView: React.FC<{
           <div>
             <div className="flex items-center gap-2 mb-4">
               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${statusActive ? 'm3-bg-primary-container m3-text-on-primary-container' : 'm3-bg-surface-high m3-text-on-surface-variant'}`}>
-                {statusActive ? 'Active plan' : (user?.subscriptionStatus || 'No active plan')}
+                {noShop ? 'No shop' : (statusActive ? 'Active plan' : (user?.subscriptionStatus || 'No active plan'))}
               </span>
               {activePlan && <span className="text-sm m3-text-on-surface-variant capitalize">{activePlan.interval || 'monthly'} billing</span>}
             </div>
             <h3 className="text-4xl font-bold m3-text-on-surface mb-2">{planName}</h3>
             <p className="text-base m3-text-on-surface-variant max-w-md mb-6">
-              {activePlan?.description || 'You are not on a paid plan yet. Choose a plan to unlock advanced features.'}
+              {planBlurb}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 border-t m3-border-outline-variant pt-5">
@@ -419,7 +443,7 @@ const ManageView: React.FC<{
             </div>
             <div className="text-right">
               <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant">Amount</p>
-              <p className="text-2xl font-bold m3-text-primary">{activePlan ? money(activePlan.price, cur) : '—'}<span className="text-sm font-medium">{activePlan ? `/${activePlan.interval || 'mo'}` : ''}</span></p>
+              <p className="text-2xl font-bold m3-text-primary">{activePlan ? money(activePlan.price, cur) : (planUnknown && lastPaid ? money(lastPaid.amount, cur) : '—')}<span className="text-sm font-medium">{activePlan ? `/${activePlan.interval || 'mo'}` : ''}</span></p>
             </div>
           </div>
           {isPaidActive && (
