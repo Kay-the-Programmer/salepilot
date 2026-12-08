@@ -2228,6 +2228,95 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "text": "Name bills the way your floor is laid out — table numbers, not customer names — and anybody can pick up anybody else's section."
                     }
                 ]
+            },
+            {
+                "id": "table-codes",
+                "title": "Let customers order from their table",
+                "summary": "Print a code per table. They scan it, join, and order.",
+                "keywords": [
+                    "qr",
+                    "code",
+                    "scan",
+                    "table order",
+                    "menu",
+                    "member",
+                    "birthday",
+                    "points"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "A customer at a table can scan a code, read your menu on their own phone, and send their order straight to your till. Before they can order they give you their name, their number and their birthday, which makes them a member of your shop."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Open the **Menu** app and go to **Table codes**.",
+                            "Switch **Take orders from the table** on.",
+                            "Add a code for each table — **+ 10 tables** does ten at once.",
+                            "Choose **Print them all**, cut the cards out and stand one on each table."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**What a member gets.** Points on everything they pay for, exactly as if you had put them on the sale yourself, and a discount on an order they send in around their birthday. You set that discount under **Birthday reward** — how much, and how many days either side of the day itself."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Offers.** Anything you publish shows on the menu every member sees when they scan in. An offer is an announcement, not a discount: only the birthday reward comes off an order by itself. If you have SMS set up you can text an offer to the members who agreed to hear about them."
+                    },
+                    {
+                        "type": "note",
+                        "text": "Members are ordinary customers in your customer list — the same records the till, their history and your messages use. Nothing about them lives in a separate place."
+                    },
+                    {
+                        "type": "tip",
+                        "text": "Renaming or reprinting a code does not change it, so a card already taped to a table keeps working. **Retire** a code to stop it working without losing the orders it took."
+                    },
+                    {
+                        "type": "warn",
+                        "text": "Switch it off and a scanned code shows nothing at all. That is the way to close table ordering for the night without peeling cards off the tables."
+                    }
+                ]
+            },
+            {
+                "id": "table-order-queue",
+                "title": "Take an order a customer sent in",
+                "summary": "The queue at the till: accept, decline, and sell it.",
+                "keywords": [
+                    "table order",
+                    "queue",
+                    "accept",
+                    "decline",
+                    "qr",
+                    "order"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "Orders customers send in from their tables arrive in one list, oldest first, with the table, who sent it, what they asked for and any reward they have been promised."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Open **Table orders** from the till menu. Keep it open during service — the count beside it is how many tables are waiting.",
+                            "Read the order and choose **Accept onto Table 4**. Its lines go on that table's bill, joining a bill already open for that table rather than starting a second one.",
+                            "When they ask to pay, recall the bill as usual and settle it. The member and their reward are already on the sale."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**If you cannot serve it**, choose **Decline** and say why — \"kitchen is closed\", \"we've run out\". The customer reads it on their own phone, so nobody sits waiting for food that is not coming."
+                    },
+                    {
+                        "type": "note",
+                        "text": "Nothing is sold until you settle it. An accepted order is an order you have taken on, and it becomes a sale the moment the money is taken — that is when stock moves and the member earns their points."
+                    },
+                    {
+                        "type": "warn",
+                        "text": "Table orders are shared between tills, so they need a connection. Without one you can still ring up and take money as normal; you just cannot see or accept the queue."
+                    }
+                ]
             }
         ]
     },

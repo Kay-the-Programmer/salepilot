@@ -685,3 +685,70 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 .ak-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
 .ak-grow { flex: 1; min-width: 0; }
 .ak-nums { font-variant-numeric: tabular-nums; }
+
+/* --- pictures of a room ----------------------------------------------------
+ *
+ * A horizontal strip rather than a grid: a room has two or three photographs,
+ * not twenty, and a strip keeps the sheet short enough that the Save button
+ * stays in reach on a phone.
+ */
+.lodge-photos { margin-top: 14px; }
+
+.lodge-photos__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.lodge-photos__title { font-size: 13px; font-weight: 700; color: var(--c-on-surface); }
+.lodge-photos__count { font-size: 11px; color: var(--c-on-surface-variant); }
+
+.lodge-photos__strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.lodge-photo {
+    position: relative;
+    flex: 0 0 auto;
+    width: 84px;
+    height: 84px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--c-surface-low);
+    border: 1px solid var(--c-outline-variant);
+}
+
+.lodge-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.lodge-photo__x {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    cursor: pointer;
+}
+
+.lodge-photo--add {
+    display: grid;
+    place-items: center;
+    gap: 2px;
+    border-style: dashed;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.lodge-photo--add:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.lodge-photo--add.is-busy { opacity: 0.6; cursor: wait; }

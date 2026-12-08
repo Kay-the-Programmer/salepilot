@@ -7,8 +7,10 @@ import { Icon } from '../crm/CrmBits';
 import { can } from '../../utils/rbac';
 import { Banner, Chip, Sheet } from '../standalone/AppKit';
 import {
+    addRoomPhotos,
     cancelBooking as apiCancelBooking,
-    checkInBooking,
+    checkOutBooking,
+    confirmBooking,
     createBooking,
     createRoom,
     getBooking,
@@ -16,16 +18,18 @@ import {
     listBookings,
     listRooms,
     lodgeErrorMessage,
+    removeRoomPhoto,
     updateRoom,
     type BookingInput,
     type BookingQuery,
     type RoomInput,
 } from '../../services/lodge';
 import LodgeShell, { LodgeSection } from './LodgeShell';
+import LodgeCodes from './LodgeCodes';
 import LodgeRooms from './LodgeRooms';
 import LodgeBookings from './LodgeBookings';
 import LodgeRevenue from './LodgeRevenue';
-import CheckOutSheet from './CheckOutSheet';
+import ChargeSheet, { type ChargeMoment } from './ChargeSheet';
 import {
     BOOKING_STATUS_LABEL,
     chargeForStay,
@@ -69,8 +73,12 @@ const STAY_TONE: Record<LodgeBooking['status'], 'neutral' | 'info' | 'good' | 'w
  * the VAT return, the dashboard, the product report — counts a room exactly as
  * it counts a crate of drinks, with nothing rebuilt and nothing to drift.
  *
+ * The guest pays on ARRIVAL. Check-in is the paying moment and check-out is a
+ * status flip, so a lodge holds the money for the nights its rooms are occupied
+ * and nobody can sleep a week and walk out.
+ *
  * Which is why this file holds no arithmetic on money. It fetches, it routes,
- * and it hands the one paying moment to `CheckOutSheet`.
+ * and it hands the one paying moment to `ChargeSheet`.
  */
 export const LodgeApp: React.FC<LodgeAppProps> = ({
     section, user, storeSettings, onRefresh, onNavigate, onExit, onLogout,
@@ -84,7 +92,8 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
     const [loadingRooms, setLoadingRooms] = useState(true);
     const [loadingBookings, setLoadingBookings] = useState(true);
     const [openBookingId, setOpenBookingId] = useState<string | null>(null);
-    const [checkingOut, setCheckingOut] = useState<LodgeBooking | null>(null);
+    /** The stay whose money is being taken, and which move is taking it. */
+    const [charging, setCharging] = useState<{ booking: LodgeBooking; moment: ChargeMoment } | null>(null);
     const [busy, setBusy] = useState(false);
 
     /**
@@ -223,6 +232,48 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
         }
     };
 
+    /**
+     * Pictures save the moment they are picked, so they are their own call
+     * rather than part of saving the room. The room as it now stands comes
+     * back, which is what the sheet redraws from — no second fetch, and no
+     * guessing at what the server kept.
+     */
+    const addPhotos = async (id: string, files: File[]) => {
+        try {
+            const saved = await addRoomPhotos(id, files);
+            await refreshRooms(date);
+            return saved;
+        } catch (err) {
+            fail(err, 'Could not add those pictures.');
+            throw err;
+        }
+    };
+
+    const dropPhoto = async (id: string, url: string) => {
+        try {
+            const saved = await removeRoomPhoto(id, url);
+            await refreshRooms(date);
+            return saved;
+        } catch (err) {
+            fail(err, 'Could not remove that picture.');
+            throw err;
+        }
+    };
+
+    /**
+     * The desk acknowledging a booking that came off a phone. The room was
+     * already held; this is what lets the lodge tell the guest so.
+     */
+    const acknowledge = async (id: string) => {
+        try {
+            await confirmBooking(id);
+            await refreshBookings(query);
+            showToast('Confirmed. The guest can see it on their phone.', 'success');
+        } catch (err) {
+            fail(err, 'Could not confirm that booking.');
+        }
+    };
+
     const book = async (input: BookingInput) => {
         try {
             const created = await createBooking(input);
@@ -237,39 +288,68 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
         }
     };
 
-    const doCheckIn = async (booking: LodgeBooking) => {
+    /**
+     * Check in — which is where the guest pays, so it opens the charge sheet
+     * rather than calling the server. The sheet posts the sale and then checks
+     * them in against it.
+     */
+    const doCheckIn = (booking: LodgeBooking) => {
+        setOpenBookingId(booking.id);
+        setCharging({ booking, moment: 'check-in' });
+    };
+
+    /**
+     * Check out — which takes no money, because it was taken on arrival. So
+     * this is one call and no sheet.
+     *
+     * The exception is a stay that was checked in BEFORE the lodge charged on
+     * arrival: it is in the room with nothing paid, and the server rightly
+     * refuses to let it leave that way. That one opens the sheet.
+     */
+    const doCheckOut = async (booking: LodgeBooking) => {
+        if (!booking.saleId) {
+            setOpenBookingId(booking.id);
+            setCharging({ booking, moment: 'check-out' });
+            return;
+        }
         setBusy(true);
         try {
-            await checkInBooking(booking.id);
-            showToast(`${booking.guestName} checked into ${booking.roomName}.`, 'success');
+            await checkOutBooking(booking.id);
+            showToast(`${booking.guestName} checked out of ${booking.roomName}.`, 'success');
             setOpenBookingId(null);
             await refreshAll();
         } catch (err) {
-            fail(err, 'Could not check the guest in.');
+            fail(err, 'Could not check the guest out.');
             await refreshAll();
         } finally {
             setBusy(false);
         }
     };
 
-    /** Check in straight off a tile or a desk row, with no sheet in between. */
+    /** Check in straight off a tile or a desk row. */
     const quickCheckIn = async (bookingId: string) => {
         const stay = await stayById(bookingId);
-        if (stay) await doCheckIn(stay);
+        if (!stay) return;
+        if (stay.status !== 'reserved') {
+            // Already in, or long gone: open the stay rather than charge it
+            // again.
+            setOpenBookingId(stay.id);
+            return;
+        }
+        doCheckIn(stay);
     };
 
-    /** Go straight to the one paying moment, from a tile or a desk row. */
+    /** Check out straight off a tile or a desk row. */
     const quickCheckOut = async (bookingId: string) => {
         const stay = await stayById(bookingId);
         if (!stay) return;
         if (stay.status !== 'checked_in') {
             // A reservation cannot be checked out: the guest has not arrived,
-            // so the stay is opened instead of charged.
+            // so the stay is opened instead.
             setOpenBookingId(stay.id);
             return;
         }
-        setOpenBookingId(stay.id);
-        setCheckingOut(stay);
+        await doCheckOut(stay);
     };
 
     const doCancel = async (booking: LodgeBooking, noShow: boolean) => {
@@ -356,6 +436,8 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                         busy={busy}
                         onAddRoom={addRoom}
                         onUpdateRoom={saveRoom}
+                        onAddPhotos={addPhotos}
+                        onRemovePhoto={dropPhoto}
                         onBook={book}
                         onOpenBooking={setOpenBookingId}
                         onCheckIn={id => { void quickCheckIn(id); }}
@@ -373,15 +455,24 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                         onOpenBooking={setOpenBookingId}
                         onCheckIn={id => { void quickCheckIn(id); }}
                         onCheckOut={id => { void quickCheckOut(id); }}
+                        onConfirm={id => { void acknowledge(id); }}
                         onQueryChange={setQuery}
                     />
+                )}
+
+                {/* The code a guest scans to see the rooms and book one.
+                    Rooms codes only — the ones that open the restaurant menu
+                    are the Menu app's, and keeping the two lists apart is the
+                    only way an owner can tell one poster from the other. */}
+                {section === 'codes' && (
+                    <LodgeCodes storeSettings={storeSettings} canManage={canManageRooms} />
                 )}
 
                 {section === 'revenue' && <LodgeRevenue storeSettings={storeSettings} />}
             </div>
 
             {/* --- the stay --- */}
-            {openBooking && !checkingOut && (
+            {openBooking && !charging && (
                 <Sheet
                     title={`${openBooking.guestName} · ${openBooking.roomName}`}
                     subtitle={(
@@ -395,30 +486,39 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                     onClose={() => setOpenBookingId(null)}
                     footer={(
                         <>
+            {/* Arriving is the paying moment, so it wears the pay button and
+                                names the figure. */}
                             {openBooking.status === 'reserved' && (
                                 <button
                                     type="button"
-                                    className="ak-btn"
+                                    className="ak-btn-pay"
                                     onClick={() => doCheckIn(openBooking)}
                                     disabled={busy}
                                 >
-                                    <Icon name="login" size={18} /> Check in
+                                    <Icon name="login" size={18} /> Check in &amp; charge
+                                    {charge ? ` · ${lodgeMoney(charge.total, storeSettings)}` : ''}
                                 </button>
                             )}
 
                             {openBooking.status === 'checked_in' && (
                                 <button
                                     type="button"
-                                    className="ak-btn-pay"
-                                    onClick={() => setCheckingOut(openBooking)}
+                                    className={openBooking.saleId ? 'ak-btn' : 'ak-btn-pay'}
+                                    onClick={() => doCheckOut(openBooking)}
                                     disabled={busy}
                                 >
-                                    <Icon name="logout" size={18} /> Check out &amp; charge
-                                    {charge ? ` · ${lodgeMoney(charge.total, storeSettings)}` : ''}
+                                    <Icon name="logout" size={18} />
+                                    {openBooking.saleId
+                                        ? ' Check out'
+                                        : ` Check out & charge${charge ? ` · ${lodgeMoney(charge.total, storeSettings)}` : ''}`}
                                 </button>
                             )}
 
-                            {canVoid && (openBooking.status === 'reserved' || openBooking.status === 'checked_in') && (
+                            {/* Not once it is paid: the server refuses to cancel a
+                                stay with a sale against it, and rightly — the
+                                money goes back through a refund. */}
+                            {canVoid && !openBooking.saleId
+                                && (openBooking.status === 'reserved' || openBooking.status === 'checked_in') && (
                                 <div className="ak-wrap" style={{ justifyContent: 'center' }}>
                                     <button
                                         type="button"
@@ -449,7 +549,7 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                             <span>{lodgeMoney(openBooking.rate, storeSettings)}</span>
                         </div>
                         <div className="ak-bill__line is-total">
-                            <span>{openBooking.status === 'checked_out' ? 'Charged' : 'Will come to'}</span>
+                            <span>{openBooking.saleId ? 'Paid' : 'Will come to'}</span>
                             <span>{lodgeMoney(charge?.total, storeSettings)}</span>
                         </div>
                     </div>
@@ -466,11 +566,24 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                         )}
                     </div>
 
-                    {openBooking.status === 'checked_out' && (
+                    {openBooking.saleId && (
                         <div style={{ marginTop: 14 }}>
                             <Banner tone="good" icon="check_circle">
-                                Settled{openBooking.saleId ? ` by sale ${openBooking.saleId}` : ''}. To correct it,
-                                refund the sale from the till&rsquo;s sales history.
+                                Paid{openBooking.status === 'checked_in' ? ' on arrival' : ''} by sale{' '}
+                                {openBooking.saleId}. To correct it, refund the sale from the till&rsquo;s sales
+                                history.
+                            </Banner>
+                        </div>
+                    )}
+
+                    {/* A stay from before the lodge charged on arrival. It owes
+                        the whole bill, and the desk should know before the guest
+                        is at the door. */}
+                    {openBooking.status === 'checked_in' && !openBooking.saleId && (
+                        <div style={{ marginTop: 14 }}>
+                            <Banner tone="bad" icon="payments">
+                                Nothing has been paid for this stay. Checking out will take{' '}
+                                {lodgeMoney(charge?.total, storeSettings)}.
                             </Banner>
                         </div>
                     )}
@@ -478,15 +591,16 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
             )}
 
             {/* --- the one paying moment --- */}
-            {checkingOut && (
-                <CheckOutSheet
-                    booking={checkingOut}
+            {charging && (
+                <ChargeSheet
+                    booking={charging.booking}
+                    moment={charging.moment}
                     room={openRoom}
                     user={user}
                     storeSettings={storeSettings}
-                    onClose={() => setCheckingOut(null)}
+                    onClose={() => setCharging(null)}
                     onDone={async () => {
-                        setCheckingOut(null);
+                        setCharging(null);
                         setOpenBookingId(null);
                         await refreshAll();
                         // A sale was posted: the dashboard, the sales history and

@@ -2,7 +2,7 @@ import React from 'react';
 import { User } from '../../types';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type MenuSection = 'menu' | 'import';
+export type MenuSection = 'menu' | 'import' | 'codes';
 
 interface MenuShellProps {
     active: MenuSection;
@@ -16,6 +16,8 @@ interface MenuShellProps {
 const NAV: AppShellNavItem<MenuSection>[] = [
     { id: 'menu', label: 'Menu', icon: 'restaurant_menu' },
     { id: 'import', label: 'Upload menu', icon: 'upload_file' },
+    // Printed QR codes: the menu customers see on their own phones.
+    { id: 'codes', label: 'Table codes', icon: 'qr_code_2' },
 ];
 
 /** Frame for the Menu app (restaurants, bars and cafes). */

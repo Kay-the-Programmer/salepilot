@@ -25,7 +25,7 @@ import ReferralSection from '../../components/settings/sections/ReferralSection'
 import { useToast } from '../../contexts/ToastContext';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
 
-type Category = 'store' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'notifications' | 'verification' | 'referrals' | 'scanner' | 'billing';
+type Category = 'store' | 'apps' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'notifications' | 'verification' | 'referrals' | 'scanner' | 'billing';
 
 interface SettingsAppProps {
   settings: StoreSettings;
@@ -38,6 +38,7 @@ interface SettingsAppProps {
 
 const CATEGORIES: { id: Category; label: string; icon: string; group: 'Store' | 'System'; editable?: boolean }[] = [
   { id: 'store', label: 'Store details', icon: 'storefront', group: 'Store', editable: true },
+  { id: 'apps', label: 'Apps & features', icon: 'apps', group: 'Store', editable: true },
   { id: 'receipts', label: 'Receipts', icon: 'receipt', group: 'Store' },
   { id: 'financial', label: 'Financials', icon: 'payments', group: 'Store', editable: true },
   { id: 'pos', label: 'POS & checkout', icon: 'point_of_sale', group: 'Store', editable: true },
@@ -64,6 +65,7 @@ const inputCls = 'w-full h-11 px-3.5 rounded-xl m3-bg-surface-lowest border m3-b
 // Apple-style coloured icon tiles per category.
 const tileTone: Record<Category, string> = {
   store: 'm3-bg-primary m3-text-on-primary',
+  apps: 'm3-bg-primary-container m3-text-on-primary-container',
   receipts: 'm3-bg-tertiary m3-text-on-tertiary',
   financial: 'm3-bg-secondary m3-text-on-secondary',
   pos: 'm3-bg-tertiary m3-text-on-tertiary',
@@ -87,6 +89,20 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
   // stores connect their OWN Lenco account (money settles to them) but must unlock
   // the add-on first — that's how the platform monetizes POS payment volume.
   const hasGateway = hasModule(settings, MODULES.PAYMENT_GATEWAY);
+
+  // Rooms is two questions: has this shop switched it on (lodgeEnabled, saved
+  // with the rest of the settings) and does its plan include the booking layer.
+  // The switch is disabled rather than hidden when the plan does not, because a
+  // guesthouse looking for Rooms deserves to be told what to buy.
+  const hasLodge = hasModule(settings, MODULES.LODGE);
+  const unlockLodge = () => {
+    window.dispatchEvent(new CustomEvent('salepilot:paywall', {
+      detail: {
+        module: MODULES.LODGE,
+        message: 'Unlock Rooms to let rooms by the night: who is in them tonight, what is free, and what the rooms earned.',
+      },
+    }));
+  };
 
   // The store name is prepended to every text the store sends, so the owner
   // should see what it leaves them to say. An approved sender ID identifies the
@@ -483,6 +499,56 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
               </>
             )}
 
+            {active === 'apps' && (
+              <>
+                {/* The one screen that answers "where is the Menu app?".
+                    The business type is picked once at registration and there
+                    is no way back to it, so a shop that opened a kitchen or
+                    started letting a room was stuck with day one's apps. These
+                    switches are the way back. A Super Admin can set the same
+                    two for a store that phones in instead. */}
+                <Card>
+                  <div className="flex items-center gap-3">
+                    <span className="w-11 h-11 rounded-xl m3-bg-primary-fixed m3-text-primary flex items-center justify-center"><span className="material-symbols-outlined">apps</span></span>
+                    <div>
+                      <p className="font-bold m3-text-on-surface">Apps for your business</p>
+                      <p className="text-[12px] m3-text-on-surface-variant">Switch on what you run. Everything off is hidden from your app list, so nobody wades through tiles they never use.</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <AppToggle
+                  icon="restaurant_menu"
+                  title="Menu & table service"
+                  on={currentSettings.businessMode === 'hospitality'}
+                  onToggle={(on) => setCurrentSettings((prev) => ({ ...prev, businessMode: on ? 'hospitality' : 'retail' }))}
+                  blurb="For a restaurant, bar, cafe or takeaway. The till sells from menu sections instead of a product grid, bills stay open while a table keeps ordering, and you can print a bill before payment."
+                  adds={['The Menu app — sections, dishes and drinks', 'Open bills at the till', 'Table codes customers scan to order from their phone']}
+                  note="Nothing already sold changes, and you can switch back at any time."
+                />
+
+                <AppToggle
+                  icon="hotel"
+                  title="Rooms & bookings"
+                  on={currentSettings.lodgeEnabled === true}
+                  onToggle={(on) => setCurrentSettings((prev) => ({ ...prev, lodgeEnabled: on }))}
+                  blurb="For a lodge, guesthouse or anywhere that lets a room by the night. Rooms, who is in them tonight, and what they earned."
+                  adds={['The Rooms app — rooms, bookings and room revenue', 'A stay is settled at the till like any other sale']}
+                  locked={!hasLodge}
+                  lockedLabel="Included from a higher plan"
+                  onUnlock={unlockLodge}
+                />
+
+                <Card>
+                  <p className="text-[13px] font-semibold m3-text-on-surface">Not here?</p>
+                  <p className="text-[12px] m3-text-on-surface-variant">
+                    Every other app — the till, stock, customers, books, buying stock — is part of every shop and needs no switch.
+                    What your plan includes is on <button type="button" onClick={() => navigate('/subscription')} className="underline font-semibold m3-text-primary">Plan &amp; billing</button>.
+                  </p>
+                </Card>
+              </>
+            )}
+
             {active === 'receipts' && (
               <Card>
                 {/* Built from the same bytes the printer is sent, so this is
@@ -517,22 +583,27 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
             {active === 'pos' && (
               <>
                 <Card>
-                  {/* Set from the business type at registration, but changeable:
-                      a shop that adds a coffee counter shouldn't have to
-                      re-register to get a menu. */}
+                  {/* The till's shape is one decision with the Menu app, so it
+                      is made once, on Apps & features. Two screens offering the
+                      same switch is how a shop ends up unsure which one won. */}
                   <Field label="Till style">
-                    <select
-                      className={inputCls}
-                      name="businessMode"
-                      value={currentSettings.businessMode === 'hospitality' ? 'hospitality' : 'retail'}
-                      onChange={handleChange}
-                    >
-                      <option value="retail">Shop — product grid, pay as you go</option>
-                      <option value="hospitality">Restaurant, bar or cafe — menu and open bills</option>
-                    </select>
+                    <div className="flex items-center justify-between gap-3 rounded-xl m3-bg-surface-high px-3.5 py-3">
+                      <p className="text-sm font-semibold m3-text-on-surface">
+                        {currentSettings.businessMode === 'hospitality'
+                          ? 'Restaurant, bar or cafe — menu and open bills'
+                          : 'Shop — product grid, pay as you go'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => { setActive('apps'); setEditingFeature(null); }}
+                        className="shrink-0 text-sm font-semibold m3-text-primary underline"
+                      >
+                        Change
+                      </button>
+                    </div>
                     <p className="text-[11px] text-brand-text-muted mt-1.5">
-                      The restaurant till sells from menu sections, lets you keep bills open and add to them,
-                      and prints a bill before payment. Switching adds the Menu app; nothing already sold changes.
+                      Set by the <strong>Menu &amp; table service</strong> switch on Apps &amp; features, which is also
+                      where the Menu app is switched on.
                     </p>
                   </Field>
                   <Field label="Receipt footer message"><textarea className={`${inputCls} h-auto py-3`} rows={2} name="receiptMessage" value={currentSettings.receiptMessage || ''} onChange={handleChange} placeholder="Thank you for shopping with us!" /></Field>
@@ -618,6 +689,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
 
 const descriptions: Record<Category, string> = {
   store: 'Your business name and contact information.',
+  apps: 'Switch on the Menu app, Rooms and the rest of what you run.',
   receipts: 'See your receipt and set up what prints on it.',
   financial: 'Tax rate, currency, bank accounts and mobile-money keys.',
   pos: 'Receipt message, store credit and payment methods.',
@@ -628,6 +700,69 @@ const descriptions: Record<Category, string> = {
   referrals: 'Invite others and earn rewards.',
   scanner: 'Configure barcode scanning.',
 };
+
+/**
+ * One app, one switch, and what switching it on actually gets you.
+ *
+ * The list matters: "Menu & table service" means nothing to someone looking for
+ * the screen where they type in their dishes, so the card names the app it
+ * adds. `locked` is for an app the plan does not include — shown, disabled, and
+ * saying so, rather than quietly missing.
+ */
+const AppToggle: React.FC<{
+  icon: string;
+  title: string;
+  blurb: string;
+  adds: string[];
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  note?: string;
+  locked?: boolean;
+  lockedLabel?: string;
+  onUnlock?: () => void;
+}> = ({ icon, title, blurb, adds, on, onToggle, note, locked, lockedLabel, onUnlock }) => (
+  <Card>
+    <div className="flex items-start gap-3">
+      <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${on && !locked ? 'm3-bg-primary m3-text-on-primary' : 'm3-bg-surface-high m3-text-on-surface-variant'}`}>
+        <span className="material-symbols-outlined" style={{ fontVariationSettings: on && !locked ? "'FILL' 1" : undefined }}>{icon}</span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="font-bold m3-text-on-surface">{title}</p>
+          {locked && lockedLabel && (
+            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full m3-bg-surface-high m3-text-on-surface-variant">{lockedLabel}</span>
+          )}
+        </div>
+        <p className="text-[12px] m3-text-on-surface-variant mt-0.5">{blurb}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on && !locked}
+        aria-label={title}
+        disabled={locked}
+        onClick={() => (locked ? onUnlock?.() : onToggle(!on))}
+        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors ${on && !locked ? 'm3-bg-primary' : 'm3-bg-surface-high'} ${locked ? 'opacity-50 cursor-not-allowed' : ''}`}
+      >
+        <span className="block w-6 h-6 bg-white rounded-full shadow transition-transform" style={{ transform: on && !locked ? 'translateX(20px)' : 'translateX(0)' }} />
+      </button>
+    </div>
+    <ul className="space-y-1.5 pl-1">
+      {adds.map((a) => (
+        <li key={a} className="flex items-start gap-2">
+          <span className="material-symbols-outlined m3-text-primary shrink-0" style={{ fontSize: 17, fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+          <span className="text-[12px] m3-text-on-surface-variant">{a}</span>
+        </li>
+      ))}
+    </ul>
+    {note && <p className="text-[11px] m3-text-on-surface-variant">{note}</p>}
+    {locked && onUnlock && (
+      <button type="button" onClick={onUnlock} className="w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-95 transition">
+        See what unlocks it
+      </button>
+    )}
+  </Card>
+);
 
 const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="m3-bg-surface-lowest rounded-2xl border m3-border-outline-variant shadow-sm p-5 space-y-4">{children}</div>

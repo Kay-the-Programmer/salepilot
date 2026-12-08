@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
     MENU_CSV_TEMPLATE,
+    buildMenu,
     makeSkuMinter,
+    menuSections,
     parseMenuCsv,
     parseMenuPrice,
     sectionsIn,
     sortSections,
 } from './menuModel';
-import type { Category } from '../../types';
+import type { Category, Product } from '../../types';
 
 /**
  * Reading a restaurant's own menu file is the part of this feature most likely
@@ -143,6 +145,66 @@ describe('sortSections', () => {
     it('falls back to name order for a shop that never set one', () => {
         const sorted = sortSections([cat('b', 'Hardware'), cat('a', 'Drinks')]);
         expect(sorted.map(c => c.name)).toEqual(['Drinks', 'Hardware']);
+    });
+});
+
+/**
+ * A menu is a DELIBERATE list, not the catalogue under a different heading.
+ * A bar's catalogue has Airtime, Cleaning and Gas refills filed in it, and a
+ * customer reading their phone at table four must see the food.
+ */
+describe('menuSections and buildMenu', () => {
+    const cat = (id: string, name: string, extra: Partial<Category> = {}): Category =>
+        ({ id, name, parentId: null, attributes: [], ...extra } as Category);
+    const prod = (id: string, name: string, categoryId: string | undefined, extra: Partial<Product> = {}): Product =>
+        ({ id, name, categoryId, price: 10, stock: 0, status: 'active', ...extra } as Product);
+
+    const cats = [
+        cat('food', 'Mains', { onMenu: true, sortOrder: 10 }),
+        cat('drink', 'Drinks', { onMenu: true, sortOrder: 20 }),
+        cat('clean', 'Cleaning'),
+        cat('rooms', 'Rooms'),
+    ];
+
+    it('lists only the sections somebody put on the menu', () => {
+        expect(menuSections(cats).map(c => c.name)).toEqual(['Mains', 'Drinks']);
+    });
+
+    it('leaves the rest of the catalogue off the menu', () => {
+        const menu = buildMenu([
+            prod('p1', 'Beef Stew', 'food'),
+            prod('p2', 'Mosi Lager', 'drink'),
+            prod('p3', 'Jik Bleach', 'clean'),
+            prod('p4', 'Standard Room', 'rooms'),
+        ], cats);
+        expect(menu.map(s => s.category.name)).toEqual(['Mains', 'Drinks']);
+        expect(menu.flatMap(s => s.items.map(i => i.name))).toEqual(['Beef Stew', 'Mosi Lager']);
+    });
+
+    it('has no "More" bucket to sweep unfiled stock onto the menu', () => {
+        // This used to put paraffin after the puddings.
+        const menu = buildMenu([prod('p9', 'Paraffin 1L', undefined)], cats);
+        expect(menu.flatMap(s => s.items)).toEqual([]);
+    });
+
+    it('keeps a room night off the menu even if its section is on it', () => {
+        const menu = buildMenu(
+            [prod('r1', 'Standard Room', 'food', { isRoomNight: true }), prod('p1', 'Beef Stew', 'food')],
+            cats,
+        );
+        expect(menu[0].items.map(i => i.name)).toEqual(['Beef Stew']);
+    });
+
+    it('shows an empty section the owner has just made', () => {
+        // The add-an-item row lives inside the section, so hiding it would
+        // leave a new section with no way to put anything in it.
+        const menu = buildMenu([], cats);
+        expect(menu.map(s => s.items.length)).toEqual([0, 0]);
+    });
+
+    it('leaves an archived dish off', () => {
+        const menu = buildMenu([prod('p1', 'Beef Stew', 'food', { status: 'archived' })], cats);
+        expect(menu[0].items).toEqual([]);
     });
 });
 

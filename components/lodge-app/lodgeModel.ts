@@ -38,9 +38,25 @@ export interface LodgeBooking {
     note?: string | null;
     cancelReason?: string | null;
     createdByName?: string | null;
+    /** 'staff' for one made at the desk, 'qr' for one a guest sent from a phone. */
+    source?: string | null;
+    /** When the desk acknowledged it. A phone booking arrives with this unset. */
+    confirmedAt?: string | null;
     nights?: number;
     amount?: number;
 }
+
+/**
+ * A booking nobody at the desk has looked at yet.
+ *
+ * It already HOLDS the room — it went in as `reserved` like any other, which
+ * is what stops the same night being sold twice. This only says the lodge has
+ * not told the guest yes, which is what their phone is waiting to hear.
+ */
+export const needsConfirming = (booking: LodgeBooking): boolean =>
+    booking.source === 'qr'
+    && !booking.confirmedAt
+    && (booking.status === 'reserved' || booking.status === 'checked_in');
 
 /** A room, as the API returns it on the rooms list. */
 export interface LodgeRoom {
@@ -51,6 +67,13 @@ export interface LodgeRoom {
     rate: number;
     capacity?: number | null;
     note?: string | null;
+    /**
+     * What a guest reads about the room on their phone — as opposed to `note`,
+     * which is the desk's own reminder and is never shown outside.
+     */
+    description?: string | null;
+    /** Photographs, first one is the cover. The same shape products use. */
+    imageUrls?: string[];
     status: 'active' | 'out_of_service' | 'archived';
     currentBookingId?: string | null;
     currentGuestName?: string | null;
@@ -221,12 +244,12 @@ const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 1
  * What a stay costs, through the SAME tax engine the till uses.
  *
  * Deliberately not hand-rolled: `utils/tax.ts` is a mirror of the server's
- * engine, so the figure shown on the check-out sheet is the figure `POST /sales`
+ * engine, so the figure shown on the charge sheet is the figure `POST /sales`
  * will arrive at — including when the store prices tax-inclusive, where tax is
  * extracted from the rate rather than added to it.
  *
- * `nightsOverride` exists for the guest who stays an extra night: the desk
- * charges what was actually slept, and the booking's dates are corrected to
+ * `nightsOverride` exists for the guest who wants a night more or less than
+ * was booked: the desk charges the nights agreed, and the booking's dates are corrected to
  * match before it is settled.
  */
 export const chargeForStay = (

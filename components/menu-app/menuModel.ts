@@ -12,8 +12,7 @@ import type { Category, Product } from '../../types';
 import { parseCsvGrid } from '../products/csv';
 
 export interface MenuSectionView {
-    category: Category | null;
-    /** null is the "not in any section" bucket, which the till still sells from. */
+    category: Category;
     items: Product[];
 }
 
@@ -27,36 +26,41 @@ export const sortSections = (categories: Category[]): Category[] =>
     });
 
 /**
+ * The sections that are ON the menu, in menu order.
+ *
+ * A venue's catalogue is not its menu. A bar that also sells cigarettes, ice
+ * and phone credit has categories for all of it, and a customer reading their
+ * phone at table four should see the four the kitchen cooks. So a category
+ * appears here only because somebody added it in the Menu app.
+ */
+export const menuSections = (categories: Category[]): Category[] =>
+    sortSections(categories.filter(c => c.onMenu));
+
+/**
  * Group the catalog into menu sections.
  *
- * Items with no section are gathered at the end rather than hidden: an item
- * nobody filed is still an item the kitchen will be asked for, and a menu
- * screen that quietly omits it is how a dish ends up unsellable with no clue
- * why.
+ * Only the sections put on the menu, and only what is filed in them. There is
+ * no "not in a section" bucket: it used to sweep up every unfiled product in
+ * the shop, which on a real catalogue meant offering paraffin after the
+ * puddings. An empty section is still shown HERE, because the owner has just
+ * made it and is about to put dishes in it; the customer's menu drops it.
  */
 export const buildMenu = (products: Product[], categories: Category[]): MenuSectionView[] => {
-    const active = products.filter(p => p.status !== 'archived');
+    const active = products.filter(p => p.status !== 'archived' && !p.isRoomNight);
     const byCategory = new Map<string, Product[]>();
-    const loose: Product[] = [];
 
     for (const p of active) {
-        if (p.categoryId) {
-            const list = byCategory.get(p.categoryId) || [];
-            list.push(p);
-            byCategory.set(p.categoryId, list);
-        } else {
-            loose.push(p);
-        }
+        if (!p.categoryId) continue;
+        const list = byCategory.get(p.categoryId) || [];
+        list.push(p);
+        byCategory.set(p.categoryId, list);
     }
 
     const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
-    const sections: MenuSectionView[] = sortSections(categories).map(category => ({
+    return menuSections(categories).map(category => ({
         category,
         items: (byCategory.get(category.id) || []).sort(byName),
     }));
-
-    if (loose.length > 0) sections.push({ category: null, items: loose.sort(byName) });
-    return sections;
 };
 
 // --- Spreadsheet upload ---------------------------------------------------

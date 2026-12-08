@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
-import { getCurrentUser } from '../../services/authService';
+import { getCurrentUser, verifySession } from '../../services/authService';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
@@ -49,7 +48,9 @@ const tierLabel = (planId: string, index: number, total: number) =>
 
 const SubscriptionApp: React.FC = () => {
   const navigate = useNavigate();
-  const { openAppSwitcher } = useAppSwitcher();
+  // No `openAppSwitcher` here: StandaloneTopBar owns the app-switcher button
+  // and opens it itself, so holding a second handle on it only invited the two
+  // to drift apart.
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -76,6 +77,29 @@ const SubscriptionApp: React.FC = () => {
     const u = getCurrentUser();
     if (!u) { navigate('/login', { replace: true }); return; }
     setUser(u);
+
+    // Then ask the server what this shop's plan actually is.
+    //
+    // The cached session is written at sign-in and never again, and every
+    // figure on this screen — the tier, the amount, the renewal date — is read
+    // off it. So a plan the operator set after the cashier signed in, a
+    // renewal, a lapse, a trial converting: none of it showed up here. The
+    // shop was told "No active plan" while it was paid up, which is the one
+    // thing a billing screen must never say.
+    //
+    // Stale-but-shown beats blank while this is in flight, and a failure (no
+    // connection, a server mid-restart) leaves the cached copy on screen
+    // rather than emptying it.
+    let cancelled = false;
+    verifySession()
+      .then((fresh) => {
+        if (cancelled || !fresh) return;
+        const merged = { ...u, ...fresh, token: (fresh as any).token || (u as any).token };
+        setUser(merged);
+        try { localStorage.setItem('salePilotUser', JSON.stringify(merged)); } catch { /* private mode */ }
+      })
+      .catch(() => { /* keep the cached copy */ });
+    return () => { cancelled = true; };
   }, [navigate]);
 
   // Deep-link to the plan list: /subscription?view=plans
@@ -241,7 +265,6 @@ const SubscriptionApp: React.FC = () => {
 
   // ---- Derived ----
   const firstName = useMemo(() => user?.name?.split(' ')[0] || '', [user]);
-  const initial = (user?.name?.trim()?.[0] || 'S').toUpperCase();
   const activePlan = useMemo(() => plans.find((p) => p.id === user?.subscriptionPlan) || null, [plans, user]);
   // Per-month display price (annual shows the discounted monthly-equivalent).
   /**

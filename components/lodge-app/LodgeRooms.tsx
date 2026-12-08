@@ -26,6 +26,9 @@ interface LodgeRoomsProps {
     busy: boolean;
     onAddRoom: (input: RoomInput) => Promise<void>;
     onUpdateRoom: (id: string, input: Partial<RoomInput>) => Promise<void>;
+    /** Upload pictures for a room; returns the room as it now stands. */
+    onAddPhotos: (id: string, files: File[]) => Promise<LodgeRoom>;
+    onRemovePhoto: (id: string, url: string) => Promise<LodgeRoom>;
     onBook: (input: BookingInput) => Promise<void>;
     /** Open the stay behind an occupied or reserved room. */
     onOpenBooking: (bookingId: string) => void;
@@ -56,7 +59,7 @@ const STATE_TONE: Record<RoomState, 'neutral' | 'info' | 'warn' | 'bad'> = {
  */
 export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
     rooms, loading, storeSettings, date, onDateChange, canManageRooms, busy,
-    onAddRoom, onUpdateRoom, onBook, onOpenBooking, onCheckIn, onCheckOut,
+    onAddRoom, onUpdateRoom, onAddPhotos, onRemovePhoto, onBook, onOpenBooking, onCheckIn, onCheckOut,
 }) => {
     const [adding, setAdding] = useState(false);
     const [editing, setEditing] = useState<LodgeRoom | null>(null);
@@ -72,8 +75,19 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
     // --- add / edit a room ------------------------------------------------
 
     const [roomForm, setRoomForm] = useState({
-        name: '', roomType: '', rate: '', costPrice: '', capacity: '', note: '',
+        name: '', roomType: '', rate: '', costPrice: '', capacity: '', note: '', description: '',
     });
+    /**
+     * The pictures on the room being edited.
+     *
+     * Their own state, not part of `roomForm`, because a photograph is saved
+     * the moment it is picked rather than when Save is pressed: an owner who
+     * adds three pictures and then changes their mind about the rate should
+     * not lose the pictures, and an upload that waited for Save would be an
+     * upload that failed silently on a bad connection.
+     */
+    const [photos, setPhotos] = useState<string[]>([]);
+    const [photoBusy, setPhotoBusy] = useState(false);
     const [roomMore, setRoomMore] = useState(false);
 
     const openAdd = () => {
@@ -88,7 +102,9 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
             costPrice: '',
             capacity: '',
             note: '',
+            description: '',
         });
+        setPhotos([]);
         setRoomMore(false);
         setAdding(true);
     };
@@ -101,7 +117,9 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
             costPrice: '',
             capacity: room.capacity ? String(room.capacity) : '',
             note: room.note || '',
+            description: room.description || '',
         });
+        setPhotos(room.imageUrls || []);
         setRoomMore(false);
         setEditing(room);
     };
@@ -119,6 +137,7 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
             costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : undefined,
             capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null,
             note: roomForm.note.trim() || null,
+            description: roomForm.description.trim() || null,
         };
     };
 
@@ -134,10 +153,42 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                 await onAddRoom(payload);
                 // Stay open with the type and rate kept, name cleared: the next
                 // room is almost always the one next door.
-                setRoomForm(prev => ({ ...prev, name: '', note: '' }));
+                setRoomForm(prev => ({ ...prev, name: '', note: '', description: '' }));
+                setPhotos([]);
             }
         } finally {
             setSaving(false);
+        }
+    };
+
+    /**
+     * Add a picture to the room being edited.
+     *
+     * Only on a room that exists — a photograph has to belong to something,
+     * and asking an owner to save first is clearer than holding files in the
+     * browser and hoping the save goes through.
+     */
+    const addPhotos = async (files: FileList | null) => {
+        if (!editing || !files || files.length === 0) return;
+        const picked = Array.from(files).filter(f => f.type.startsWith('image/')).slice(0, 4);
+        if (picked.length === 0) return;
+        setPhotoBusy(true);
+        try {
+            const saved = await onAddPhotos(editing.id, picked);
+            setPhotos(saved.imageUrls || []);
+        } finally {
+            setPhotoBusy(false);
+        }
+    };
+
+    const dropPhoto = async (url: string) => {
+        if (!editing) return;
+        setPhotoBusy(true);
+        try {
+            const saved = await onRemovePhoto(editing.id, url);
+            setPhotos(saved.imageUrls || []);
+        } finally {
+            setPhotoBusy(false);
         }
     };
 
@@ -251,12 +302,16 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                         const bookingId = room.currentBookingId;
                         // The one move this room is waiting for, if any. Only on
                         // today's floor: you cannot check a guest in tomorrow.
+                        //
+                        // Arriving wears the pay button, because that is where
+                        // the guest pays; leaving is an ordinary one, because by
+                        // then there is nothing left to take.
                         const quick = date !== today() || !bookingId
                             ? null
                             : state === 'arriving' && room.currentStatus === 'reserved'
-                                ? { label: 'Check in', icon: 'login', pay: false, run: () => onCheckIn(bookingId) }
+                                ? { label: 'Check in', icon: 'login', pay: true, run: () => onCheckIn(bookingId) }
                                 : state === 'occupied'
-                                    ? { label: 'Check out', icon: 'logout', pay: true, run: () => onCheckOut(bookingId) }
+                                    ? { label: 'Check out', icon: 'logout', pay: false, run: () => onCheckOut(bookingId) }
                                     : null;
                         return (
                             <div key={room.id} className="lodge-room-slot">
@@ -400,6 +455,55 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                         </Field>
                     </div>
 
+                    {/* Photographs. A guest booking from a phone is choosing
+                        between pictures, so this sits above the fold rather
+                        than inside More details — but only once the room
+                        exists, because a picture has to belong to something. */}
+                    {editing ? (
+                        <div className="lodge-photos">
+                            <div className="lodge-photos__head">
+                                <span className="lodge-photos__title">Pictures</span>
+                                <span className="lodge-photos__count">{photos.length} of 6</span>
+                            </div>
+                            <div className="lodge-photos__strip">
+                                {photos.map(url => (
+                                    <div key={url} className="lodge-photo">
+                                        <img src={url} alt="" />
+                                        <button
+                                            type="button"
+                                            className="lodge-photo__x"
+                                            aria-label="Remove this picture"
+                                            disabled={photoBusy}
+                                            onClick={() => dropPhoto(url)}
+                                        >
+                                            <Icon name="close" size={14} />
+                                        </button>
+                                    </div>
+                                ))}
+                                {photos.length < 6 && (
+                                    <label className={`lodge-photo lodge-photo--add${photoBusy ? ' is-busy' : ''}`}>
+                                        <Icon name="add_a_photo" size={20} />
+                                        <span>{photoBusy ? 'Adding…' : 'Add'}</span>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            multiple
+                                            className="sr-only"
+                                            disabled={photoBusy}
+                                            aria-label="Add pictures of this room"
+                                            onChange={e => { const f = e.target.files; e.target.value = ''; addPhotos(f); }}
+                                        />
+                                    </label>
+                                )}
+                            </div>
+                            <p className="ak-note">The first one is what a guest sees on the list.</p>
+                        </div>
+                    ) : (
+                        <p className="ak-note" style={{ marginTop: 12 }}>
+                            Add the room, then open it again to put pictures on it.
+                        </p>
+                    )}
+
                     <div style={{ marginTop: 12 }}>
                         <Disclosure
                             label={roomMore ? 'Fewer details' : 'More details'}
@@ -434,12 +538,25 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                                         placeholder="0.00"
                                     />
                                 </Field>
-                                <Field label="Note" wide>
+                                <Field label="Note" wide hint="Your own reminder. Guests never see it.">
                                     <input
                                         className="ak-input"
                                         value={roomForm.note}
                                         onChange={e => setRoomForm(p => ({ ...p, note: e.target.value }))}
                                         placeholder="Ground floor, garden view"
+                                    />
+                                </Field>
+                                <Field
+                                    label="What guests read"
+                                    wide
+                                    hint="Shown under the room on the booking page a guest scans into."
+                                >
+                                    <input
+                                        className="ak-input"
+                                        maxLength={400}
+                                        value={roomForm.description}
+                                        onChange={e => setRoomForm(p => ({ ...p, description: e.target.value }))}
+                                        placeholder="A view of the river and a veranda of your own."
                                     />
                                 </Field>
                             </div>
@@ -468,7 +585,7 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                                       + ` · ${lodgeMoney(bookingRate * bookForm.nights, storeSettings)}`}
                             </button>
                             <p className="ak-note" style={{ textAlign: 'center' }}>
-                                Nothing is charged now — the guest pays at check-out.
+                                Nothing is charged now — the guest pays when they check in.
                             </p>
                         </>
                     )}

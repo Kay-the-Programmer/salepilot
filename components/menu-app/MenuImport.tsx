@@ -89,11 +89,30 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
 
         try {
             const sectionIdByName = new Map<string, string>();
-            for (const c of categories) sectionIdByName.set(c.name.trim().toLowerCase(), c.id);
+            const existingByName = new Map<string, Category>();
+            for (const c of categories) {
+                const key = c.name.trim().toLowerCase();
+                sectionIdByName.set(key, c.id);
+                existingByName.set(key, c);
+            }
 
             for (const name of newSections) {
-                const created = await api.post<Category>('/categories', { name, parentId: null, attributes: [] });
+                // onMenu: an uploaded menu IS the menu, so its sections go
+                // straight on it rather than waiting to be added again.
+                const created = await api.post<Category>('/categories', { name, parentId: null, attributes: [], onMenu: true });
                 if ((created as any)?.id) sectionIdByName.set(name.trim().toLowerCase(), (created as any).id);
+            }
+
+            // A section the upload names that the business already had as a
+            // stock category — "Drinks" in a shop that also sells them over
+            // the counter — is put on the menu too. Without this the dishes
+            // would save and then not appear, with nothing to explain it.
+            for (const name of sectionsIn(parsed.rows)) {
+                const existing = existingByName.get(name.trim().toLowerCase());
+                if (!existing || existing.onMenu) continue;
+                try {
+                    await api.put(`/categories/${existing.id}`, { ...existing, onMenu: true });
+                } catch { /* the items still save; the owner can add it by hand */ }
             }
 
             const nextSku = makeSkuMinter(storeSettings?.skuPrefix || 'SKU-', products.map(p => p.sku));

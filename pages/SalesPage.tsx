@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
-import { Product, CartItem, Sale, Customer, StoreSettings, Payment, Category, User, Return, OpenTab } from '../types';
+import { Product, CartItem, Sale, Customer, StoreSettings, Payment, Category, User, Return, OpenTab, CustomerOrder } from '../types';
 import { api } from '@/services/api';
 import { formatCurrency, isCashMethod as isCashTender, isMobileMoneyMethod, paymentMethodsOf } from '../utils/currency';
 import TourGuide, { hasSeenPosTour } from '../components/TourGuide';
@@ -43,6 +43,8 @@ import { isHospitality, billNounFor } from '../utils/hospitality';
 import { can } from '../utils/rbac';
 import { sortSections } from '../components/menu-app/menuModel';
 import OpenTabsView from '../components/sales/OpenTabsView';
+import TableOrdersView from '../components/sales/TableOrdersView';
+import NewOrderAlert from '../components/sales/NewOrderAlert';
 import { Modal } from '../components/ui/Modal';
 import {
     addToTab,
@@ -54,6 +56,17 @@ import {
     tabErrorMessage,
     voidTab,
 } from '../services/tabs';
+import {
+    acceptOrder,
+    fulfillOrder,
+    getSettings as getQrSettings,
+    listOrders as listQrOrders,
+    lookupReward,
+    qrErrorMessage,
+    redeemReward,
+    rejectOrder,
+    releaseOrder,
+} from '../services/qrOrdering';
 import { useToast } from '../contexts/ToastContext';
 import { restoreAt } from '../utils/listRestore';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) is fetched only when the
@@ -109,7 +122,7 @@ interface SalesPageProps {
     /** Refetch app-wide data when a sale moves between days (date correction). */
     onSaleChanged?: () => void;
     /** Open on a specific view — /pos/history deep-links Sales History & Refunds. */
-    initialView?: 'sell' | 'history';
+    initialView?: 'sell' | 'history' | 'orders';
     /** Receipt setup writes store settings; this keeps the app's copy in step
      *  so the next receipt prints the header that was just configured. */
     onSettingsSaved?: (settings: StoreSettings) => void;
@@ -270,6 +283,47 @@ const SalesPage: React.FC<SalesPageProps> = ({
             refreshTabs();
         }
 
+        // Orders rung up straight from the queue are marked sold against this
+        // sale. The bill path does not come through here: closing the bill
+        // stamps its orders server-side, in the same transaction.
+        if (cartOrderIds.length > 0) {
+            const sold = newSale.transactionId;
+            const ids = cartOrderIds;
+            setCartOrderIds([]);
+            for (const id of ids) {
+                try {
+                    await fulfillOrder(id, sold);
+                } catch {
+                    // The money is taken and the sale is recorded; this only
+                    // decides what the customer’s phone says. Named so it can
+                    // be finished by hand rather than guessed at.
+                    showToast(
+                        `Paid, but a table order is still showing as open. Mark it sold against ${sold}.`,
+                        'warning',
+                    );
+                }
+            }
+            refreshQrOrders();
+        }
+
+        // The reward is spent HERE, against the sale that honoured it, and
+        // never before: a code checked at the counter and then abandoned must
+        // still work tomorrow. A failure costs the shop the record, not the
+        // customer the discount — they already have it on this sale.
+        if (rewardCode) {
+            const spending = rewardCode;
+            setRewardCode(null);
+            setRewardLabel(null);
+            try {
+                await redeemReward(spending, newSale.transactionId);
+            } catch {
+                showToast(
+                    `Discount given, but ${spending} is still showing as unused. Mark it used against ${newSale.transactionId}.`,
+                    'warning',
+                );
+            }
+        }
+
         if (type === 'invoice') {
             showToast(`Invoice created for ${selectedCustomer?.name}`, 'success');
         } else {
@@ -384,7 +438,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // Mobile: cart aside opens as a full-screen sheet
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
     // POS top-level view + menu (Sell, Open bills, Sales History & Refunds)
-    const [posView, setPosView] = useState<'sell' | 'history' | 'tabs'>(initialView || 'sell');
+    const [posView, setPosView] = useState<'sell' | 'history' | 'tabs' | 'orders'>(initialView || 'sell');
     // Keep the view in sync when the route flips between /pos and /pos/history
     // (same component instance, different prop).
     useEffect(() => { setPosView(initialView || 'sell'); }, [initialView]);
@@ -424,6 +478,240 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // Loaded on arrival and whenever the bills view is opened, so the count on
     // the menu button is honest.
     useEffect(() => { refreshTabs(); }, [refreshTabs]);
+
+    // --- Table orders (QR codes) -----------------------------------------
+    //
+    // Orders customers send from their phones. Like bills, they are SHARED
+    // state that lives on the server, so they are polled rather than cached:
+    // a queue showing what was true five minutes ago is a table nobody served.
+    const [qrOrders, setQrOrders] = useState<CustomerOrder[]>([]);
+    const [qrLoading, setQrLoading] = useState(false);
+    const [qrError, setQrError] = useState<string | null>(null);
+    const [qrEnabled, setQrEnabled] = useState(false);
+    /**
+     * Orders taken straight into the cart (the no-bills path), so the sale
+     * that follows can mark them sold. Without this the customer is left
+     * being told their order is still being made after they have paid for it.
+     */
+    const [cartOrderIds, setCartOrderIds] = useState<string[]>([]);
+
+    const refreshQrOrders = useCallback(async () => {
+        setQrLoading(true);
+        try {
+            setQrOrders(await listQrOrders('live'));
+            setQrError(null);
+        } catch (err: any) {
+            // Table orders are deliberately online-only, for the same reason
+            // bills are — see services/qrOrdering.ts.
+            setQrError(qrErrorMessage(err, 'Could not load the table orders.'));
+        } finally {
+            setQrLoading(false);
+        }
+    }, []);
+
+    // Is this shop taking table orders at all? Drives whether the queue is
+    // offered in the menu, so a shop that has never heard of QR codes sees
+    // nothing new.
+    useEffect(() => {
+        let cancelled = false;
+        getQrSettings()
+            .then(res => { if (!cancelled) setQrEnabled(res.settings?.enabled === true); })
+            .catch(() => { /* an older server, or no permission: leave it hidden */ });
+        return () => { cancelled = true; };
+    }, [storeSettings?.storeId]);
+
+    /**
+     * Poll while the shop is taking orders: every 20 seconds in the
+     * background for the badge, every 10 while the queue is on screen.
+     *
+     * A waiter standing in front of this screen is waiting for it to change,
+     * and a till in the corner of a bar is not.
+     */
+    useEffect(() => {
+        if (!qrEnabled && posView !== 'orders') return;
+        refreshQrOrders();
+        // Ten seconds either way. The old twenty was for a badge nobody was
+        // watching; now an order arriving rings a bell and puts a bar across
+        // the till, so the wait between placing it and being heard is the
+        // thing to keep short.
+        const every = 10000;
+        const timer = window.setInterval(refreshQrOrders, every);
+        return () => window.clearInterval(timer);
+    }, [qrEnabled, posView, refreshQrOrders]);
+
+    /**
+     * What is actually waiting for somebody.
+     *
+     * Kept as the orders themselves, not a number: the alarm above the till
+     * names the table and how long they have sat there, and a count cannot.
+     */
+    const waitingOrders = useMemo(
+        () => qrOrders.filter(o => o.status === 'pending'),
+        [qrOrders],
+    );
+    const pendingOrderCount = waitingOrders.length;
+
+    /**
+     * Take an order.
+     *
+     * A venue running bills puts it on the table’s bill, where a waiter’s own
+     * keying would have put it — and where a second round from the same phone
+     * joins it rather than splitting the table in half. A shop without bills
+     * takes it into the cart to ring up now, and the sale marks it sold.
+     */
+    const takeOrder = async (order: CustomerOrder) => {
+        const ontoBill = hospitality;
+        try {
+            const res = await acceptOrder(order.id, ontoBill);
+            await refreshQrOrders();
+            if (ontoBill) {
+                await refreshTabs();
+                showToast(`On ${order.tableLabel}’s bill.`, 'success');
+                setPosView('tabs');
+                return;
+            }
+            loadOrderIntoCart(res.order);
+        } catch (err: any) {
+            showToast(qrErrorMessage(err, 'Could not take that order.'), 'error');
+            refreshQrOrders();
+        }
+    };
+
+    /**
+     * Put an accepted order into the cart, with the member attached and their
+     * reward already applied.
+     *
+     * Attaching the customer is what earns them the points they were promised
+     * when they signed up: the sale is only attributed if it carries their id.
+     * Prices come off the ORDER, not the catalog — they were frozen when the
+     * customer tapped send, and that is the figure they agreed to.
+     */
+    const loadOrderIntoCart = (order: CustomerOrder) => {
+        if (cart.length > 0) {
+            showToast('Finish or clear the current sale first.', 'warning');
+            return;
+        }
+        setCart(order.items.map(line => {
+            const product = products.find(pr => pr.id === line.productId);
+            const tracks = line.trackStock !== false;
+            return {
+                productId: line.productId || '',
+                name: line.name,
+                sku: line.sku || product?.sku || '',
+                price: line.price,
+                quantity: line.quantity,
+                stock: tracks ? (product?.stock ?? line.quantity) : UNCOUNTED_CAP,
+                trackStock: tracks,
+                unitOfMeasure: (line.unitOfMeasure as 'unit' | 'kg') || product?.unitOfMeasure,
+                costPrice: line.costPrice ?? product?.costPrice,
+                taxClass: (line.taxClass as CartItem['taxClass']) ?? product?.taxClass,
+            } as CartItem;
+        }));
+        attachMember(order.customerId, order.customerName, order.customerPhone);
+        applyOfferDiscount(order.offerDiscountPercent, order.offerLabel);
+        setCartOrderIds([order.id]);
+        setPosView('sell');
+        setCartView('cart');
+        showToast(`${order.tableLabel} is on the till.`, 'success');
+    };
+
+    /**
+     * Put the member on the sale.
+     *
+     * By id where the CRM record is already loaded; otherwise by name and
+     * number, which the server matches on the last nine digits exactly as the
+     * till does — so a customer is never silently given a second record.
+     */
+    const attachMember = (
+        customerId?: string | null,
+        name?: string | null,
+        phone?: string | null,
+    ) => {
+        const known = customerId ? customers.find(c => c.id === customerId) : undefined;
+        if (known) setSelectedCustomer(known);
+        else if (name) setCustomerNameInput(name);
+        if (phone) setCustomerPhone(phone);
+    };
+
+    /**
+     * A reward code the customer is holding.
+     *
+     * Looked up first, applied as a discount, and only SPENT once the sale
+     * exists — so a cashier who checks a code and then abandons the sale has
+     * not burnt the customer's code. `rewardCode` carries it to that moment.
+     */
+    const [rewardCode, setRewardCode] = useState<string | null>(null);
+    const [rewardLabel, setRewardLabel] = useState<string | null>(null);
+    const [rewardBusy, setRewardBusy] = useState(false);
+
+    const useRewardCode = async (typed: string) => {
+        const code = typed.trim();
+        if (!code) return;
+        setRewardBusy(true);
+        try {
+            const found = await lookupReward(code);
+            if (!found.ok || !found.reward) {
+                showToast(found.reason || 'That code cannot be used.', 'warning');
+                return;
+            }
+            // A discount the cashier keyed themselves wins: they are looking at
+            // the customer and we are not.
+            const keyed = parseFloat(discount) || 0;
+            if (keyed > 0) {
+                showToast(
+                    `${found.reward.code} is good for ${found.reward.discountPercent}% off, `
+                    + 'but there is already a discount on this sale. Clear it first.',
+                    'warning',
+                );
+                return;
+            }
+            setDiscountType('percentage');
+            setDiscount(String(found.reward.discountPercent));
+            setRewardCode(found.reward.code);
+            setRewardLabel(found.reward.label);
+            showToast(`${found.reward.discountPercent}% off — ${found.reward.label}.`, 'success');
+        } catch (err: any) {
+            showToast(err?.message || 'Could not check that code.', 'error');
+        } finally {
+            setRewardBusy(false);
+        }
+    };
+
+    const clearRewardCode = () => {
+        setRewardCode(null);
+        setRewardLabel(null);
+        setDiscount('0');
+        setDiscountType('amount');
+    };
+
+    /** Apply the reward the customer was already shown on their phone. */
+    const applyOfferDiscount = (percent?: number | null, label?: string | null) => {
+        const pct = Number(percent) || 0;
+        if (pct <= 0) return;
+        setDiscountType('percentage');
+        setDiscount(String(pct));
+        showToast(label || `${pct}% off applied.`, 'info');
+    };
+
+    const declineOrder = async (order: CustomerOrder, reason: string) => {
+        try {
+            await rejectOrder(order.id, reason);
+            await refreshQrOrders();
+            showToast(`${order.tableLabel} declined.`, 'info');
+        } catch (err: any) {
+            showToast(qrErrorMessage(err, 'Could not decline that order.'), 'error');
+        }
+    };
+
+    const handBackOrder = async (order: CustomerOrder) => {
+        try {
+            await releaseOrder(order.id);
+            setCartOrderIds(prev => prev.filter(id => id !== order.id));
+            await refreshQrOrders();
+        } catch (err: any) {
+            showToast(qrErrorMessage(err, 'Could not hand that order back.'), 'error');
+        }
+    };
     useEffect(() => { if (posView === 'tabs') refreshTabs(); }, [posView, refreshTabs]);
 
     /**
@@ -687,6 +975,8 @@ const SalesPage: React.FC<SalesPageProps> = ({
         setCart([]);
         setDiscount('0');
         setDiscountType('amount');
+        setRewardCode(null);
+        setRewardLabel(null);
         setSelectedCustomer(null);
         setCustomerPhone('');
         setCustomerNameInput('');
@@ -695,6 +985,9 @@ const SalesPage: React.FC<SalesPageProps> = ({
         setMobileMoneyNumber('');
         setMobileMoneyTxnId('');
         setActiveTab(null);
+        // The orders stay accepted on the server: a cleared till is not a
+        // decision about them, and the queue offers "Hand back" for that.
+        setCartOrderIds([]);
     }, []);
 
     // --- Open bills ------------------------------------------------------
@@ -763,6 +1056,12 @@ const SalesPage: React.FC<SalesPageProps> = ({
             } as CartItem;
         }));
         setActiveTab({ id: tab.id, label: tab.label });
+        // A bill opened from a table order knows whose it is. Carrying the
+        // member onto the sale is what earns them the points they signed up
+        // for, and carrying the reward means the cashier does not have to be
+        // told about it by the customer.
+        attachMember(tab.customerId);
+        applyOfferDiscount(tab.offerDiscountPercent, tab.offerLabel);
         setPosView('sell');
         setCartView('cart');
         showToast(`${tab.label} is on the till.`, 'success');
@@ -1345,6 +1644,25 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                             {posView === 'tabs' && <PosIcon name="check" size={18} className="sale__menu-check" />}
                                         </button>
                                     )}
+                                    {/* Orders customers sent from their tables.
+                                        Offered whenever the shop is taking them,
+                                        bills or no bills — a counter code in a
+                                        takeaway is the same job as a table tent. */}
+                                    {(qrEnabled || pendingOrderCount > 0) && (
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            className={`sale__menu-item${posView === 'orders' ? ' sale__menu-item--active' : ''}`}
+                                            onClick={() => { setPosView('orders'); setMobileCartOpen(false); setPosMenuOpen(false); }}
+                                        >
+                                            <PosIcon name="qr_code_2" size={20} fill={posView === 'orders' ? 1 : 0} />
+                                            Table orders
+                                            {pendingOrderCount > 0 && (
+                                                <span className="sale__menu-badge">{pendingOrderCount}</span>
+                                            )}
+                                            {posView === 'orders' && <PosIcon name="check" size={18} className="sale__menu-check" />}
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         role="menuitem"
@@ -1490,6 +1808,18 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 )}
             </header>
 
+            {/* The alarm. Outside the view switch on purpose: an order that
+                arrives while the cashier is ringing somebody up is exactly the
+                one that gets missed. It is hidden only on the queue itself,
+                where it would be shouting about what is already on screen. */}
+            {posView !== 'orders' && (
+                <NewOrderAlert
+                    waiting={waitingOrders}
+                    storeSettings={storeSettings}
+                    onOpen={() => { setPosView('orders'); setMobileCartOpen(false); }}
+                />
+            )}
+
             {posView === 'history' ? (
                 <SalesHistoryView
                     storeSettings={storeSettings}
@@ -1498,6 +1828,20 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     onStartSelling={() => setPosView('sell')}
                     userRole={user?.role}
                     onSaleChanged={onSaleChanged}
+                />
+            ) : posView === 'orders' ? (
+                <TableOrdersView
+                    orders={qrOrders}
+                    loading={qrLoading}
+                    error={qrError}
+                    storeSettings={storeSettings}
+                    enabled={qrEnabled}
+                    ontoBill={hospitality}
+                    onRefresh={refreshQrOrders}
+                    onAccept={takeOrder}
+                    onReject={declineOrder}
+                    onRelease={handBackOrder}
+                    onStartSelling={() => setPosView('sell')}
                 />
             ) : posView === 'tabs' ? (
                 <OpenTabsView
@@ -1805,6 +2149,20 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                     </div>
                                 )}
 
+                                {/* A reward code the customer is holding.
+                                    Beside the cart, not buried in the payment
+                                    step: a cashier is told about it while the
+                                    order is being rung up, not after. */}
+                                {cart.length > 0 && (
+                                    <RewardCodeBar
+                                        code={rewardCode}
+                                        label={rewardLabel}
+                                        busy={rewardBusy}
+                                        onUse={useRewardCode}
+                                        onClear={clearRewardCode}
+                                    />
+                                )}
+
                                 {cart.length > 0 && (
                                     <CheckoutActions
                                         storeSettings={storeSettings}
@@ -2038,6 +2396,70 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 />
             )}
         </div>
+    );
+};
+
+/**
+ * The reward code bar.
+ *
+ * Collapsed to one line until it is needed, because most sales do not involve
+ * one and a till with a field for every occasional thing is a till nobody can
+ * read. Once a code is on, it says which one and what it was worth, with one
+ * tap to take it off again — a cashier who applied the wrong code should not
+ * have to clear the whole sale.
+ */
+const RewardCodeBar: React.FC<{
+    code: string | null;
+    label: string | null;
+    busy: boolean;
+    onUse: (code: string) => void;
+    onClear: () => void;
+}> = ({ code, label, busy, onUse, onClear }) => {
+    const [open, setOpen] = useState(false);
+    const [typed, setTyped] = useState('');
+
+    if (code) {
+        return (
+            <div className="cart__reward cart__reward--on">
+                <PosIcon name="redeem" size={18} />
+                <span className="cart__reward-text">
+                    <strong>{code}</strong>
+                    {label && <em>{label}</em>}
+                </span>
+                <button type="button" onClick={onClear}>Remove</button>
+            </div>
+        );
+    }
+
+    if (!open) {
+        return (
+            <button type="button" className="cart__reward cart__reward--ask" onClick={() => setOpen(true)}>
+                <PosIcon name="redeem" size={18} />
+                <span>Customer has a reward code?</span>
+            </button>
+        );
+    }
+
+    return (
+        <form
+            className="cart__reward"
+            onSubmit={e => { e.preventDefault(); onUse(typed); setTyped(''); }}
+        >
+            <PosIcon name="redeem" size={18} />
+            <input
+                autoFocus
+                className="cart__reward-input"
+                value={typed}
+                disabled={busy}
+                placeholder="WELCOME-7KQ2"
+                aria-label="Reward code"
+                // Read off a phone and typed in by somebody else: never fight
+                // them over case or the dash.
+                onChange={e => setTyped(e.target.value.toUpperCase())}
+            />
+            <button type="submit" disabled={busy || !typed.trim()}>{busy ? 'Checking…' : 'Use'}</button>
+            <button type="button" onClick={() => { setOpen(false); setTyped(''); }}>Cancel</button>
+        </form>
     );
 };
 

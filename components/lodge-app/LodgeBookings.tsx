@@ -8,6 +8,7 @@ import {
     deskLists,
     describeStay,
     lodgeMoney,
+    needsConfirming,
     type LodgeBooking,
 } from './lodgeModel';
 
@@ -20,6 +21,8 @@ interface LodgeBookingsProps {
     onOpenBooking: (bookingId: string) => void;
     onCheckIn: (bookingId: string) => void;
     onCheckOut: (bookingId: string) => void;
+    /** Acknowledge a booking a guest sent from their phone. */
+    onConfirm: (bookingId: string) => void;
     /** Changing any filter refetches; the app owns the query. */
     onQueryChange: (query: { status?: LodgeBooking['status']; from?: string; to?: string; q?: string }) => void;
 }
@@ -53,7 +56,7 @@ const STATUS_TONE: Record<LodgeBooking['status'], 'neutral' | 'info' | 'good' | 
  */
 export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
     bookings, loading, storeSettings, date, busy,
-    onOpenBooking, onCheckIn, onCheckOut, onQueryChange,
+    onOpenBooking, onCheckIn, onCheckOut, onConfirm, onQueryChange,
 }) => {
     const [status, setStatus] = useState<LodgeBooking['status'] | ''>('');
     const [from, setFrom] = useState('');
@@ -102,16 +105,35 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                     <div className="ak-row__name">{booking.guestName}</div>
                     <div className="ak-row__meta">{meta}</div>
                 </div>
+                {/* A booking off a phone that nobody has looked at. The
+                    guest's screen says "we will confirm shortly", so this is
+                    the thing on the list with somebody actually waiting. */}
+                {needsConfirming(booking) && <Chip tone="warn">New · from a scan</Chip>}
                 {chip && <Chip tone={STATUS_TONE[booking.status]}>{BOOKING_STATUS_LABEL[booking.status]}</Chip>}
                 <span className="ak-row__amount">{lodgeMoney(amountOf(booking), storeSettings)}</span>
                 {!act && <Icon name="chevron_right" size={18} className="ak-row__chev" />}
             </button>
-            {act && (
-                <div className="ak-row__act" style={{ paddingRight: 12 }}>
+            {needsConfirming(booking) && (
+                <div className="ak-row__act" style={{ paddingRight: act ? 0 : 12 }}>
                     <button
                         type="button"
-                        className={act === 'out' ? 'ak-btn-pay ak-btn-sm' : 'ak-btn ak-btn-sm'}
-                        style={act === 'out' ? { width: 'auto' } : undefined}
+                        className="ak-btn ak-btn-sm"
+                        disabled={busy}
+                        onClick={() => onConfirm(booking.id)}
+                    >
+                        <Icon name="check" size={16} />
+                        Confirm
+                    </button>
+                </div>
+            )}
+            {act && (
+                <div className="ak-row__act" style={{ paddingRight: 12 }}>
+                    {/* Arriving takes the money, so that is the button that
+                        looks like it. Leaving takes nothing. */}
+                    <button
+                        type="button"
+                        className={act === 'in' ? 'ak-btn-pay ak-btn-sm' : 'ak-btn ak-btn-sm'}
+                        style={act === 'in' ? { width: 'auto' } : undefined}
                         disabled={busy}
                         onClick={() => (act === 'in' ? onCheckIn(booking.id) : onCheckOut(booking.id))}
                     >
@@ -196,7 +218,8 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                         ))}
                     </div>
                     <div className="lodge-desk__none">
-                        These rooms are still held. Check the guest in, or open the stay and cancel it to free the room.
+                        These rooms are still held and nothing has been paid. Check the guest in, or open the stay
+                        and cancel it to free the room.
                     </div>
                 </div>
             )}

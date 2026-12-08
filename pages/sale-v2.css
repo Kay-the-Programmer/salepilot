@@ -2585,3 +2585,268 @@
   background: var(--v2-color-surface-2);
   border-color: var(--v2-color-border-strong);
 }
+
+/*
+ * Table orders — what a customer sent from their phone, waiting for the till.
+ *
+ * A taller card than a bill, because a waiter has to read the order itself
+ * before deciding anything: the lines are the point, not a total. Reuses the
+ * .tabs-view frame so the two screens are plainly the same place.
+ */
+.ordercard {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 1px solid var(--v2-color-border);
+    border-radius: 0.5rem;
+    background: var(--v2-color-surface);
+}
+
+/* An order a colleague has already taken stays visible but dimmed: it is still
+   on the floor, and two waiters both carrying it is the thing to avoid. */
+.ordercard--held { opacity: .72; }
+
+.ordercard__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.ordercard__who { font-size: 12px; color: var(--v2-color-text-muted); }
+
+.ordercard__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+    color: var(--v2-color-text);
+}
+
+.ordercard__lines b { font-variant-numeric: tabular-nums; }
+
+.ordercard__lines em { font-style: normal; color: var(--v2-color-text-muted); }
+
+.ordercard__note { font-size: 13px; color: var(--v2-color-text-muted); font-style: italic; }
+
+.ordercard__offer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(255, 127, 39, .12);
+    color: #9b4500;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.ordercard__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.ordercard__accept { flex: 1; min-height: 48px; }
+
+.ordercard__held {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--v2-color-text-muted);
+}
+
+/* --- a reward code at the till ---------------------------------------------
+ *
+ * One line, collapsed until it is wanted. Most sales do not involve a code,
+ * and a permanent field for an occasional thing is how a till turns into a
+ * form. Orange only once a code is actually on, because that is the state
+ * worth noticing.
+ */
+.cart__reward {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    min-height: 44px;
+    border: 1px dashed var(--c-outline-variant);
+    border-radius: 12px;
+    background: var(--c-surface-low);
+    color: var(--c-on-surface-variant);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cart__reward--ask:hover { border-color: var(--c-primary); color: var(--c-primary); }
+
+.cart__reward--on {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--c-tertiary) 50%, var(--c-outline-variant));
+    background: color-mix(in srgb, var(--c-tertiary) 10%, var(--c-surface));
+    color: var(--c-on-surface);
+    cursor: default;
+}
+
+.cart__reward-text { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.cart__reward-text strong {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+}
+.cart__reward-text em { font-style: normal; font-size: 11px; color: var(--c-on-surface-variant); }
+
+.cart__reward-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 8px;
+    background: var(--c-surface);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cart__reward button {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--c-primary);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cart__reward button[type="submit"] {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+    padding: 0 14px;
+}
+
+.cart__reward button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── An order has come in ───────────────────────────────────────────────────
+ *
+ * The loudest thing on the till, and the only full-width orange band in the
+ * product. It sits between the top bar and whatever the cashier is doing, so
+ * it cannot be behind a cart, under a fold or inside a menu — the three places
+ * the old count badge was being missed.
+ *
+ * It does not fade. An order stops shouting when somebody takes it.
+ */
+.sale__neworder {
+    display: flex;
+    align-items: center;
+    gap: var(--v2-space-3);
+    padding: 10px var(--v2-space-6);
+    background: var(--v2-color-accent);
+    color: #fff;
+    border-bottom: 2px solid rgba(0, 0, 0, .12);
+    animation: sale-neworder-in .25s var(--v2-ease);
+}
+
+@keyframes sale-neworder-in {
+    from { opacity: 0; transform: translateY(-100%); }
+    to { opacity: 1; transform: none; }
+}
+
+/* A pulse, because a static orange bar becomes wallpaper by Friday. */
+.sale__neworder-dot {
+    flex: 0 0 auto;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, .85);
+    animation: sale-neworder-pulse 1.6s infinite;
+}
+
+@keyframes sale-neworder-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, .85); }
+    70% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* The whole middle is the target: on a touch screen in a rush, aiming for a
+   button is a tap people miss. */
+.sale__neworder-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+    padding: 2px 0;
+    text-align: left;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.sale__neworder-head {
+    font-size: var(--v2-text-base);
+    font-weight: 800;
+    line-height: 1.2;
+}
+.sale__neworder-sub {
+    font-size: var(--v2-text-sm);
+    font-weight: 600;
+    opacity: .95;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sale__neworder-go {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--v2-radius-pill);
+    background: #fff;
+    color: #7a2e00;
+    font-size: var(--v2-text-sm);
+    font-weight: 800;
+    cursor: pointer;
+}
+.sale__neworder-go:hover { background: var(--v2-color-accent-soft); }
+
+.sale__neworder-mute {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+    cursor: pointer;
+}
+.sale__neworder-mute:hover { background: rgba(255, 255, 255, .3); }
+
+/* On a phone the line of detail wraps under rather than being cut off. */
+@media (max-width: 560px) {
+    .sale__neworder { padding: 10px var(--v2-space-4); gap: var(--v2-space-2); }
+    .sale__neworder-sub { white-space: normal; }
+    .sale__neworder-go { padding: 0 12px; }
+}
+
+/* Somebody who has asked for less motion still gets the colour and the words. */
+@media (prefers-reduced-motion: reduce) {
+    .sale__neworder { animation: none; }
+    .sale__neworder-dot { animation: none; }
+}

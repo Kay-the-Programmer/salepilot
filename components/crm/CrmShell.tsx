@@ -2,7 +2,7 @@ import React from 'react';
 import { User } from '../../types';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type CrmSection = 'dashboard' | 'customers' | 'whatsapp' | 'loyalty' | 'insights';
+export type CrmSection = 'dashboard' | 'customers' | 'whatsapp' | 'loyalty' | 'scan' | 'insights';
 
 interface CrmShellProps {
     active: CrmSection;
@@ -19,6 +19,7 @@ const NAV: AppShellNavItem<CrmSection>[] = [
     { id: 'customers', label: 'Customers', icon: 'group' },
     { id: 'whatsapp', label: 'WhatsApp', icon: 'chat' },
     { id: 'loyalty', label: 'Loyalty', icon: 'card_membership' },
+    { id: 'scan', label: 'Scan & rewards', icon: 'qr_code_2' },
     { id: 'insights', label: 'Insights', icon: 'analytics' },
 ];
 

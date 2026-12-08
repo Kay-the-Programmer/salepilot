@@ -255,16 +255,32 @@ export const cheapestPlanWith = (moduleId: string): string | undefined => {
  * paid must not look half-locked in the UI because of a stale row.
  */
 export const hasModule = (settings: StoreSettings | null | undefined, moduleId: string): boolean => {
+    // The same order of precedence the server applies in
+    // `s-back/src/services/entitlements.service.ts`:
+    //
+    //     core (included on every tier)
+    //  OR an explicit Super Admin grant
+    //  OR the trial, which unlocks everything
+    //  OR the tier includes it
+    //
+    // It used to stop at the grant: `enabledModules` is written at checkout and
+    // nowhere else, so a shop mid-trial, or one whose plan a Super Admin set by
+    // hand, had an empty list and read as locked out of everything it was
+    // paying for. And a grant of one capability shadowed the whole tier, so a
+    // shop granted `books` lost Rooms. `/settings` now carries the tier (see
+    // the settings controller), which is what makes the last two lines work.
+    //
+    // The server remains the authority: it owns the expiry and the grace days,
+    // so this can be a shade generous and the 402 is the real answer.
     if (CORE_MODULES.includes(moduleId)) return true;
+
     const granted = settings?.enabledModules;
-    if (Array.isArray(granted) && granted.length > 0) return granted.includes(moduleId);
-    // NOTE: this fallback does not currently fire. `/settings` never returns
-    // `subscriptionPlan` — the tier is on the signed-in USER, which is where
-    // TeamApp and SubscriptionApp read it from — so for a store whose
-    // `enabledModules` has never been written (a trial, or a plan set by hand)
-    // every paid capability reads as locked here even when the server allows
-    // it. Callers that must be right about this should ask the server and
-    // honour its 402 rather than pre-locking on this; the Rooms app does.
+    if (Array.isArray(granted) && granted.includes(moduleId)) return true;
+
+    const status = (settings as any)?.subscriptionStatus as string | undefined;
+    if (status === 'trial') return true;
+    if (status === 'canceled') return false;
+
     const planId = (settings as any)?.subscriptionPlan as string | undefined;
     return !!planId && modulesForPlan(planId).includes(moduleId);
 };

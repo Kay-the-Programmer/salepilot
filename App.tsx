@@ -22,6 +22,9 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'));
 const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('@/pages/TermsOfServicePage'));
+// The page behind a table QR code. Public, and deliberately outside the app
+// shell: whoever scanned it is a customer at a table, not a user of the system.
+const MemberOrderPage = lazy(() => import('@/pages/order/MemberOrderPage'));
 
 import { ThemeProvider } from './contexts/ThemeContext';
 
@@ -70,6 +73,8 @@ export default function App() {
                                 {/* Default route starts at Login/Dashboard */}
                                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                                 <Route path="/terms" element={<TermsOfServicePage />} />
+                                {/* Scanned from a table tent: no login, no shell. */}
+                                <Route path="/order/:token" element={<MemberOrderPage />} />
                                 <Route
                                     path="/"
                                     element={<Dashboard />}
@@ -144,6 +149,7 @@ export default function App() {
                                     store in hospitality mode; Dashboard redirects otherwise. */}
                                 <Route path="/menu" element={<Dashboard />} />
                                 <Route path="/menu/import" element={<Dashboard />} />
+                                <Route path="/menu/codes" element={<Dashboard />} />
 
                                 {/* Rooms (lodges and guesthouses) — declared explicitly
                                     rather than left to the catch-all, which would open the

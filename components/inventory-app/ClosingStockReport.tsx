@@ -182,6 +182,19 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
 
                 <div className="closing-actions" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
 
+                    {/* This report has a print-only header (.closing-print-header)
+                        and a print stylesheet, written for a stocktake sheet
+                        somebody signs. Without a control to trigger it, all of
+                        that could only be reached through the browser's own
+                        Ctrl+P, which nobody at a counter is going to find. */}
+                    <button
+                        type="button"
+                        className="crm-btn crm-btn--outline"
+                        onClick={handlePrint}
+                        title="Print this sheet to sign"
+                    >
+                        <Icon name="print" size={18} /> Print
+                    </button>
                     <button
                         type="button"
                         className="crm-btn crm-btn--outline"

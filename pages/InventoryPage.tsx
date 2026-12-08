@@ -930,6 +930,16 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                 )}
             </header>
 
+            {/* Cross-navigation nudges. Imported but never rendered since the
+                onboarding rework, so the one hint it carries — a shop with
+                products and no suppliers, pointed at Suppliers — had quietly
+                stopped appearing. It renders nothing unless that is the case. */}
+            <InventoryOnboardingHelpers
+                products={products}
+                suppliers={suppliers}
+                activeTab={activeTab}
+            />
+
             {/* Mobile inventory — exact v2 mobile layout (logic preserved) */}
             {!selectedItem && (
                 <InventoryMobileShell

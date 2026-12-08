@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { Product, Category, StockTakeSession, Sale, Return, Customer, Supplier, PurchaseOrder, User, StoreSettings, Account, JournalEntry, AuditLog, Payment, SupplierInvoice, SupplierPayment, Expense, RecurringExpense } from './types';
 import { lazy, Suspense } from 'react';
 
 import { hasModule, MODULES, MARKETING_ENABLED } from './utils/entitlements';
 import { STORE_LOGO_UPDATED_EVENT } from './utils/pdfDocument';
-import { isHospitality, rememberBusinessMode } from './utils/hospitality';
+import { isHospitality, isLodgeEnabled, rememberBusinessMode } from './utils/hospitality';
 import { useConfirm } from './components/ui/useConfirm';
 import { ROLE_PAGES } from './utils/rbac';
 import RetiredAccountNotice from './components/RetiredAccountNotice';
@@ -107,6 +107,18 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
 export default function Dashboard() {
     const { showToast } = useToast();
     const [products, setProducts] = useState<Product[]>([]);
+    /**
+     * The catalogue without the room nights.
+     *
+     * A room is sold through a product so that a stay can be rung up and
+     * posted to the books, but it is not stock: it has no shelf, nothing to
+     * count, no reorder point, and no supplier to buy it from. Everything that
+     * counts, values, reorders or menus the catalogue takes THIS list, so an
+     * owner never meets "Standard Room" in a stock take or a purchase order.
+     * The till, quotes and the books still see the whole catalogue, because a
+     * stay does have to be sold and reported.
+     */
+    const stockProducts = useMemo(() => products.filter(p => !p.isRoomNight), [products]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -1609,6 +1621,7 @@ export default function Dashboard() {
         const crmSection = crmParts[2] === 'customers' ? 'customers'
             : crmParts[2] === 'whatsapp' ? 'whatsapp'
                 : crmParts[2] === 'loyalty' ? 'loyalty'
+                    : crmParts[2] === 'scan' ? 'scan'
                     : crmParts[2] === 'insights' ? 'insights'
                         : 'dashboard';
         return (
@@ -1708,7 +1721,7 @@ export default function Dashboard() {
                             section={procSection}
                             user={currentUser}
                             suppliers={suppliers}
-                            products={products}
+                            products={stockProducts}
                             categories={categories}
                             purchaseOrders={purchaseOrders}
                             supplierInvoices={supplierInvoices}
@@ -1741,7 +1754,7 @@ export default function Dashboard() {
         if (!menuAllowedPages.includes('menu') || !isHospitality(storeSettings)) {
             return <Navigate to="/" replace />;
         }
-        const menuSection = (menuParts[2] === 'import' ? 'import' : 'menu') as 'menu' | 'import';
+        const menuSection = (['import', 'codes'].includes(menuParts[2]) ? menuParts[2] : 'menu') as 'menu' | 'import' | 'codes';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
@@ -1749,7 +1762,7 @@ export default function Dashboard() {
                         <MenuApp
                             section={menuSection}
                             user={currentUser}
-                            products={products}
+                            products={stockProducts}
                             categories={categories}
                             storeSettings={storeSettings}
                             onSaveProduct={handleSaveProduct}
@@ -1759,7 +1772,6 @@ export default function Dashboard() {
                             // correctly POSTs. The cast is at this boundary
                             // rather than loosening the handler for everyone.
                             onSaveCategory={(c) => handleSaveCategory(c as Category)}
-                            onDeleteCategory={handleDeleteCategory}
                             onRefresh={fetchData}
                             onNavigate={(s) => navigate(s === 'menu' ? '/menu' : `/menu/${s}`)}
                             onExit={() => navigate('/')}
@@ -1783,10 +1795,20 @@ export default function Dashboard() {
     const lodgeParts = location.pathname.split('/');
     if (lodgeParts[1] === 'lodge' && currentUser) {
         const lodgeAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
+        // Rooms has to be switched on for this shop, the same way the Menu app
+        // does above. Without this a shop that has Rooms off still reaches it
+        // from a bookmark, and gets a booking screen it is not running.
         if (!lodgeAllowedPages.includes('lodge')) {
             return <Navigate to="/" replace />;
         }
-        const lodgeSection = (lodgeParts[2] === 'bookings' || lodgeParts[2] === 'revenue'
+        // `storeSettings &&` on purpose: settings arrive a moment after the
+        // first render, and bouncing a bookmarked /lodge/bookings off the
+        // screen while we wait would be worse than showing it. Once they are
+        // here, a shop that has Rooms switched off does not get the app.
+        if (storeSettings && !isLodgeEnabled(storeSettings, currentUser.currentStoreId)) {
+            return <Navigate to="/" replace />;
+        }
+        const lodgeSection = (lodgeParts[2] === 'bookings' || lodgeParts[2] === 'revenue' || lodgeParts[2] === 'codes'
             ? lodgeParts[2]
             : 'rooms') as 'rooms' | 'bookings' | 'revenue';
         return (
@@ -1866,19 +1888,19 @@ export default function Dashboard() {
                         <InventoryApp
                             section={invSection}
                             user={currentUser}
-                            products={products}
+                            products={stockProducts}
                             categories={categories}
                             sales={sales}
                             purchaseOrders={purchaseOrders}
                             storeSettings={storeSettings}
                             renderItems={() => (
                                 <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                                    <InventoryPage products={products} categories={categories} suppliers={suppliers} accounts={accounts} purchaseOrders={purchaseOrders} onSaveProduct={handleSaveProduct} onDeleteProduct={handleDeleteProduct} onArchiveProduct={handleArchiveProduct} onStockChange={handleStockChange} onAdjustStock={handleStockAdjustment} onReceivePOItems={handleReceivePOItems} onSavePurchaseOrder={handleSavePurchaseOrder} onSaveCategory={handleSaveCategory} onDeleteCategory={handleDeleteCategory} isLoading={isLoading} error={error} storeSettings={storeSettings!} currentUser={currentUser} onOpenSidebar={() => { }} embedded onRefreshCatalog={refreshCatalog} onRefreshData={fetchData} />
+                                    <InventoryPage products={stockProducts} categories={categories} suppliers={suppliers} accounts={accounts} purchaseOrders={purchaseOrders} onSaveProduct={handleSaveProduct} onDeleteProduct={handleDeleteProduct} onArchiveProduct={handleArchiveProduct} onStockChange={handleStockChange} onAdjustStock={handleStockAdjustment} onReceivePOItems={handleReceivePOItems} onSavePurchaseOrder={handleSavePurchaseOrder} onSaveCategory={handleSaveCategory} onDeleteCategory={handleDeleteCategory} isLoading={isLoading} error={error} storeSettings={storeSettings!} currentUser={currentUser} onOpenSidebar={() => { }} embedded onRefreshCatalog={refreshCatalog} onRefreshData={fetchData} />
                                 </Suspense>
                             )}
                             renderStockTakes={() => (
                                 <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                                    <StockTakePage session={stockTakeSession} products={products} onStart={handleStartStockTake} onUpdateItem={handleUpdateStockTakeItem} onCancel={handleCancelStockTake} onFinalize={handleFinalizeStockTake} />
+                                    <StockTakePage session={stockTakeSession} products={stockProducts} onStart={handleStartStockTake} onUpdateItem={handleUpdateStockTakeItem} onCancel={handleCancelStockTake} onFinalize={handleFinalizeStockTake} />
                                 </Suspense>
                             )}
                             onNavigate={(s) => navigate(s === 'dashboard' ? '/inv' : `/inv/${s}`)}
@@ -1918,7 +1940,7 @@ export default function Dashboard() {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : 'sell'} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : 'sell'} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
         );
 
         return (

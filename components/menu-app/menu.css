@@ -72,7 +72,33 @@
     display: flex;
     gap: 8px;
     align-items: center;
+    margin-bottom: 12px;
+}
+
+/* Putting a category the business already has onto the menu. Quieter than
+ * "Add section", because naming a new one is the usual way in and this is the
+ * shortcut for a shop that has been filing stock for a year. */
+.menu-reuse {
+    display: flex;
+    gap: 8px;
+    align-items: center;
     margin-bottom: 20px;
+}
+
+.menu-reuse__label {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-on-surface-variant);
+}
+
+.menu-reuse select {
+    max-width: 260px;
+}
+
+@media (max-width: 640px) {
+    .menu-reuse { flex-wrap: wrap; }
+    .menu-reuse select { max-width: none; }
 }
 
 .menu-empty {
@@ -299,3 +325,61 @@
 
     .menu-add-section { flex-wrap: wrap; }
 }
+
+/* --- a picture on the menu row --------------------------------------------
+ *
+ * Square, small, and at the start of the row where the eye lands first. The
+ * whole tile is the file picker, so adding a photo is one tap rather than a
+ * dialog — the same economy the rest of this screen follows.
+ */
+.menu-item-pic {
+    position: relative;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--c-outline-variant);
+    border-radius: 10px;
+    background: var(--c-surface-low);
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.menu-item-pic:hover { border-color: var(--c-primary); color: var(--c-primary); }
+
+.menu-item-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.menu-item-pic:has(img) { border-style: solid; }
+
+.menu-item-pic__busy {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--c-surface) 70%, transparent);
+    border-radius: inherit;
+}
+
+.menu-item-pic__busy::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    border: 2px solid var(--c-outline-variant);
+    border-top-color: var(--c-primary);
+    border-radius: 50%;
+    animation: menu-pic-spin 0.7s linear infinite;
+}
+
+@keyframes menu-pic-spin { to { transform: rotate(360deg); } }
+
+/* The code-kind picker sits beside the label box and stays narrow: it is a
+   choice between two things, not a field anyone types in. */
+.menu-input--kind { flex: 0 0 auto; width: auto; min-width: 150px; }

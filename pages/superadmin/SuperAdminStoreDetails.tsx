@@ -41,6 +41,10 @@ interface StoreDetails {
     phone?: string;
     ownerName?: string;
     ownerEmail?: string;
+    /** Which till this shop runs: a product grid, or a menu with open bills. */
+    businessMode?: 'retail' | 'hospitality';
+    /** Whether this shop runs the Rooms app. */
+    lodgeEnabled?: boolean;
 }
 
 interface PaymentRow {
@@ -119,6 +123,17 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
     // the networks for and is waiting on.
     const [smsSender, setSmsSender] = useState<SmsSenderState | null>(null);
     const [savingSender, setSavingSender] = useState(false);
+    /**
+     * Which optional apps this shop runs.
+     *
+     * The business type is answered once at registration and nothing takes the
+     * owner back to it, so a shop that opened a kitchen or started letting a
+     * room could not get the app for it. The owner can switch these on in their
+     * own Settings now; these are the same two switches for the shop that
+     * phones support instead of finding the screen.
+     */
+    const [savingCapability, setSavingCapability] = useState<'mode' | 'lodge' | null>(null);
+
     const [editingSub, setEditingSub] = useState(false);
     const [subForm, setSubForm] = useState({ subscriptionStatus: 'trial', subscriptionPlan: '', subscriptionEndsAt: '' });
     const [savingSub, setSavingSub] = useState(false);
@@ -168,6 +183,39 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
             showToast(e.message || 'Failed to update add-ons for this store', 'error');
         } finally {
             setSavingMod(null);
+        }
+    };
+
+    /**
+     * Switch an app on or off for this store.
+     *
+     * Optimistic, then reconciled from the server's answer: the Rooms switch
+     * also grants or withdraws the `lodge` capability, so the response is the
+     * authority on what actually happened rather than what was asked for.
+     */
+    const setCapability = async (patch: { businessMode?: 'retail' | 'hospitality'; lodgeEnabled?: boolean }) => {
+        const which = patch.businessMode !== undefined ? 'mode' : 'lodge';
+        const before = store;
+        setStore(prev => (prev ? { ...prev, ...patch } : prev));
+        setSavingCapability(which);
+        try {
+            const resp = await api.patch<{ businessMode: 'retail' | 'hospitality'; lodgeEnabled: boolean; grantedModules: string[] }>(
+                `/superadmin/stores/${storeId}/capabilities`,
+                patch,
+            );
+            setStore(prev => (prev ? { ...prev, businessMode: resp.businessMode, lodgeEnabled: resp.lodgeEnabled } : prev));
+            if (Array.isArray(resp.grantedModules)) setEnabled(new Set(resp.grantedModules));
+            showToast(
+                which === 'mode'
+                    ? (resp.businessMode === 'hospitality' ? 'Menu and table service switched on.' : 'Switched back to the shop till.')
+                    : (resp.lodgeEnabled ? 'Rooms switched on for this shop.' : 'Rooms switched off.'),
+                'success',
+            );
+        } catch (e: any) {
+            setStore(before);
+            showToast(e?.message || 'Could not change what this shop runs.', 'error');
+        } finally {
+            setSavingCapability(null);
         }
     };
 
@@ -479,6 +527,61 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                         Revoke sender ID
                                     </button>
                                 )}
+                            </div>
+                        </div>
+
+                        {/* What this shop runs. Separate from the add-on grants
+                            below: those are things a shop buys, these are what
+                            kind of business it is. */}
+                        <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
+                            <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-1 flex items-center gap-2">
+                                <span className="material-symbols-rounded text-sp-green text-[20px]">apps</span>
+                                Apps this shop runs
+                            </h2>
+                            <p className="text-sm text-brand-text-muted mb-4">
+                                The business type is picked once at registration and there is no way back to it.
+                                Switch an app on here for a shop that has changed what it does. The owner can also
+                                do this themselves under Settings &rarr; Apps &amp; features.
+                            </p>
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-brand-border">
+                                    <div className="min-w-0">
+                                        <div className="text-sm font-bold text-brand-text">Menu &amp; table service</div>
+                                        <div className="text-xs text-brand-text-muted">
+                                            Menu app, a till that sells from menu sections, open bills and table codes. For a restaurant, bar or cafe.
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCapability({ businessMode: store.businessMode === 'hospitality' ? 'retail' : 'hospitality' })}
+                                        disabled={savingCapability !== null}
+                                        aria-pressed={store.businessMode === 'hospitality'}
+                                        title={store.businessMode === 'hospitality' ? 'On - tap to switch back to the shop till' : 'Off - tap to switch on'}
+                                        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors disabled:opacity-50 ${store.businessMode === 'hospitality' ? 'bg-sp-green' : 'bg-surface-variant border border-brand-border'}`}
+                                    >
+                                        <span className="block w-6 h-6 bg-white rounded-full shadow transition-transform" style={{ transform: store.businessMode === 'hospitality' ? 'translateX(20px)' : 'translateX(0)' }} />
+                                    </button>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-brand-border">
+                                    <div className="min-w-0">
+                                        <div className="text-sm font-bold text-brand-text">Rooms &amp; bookings</div>
+                                        <div className="text-xs text-brand-text-muted">
+                                            Rooms, who is in them tonight and what they earned. Switching this on also grants the
+                                            <span className="font-semibold"> lodge </span>
+                                            capability, so it works whatever plan the shop is on.
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCapability({ lodgeEnabled: !store.lodgeEnabled })}
+                                        disabled={savingCapability !== null}
+                                        aria-pressed={store.lodgeEnabled === true}
+                                        title={store.lodgeEnabled ? 'On - tap to switch off' : 'Off - tap to switch on'}
+                                        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors disabled:opacity-50 ${store.lodgeEnabled ? 'bg-sp-green' : 'bg-surface-variant border border-brand-border'}`}
+                                    >
+                                        <span className="block w-6 h-6 bg-white rounded-full shadow transition-transform" style={{ transform: store.lodgeEnabled ? 'translateX(20px)' : 'translateX(0)' }} />
+                                    </button>
+                                </div>
                             </div>
                         </div>
 

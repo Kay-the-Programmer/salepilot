@@ -28,6 +28,10 @@ export interface RoomInput {
     costPrice?: number;
     capacity?: number | null;
     note?: string | null;
+    /** The line a guest reads on the public booking page. */
+    description?: string | null;
+    /** Picture URLs to keep. Leave it out to leave the room's pictures alone. */
+    imageUrls?: string[];
     status?: LodgeRoom['status'];
 }
 
@@ -105,6 +109,33 @@ export const listRooms = async (on?: string): Promise<LodgeRoom[]> => {
 export const createRoom = (input: RoomInput) =>
     api.post<LodgeRoom>(`${BASE}/rooms`, input, NO_QUEUE) as Promise<LodgeRoom>;
 
+/**
+ * Add photographs to a room.
+ *
+ * Multipart, appended to whatever the room already has, up to six. Never
+ * queued for later replay: an upload that lands tomorrow against a room that
+ * has changed is worse than one that fails now and is retried by hand.
+ */
+export const addRoomPhotos = async (id: string, files: File[]): Promise<LodgeRoom> => {
+    const form = new FormData();
+    for (const file of files.slice(0, 4)) form.append('photos', file);
+    return api.postFormData<LodgeRoom>(`${BASE}/rooms/${encodeURIComponent(id)}/photos`, form) as Promise<LodgeRoom>;
+};
+
+/** Drop one picture, named by its url. The file itself is left where it is. */
+export const removeRoomPhoto = (id: string, url: string) =>
+    api.delete<LodgeRoom>(
+        `${BASE}/rooms/${encodeURIComponent(id)}/photos?url=${encodeURIComponent(url)}`,
+    ) as Promise<LodgeRoom>;
+
+/**
+ * The desk saying yes to a booking a guest sent from their phone.
+ *
+ * Idempotent on the server, because two people at one desk will both press it.
+ */
+export const confirmBooking = (id: string) =>
+    api.post<LodgeBooking>(`${BASE}/bookings/${encodeURIComponent(id)}/confirm`, {}, NO_QUEUE) as Promise<LodgeBooking>;
+
 export const updateRoom = (id: string, input: Partial<RoomInput>) =>
     api.patch<LodgeRoom>(`${BASE}/rooms/${encodeURIComponent(id)}`, input, NO_QUEUE) as Promise<LodgeRoom>;
 
@@ -146,20 +177,33 @@ export const createBooking = (input: BookingInput) =>
 export const updateBooking = (id: string, input: Partial<BookingInput>) =>
     api.patch<LodgeBooking>(`${BASE}/bookings/${encodeURIComponent(id)}`, input, NO_QUEUE) as Promise<LodgeBooking>;
 
-export const checkInBooking = (id: string) =>
-    api.post<LodgeBooking>(`${BASE}/bookings/${encodeURIComponent(id)}/check-in`, {}, NO_QUEUE) as Promise<LodgeBooking>;
+/**
+ * Check the guest in, against the sale that paid for the stay.
+ *
+ * The guest pays on ARRIVAL, so this is the paying moment. Called AFTER
+ * `POST /sales` has succeeded, exactly as settling an open bill does: the sale
+ * is the one authority on money, and this call is safe to retry because the
+ * server treats a repeat against the same sale id as a yes.
+ */
+export const checkInBooking = (id: string, saleId: string) =>
+    api.post<LodgeBooking>(
+        `${BASE}/bookings/${encodeURIComponent(id)}/check-in`,
+        { saleId },
+        NO_QUEUE,
+    ) as Promise<LodgeBooking>;
 
 /**
- * Close the stay against the sale that settled it.
+ * Check the guest out.
  *
- * Called AFTER `POST /sales` has succeeded, exactly as settling an open bill
- * does: the sale is the one authority on money, and this call is safe to retry
- * because the server treats a repeat against the same sale id as a yes.
+ * The money moved at check-in, so this takes nothing: it is a status flip, and
+ * retrying it is a yes. `saleId` is only passed for a stay that was checked in
+ * before the lodge charged on arrival and so is in the room unpaid — the server
+ * refuses to let such a stay leave without one.
  */
-export const checkOutBooking = (id: string, saleId: string) =>
+export const checkOutBooking = (id: string, saleId?: string) =>
     api.post<LodgeBooking>(
         `${BASE}/bookings/${encodeURIComponent(id)}/check-out`,
-        { saleId },
+        saleId ? { saleId } : {},
         NO_QUEUE,
     ) as Promise<LodgeBooking>;
 

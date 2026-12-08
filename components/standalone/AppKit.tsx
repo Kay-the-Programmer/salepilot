@@ -42,14 +42,36 @@ export const Sheet: React.FC<SheetProps> = ({
 }) => {
     const panel = useRef<HTMLDivElement>(null);
 
-    // Escape closes, and focus moves into the panel so a keyboard user is not
-    // left tabbing around the page behind it.
+    /**
+     * The latest `onClose`, held in a ref so the Escape listener below can be
+     * installed ONCE.
+     *
+     * Every caller passes an inline arrow (`onClose={() => setAdding(false)}`),
+     * which is a new function on every render. The listener and the focus call
+     * used to live in one effect keyed on it, so every keystroke in a sheet
+     * re-ran that effect and `panel.focus()` pulled the cursor out of the field
+     * being typed into: one letter, then focus gone. It affected every sheet in
+     * every standalone app, which is exactly the sort of thing this file exists
+     * to fix in one place.
+     */
+    const closeRef = useRef(onClose);
+    useEffect(() => { closeRef.current = onClose; });
+
+    // Escape closes. Installed once, so re-renders cannot disturb it.
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
         window.addEventListener('keydown', onKey);
-        panel.current?.focus();
         return () => window.removeEventListener('keydown', onKey);
-    }, [onClose]);
+    }, []);
+
+    // Focus moves into the panel when it opens, so a keyboard user is not left
+    // tabbing around the page behind it — once, on open, and only if nothing
+    // inside has the cursor already: a sheet with an autoFocus field has put it
+    // where it belongs and must not have it taken away.
+    useEffect(() => {
+        const el = panel.current;
+        if (el && !el.contains(document.activeElement)) el.focus();
+    }, []);
 
     return (
         <div

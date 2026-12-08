@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Customer, Sale, StoreSettings, User } from '../../types';
 import CrmCustomerForm from './CrmCustomerForm';
 import { CrmShell, CrmSection } from './CrmShell';
+import CrmScanRewards from './CrmScanRewards';
 import CrmDashboard from './CrmDashboard';
 import CrmCustomers from './CrmCustomers';
 import CrmCustomerProfile from './CrmCustomerProfile';
@@ -326,6 +327,11 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                 onOpenCustomer={openCustomer}
             />
         );
+    } else if (section === 'scan') {
+        // What a scanned code says, and the welcome offer behind it. Its own
+        // section because it is a relationship with a customer, not a setting
+        // on a till — see CrmScanRewards.
+        content = <CrmScanRewards />;
     } else if (section === 'insights') {
         content = (
             <CrmInsights

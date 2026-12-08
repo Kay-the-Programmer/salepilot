@@ -69,6 +69,16 @@ interface CatalogPlanLite {
 
 interface PaymentFormData {
     storeId: string;
+    /**
+     * The tier this payment is for.
+     *
+     * Not optional dressing: the backend puts the store ON this plan and
+     * stamps it on the payment row. Recording a payment without it left
+     * `stores.subscription_plan` untouched and `plan_id` null, so the shop's
+     * own billing screen showed an amount it could not name and an invoice
+     * that read "Subscription" - a payment that happened, against nothing.
+     */
+    planId: string;
     amount: string;
     currency: string;
     periodDays: string;
@@ -142,6 +152,7 @@ const SuperAdminSubscriptions: React.FC = () => {
     // Payment Form
     const [paymentForm, setPaymentForm] = useState<PaymentFormData>({
         storeId: '',
+        planId: '',
         amount: '',
         currency: 'ZMW',
         periodDays: '30',
@@ -225,10 +236,15 @@ const SuperAdminSubscriptions: React.FC = () => {
     const openPaymentModal = (store?: StoreRow) => {
         setSelectedStore(store || null);
         setStorePickerSearch('');
+        // Pre-set to the tier the shop is already on: the common case is a
+        // renewal, and what it owes is that tier's price.
+        const presetPlanId = store?.subscriptionPlan || '';
+        const presetPlan = plans.find(pl => pl.id === presetPlanId);
         setPaymentForm({
             storeId: store?.id || '',
-            amount: '',
-            currency: 'ZMW',
+            planId: presetPlanId,
+            amount: presetPlan ? String(presetPlan.price) : '',
+            currency: presetPlan?.currency || 'ZMW',
             periodDays: '30',
             notes: '',
             paymentMethod: 'manual',
@@ -270,6 +286,10 @@ const SuperAdminSubscriptions: React.FC = () => {
     const handleRecordPayment = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedStore) return;
+        if (!paymentForm.planId) {
+            showToast('Choose the plan this payment is for - it is what puts the shop on that plan.', 'error');
+            return;
+        }
 
         setProcessing(true);
         try {
@@ -811,7 +831,17 @@ const SuperAdminSubscriptions: React.FC = () => {
                                             .map(s => (
                                             <button
                                                 key={s.id}
-                                                onClick={() => { setSelectedStore(s); setPaymentForm(prev => ({ ...prev, storeId: s.id })); }}
+                                                onClick={() => {
+                                                    setSelectedStore(s);
+                                                    const pl = plans.find(x => x.id === (s.subscriptionPlan || ''));
+                                                    setPaymentForm(prev => ({
+                                                        ...prev,
+                                                        storeId: s.id,
+                                                        planId: s.subscriptionPlan || '',
+                                                        amount: prev.amount || (pl ? String(pl.price) : ''),
+                                                        currency: pl?.currency || prev.currency,
+                                                    }));
+                                                }}
                                                 className="w-full px-4 py-3 text-left hover:bg-surface-variant/60 flex items-center justify-between group transition-colors active:scale-95"
                                             >
                                                 <div>
@@ -843,6 +873,40 @@ const SuperAdminSubscriptions: React.FC = () => {
                                     </div>
 
                                     <form onSubmit={handleRecordPayment} className="space-y-5">
+                                        <div>
+                                            <label className="block text-sm font-semibold text-brand-text mb-2">
+                                                Plan paid for
+                                            </label>
+                                            <select
+                                                className={inputClass}
+                                                value={paymentForm.planId}
+                                                onChange={e => {
+                                                    const planId = e.target.value;
+                                                    const pl = plans.find(x => x.id === planId);
+                                                    setPaymentForm(prev => ({
+                                                        ...prev,
+                                                        planId,
+                                                        // Fill the price in, but never overwrite a
+                                                        // figure the operator typed themselves.
+                                                        amount: prev.amount ? prev.amount : (pl ? String(pl.price) : prev.amount),
+                                                        currency: pl?.currency || prev.currency,
+                                                    }));
+                                                }}
+                                                disabled={processing}
+                                                required
+                                            >
+                                                <option value="">Choose a plan...</option>
+                                                {plans.filter(pl => pl.active || pl.id === paymentForm.planId).map(pl => (
+                                                    <option key={pl.id} value={pl.id}>
+                                                        {pl.name} - {formatCurrency(pl.price, pl.currency)}/{pl.interval === 'year' ? 'yr' : 'mo'}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <p className="text-xs text-brand-text-muted mt-1.5">
+                                                This puts the shop on that plan and names it on the invoice they see.
+                                            </p>
+                                        </div>
+
                                         <div>
                                             <label className="block text-sm font-semibold text-brand-text mb-2">
                                                 Duration

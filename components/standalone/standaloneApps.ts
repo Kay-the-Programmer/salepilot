@@ -1,7 +1,7 @@
 import { User, StoreSettings } from '../../types';
 import { ROLE_PAGES } from '../../utils/rbac';
 import { MODULES } from '../../utils/entitlements';
-import { BusinessMode, businessModeOf } from '../../utils/hospitality';
+import { BusinessMode, businessModeOf, isLodgeEnabled } from '../../utils/hospitality';
 
 /**
  * Canonical registry of the standalone "apps" that open from the SalePilot
@@ -40,6 +40,15 @@ export type AppDef = {
      * Undefined means every store, which is all of them today bar the Menu.
      */
     mode?: BusinessMode;
+    /**
+     * This app is listed only once the shop has switched it on in Settings.
+     *
+     * For apps that are a line of business rather than a part of every shop:
+     * Rooms is the one today. A corner shop should not have to look at a Rooms
+     * tile, and a guesthouse should not have to re-register to get one — so the
+     * owner (or a Super Admin) turns it on, and only then is it here.
+     */
+    optIn?: 'lodge';
 };
 
 export const STANDALONE_APPS: AppDef[] = [
@@ -55,11 +64,13 @@ export const STANDALONE_APPS: AppDef[] = [
     { name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
     // Restaurants, bars and cafes only — see AppDef.mode.
     { name: 'Menu', page: 'menu', route: 'menu', desc: 'Sections, dishes and drinks you sell', iconName: 'restaurant_menu', requires: 'menu', group: 'Sell', mode: 'hospitality' },
-    // Lodges and guesthouses. Deliberately gated on the CAPABILITY and not on
-    // `mode`: business_mode holds one value, and a lodge with a restaurant is
-    // the ordinary case — forcing a choice between the two would be wrong. The
-    // module gate also has no localStorage fallback to go stale.
-    { name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell' },
+    // Lodges and guesthouses. Deliberately NOT gated on `mode`: business_mode
+    // holds one value, and a lodge with a restaurant is the ordinary case —
+    // forcing a choice between the two would be wrong. Two gates instead, one
+    // for each question: `optIn` is whether this shop runs Rooms at all (its
+    // own switch, in Settings), and `module` is whether its plan includes the
+    // booking layer. Both have to be yes.
+    { name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell', optIn: 'lodge' },
     { name: 'Stock', page: 'inv', route: 'inv', desc: 'What you have, what is running low', iconName: 'inventory_2', requires: 'inventory', group: 'Stock' },
     { name: 'Staff', page: 'team', route: 'team', desc: 'Who can use the shop and what they can do', iconName: 'manage_accounts', requires: 'users', group: 'Setup' },
     { name: 'Buy Stock', page: 'procure', route: 'procure', desc: 'Suppliers and orders you place', iconName: 'shopping_cart_checkout', requires: 'suppliers', group: 'Stock' },
@@ -99,5 +110,9 @@ export const getLaunchableApps = (
 ): AppDef[] => {
     const allowed = allowedPagesFor(user);
     const mode: BusinessMode = businessModeOf(settings);
-    return STANDALONE_APPS.filter(a => allowed.includes(a.requires) && (!a.mode || a.mode === mode));
+    const lodgeOn = isLodgeEnabled(settings);
+    return STANDALONE_APPS.filter(a =>
+        allowed.includes(a.requires)
+        && (!a.mode || a.mode === mode)
+        && (a.optIn !== 'lodge' || lodgeOn));
 };

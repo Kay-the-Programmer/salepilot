@@ -1113,6 +1113,61 @@ A bill is a running order with a name on it — Table 4, or a customer's name at
 
 > **Tip.** Name bills the way your floor is laid out — table numbers, not customer names — and anybody can pick up anybody else's section.
 
+### Let customers order from their table
+
+*Print a code per table. They scan it, join, and order.* — SalePilot web app, SalePilot for Windows, SalePilot for Android
+
+A customer at a table can scan a code, read your menu on their own phone, and send their order straight to your till. Before they can order they give you their name, their number and their birthday, which makes them a member of your shop.
+
+1. Open the **Menu** app and go to **Table codes**. *(web only)*
+2. Switch **Take orders from the table** on.
+3. Add a code for each table — **+ 10 tables** does ten at once.
+4. Choose **Print them all**, cut the cards out and stand one on each table.
+
+1. Open the account menu at the top right of the till and choose **Table codes & offers**. *(desktop only)*
+2. Switch **Let customers order from their table** on.
+3. Add a code for each table — **+ 10 tables** does ten at once.
+4. Print them, cut the cards out and stand one on each table.
+
+1. Open **Profile** and choose **Table codes & offers**. *(android only)*
+2. Switch **Let customers order from their table** on.
+3. Add a code for each table — **+ 10 tables** does ten at once.
+4. Choose **Print all** to share or print the cards, then stand one on each table.
+
+**What a member gets.** Points on everything they pay for, exactly as if you had put them on the sale yourself, and a discount on an order they send in around their birthday. You set that discount under **Birthday reward** — how much, and how many days either side of the day itself.
+
+**Offers.** Anything you publish shows on the menu every member sees when they scan in. An offer is an announcement, not a discount: only the birthday reward comes off an order by itself. If you have SMS set up you can text an offer to the members who agreed to hear about them.
+
+> **Good to know.** Members are ordinary customers in your customer list — the same records the till, their history and your messages use. Nothing about them lives in a separate place.
+
+> **Tip.** Renaming or reprinting a code does not change it, so a card already taped to a table keeps working. **Retire** a code to stop it working without losing the orders it took.
+
+> **Careful.** Switch it off and a scanned code shows nothing at all. That is the way to close table ordering for the night without peeling cards off the tables.
+
+### Take an order a customer sent in
+
+*The queue at the till: accept, decline, and sell it.* — SalePilot web app, SalePilot for Windows, SalePilot for Android
+
+Orders customers send in from their tables arrive in one list, oldest first, with the table, who sent it, what they asked for and any reward they have been promised.
+
+1. Open **Table orders** from the till menu. Keep it open during service — the count beside it is how many tables are waiting. *(web only)*
+2. Read the order and choose **Accept onto Table 4**. Its lines go on that table's bill, joining a bill already open for that table rather than starting a second one.
+3. When they ask to pay, recall the bill as usual and settle it. The member and their reward are already on the sale.
+
+1. The code button in the top bar shows how many orders are waiting. Open it. *(desktop only)*
+2. Read the order and choose **Accept onto the bill**. Its lines go on that table's bill, joining one already open for that table.
+3. When they ask to pay, open **Open bills**, bring the bill to the till and charge it. The member and their reward are already on the sale.
+
+1. The code button beside the search box shows how many orders are waiting. Tap it. *(android only)*
+2. Read the order and tap **Accept**. Its lines come onto the till at the prices the customer was shown, with the member and their reward already on the sale.
+3. Take payment as usual. The order is marked sold against that sale.
+
+**If you cannot serve it**, choose **Decline** and say why — "kitchen is closed", "we've run out". The customer reads it on their own phone, so nobody sits waiting for food that is not coming.
+
+> **Good to know.** Nothing is sold until you settle it. An accepted order is an order you have taken on, and it becomes a sale the moment the money is taken — that is when stock moves and the member earns their points.
+
+> **Careful.** Table orders are shared between tills, so they need a connection. Without one you can still ring up and take money as normal; you just cannot see or accept the queue.
+
 ## Rooms and bookings
 
 *For a lodge or a guesthouse: rooms, who is in them, and what they earn.*

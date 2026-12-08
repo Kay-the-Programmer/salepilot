@@ -44,6 +44,16 @@ export interface Product {
      * existed, and what a shop expects.
      */
     trackStock?: boolean;
+    /**
+     * Does a room charge its stay through this product?
+     *
+     * Server-computed, read-only. Room nights are real catalogue rows — a sale
+     * needs something to sell, and the books need accounts — but they are not
+     * stock, so every stock-facing screen leaves them out: no shelf, no
+     * reorder point, nothing to count. Which nights, which room and who is in
+     * it are the Rooms app's business.
+     */
+    isRoomNight?: boolean;
     unitOfMeasure?: 'unit' | 'kg';
     imageUrls: string[];
     supplierId?: string;
@@ -128,6 +138,17 @@ export interface Customer {
     createdAt: string;
     storeCredit: number;
     accountBalance: number; // A/R Balance
+    /**
+     * Membership, for customers who joined from a table code. Month and day
+     * with no year: a birthday reward needs the date it falls on and nothing
+     * else, and asking a customer their year of birth at a bar table is how you
+     * lose the sign-up.
+     */
+    birthMonth?: number | null;
+    birthDay?: number | null;
+    /** They ticked the box to hear about offers. Never assumed. */
+    marketingOptIn?: boolean;
+    memberSince?: string | null;
 }
 
 export interface Payment {
@@ -249,6 +270,15 @@ export interface Category {
     sortOrder?: number;
     /** Kept off the till — a seasonal section, or one not being served today. */
     isHidden?: boolean;
+    /**
+     * On the customer-facing menu.
+     *
+     * A catalogue holds everything a business has ever sold — Cleaning,
+     * Packaging, Gas refills — and a menu is a DELIBERATE list, so a section
+     * reaches it only because somebody put it there. False (or missing) means
+     * the category is a stock category and nothing else.
+     */
+    onMenu?: boolean;
 }
 
 // --- Open bills (restaurants, bars, cafes) ---
@@ -295,6 +325,13 @@ export interface OpenTab {
     closedBy?: string | null;
     saleId?: string | null;
     voidReason?: string | null;
+    /**
+     * The reward a member had earned when they ordered from the table, carried
+     * onto the bill so the till applies the discount the customer was promised
+     * instead of hearing about it from them.
+     */
+    offerLabel?: string | null;
+    offerDiscountPercent?: number | null;
     items: OpenTabItem[];
     /** Line count, for the bills list. */
     itemCount: number;
@@ -478,6 +515,26 @@ export interface StoreSettings {
      * comparing here, so the condition lives in exactly one place.
      */
     businessMode?: 'retail' | 'hospitality';
+    /**
+     * Whether this shop runs the Rooms app (rooms, bookings, room revenue).
+     *
+     * A switch of its own rather than a third `businessMode` value, because a
+     * lodge with a restaurant is the ordinary case and the mode holds one
+     * value. Off by default: a hardware shop is not shown a Rooms tile.
+     *
+     * Rooms is also a paid capability, so the switch being on is necessary but
+     * not sufficient — `hasModule(settings, MODULES.LODGE)` still decides
+     * whether the server will answer. Read it through `isLodgeEnabled()` in
+     * utils/hospitality.ts.
+     */
+    lodgeEnabled?: boolean;
+    /**
+     * The shop's tier and billing state, served READ-ONLY beside the settings
+     * (they live on `stores`). `hasModule` needs them to work out what the tier
+     * includes; a save that sends them back is ignored by the server.
+     */
+    subscriptionPlan?: string | null;
+    subscriptionStatus?: string | null;
     /**
      * The business types picked at registration (`stores.business_types`),
      * served alongside the settings because this is the store-shaped object
@@ -756,4 +813,163 @@ export interface DashboardCardConfig {
 
 export interface DashboardConfig {
     cards: DashboardCardConfig[];
+}
+
+// --- QR ordering: table codes, members and their orders ---------------------
+//
+// Mirrors the server shapes in `services/qr-ordering.service.ts`. A MEMBER is
+// a Customer row with a birthday and an opt-in on it — not a second contact
+// book — which is why there is no separate member type for the CRM here.
+
+/** A printed code: one per table, counter or patio. */
+export interface QrOrderCode {
+    id: string;
+    label: string;
+    token: string;
+    /**
+     * What the code opens: the menu, or the rooms. A code printed before rooms
+     * existed carries no value and reads as a table.
+     */
+    kind?: 'table' | 'rooms';
+    active: boolean;
+    /** The link the QR encodes. Built by the server, so every client prints the same one. */
+    url: string;
+    scanCount: number;
+    lastScannedAt?: string | null;
+    createdAt?: string | null;
+}
+
+export interface QrOrderSettings {
+    /** Table ordering: may customers order from the table? Off until switched on. */
+    enabled: boolean;
+    /**
+     * Rooms: may guests see and book rooms from a code?
+     *
+     * Its own switch, in the Rooms app. A lodge with no restaurant must not
+     * have to go looking inside the Menu app for the thing that makes its
+     * booking code work.
+     */
+    roomsEnabled: boolean;
+    /** Greets a MENU scan. Edited in the CRM, on Scan & rewards. */
+    welcomeMessage?: string | null;
+    /** Greets a ROOMS scan. Falls back to the menu's line when unset. */
+    roomsWelcomeMessage?: string | null;
+    showPoints: boolean;
+    birthdayDiscountPercent: number;
+    birthdayWindowDays: number;
+    /** The welcome reward a first-time scanner is given for joining. */
+    joinOfferEnabled?: boolean;
+    joinOfferPercent?: number;
+    joinOfferMessage?: string | null;
+    joinOfferValidDays?: number;
+}
+
+/**
+ * A code a member carries away from a scan and brings back to the till.
+ *
+ * The difference between this and an offer is the code: an offer is something
+ * to read, a reward is something to spend, once.
+ */
+export interface MemberRewardRecord {
+    id: string;
+    code: string;
+    kind: 'join' | 'promotion' | 'birthday' | 'manual';
+    label: string;
+    message?: string | null;
+    discountPercent: number;
+    status: 'issued' | 'redeemed' | 'expired' | 'void';
+    issuedAt?: string | null;
+    expiresAt?: string | null;
+    redeemedAt?: string | null;
+    redeemedSaleId?: string | null;
+    customerId?: string | null;
+    customerName?: string | null;
+    customerPhone?: string | null;
+}
+
+export interface StorePromotion {
+    id: string;
+    title: string;
+    body?: string | null;
+    discountPercent?: number | null;
+    active: boolean;
+    startsAt?: string | null;
+    endsAt?: string | null;
+    notifiedAt?: string | null;
+    notifiedCount: number;
+    createdAt?: string | null;
+}
+
+export interface CustomerOrderItem {
+    id: string;
+    productId?: string | null;
+    name: string;
+    sku?: string | null;
+    price: number;
+    costPrice?: number | null;
+    quantity: number;
+    unitOfMeasure?: string | null;
+    taxClass?: 'standard' | 'zero' | 'exempt' | null;
+    trackStock?: boolean;
+    note?: string | null;
+}
+
+/**
+ * An order a customer sent from their phone.
+ *
+ *   pending   — waiting for the till
+ *   accepted  — a till took it; `tabId` is the bill it went onto (null when it
+ *               went straight into the cart)
+ *   fulfilled — sold, against `saleId`
+ *   rejected  — turned down, with a reason the customer can see
+ *   cancelled — pulled back before anyone accepted it
+ */
+export interface CustomerOrder {
+    id: string;
+    tableLabel: string;
+    status: 'pending' | 'accepted' | 'fulfilled' | 'rejected' | 'cancelled';
+    note?: string | null;
+    items: CustomerOrderItem[];
+    itemCount: number;
+    /** What the menu says, before anything — the figure the customer added up. */
+    menuTotal: number;
+    offerDiscount: number;
+    /** Tax the till will ADD, which is zero when menu prices already include it. */
+    taxToAdd: number;
+    /** An estimate. The sale remains the authority on what is charged. */
+    estimatedTotal: number;
+    offerLabel?: string | null;
+    offerDiscountPercent?: number | null;
+    placedAt?: string | null;
+    acceptedAt?: string | null;
+    closedAt?: string | null;
+    tabId?: string | null;
+    saleId?: string | null;
+    decidedReason?: string | null;
+    // Staff views only — the phone already knows who it is.
+    customerId?: string | null;
+    customerName?: string | null;
+    customerPhone?: string | null;
+}
+
+/** An offer on a member’s menu: the standing birthday reward, or a promotion. */
+export interface MemberOffer {
+    id: string;
+    title: string;
+    body?: string | null;
+    discountPercent?: number | null;
+    birthday?: boolean;
+}
+
+/** A customer who joined from a table code, as the venue’s member list shows them. */
+export interface QrMember {
+    id: string;
+    name: string;
+    phone?: string | null;
+    birthMonth?: number | null;
+    birthDay?: number | null;
+    marketingOptIn?: boolean;
+    memberSince?: string | null;
+    points: number;
+    orders: number;
 }

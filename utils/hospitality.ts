@@ -1,4 +1,8 @@
 /**
+ * The store's own app switches: which shape the till takes, and which optional
+ * apps this shop runs. One file, because they are read from the same places and
+ * cached together.
+ *
  * Hospitality mode: the one place that decides whether this store is a
  * restaurant, bar or cafe rather than a shop.
  *
@@ -39,7 +43,7 @@ export const isHospitality = (settings?: Partial<StoreSettings> | null): boolean
  */
 const MODE_KEY = 'salepilot.businessMode';
 
-type CachedMode = { storeId?: string; mode: BusinessMode };
+type CachedMode = { storeId?: string; mode: BusinessMode; lodge?: boolean };
 
 const readCache = (): CachedMode | null => {
     try {
@@ -58,7 +62,11 @@ const readCache = (): CachedMode | null => {
 export const rememberBusinessMode = (settings?: Partial<StoreSettings> | null, storeId?: string): void => {
     if (!settings || settings.businessMode === undefined) return;
     try {
-        localStorage.setItem(MODE_KEY, JSON.stringify({ storeId, mode: businessModeOf(settings) }));
+        localStorage.setItem(MODE_KEY, JSON.stringify({
+            storeId,
+            mode: businessModeOf(settings),
+            lodge: settings.lodgeEnabled === true,
+        }));
     } catch { /* see readCache */ }
 };
 
@@ -83,6 +91,29 @@ export const businessModeOf = (
     // A cache written for another shop says nothing about this one.
     if (storeId && cached.storeId && cached.storeId !== storeId) return 'retail';
     return cached.mode;
+};
+
+/**
+ * Whether this shop runs the Rooms app.
+ *
+ * The same shape as `businessModeOf` and for the same reason: the app switcher
+ * is mounted above the settings fetch in four places. Off is the answer while
+ * nothing is known, so a shop never sees a Rooms tile it did not ask for — it
+ * only ever waits a moment for one it did.
+ *
+ * This is the store's own switch, NOT the entitlement. Rooms is a paid
+ * capability as well, so a caller that is deciding whether to SHOW the app
+ * checks both this and `hasModule(settings, MODULES.LODGE)`.
+ */
+export const isLodgeEnabled = (
+    settings?: Partial<StoreSettings> | null,
+    storeId?: string,
+): boolean => {
+    if (typeof settings?.lodgeEnabled === 'boolean') return settings.lodgeEnabled;
+    const cached = readCache();
+    if (!cached) return false;
+    if (storeId && cached.storeId && cached.storeId !== storeId) return false;
+    return cached.lodge === true;
 };
 
 /**

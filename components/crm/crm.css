@@ -1064,3 +1064,71 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
 .crm-switch:disabled { opacity: 0.5; cursor: not-allowed; }
 .crm-switch__dot { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s var(--c-ease); }
 .crm-switch.is-on .crm-switch__dot { transform: translateX(20px); }
+
+/* --- Scan & rewards --------------------------------------------------------
+ *
+ * The CRM's own card vocabulary, with the handful of shapes this screen needs
+ * and nothing else has: a two-up grid for the offer's numbers, a textarea that
+ * matches `.crm-input`, and a code shown the way a customer will read it out.
+ */
+
+.crm-scan-card { display: grid; gap: 16px; margin-bottom: 16px; }
+
+.crm-scan-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.crm-scan-card__title { margin: 0; font-size: 18px; font-weight: 700; color: var(--c-on-bg); }
+.crm-scan-card__sub { margin: 4px 0 0; font-size: 13px; color: var(--c-on-surface-variant); max-width: 62ch; }
+
+.crm-scan-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+    border-left: 3px solid var(--c-primary);
+}
+
+.crm-scan-note p { margin: 0; font-size: 13px; color: var(--c-on-surface-variant); }
+
+.crm-scan-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.crm-scan-grid__wide { grid-column: 1 / -1; }
+
+@media (min-width: 640px) {
+    .crm-scan-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* A suffix sits on the right, so its border and corners mirror the prefix. */
+.crm-input-affix .crm-affix--right {
+    border-right: 1px solid var(--c-outline-variant);
+    border-left: none;
+    border-radius: 0 var(--c-radius) var(--c-radius) 0;
+}
+
+.crm-input-affix:has(.crm-affix--right) .crm-input {
+    border-radius: var(--c-radius) 0 0 var(--c-radius);
+}
+
+.crm-scan-area {
+    min-height: 72px;
+    padding: 12px 16px;
+    line-height: 1.5;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.crm-scan-code {
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--c-primary);
+    background: var(--c-primary-fixed);
+    padding: 4px 8px;
+    border-radius: 6px;
+    /* Read aloud at a counter and typed in by somebody else. */
+    user-select: all;
+}

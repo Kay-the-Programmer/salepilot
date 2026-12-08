@@ -3,7 +3,7 @@ import { Payment, Sale, StoreSettings, User } from '../../types';
 import { api } from '../../services/api';
 import { paymentMethodsOf, isCashMethod } from '../../utils/currency';
 import { useToast } from '../../contexts/ToastContext';
-import { checkOutBooking, lodgeErrorMessage, updateBooking } from '../../services/lodge';
+import { checkInBooking, checkOutBooking, lodgeErrorMessage, updateBooking } from '../../services/lodge';
 import { Field, Sheet, StepPicker } from '../standalone/AppKit';
 import {
     addDays,
@@ -16,41 +16,56 @@ import {
     type LodgeRoom,
 } from './lodgeModel';
 
-interface CheckOutSheetProps {
+/**
+ * Which move this charge belongs to.
+ *
+ * `'check-in'` is the ordinary one: the guest pays on arrival. `'check-out'`
+ * exists only for a stay that was checked in BEFORE the lodge charged on
+ * arrival and so is sitting in the room unpaid — the desk cannot let it leave
+ * without taking the money, and it would be cruel to make them refund and
+ * rebook to do it.
+ */
+export type ChargeMoment = 'check-in' | 'check-out';
+
+interface ChargeSheetProps {
     booking: LodgeBooking;
+    moment: ChargeMoment;
     room?: LodgeRoom;
     user: User;
     storeSettings: StoreSettings | null;
     onClose: () => void;
-    /** Called once the stay is settled and closed, so the app can refetch. */
+    /** Called once the money is taken and the stay has moved, so the app can refetch. */
     onDone: (booking: LodgeBooking, sale: Sale) => void;
 }
 
 /**
- * Check out and charge — the only place in this app where money moves.
+ * Take the money for a stay — the only place in this app where money moves.
  *
  * Two taps, like the till: pick a tender, press the one orange button. The
  * sequence is deliberately the same as settling an open bill:
  *
- *      POST /sales   →   POST /lodge/bookings/:id/check-out { saleId }
+ *      POST /sales   →   POST /lodge/bookings/:id/check-in { saleId }
  *
- * The sale goes FIRST and the booking is closed against it, because `POST
- * /sales` is the one authority on totals, tax, COGS, the journal, the till stamp
- * and loyalty. If the close call fails the stay is still checked in and can be
- * closed again — whereas a sale posted twice has charged a guest twice.
+ * The sale goes FIRST and the stay is moved against it, because `POST /sales` is
+ * the one authority on totals, tax, COGS, the journal, the till stamp and
+ * loyalty. If the second call fails the stay is still reserved and can be
+ * checked in again — whereas a sale posted twice has charged a guest twice.
  *
  * Nothing here queues offline. A booking is shared state and a guest standing at
  * the desk needs a real answer, so a lost connection fails loudly rather than
  * promising a receipt that does not exist yet.
  */
-export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
-    booking, room, user, storeSettings, onClose, onDone,
+export const ChargeSheet: React.FC<ChargeSheetProps> = ({
+    booking, moment, room, user, storeSettings, onClose, onDone,
 }) => {
     const { showToast } = useToast();
+    const arriving = moment === 'check-in';
 
-    // What was actually slept. A guest who stayed on gets the extra night added
-    // here, and the booking's departure date is corrected to match before it is
-    // settled — otherwise the sale and the stay would disagree about the nights.
+    // The nights being paid for. At check-in that is what was booked, and a
+    // guest who asks for a night more or less at the desk changes it here; at
+    // check-out it is what was actually slept. Either way the booking's
+    // departure date is corrected to match BEFORE the money moves, otherwise
+    // the sale and the stay would disagree about what was sold.
     const bookedNights = nightsBetween(booking.checkIn, booking.checkOut);
     const [nights, setNights] = useState(Math.max(1, bookedNights));
     const [tender, setTender] = useState<string | null>(null);
@@ -73,9 +88,9 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
         if (shortOfCash) { showToast('That is less than the bill comes to.', 'warning'); return; }
         setBusy(true);
         try {
-            // Correct the stay's dates first, if the guest slept a different
-            // number of nights than was booked. Done before the money so the
-            // booking the sale is filed against is the stay that happened.
+            // Correct the stay's dates first, if the nights being paid for are
+            // not the nights that were booked. Done before the money so the
+            // booking the sale is filed against is the stay being sold.
             let settling = booking;
             if (nights !== bookedNights) {
                 settling = await updateBooking(booking.id, { checkOut: addDays(booking.checkIn, nights) });
@@ -122,24 +137,26 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
             };
 
             // skipQueue: a stay must not settle into the offline queue. The
-            // close call below needs a real sale id, and a queued sale has a
+            // call below needs a real sale id, and a queued sale has a
             // temporary one the server would rightly refuse.
             const posted = await api.post<Sale>('/sales', sale, { skipQueue: true });
             const saleId = (posted as any)?.transactionId;
             if (!saleId) throw new Error('The sale did not come back with a reference.');
 
-            // The money is taken. From here the stay MUST be closed, so the
-            // call is retried — and even if every attempt fails the guest has a
-            // valid sale and the stay can be closed again by hand.
-            let closed: LodgeBooking | null = null;
-            for (let attempt = 0; attempt < 3 && !closed; attempt += 1) {
+            // The money is taken. From here the stay MUST move, so the call is
+            // retried — and even if every attempt fails the guest has a valid
+            // sale and the stay can be moved again by hand.
+            let moved: LodgeBooking | null = null;
+            for (let attempt = 0; attempt < 3 && !moved; attempt += 1) {
                 try {
-                    closed = await checkOutBooking(settling.id, saleId);
+                    moved = arriving
+                        ? await checkInBooking(settling.id, saleId)
+                        : await checkOutBooking(settling.id, saleId);
                 } catch (err) {
                     if (attempt === 2) {
                         showToast(
-                            `Charged ${lodgeMoney(charge.total, storeSettings)} for ${settling.roomName}, but the stay could not be closed. `
-                            + `Check it out again — sale ${saleId}.`,
+                            `Charged ${lodgeMoney(charge.total, storeSettings)} for ${settling.roomName}, but the `
+                            + `${arriving ? 'check-in' : 'check-out'} was not recorded. Try it again — sale ${saleId}.`,
                             'error',
                             { duration: 12000 },
                         );
@@ -149,13 +166,17 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
                 }
             }
 
+            const paid = arriving ? 'Checked in and paid.' : 'Checked out and charged.';
             showToast(
                 cashSelected && change > 0
-                    ? `Checked out. Change ${lodgeMoney(change, storeSettings)}.`
-                    : 'Checked out and charged.',
+                    ? `${arriving ? 'Checked in' : 'Checked out'}. Change ${lodgeMoney(change, storeSettings)}.`
+                    : paid,
                 'success',
             );
-            onDone(closed ?? { ...settling, status: 'checked_out', saleId }, posted);
+            onDone(
+                moved ?? { ...settling, status: arriving ? 'checked_in' : 'checked_out', saleId },
+                posted,
+            );
         } catch (err: any) {
             showToast(lodgeErrorMessage(err, 'Could not take the payment. Nothing has been charged.'), 'error');
         } finally {
@@ -165,8 +186,10 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
 
     return (
         <Sheet
-            title={`Check out ${booking.roomName}`}
-            subtitle={`${booking.guestName} · arrived ${booking.checkIn}`}
+            title={`${arriving ? 'Check in' : 'Check out'} ${booking.roomName}`}
+            subtitle={arriving
+                ? `${booking.guestName} · ${booking.checkIn} → ${booking.checkOut}`
+                : `${booking.guestName} · arrived ${booking.checkIn}`}
             onClose={onClose}
             footer={(
                 <>
@@ -207,11 +230,11 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
                 </div>
             </div>
 
-            {/* Nights are tapped, not typed — a guest who stayed on is the
-                common correction and it should cost one tap. */}
+            {/* Nights are tapped, not typed — "make it one more night" at the
+                desk is the common change and it should cost one tap. */}
             <div style={{ marginTop: 14 }}>
                 <Field
-                    label="Nights stayed"
+                    label={arriving ? 'Nights' : 'Nights stayed'}
                     wide
                     hint={nights !== bookedNights
                         ? `Booked for ${bookedNights}. The departure date will be corrected to `
@@ -219,7 +242,7 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
                         : undefined}
                 >
                     <StepPicker
-                        ariaLabel="Nights stayed"
+                        ariaLabel={arriving ? 'Nights' : 'Nights stayed'}
                         value={nights}
                         onChange={setNights}
                         steps={Array.from(new Set([1, 2, bookedNights, bookedNights + 1]))
@@ -275,4 +298,4 @@ export const CheckOutSheet: React.FC<CheckOutSheetProps> = ({
     );
 };
 
-export default CheckOutSheet;
+export default ChargeSheet;

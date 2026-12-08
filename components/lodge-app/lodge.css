@@ -13,8 +13,8 @@
  *
  * Follows DESIGN.md: flat tonal surfaces with a 1px hairline rather than
  * shadows, navy for structure, orange reserved for conversion — which here is
- * exactly one button, "Check out & charge", because that is the only place in
- * the app where money changes hands.
+ * exactly one button, "Check in & charge", because the guest pays on arrival
+ * and that is the only place in the app where money changes hands.
  */
 
 /* ------------------------------------------------------------- the day nav */
@@ -189,8 +189,8 @@
 .lodge-room__quick:hover:not(:disabled) { background: var(--c-primary); color: var(--c-on-primary); }
 .lodge-room__quick:disabled { opacity: .5; cursor: not-allowed; }
 
-/* Checking out takes money, so it wears the conversion colour — the same rule
-   the check-out sheet's button follows. */
+/* Checking IN takes money, so it wears the conversion colour — the same rule
+   the charge sheet's button follows. Checking out takes nothing. */
 .lodge-room__quick.is-pay {
     border-color: var(--c-secondary-container, #ff7f27);
     color: var(--c-secondary, #9b4500);
@@ -261,4 +261,39 @@
     padding: 24px;
     text-align: center;
     color: var(--c-on-surface-variant);
+}
+
+/*
+ * The switch above the booking code.
+ *
+ * A row, not a toggle floating in space: the words next to it say what it does
+ * and what state it is in, because "on" by itself tells an owner nothing about
+ * what a guest will see.
+ */
+.lodge-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--ak-border, #e2e8f0);
+    border-radius: 14px;
+    background: var(--ak-surface, #fff);
+    cursor: pointer;
+}
+.lodge-switch input {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    accent-color: var(--primary, #ff7f27);
+    cursor: pointer;
+}
+.lodge-switch span { display: grid; gap: 2px; }
+.lodge-switch strong { font-size: 14px; font-weight: 800; }
+.lodge-switch em {
+    font-style: normal;
+    font-size: 12.5px;
+    color: var(--ak-muted, #434651);
+    line-height: 1.45;
 }
