@@ -6,6 +6,7 @@ import { DashboardOverview, DashRange, rangeDates, rangeDaysOf, windowFor } from
 import { MetricCard, TrendChart } from './DashBits';
 import PeriodPicker from './PeriodPicker';
 import { ProductSalesReport } from '../reports/sales/ProductSalesReport';
+import ByCashierPanel from './ByCashierPanel';
 
 interface BizSalesProps {
     overview: DashboardOverview;
@@ -54,6 +55,15 @@ export const BizSales: React.FC<BizSalesProps> = ({ overview, storeSettings, ran
             </div>
             <TrendChart points={overview.trend} max={overview.trendMax} storeSettings={storeSettings} height={260} />
         </section>
+
+        {/* Who rang it up. Hides itself in a one-person shop, where a table of
+            one row says nothing the cards above have not already said. */}
+        <ByCashierPanel
+            storeSettings={storeSettings}
+            startDate={startDate}
+            endDate={endDate}
+            rangeLabel={overview.rangeLabel}
+        />
 
         {/* What actually sold in this period, with PDF/CSV export. Same
             component the Reports app uses, so the two can never disagree. */}

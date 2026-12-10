@@ -8,6 +8,8 @@ import BizSales from './BizSales';
 import BizProducts from './BizProducts';
 import SetupChecklist from './SetupChecklist';
 import { buildDashboard, DashRange, DashServerTotals, rangeDatePair } from './dashboardModel';
+import RoleScorecard from './RoleScorecard';
+import { canReadDashboard } from '../../utils/rbac';
 import '../crm/crm.css';
 import './dash.css';
 
@@ -40,6 +42,20 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     const navigate = useNavigate();
     const [range, setRange] = useState<DashRange>({ kind: 'preset', preset: 'week' });
 
+    /**
+     * A role without `reports:dashboard` gets its own scorecard, NOT a thinner
+     * version of this one.
+     *
+     * This decides the whole branch, and it ignores `section` on purpose. The
+     * section comes straight off the URL in Dashboard.tsx with no capability
+     * check of its own, so the moment `staff` could open /dash at all, typing
+     * /dash/sales would otherwise have rendered BizSales — and BizSales mounts
+     * ProductSalesReport, which is per-product cost, profit and margin. There
+     * must be no URL that reaches it, which is why the test for this branch is
+     * on the role and not on the path.
+     */
+    const showScorecard = !canReadDashboard(user?.role);
+
     // The period's "now" is PINNED, not read at render time. Open-ended presets
     // ("This Week" runs to the current instant) otherwise resolved to a slightly
     // different end on every render, so each render produced a new request URL
@@ -61,6 +77,9 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     // stay as the offline / no-permission fallback.
     const [serverTotals, setServerTotals] = useState<DashServerTotals | null>(null);
     useEffect(() => {
+        // A scorecard role has no business calling /reports/dashboard: it answers
+        // 403 for them, and RoleScorecard fetches its own figures.
+        if (showScorecard) return;
         let cancelled = false;
         const { current, prior, comparable } = rangeDatePair(range, now);
         const fetchWindow = async (w: { startDate: string; endDate: string }) => {
@@ -84,7 +103,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
             }
         })();
         return () => { cancelled = true; };
-    }, [range, now]);
+    }, [range, now, showScorecard]);
 
     const overview = useMemo(
         () => buildDashboard(sales, products, customers, storeSettings, range, now, serverTotals),
@@ -92,7 +111,20 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     );
 
     let content: React.ReactNode;
-    if (section === 'sales') {
+    if (showScorecard) {
+        // Their own figures, from the server, for whichever cards the owner has
+        // switched on. Nothing below this branch is reachable for them.
+        content = (
+            <RoleScorecard
+                user={user}
+                storeSettings={storeSettings}
+                range={range}
+                onRange={setRange}
+                onNewSale={onNewSale}
+                onInventory={onInventory}
+            />
+        );
+    } else if (section === 'sales') {
         content = (
             <BizSales
                 overview={overview}
@@ -144,7 +176,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
 
     return (
         <DashboardShell
-            active={section}
+            active={showScorecard ? 'overview' : section}
             user={user}
             onNavigate={onNavigate}
             onExit={onExit}

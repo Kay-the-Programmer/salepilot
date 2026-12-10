@@ -93,6 +93,15 @@ export interface User {
     subscriptionPlan?: string;
     referralCode?: string;
     discountBalance?: number;
+    /**
+     * Does this person OWN the shop they are in, rather than merely holding
+     * `admin` in it? Derived server-side from `stores.owner_id` on every
+     * request — never sent up, so setting it here changes nothing.
+     *
+     * A second admin was indistinguishable from the owner everywhere before
+     * this. Used to render the owner-only report switches read-only.
+     */
+    isStoreOwner?: boolean;
 }
 
 /**

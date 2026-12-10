@@ -88,7 +88,7 @@ export const TeamApp: React.FC<TeamAppProps> = ({
     };
 
     const content = section === 'roles'
-        ? <TeamRoles overview={overview} />
+        ? <TeamRoles overview={overview} onToast={notify} />
         : (
             <TeamMembers
                 overview={overview}

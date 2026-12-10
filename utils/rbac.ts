@@ -92,6 +92,22 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 };
 
 /** Does the role hold the capability? */
+/**
+ * May this role be shown the Business Dashboard — the shop's own money?
+ *
+ * TWO keys, not one, and on purpose. `reports:dashboard` is the semantic
+ * answer, but the endpoint that feeds the dashboard (`GET /reports/dashboard`)
+ * is guarded on `inventory:manage`, a holdover from when it was an inventory
+ * report. Today every role either holds both or neither, so the two agree —
+ * but a role given one without the other would render the full dashboard and
+ * then fill it with zeros from a 403, which is the exact failure this whole
+ * change set out to fix. Requiring both means the dashboard is only ever shown
+ * to someone who can actually load it; everyone else gets their own scorecard,
+ * which is a real screen rather than an empty one.
+ */
+export const canReadDashboard = (role: User['role'] | undefined | null): boolean =>
+    can(role ?? undefined, 'reports:dashboard') && can(role ?? undefined, 'inventory:manage');
+
 export const can = (role: Role | undefined, permission: Permission): boolean =>
     !!role && ROLE_PERMISSIONS[role]?.includes(permission);
 
@@ -105,13 +121,24 @@ export const permissionsForRole = (role: Role | undefined): Permission[] =>
  * need to be listed on every store page.
  */
 export const PAGE_ACCESS: Record<string, Role[]> = {
-    // Dashboards & insight
-    'dash':                     ['admin', 'inventory_manager'],
+    // Dashboards & insight.
+    //
+    // `staff` is here, but they do NOT get the Business Dashboard: DashboardApp
+    // branches on the `reports:dashboard` CAPABILITY and renders RoleScorecard
+    // — their own sales, never the shop's margins. Page access and capability
+    // are two different gates, and this is the case they were separated for.
+    //
+    // Opening the page without that branch would have been a leak: Dashboard.tsx
+    // reads the dashboard section off the URL, so /dash/sales would have given a
+    // cashier BizSales and its per-product profit table. Both halves land
+    // together, and `/reports/product-sales` strips cost and profit for anyone
+    // without `reports:dashboard` as well.
+    'dash':                     ['admin', 'inventory_manager', 'staff'],
     // Kept as the permission key for the Business Dashboard (/dash), which
     // declares `requires: 'reports'`. The standalone Reports app it was named
     // for is retired; the key stays so the backend RBAC mirror and existing
     // roles do not have to change.
-    'reports':                  ['admin', 'inventory_manager'],
+    'reports':                  ['admin', 'inventory_manager', 'staff'],
     'quick-view':               ['admin', 'staff', 'inventory_manager', 'customer', 'supplier'],
 
     // POS & sales

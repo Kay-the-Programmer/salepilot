@@ -1,5 +1,5 @@
 import { User, StoreSettings } from '../../types';
-import { ROLE_PAGES } from '../../utils/rbac';
+import { ROLE_PAGES, can } from '../../utils/rbac';
 import { MODULES } from '../../utils/entitlements';
 import { BusinessMode, businessModeOf, isLodgeEnabled } from '../../utils/hospitality';
 
@@ -111,8 +111,17 @@ export const getLaunchableApps = (
     const allowed = allowedPagesFor(user);
     const mode: BusinessMode = businessModeOf(settings);
     const lodgeOn = isLodgeEnabled(settings);
-    return STANDALONE_APPS.filter(a =>
-        allowed.includes(a.requires)
-        && (!a.mode || a.mode === mode)
-        && (a.optIn !== 'lodge' || lodgeOn));
+    const dashboardReader = can(user?.role, 'reports:dashboard');
+    return STANDALONE_APPS
+        .filter(a =>
+            allowed.includes(a.requires)
+            && (!a.mode || a.mode === mode)
+            && (a.optIn !== 'lodge' || lodgeOn))
+        // The Reports tile opens a different screen depending on the role: the
+        // shop's dashboard for whoever may see its money, the person's own
+        // figures for everyone else. Saying "how the shop is doing" to a cashier
+        // would promise what the screen deliberately does not show.
+        .map(a => (a.page === 'dash' && !dashboardReader)
+            ? { ...a, name: 'My Sales', desc: 'How your own sales are going' }
+            : a);
 };

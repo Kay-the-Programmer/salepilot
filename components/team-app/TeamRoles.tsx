@@ -1,12 +1,14 @@
 import React from 'react';
 import { Icon } from '../crm/CrmBits';
 import { ROLES, TeamOverview } from './teamModel';
+import RoleReportCards from './RoleReportCards';
 
 interface TeamRolesProps {
     overview: TeamOverview;
+    onToast?: (msg: string) => void;
 }
 
-export const TeamRoles: React.FC<TeamRolesProps> = ({ overview }) => {
+export const TeamRoles: React.FC<TeamRolesProps> = ({ overview, onToast }) => {
     const countFor = (id: string) => {
         if (id === 'admin') return overview.admins;
         if (id === 'inventory_manager') return overview.managers;
@@ -41,6 +43,9 @@ export const TeamRoles: React.FC<TeamRolesProps> = ({ overview }) => {
                     </div>
                 ))}
             </div>
+
+            {/* What a role may do is fixed; what it may SEE is the owner's call. */}
+            <RoleReportCards onToast={onToast} />
         </main>
     );
 };
