@@ -135,8 +135,8 @@ export default function ForgotPasswordPage() {
                     {/* Footer links */}
                     <div className="flex justify-center flex-wrap gap-5 mt-6">
                         <a href="/privacy" className="text-xs text-brand-text-muted hover:text-primary transition-colors font-semibold">Privacy Policy</a>
-                        <a href="#" className="text-xs text-brand-text-muted hover:text-primary transition-colors font-semibold">Terms of Service</a>
-                        <a href="#" className="text-xs text-brand-text-muted hover:text-primary transition-colors font-semibold">Contact Support</a>
+                        <a href="/terms" className="text-xs text-brand-text-muted hover:text-primary transition-colors font-semibold">Terms of Service</a>
+                        <a href="/support" className="text-xs text-brand-text-muted hover:text-primary transition-colors font-semibold">Contact Support</a>
                     </div>
                 </div>
             </main>

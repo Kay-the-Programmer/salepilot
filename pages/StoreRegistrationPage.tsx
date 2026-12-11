@@ -581,9 +581,9 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
             <footer className="border-t border-brand-border bg-surface px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <p className="text-xs text-brand-text-muted">© 2026 SalePilot Inc.</p>
                 <div className="flex gap-4 text-xs">
-                    <a href="#" className="text-brand-text-muted hover:text-brand-text">Help</a>
+                    <a href="/support" className="text-brand-text-muted hover:text-brand-text">Help</a>
                     <a href="/privacy" className="text-brand-text-muted hover:text-brand-text">Privacy</a>
-                    <a href="#" className="text-brand-text-muted hover:text-brand-text">Terms</a>
+                    <a href="/terms" className="text-brand-text-muted hover:text-brand-text">Terms</a>
                 </div>
             </footer>
         </div>

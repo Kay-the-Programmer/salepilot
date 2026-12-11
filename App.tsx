@@ -59,6 +59,18 @@ const hasSession = (): boolean =>
 
 const RootRoute: React.FC = () => (hasSession() ? <Dashboard /> : <LandingPage />);
 
+/**
+ * `/support` has to serve two different people.
+ *
+ * A locked-out visitor needs the public page — that is the whole reason it
+ * was made public, since the in-app one sits behind `messaging:read`. But a
+ * signed-in user clicking Support in the menu wants their own support screen.
+ * Both routes were declared in the same `<Routes>`, and for two identical
+ * paths React Router keeps the first, so the public page was silently
+ * shadowing the in-app one for everybody who was signed in.
+ */
+const SupportRoute: React.FC = () => (hasSession() ? <Dashboard /> : <SupportPublicPage />);
+
 
 
 export default function App() {
@@ -99,7 +111,7 @@ export default function App() {
                                 {/* Default route starts at Login/Dashboard */}
                                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                                 <Route path="/terms" element={<TermsOfServicePage />} />
-                                <Route path="/support" element={<SupportPublicPage />} />
+                                <Route path="/support" element={<SupportRoute />} />
                                 {/* Scanned from a table tent: no login, no shell. */}
                                 <Route path="/order/:token" element={<MemberOrderPage />} />
                                 {/*
@@ -202,7 +214,7 @@ export default function App() {
                                 {/* Feedback — an app in the menu, not a floating bubble */}
                                 <Route path="/feedback" element={<FeedbackPage />} />
                                 <Route path="/user-guide" element={<Dashboard />} />
-                                <Route path="/support" element={<Dashboard />} />
+                                {/* /support is declared once, above, as SupportRoute. */}
 
                                 {/* Sales History & Refunds live inside the POS app */}
                                 <Route path="/sales" element={<Navigate to="/pos/history" replace />} />

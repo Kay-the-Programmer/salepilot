@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { VerificationDocument } from '../../types';
-import { api } from '../../services/api';
+import { api, buildAssetUrl } from '../../services/api';
 import '../../pages/assistant/assistant.css';
 
 interface BusinessVerificationSectionProps {
@@ -57,7 +57,7 @@ const BusinessVerificationSection: React.FC<BusinessVerificationSectionProps> = 
                                     <span className="w-9 h-9 rounded-lg m3-bg-primary-fixed m3-text-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined" style={{ fontSize: 20 }}>draft</span></span>
                                     <div className="min-w-0"><p className="text-sm font-bold m3-text-on-surface truncate">{doc.name}</p><p className="text-[10px] m3-text-on-surface-variant uppercase tracking-wide">{new Date(doc.uploadedAt).toLocaleDateString()}</p></div>
                                 </div>
-                                <a href={`http://localhost:5000${doc.url}`} target="_blank" rel="noopener noreferrer" className="text-xs font-bold m3-text-primary m3-bg-primary-fixed px-3 py-1.5 rounded-lg transition">View</a>
+                                <a href={buildAssetUrl(doc.url)} target="_blank" rel="noopener noreferrer" className="text-xs font-bold m3-text-primary m3-bg-primary-fixed px-3 py-1.5 rounded-lg transition">View</a>
                             </li>
                         ))}
                     </ul>
