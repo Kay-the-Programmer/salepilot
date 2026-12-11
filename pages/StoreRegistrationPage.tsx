@@ -144,9 +144,17 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
         setIsLoading(true);
         try {
             const accountName = ownerName.trim() || email.trim().split('@')[0];
-            await register(accountName, email.trim(), password, referralCode.trim() || undefined);
+            const created = await register(accountName, email.trim(), password, referralCode.trim() || undefined);
             setIsPendingOtp(true);
-            showToast('Verification code sent to your email.', 'info');
+            // The account exists either way, so we still move to the code step -
+            // but only say the code was sent when the server says it was.
+            if (created?.emailSent === false) {
+                const msg = 'Your account was created, but we could not send the verification code. Please contact support.';
+                setError(msg);
+                showToast(msg, 'error');
+            } else {
+                showToast('Verification code sent to your email.', 'info');
+            }
         } catch (err: any) {
             const msg = err?.message ?? 'Could not create your account.';
             setError(msg);

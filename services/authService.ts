@@ -116,9 +116,15 @@ export const login = async (email: string, password?: string): Promise<User> => 
 };
 
 /** New business account registration */
-export const register = async (name: string, email: string, password?: string, referralCode?: string): Promise<User> => {
-    const u = await api.post<User>('/auth/register', { name, email, password, referralCode });
-    return normalizeUser(u);
+/**
+ * `emailSent` is carried out separately because normalizeUser builds an
+ * explicit User and would otherwise drop it. The caller needs it: when the
+ * server could not send the verification code, telling somebody to go and
+ * check their inbox sends them to wait for a message that will never arrive.
+ */
+export const register = async (name: string, email: string, password?: string, referralCode?: string): Promise<User & { emailSent?: boolean }> => {
+    const u = await api.post<any>('/auth/register', { name, email, password, referralCode });
+    return { ...normalizeUser(u), emailSent: u?.emailSent ?? u?.email_sent };
 };
 
 /** Customer self-registration */
