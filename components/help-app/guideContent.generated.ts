@@ -1980,7 +1980,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
             },
             {
                 "id": "ask-salepilot",
-                "title": "Ask SalePilot about your shop",
+                "title": "Insights: ask about your own shop",
                 "summary": "Questions in ordinary words, answered from your own numbers.",
                 "keywords": [
                     "ai",
@@ -1993,7 +1993,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "**Ask SalePilot** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month."
+                        "text": "**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way."
                     },
                     {
                         "type": "p",
@@ -2341,7 +2341,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "The **Rooms** app is for a lodge or guesthouse. It is part of the Branches plan."
+                        "text": "The **Rooms** app is for a lodge or guesthouse. It is part of the Shop plan and the Branches plan."
                     },
                     {
                         "type": "p",
@@ -2862,13 +2862,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "type": "bullets",
                         "items": [
                             "**Till** — one counter, one till. A tuck shop, a salon, a bottle store, a takeaway. Three staff logins.",
-                            "**Shop** — adds the books, invoices and money owed to you, buying suggestions, and SMS. Eight staff logins. For a shop with staff on shifts and customers who owe it money.",
-                            "**Branches** — adds rooms and bookings for a lodge, and no limit on staff logins. For somebody who owns shops they are not standing in."
+                            "**Shop** — adds the books, invoices and the money owed to you, buying suggestions and SMS. Guests can order from a QR code on their table, and a guesthouse can run its rooms. Eight staff logins. For a shop with staff on shifts and customers who owe it money.",
+                            "**Branches** — puts every shop you own on one screen: each one's takings, its trend and its stock value, with the totals across all of them. No limit on staff logins. For somebody who owns shops they are not standing in."
                         ]
                     },
                     {
                         "type": "p",
-                        "text": "Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **Ask SalePilot** questions, larger on the bigger plans."
+                        "text": "Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **SalePilot AI** questions, larger on the bigger plans. **Insights** — the questions answered straight from your own figures — is on every plan."
                     }
                 ]
             },

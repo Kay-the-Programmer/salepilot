@@ -180,12 +180,12 @@ export default [
             },
             {
                 id: 'ask-salepilot',
-                title: 'Ask SalePilot about your shop',
+                title: 'Insights: ask about your own shop',
                 summary: 'Questions in ordinary words, answered from your own numbers.',
                 apps: ['web'],
                 keywords: ['ai', 'assistant', 'ask', 'questions', 'help', 'insight'],
                 blocks: [
-                    { p: "**Ask SalePilot** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month." },
+                    { p: "**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way." },
                     { p: "It reads your shop's data to answer, so the answers are about your shop and not general advice. Every plan includes a monthly allowance of questions; the bigger plans include more." },
                     { note: "It can also write a product description for you, which saves time when you are loading a lot of new lines." },
                     { warn: "Check anything you are going to act on against the report it came from. It is a quick way to find a number, not a replacement for your books." },

@@ -1001,11 +1001,11 @@ Once you have declared a month's VAT or shown the figures to somebody, you do no
 
 A correction after a lock is made in the current period instead, which is how accounting is supposed to work — the old statement stays the one you showed people, and the fix is visible as a fix.
 
-### Ask SalePilot about your shop
+### Insights: ask about your own shop
 
 *Questions in ordinary words, answered from your own numbers.* — SalePilot web app
 
-**Ask SalePilot** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month.
+**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way.
 
 It reads your shop's data to answer, so the answers are about your shop and not general advice. Every plan includes a monthly allowance of questions; the bigger plans include more.
 
@@ -1176,7 +1176,7 @@ Orders customers send in from their tables arrive in one list, oldest first, wit
 
 *Room types, then the rooms themselves.* — SalePilot web app
 
-The **Rooms** app is for a lodge or guesthouse. It is part of the Branches plan.
+The **Rooms** app is for a lodge or guesthouse. It is part of the Shop plan and the Branches plan.
 
 There are two layers. A **room type** is a kind of room with a nightly rate — Standard Double, Executive. A **room** is a physical room of that type, with its number.
 
@@ -1405,10 +1405,10 @@ There are three plans, priced per shop per month. The current prices are on the 
 Everything needed to ring up a sale and know what it was worth is in the cheapest plan: the till, selling offline, stock of any size, true margin, the sales dashboard, cash-up, suppliers and purchase orders, customers and loyalty, the WhatsApp inbox, mobile money at the counter, restaurant mode and the tax engine. You never lose the ability to trade by being on the smallest plan.
 
 - **Till** — one counter, one till. A tuck shop, a salon, a bottle store, a takeaway. Three staff logins.
-- **Shop** — adds the books, invoices and money owed to you, buying suggestions, and SMS. Eight staff logins. For a shop with staff on shifts and customers who owe it money.
-- **Branches** — adds rooms and bookings for a lodge, and no limit on staff logins. For somebody who owns shops they are not standing in.
+- **Shop** — adds the books, invoices and the money owed to you, buying suggestions and SMS. Guests can order from a QR code on their table, and a guesthouse can run its rooms. Eight staff logins. For a shop with staff on shifts and customers who owe it money.
+- **Branches** — puts every shop you own on one screen: each one's takings, its trend and its stock value, with the totals across all of them. No limit on staff logins. For somebody who owns shops they are not standing in.
 
-Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **Ask SalePilot** questions, larger on the bigger plans.
+Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **SalePilot AI** questions, larger on the bigger plans. **Insights** — the questions answered straight from your own figures — is on every plan.
 
 ### Pay for your plan
 

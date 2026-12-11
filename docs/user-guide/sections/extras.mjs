@@ -239,7 +239,7 @@ export default [
                 apps: ['web'],
                 keywords: ['rooms', 'lodge', 'guesthouse', 'rate', 'room type', 'setup'],
                 blocks: [
-                    { p: "The **Rooms** app is for a lodge or guesthouse. It is part of the Branches plan." },
+                    { p: "The **Rooms** app is for a lodge or guesthouse. It is part of the Shop plan and the Branches plan." },
                     { p: "There are two layers. A **room type** is a kind of room with a nightly rate — Standard Double, Executive. A **room** is a physical room of that type, with its number." },
                     {
                         steps: [

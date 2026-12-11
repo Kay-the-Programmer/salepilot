@@ -237,11 +237,11 @@ export default [
                     {
                         bullets: [
                             "**Till** — one counter, one till. A tuck shop, a salon, a bottle store, a takeaway. Three staff logins.",
-                            "**Shop** — adds the books, invoices and money owed to you, buying suggestions, and SMS. Eight staff logins. For a shop with staff on shifts and customers who owe it money.",
-                            "**Branches** — adds rooms and bookings for a lodge, and no limit on staff logins. For somebody who owns shops they are not standing in.",
+                            "**Shop** — adds the books, invoices and the money owed to you, buying suggestions and SMS. Guests can order from a QR code on their table, and a guesthouse can run its rooms. Eight staff logins. For a shop with staff on shifts and customers who owe it money.",
+                            "**Branches** — puts every shop you own on one screen: each one's takings, its trend and its stock value, with the totals across all of them. No limit on staff logins. For somebody who owns shops they are not standing in.",
                         ],
                     },
-                    { p: "Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **Ask SalePilot** questions, larger on the bigger plans." },
+                    { p: "Paying for a year costs less than paying monthly. Every plan includes a monthly allowance of **SalePilot AI** questions, larger on the bigger plans. **Insights** — the questions answered straight from your own figures — is on every plan." },
                 ],
             },
             {
