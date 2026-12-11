@@ -7,6 +7,53 @@
 
 ---
 
+## 0. Revision — 2026-12-10
+
+Re-cut so that **every tier is a job a shopkeeper can name, every bullet is something that is built
+and enforced, and the price follows the value rather than the feature count.**
+
+| | Was | Now | Why |
+|---|---|---|---|
+| Till | K149 | **K149** | Unchanged. It undercuts the cheapest credible local rival (K180) and the three-device freedom is worth ~K400 locally. Say that on the card. |
+| Shop | K399 | **K399** | Price unchanged, **value raised**: rooms and guest ordering moved down into it. A guesthouse or a bar is a Shop-sized business and should not have been pushed to the top tier for one capability. |
+| Branches | K549 | **K599** | It now delivers the cross-shop console, which exists and was being given away unadvertised. The old price was set when the tier's only real difference was unlimited logins. |
+
+Three things were wrong, and all three were about **promises not matching what the code does**:
+
+1. **The top tier's headline was undeliverable on paper and delivered in practice.** "For shops you
+   own but are not standing in" with no console named. The console was built. Fixed both ends: it is
+   advertised and it is gated.
+2. **The customer-ordering channel was free.** QR codes on tables, a menu on the guest's phone, the
+   order arriving at the till — that is a sales channel that takes orders when no staff member is
+   standing there. It was ungated on every tier. Now `guest_ordering`, from Shop up.
+3. **Rooms were gated on the wrong axis.** A six-room guesthouse was forced to the top tier because
+   `lodge` sat on Branches, when what it needed had nothing to do with branch count. Moved to Shop.
+
+**The rule applied to every bullet:** if `requireModule` or a seat check does not enforce it, it does
+not appear on a card. Removed on that basis: nothing — the old lists were honest about what was
+built. Added on that basis: the cross-shop console, guest ordering, rooms at Shop, and role
+scorecards, all of which ship today.
+
+### Where the ladder now steps
+
+- **Till → Shop (+K250)** buys *money*: who owes you, your books, what to reorder — and *guests*:
+  tables, menus and rooms.
+- **Shop → Branches (+K200)** buys *distance*: every shop on one screen, and a login for everyone
+  who runs one.
+
+Each step is a different job rather than a bigger number, which is what makes the step easy to
+explain and hard to argue with.
+
+### Not changed, and deliberately
+
+- **Till stays at K149.** Value says it is underpriced — a local rival is K180 plus about K200 per
+  extra PC, so the same shop pays ~K380 elsewhere. But at this stage volume and trust matter more
+  than ARPU, and the earlier note stands: raise it after the first 50 paying shops.
+- **No percentage-of-sales pricing.** It matches value best and shopkeepers hate it. Not worth the
+  friction.
+
+---
+
 ## 1. The shape of the pricing
 
 Three paid tiers. A 14-day trial with everything unlocked, then you pay. No free tier.
@@ -17,8 +64,8 @@ Three paid tiers. A 14-day trial with everything unlocked, then you pay. No free
 | | **Till** | **Shop** ⭐ | **Branches** |
 |---|---|---|---|
 | Plan id (unchanged) | `plan_basic` | `plan_pro` | `plan_enterprise` |
-| **Price** | **K149 / shop / month** | **K399 / shop / month** | **K549 / shop / month** |
-| Yearly (20% off) | K1,430 / yr | K3,830 / yr | K5,270 / yr |
+| **Price** | **K149 / shop / month** | **K399 / shop / month** | **K599 / shop / month** |
+| Yearly (20% off) | K1,430 / yr | K3,830 / yr | K5,750 / yr |
 | Who it is for | One counter, one till. Tuck shop, salon, bottle store, takeaway, boutique. | A shop with staff on shifts and money owed to it. Mini-mart, hardware, pharmacy, restaurant, bar. | Someone who owns shops they are not standing in. |
 | Staff logins (owner included) | **3** | **8** | **Unlimited** |
 | Products | Unlimited | Unlimited | Unlimited |
@@ -172,11 +219,15 @@ one vendor rents hardware at K150–400 **per week**. A freemium mobile POS star
 
 ## 4. Known gaps — do not sell these yet
 
-- **The cross-shop console does not exist.** There is no consolidated multi-shop report on the server. The
-  `multi_shop` capability is declared in the tier table so there is one place to wire it when it lands, and
-  it is deliberately **absent from the Branches feature list** on the pricing page. Build it, then market it.
-- **No SMS allowance.** `/sms/send` is now behind the Shop tier, but messages are unmetered. A shop on Shop
-  can send unlimited SMS at our cost. Next: a monthly bundle per tier plus top-ups.
+- ~~**The cross-shop console does not exist.**~~ **Corrected 2026-12-10: it does, and it had for some
+  time.** `GET /stores/mine/summary` returns every shop's net revenue, its previous period, its daily
+  trend, transaction count, stock value, low-stock count and customer count — plus the consolidated
+  `totals` across all of them — and `MultiStoreApp.tsx` renders it. This note was the reason the top
+  tier was sold on "unlimited logins and support" while the thing it is actually for sat unadvertised
+  and ungated. **Now gated behind `multi_shop` and leading the Branches feature list.**
+- **No SMS allowance — still open, and now the biggest unpriced cost.** `/sms/send` is behind the Shop
+  tier, but messages are unmetered: a shop on Shop can send unlimited SMS at our cost. Unlike the AI
+  meter, there is no ceiling at all. Next: a monthly bundle per tier plus top-ups.
 - **No online storefront on this server.** The storefront lives outside `s-back` and its tile is not in the
   launcher, so there is nothing to price and nothing to enforce. Left out of the tiers entirely.
 - **No ZRA Smart Invoice support.** Competitors advertise certification, and compliance is one of the few

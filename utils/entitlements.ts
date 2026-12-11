@@ -31,7 +31,10 @@ export const MODULES = {
     SMS_MESSAGING: 'sms_messaging',
     /** Ask SalePilot. On every tier — metered, not gated. */
     AI_ASSISTANT: 'ai_assistant',
-    /** All your shops on one dashboard. Declared, not built — see PRICING.md. */
+    /**
+     * All your shops on one dashboard, with the consolidated totals. BUILT
+     * and now gated — it is what Branches is for. See PRICING.md.
+     */
     MULTI_SHOP: 'multi_shop',
     /**
      * A lodge's rooms: what rooms exist, who is in them tonight, and what the
@@ -40,6 +43,13 @@ export const MODULES = {
      * dates, one room never let twice) that is a job of its own.
      */
     LODGE: 'lodge',
+    /**
+     * Customers ordering for themselves: the QR code on the table, the menu
+     * on their own phone, the order arriving at the till. A sales CHANNEL —
+     * it takes orders when nobody is standing there — which is why it is paid
+     * while a bar's open bill, being an ordinary sale, is not.
+     */
+    GUEST_ORDERING: 'guest_ordering',
 
     // --- Retired ids, kept so older code and older stored rows still resolve.
     // All of these except SOCIAL_MARKETING are now included on every tier
