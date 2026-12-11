@@ -43,10 +43,20 @@ export const LodgeCodes: React.FC<LodgeCodesProps> = ({ storeSettings, canManage
 
     return (
         <>
-            <p className="ak-note" style={{ marginBottom: 12 }}>
-                Guests scan this to see your rooms, with photographs and prices, and ask for the nights
-                they want. The booking holds the room and lands in Bookings for you to confirm.
-            </p>
+            {/* Every other section of this app says what it is at the top of
+                the page. This one opened mid-sentence — "Guests scan this to
+                see your rooms…" — with nothing naming the screen, so somebody
+                arriving from the rail had to infer where they were. */}
+            <header className="ak-head">
+                <div className="ak-head__text">
+                    <h1 className="ak-head__title">Booking code</h1>
+                    <p className="ak-head__sub">
+                        Guests scan this to see your rooms, with photographs and prices, and ask for the
+                        nights they want. The booking holds the room and lands in Bookings for you to
+                        confirm.
+                    </p>
+                </div>
+            </header>
 
             {settings && (
                 <label className="lodge-switch">

@@ -6,6 +6,7 @@ import {
     BOOKING_STATUS_LABEL,
     chargeForStay,
     deskLists,
+    describeDay,
     describeStay,
     lodgeMoney,
     needsConfirming,
@@ -94,11 +95,15 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
         act?: 'in' | 'out';
         chip?: boolean;
     }> = ({ booking, meta, act, chip }) => (
-        <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--c-outline-variant)' }}>
+        // A class rather than inline flex: on a phone the row and its buttons
+        // have to become two lines, and a style attribute cannot carry a media
+        // query. They used to sit side by side at every width, which on a
+        // 360px screen left the guest's name as "Daniel Mulen…" and the chip
+        // saying a guest was waiting clipped in half.
+        <div className="lodge-stay">
             <button
                 type="button"
                 className="ak-row"
-                style={{ borderBottom: 'none' }}
                 onClick={() => onOpenBooking(booking.id)}
             >
                 <div className="ak-row__main">
@@ -113,33 +118,33 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                 <span className="ak-row__amount">{lodgeMoney(amountOf(booking), storeSettings)}</span>
                 {!act && <Icon name="chevron_right" size={18} className="ak-row__chev" />}
             </button>
-            {needsConfirming(booking) && (
-                <div className="ak-row__act" style={{ paddingRight: act ? 0 : 12 }}>
-                    <button
-                        type="button"
-                        className="ak-btn ak-btn-sm"
-                        disabled={busy}
-                        onClick={() => onConfirm(booking.id)}
-                    >
-                        <Icon name="check" size={16} />
-                        Confirm
-                    </button>
-                </div>
-            )}
-            {act && (
-                <div className="ak-row__act" style={{ paddingRight: 12 }}>
-                    {/* Arriving takes the money, so that is the button that
-                        looks like it. Leaving takes nothing. */}
-                    <button
-                        type="button"
-                        className={act === 'in' ? 'ak-btn-pay ak-btn-sm' : 'ak-btn ak-btn-sm'}
-                        style={act === 'in' ? { width: 'auto' } : undefined}
-                        disabled={busy}
-                        onClick={() => (act === 'in' ? onCheckIn(booking.id) : onCheckOut(booking.id))}
-                    >
-                        <Icon name={act === 'in' ? 'login' : 'logout'} size={16} />
-                        {act === 'in' ? 'Check in' : 'Check out'}
-                    </button>
+            {(needsConfirming(booking) || act) && (
+                <div className="lodge-stay__acts">
+                    {needsConfirming(booking) && (
+                        <button
+                            type="button"
+                            className="ak-btn ak-btn-sm"
+                            disabled={busy}
+                            onClick={() => onConfirm(booking.id)}
+                        >
+                            <Icon name="check" size={16} />
+                            Confirm
+                        </button>
+                    )}
+                    {act && (
+                        // Arriving takes the money, so that is the button that
+                        // looks like it. Leaving takes nothing.
+                        <button
+                            type="button"
+                            className={act === 'in' ? 'ak-btn-pay ak-btn-sm' : 'ak-btn ak-btn-sm'}
+                            style={act === 'in' ? { width: 'auto' } : undefined}
+                            disabled={busy}
+                            onClick={() => (act === 'in' ? onCheckIn(booking.id) : onCheckOut(booking.id))}
+                        >
+                            <Icon name={act === 'in' ? 'login' : 'logout'} size={16} />
+                            {act === 'in' ? 'Check in' : 'Check out'}
+                        </button>
+                    )}
                 </div>
             )}
         </div>
@@ -194,7 +199,7 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                     icon="bed"
                     items={lists.inHouse}
                     empty="No guests staying."
-                    meta={b => `${b.roomName} · out ${b.checkOut}`}
+                    meta={b => `${b.roomName} · leaves ${describeDay(b.checkOut, date)}`}
                 />
                 <Column
                     title="Leaving"
@@ -214,7 +219,7 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                     </div>
                     <div className="ak-rows">
                         {lists.overdue.map(b => (
-                            <Row key={b.id} booking={b} meta={`${b.roomName} · was due ${b.checkIn}`} act="in" />
+                            <Row key={b.id} booking={b} meta={`${b.roomName} · was due ${describeDay(b.checkIn, date)}`} act="in" />
                         ))}
                     </div>
                     <div className="lodge-desk__none">
@@ -278,7 +283,7 @@ export const LodgeBookings: React.FC<LodgeBookingsProps> = ({
                                     key={b.id}
                                     booking={b}
                                     chip
-                                    meta={`${b.roomName} · ${b.checkIn} → ${b.checkOut}`}
+                                    meta={`${b.roomName} · ${describeDay(b.checkIn, date)} → ${describeDay(b.checkOut, date)}`}
                                 />
                             ))}
                         </div>

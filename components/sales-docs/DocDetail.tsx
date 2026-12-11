@@ -22,6 +22,8 @@ interface DocDetailProps {
     onStatus: (status: DocStatus) => void;
     onConvertToInvoice: () => void;
     onConvertToSale: () => void;
+    /** Write the same document again as a fresh draft. */
+    onDuplicate: () => void;
     onDelete: () => void;
 }
 
@@ -38,7 +40,7 @@ interface DocDetailProps {
  */
 export const DocDetail: React.FC<DocDetailProps> = ({
     doc, storeSettings, busy, canDelete,
-    onClose, onEdit, onStatus, onConvertToInvoice, onConvertToSale, onDelete,
+    onClose, onEdit, onStatus, onConvertToInvoice, onConvertToSale, onDuplicate, onDelete,
 }) => {
     const [sending, setSending] = useState(false);
     const [showStatus, setShowStatus] = useState(false);
@@ -135,6 +137,19 @@ export const DocDetail: React.FC<DocDetailProps> = ({
                                 <Icon name="edit" size={16} /> Edit
                             </button>
                         )}
+                        {/* The same lines again, as a new draft — for the second
+                            customer asking for the same four items, or last
+                            month's job at this month's prices. Without it a shop
+                            retypes every line. */}
+                        <button
+                            type="button"
+                            className="ak-btn-ghost ak-btn-sm"
+                            disabled={busy}
+                            onClick={onDuplicate}
+                            title="Start a new draft with these lines"
+                        >
+                            <Icon name="content_copy" size={16} /> Duplicate
+                        </button>
                     </div>
                 </>
             )}
@@ -207,7 +222,7 @@ export const DocDetail: React.FC<DocDetailProps> = ({
 
             {/* --- the items --- */}
             {(doc.items || []).length > 0 && (
-                <div className="ak-card" style={{ overflow: 'hidden', marginBottom: 16 }}>
+                <div className="ak-card ak-tablewrap" style={{ marginBottom: 16 }}>
                     <table className="ak-table">
                         <thead>
                             <tr>

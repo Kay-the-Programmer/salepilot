@@ -3,6 +3,7 @@ import {
     addDays,
     chargeForStay,
     coversNight,
+    describeDay,
     deskLists,
     nightsBetween,
     nightsInWindow,
@@ -284,5 +285,34 @@ describe('roomMetrics', () => {
     it('cannot report more than full occupancy from bad data', () => {
         const m = roomMetrics({ roomRevenue: 0, nightsCharged: 0, nightsStayed: 10, rooms: 1, days: 10 });
         expect(m.occupancyPct).toBe(100);
+    });
+});
+
+describe('describeDay — a date as a front desk says it', () => {
+    const now = '2026-12-11';
+
+    it('names the three days a desk actually talks about', () => {
+        expect(describeDay('2026-12-11', now)).toBe('today');
+        expect(describeDay('2026-12-12', now)).toBe('tomorrow');
+        expect(describeDay('2026-12-10', now)).toBe('yesterday');
+    });
+
+    it('gives anything further off a short weekday and date', () => {
+        // Not asserting the exact string: the format follows the machine's
+        // locale. What matters is that it stopped being an ISO date.
+        const out = describeDay('2026-12-20', now);
+        expect(out).not.toBe('2026-12-20');
+        expect(out).toMatch(/20/);
+    });
+
+    it('hands back anything that is not a calendar day untouched', () => {
+        expect(describeDay('', now)).toBe('');
+        expect(describeDay('not a date', now)).toBe('not a date');
+    });
+
+    it('cannot slip a day in a timezone behind UTC', () => {
+        // Parsed at UTC noon, so a browser at UTC-6 still reads 20 December as
+        // the 20th rather than the evening of the 19th.
+        expect(describeDay('2026-12-20', now)).toMatch(/20/);
     });
 });

@@ -33,6 +33,7 @@ import ChargeSheet, { type ChargeMoment } from './ChargeSheet';
 import {
     BOOKING_STATUS_LABEL,
     chargeForStay,
+    describeDay,
     describeStay,
     lodgeMoney,
     today,
@@ -480,7 +481,13 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
                             <Chip tone={STAY_TONE[openBooking.status]}>
                                 {BOOKING_STATUS_LABEL[openBooking.status]}
                             </Chip>
-                            <span>{openBooking.checkIn} → {openBooking.checkOut} · {describeStay(openBooking)}</span>
+                            {/* "today → Sat 14 Dec · 3 nights" rather than two
+                                ISO dates a receptionist has to date-arithmetic
+                                in their head while the guest waits. */}
+                            <span>
+                                {describeDay(openBooking.checkIn)} → {describeDay(openBooking.checkOut)}
+                                {' · '}{describeStay(openBooking)}
+                            </span>
                         </span>
                     )}
                     onClose={() => setOpenBookingId(null)}

@@ -5,7 +5,7 @@ import { computeTax, toTaxClass } from '../../utils/tax';
 import { formatCurrency } from '../../utils/currency';
 import { toDateInputValue } from '../../utils/date';
 import { Icon } from '../crm/CrmBits';
-import { Disclosure, Field, Sheet } from '../standalone/AppKit';
+import { decimalOnly, Disclosure, Field, Sheet } from '../standalone/AppKit';
 import { CustomerPicker, ProductPicker } from './DocPickers';
 import { addDays, DUE_PRESETS, daysBetween, docTaxLabel } from './docModel';
 import { amountInWords, currencyUnits } from './amountInWords';
@@ -26,7 +26,55 @@ interface DocEditorProps {
 }
 
 const today = () => toDateInputValue(new Date());
-const emptyItem = (): SalesDocumentItem => ({ name: '', quantity: 1, unitPrice: 0 });
+
+/**
+ * A typed-in figure as a number, and never `NaN`.
+ *
+ * Every figure on this form is a string in a box, and half of them are
+ * legitimately half-typed at any moment — `''` while somebody clears a
+ * quantity, `'4.'` on the way to `'4.50'`. Each of those parses to `NaN`, and
+ * one `NaN` anywhere in the totals makes the document total `NaN`, the Save
+ * button dead and the reason invisible.
+ */
+const num = (raw: string | number | undefined): number => {
+    const n = typeof raw === 'number' ? raw : Number.parseFloat(String(raw ?? ''));
+    return Number.isFinite(n) ? n : 0;
+};
+
+/**
+ * A line as it is being typed.
+ *
+ * The quantity and the price are held as the STRINGS in the boxes, not as
+ * numbers. The form used to keep them as `SalesDocumentItem`, whose fields are
+ * typed `number`, and shove the raw input value in with `as any` — so a line
+ * being cleared held `''`, a line mid-typing held `'4.'`, and the totals
+ * arithmetic ran over both. Worse, there was no filter on what could be typed:
+ * a fat-fingered `4e5` was a quantity of four hundred thousand, and a stray
+ * letter made the document total `NaN` and the Save button quietly dead with
+ * nothing on screen to say why.
+ *
+ * Strings in, parsed once at the edge — in `totals`, in `valid`, and in `save`.
+ */
+interface DraftItem {
+    id?: string;
+    productId?: string | null;
+    name: string;
+    sku?: string | null;
+    qty: string;
+    price: string;
+}
+
+const emptyItem = (): DraftItem => ({ name: '', qty: '1', price: '' });
+
+/** A saved document's lines, as something editable. */
+const toDraft = (items: SalesDocumentItem[]): DraftItem[] => items.map(i => ({
+    id: i.id,
+    productId: i.productId,
+    name: i.name,
+    sku: i.sku,
+    qty: String(i.quantity ?? ''),
+    price: String(i.unitPrice ?? ''),
+}));
 
 /**
  * Write a document.
@@ -59,8 +107,8 @@ export const DocEditor: React.FC<DocEditorProps> = ({
     const [discount, setDiscount] = useState(String(initial.discount ?? 0));
     const [notes, setNotes] = useState(initial.notes || '');
     const [terms, setTerms] = useState(initial.terms || '');
-    const [items, setItems] = useState<SalesDocumentItem[]>(
-        initial.items?.length ? initial.items.map(i => ({ ...i })) : [],
+    const [items, setItems] = useState<DraftItem[]>(
+        initial.items?.length ? toDraft(initial.items) : [],
     );
     const [saving, setSaving] = useState(false);
     const [showMore, setShowMore] = useState(false);
@@ -96,12 +144,12 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                 // standard rated, same as the server treats it.
                 const product = i.productId ? products.find(p => p.id === i.productId) : undefined;
                 return {
-                    price: Number(i.unitPrice) || 0,
-                    quantity: Number(i.quantity) || 0,
+                    price: num(i.price),
+                    quantity: num(i.qty),
                     taxClass: toTaxClass(product?.taxClass),
                 };
             }),
-            Number(discount) || 0,
+            num(discount),
             {
                 standardRatePct: taxRate,
                 pricesIncludeTax: storeSettings?.pricesIncludeTax === true,
@@ -115,7 +163,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
         };
     }, [items, discount, taxRate, products, storeSettings?.pricesIncludeTax]);
 
-    const setItem = (index: number, patch: Partial<SalesDocumentItem>) =>
+    const setItem = (index: number, patch: Partial<DraftItem>) =>
         setItems(prev => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
 
     /**
@@ -130,14 +178,14 @@ export const DocEditor: React.FC<DocEditorProps> = ({
             const at = prev.findIndex(i => i.productId === product.id);
             if (at >= 0) {
                 return prev.map((item, i) =>
-                    i === at ? { ...item, quantity: (Number(item.quantity) || 0) + 1 } : item);
+                    i === at ? { ...item, qty: String(num(item.qty) + 1) } : item);
             }
             return [...prev, {
                 productId: product.id,
                 name: product.name,
                 sku: product.sku,
-                quantity: 1,
-                unitPrice: product.price,
+                qty: '1',
+                price: String(product.price),
             }];
         });
     };
@@ -147,8 +195,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
         [items],
     );
 
-    const lineTotal = (item: SalesDocumentItem) =>
-        (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0);
+    const lineTotal = (item: DraftItem) => num(item.qty) * num(item.price);
 
     /** How many days the validity preset currently matches, if any. */
     const dueDays = validUntil ? daysBetween(issueDate, validUntil) : null;
@@ -156,13 +203,47 @@ export const DocEditor: React.FC<DocEditorProps> = ({
     const valid = customerName.trim() !== '' && (
         isReceipt
             // A receipt needs one positive figure and nothing else.
-            ? Number(amount) > 0
+            ? num(amount) > 0
             : items.length > 0 && items.every(i =>
                 i.name.trim() !== ''
-                && Number(i.quantity) > 0
+                && num(i.qty) > 0
                 // A delivery note carries no prices, so a blank one is fine.
-                && (isDeliveryNote || Number(i.unitPrice) >= 0))
+                && (isDeliveryNote || num(i.price) >= 0))
     );
+
+    /**
+     * Why Save is off, in the words of the thing that is missing.
+     *
+     * A disabled button with no explanation is the single most common way a
+     * form wastes somebody's afternoon: on a five-line quotation with one empty
+     * description there was nothing at all on screen saying which line, or that
+     * a line was the problem.
+     */
+    const blocker = (): string | null => {
+        if (customerName.trim() === '') return 'Say who this is for.';
+        if (isReceipt) return num(amount) > 0 ? null : 'Enter the amount received.';
+        if (items.length === 0) return 'Add at least one item.';
+        const bad = items.findIndex(i => i.name.trim() === '');
+        if (bad >= 0) return `Line ${bad + 1} needs a description.`;
+        const noQty = items.findIndex(i => !(num(i.qty) > 0));
+        if (noQty >= 0) return `Line ${noQty + 1} needs a quantity.`;
+        return null;
+    };
+    const why = valid ? null : blocker();
+
+    /**
+     * Ctrl+Enter (Cmd+Enter on a Mac) saves from anywhere in the sheet.
+     *
+     * The Save button is pinned to the foot of a sheet that scrolls, and on a
+     * laptop keyboard the hands are already on the lines. Plain Enter is left
+     * alone: in the line editor it would save a half-typed document.
+     */
+    const onSheetKeyDown = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            void save();
+        }
+    };
 
     const save = async () => {
         if (!valid || saving) return;
@@ -176,18 +257,18 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                 customerEmail: customerEmail || undefined,
                 issueDate,
                 validUntil: validUntil || undefined,
-                discount: Number(discount) || 0,
+                discount: num(discount),
                 notes: notes || undefined,
                 terms: terms || undefined,
                 items: isReceipt ? [] : items.map(i => ({
                     productId: i.productId || undefined,
                     name: i.name.trim(),
                     sku: i.sku || undefined,
-                    quantity: Number(i.quantity),
-                    unitPrice: Number(i.unitPrice) || 0,
+                    quantity: num(i.qty),
+                    unitPrice: num(i.price),
                 })),
                 ...(isReceipt ? {
-                    amount: Number(amount),
+                    amount: num(amount),
                     paymentMethod,
                     paymentReference: paymentMethod.toLowerCase() === 'cash' ? undefined : (paymentReference || undefined),
                 } : {}),
@@ -216,24 +297,35 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                 ? 'Changes stay in the draft until you issue or send it.'
                 : 'Saved as a draft — nothing is sold and no stock moves yet.'}
             onClose={onCancel}
-            footerRow
             footer={(
                 <>
-                    <button type="button" className="ak-btn-ghost" onClick={onCancel} disabled={saving}>
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        className="ak-btn"
-                        style={{ flex: 2 }}
-                        disabled={!valid || saving}
-                        onClick={save}
-                    >
-                        {saving ? 'Saving…' : isEdit ? 'Save changes' : `Save ${DOC_SINGULAR[docType]}`}
-                    </button>
+                    {/* Why Save is off, where the eye already is. */}
+                    {why && (
+                        <p className="ak-note" style={{ textAlign: 'center', margin: 0 }}>{why}</p>
+                    )}
+                    <div className="ak-wrap" style={{ gap: 8 }}>
+                        <button
+                            type="button"
+                            className="ak-btn-ghost ak-grow"
+                            onClick={onCancel}
+                            disabled={saving}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            className="ak-btn"
+                            style={{ flex: 2 }}
+                            disabled={!valid || saving}
+                            onClick={save}
+                        >
+                            {saving ? 'Saving…' : isEdit ? 'Save changes' : `Save ${DOC_SINGULAR[docType]}`}
+                        </button>
+                    </div>
                 </>
             )}
         >
+        <div onKeyDown={onSheetKeyDown}>
             {/* --- who it is for --- */}
             <Field label="Customer" wide htmlFor="doc-customer">
                 <CustomerPicker
@@ -256,9 +348,9 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                     <Field
                         label="Amount received"
                         htmlFor="doc-amount"
-                        hint={Number(amount) > 0
+                        hint={num(amount) > 0
                             ? amountInWords(
-                                Number(amount),
+                                num(amount),
                                 currencyUnits(storeSettings?.currency?.code).major,
                                 currencyUnits(storeSettings?.currency?.code).minor,
                             )
@@ -270,7 +362,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                             inputMode="decimal"
                             value={amount}
                             placeholder="0.00"
-                            onChange={e => setAmount(e.target.value)}
+                            onChange={e => setAmount(decimalOnly(e.target.value))}
                         />
                     </Field>
                     <Field label="Paid by" htmlFor="doc-method">
@@ -318,11 +410,16 @@ export const DocEditor: React.FC<DocEditorProps> = ({
             {/* --- what is on it --- */}
             {hasLineItems(docType) && (
                 <div style={{ marginTop: 18 }}>
-                    <div className="ak-head" style={{ marginBottom: 8, alignItems: 'center' }}>
+                    <div className="ak-toolbar" style={{ marginBottom: 8, justifyContent: 'space-between' }}>
                         <span className="ak-label">{isDeliveryNote ? 'Goods delivered' : 'Items'}</span>
                         {items.length > 0 && (
                             <span className="ak-note">
                                 {items.length} line{items.length === 1 ? '' : 's'}
+                                {/* The running subtotal where the lines are,
+                                    rather than only in the bill below the fold
+                                    — on a long quotation the figure the shop is
+                                    watching was off screen while it typed. */}
+                                {priced && <> · <strong className="ak-nums">{money(totals.subtotal)}</strong></>}
                             </span>
                         )}
                     </div>
@@ -366,8 +463,8 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                                             className="ak-input ak-input--num"
                                             inputMode="decimal"
                                             aria-label={`Quantity, line ${i + 1}`}
-                                            value={item.quantity}
-                                            onChange={e => setItem(i, { quantity: e.target.value as any })}
+                                            value={item.qty}
+                                            onChange={e => setItem(i, { qty: decimalOnly(e.target.value) })}
                                         />
                                     </div>
 
@@ -378,8 +475,8 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                                                 className="ak-input ak-input--num"
                                                 inputMode="decimal"
                                                 aria-label={`Unit price, line ${i + 1}`}
-                                                value={item.unitPrice}
-                                                onChange={e => setItem(i, { unitPrice: e.target.value as any })}
+                                                value={item.price}
+                                                onChange={e => setItem(i, { price: decimalOnly(e.target.value) })}
                                             />
                                         </div>
                                     )}
@@ -422,7 +519,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                             className="ak-input ak-input--num"
                             inputMode="decimal"
                             value={discount}
-                            onChange={e => setDiscount(e.target.value)}
+                            onChange={e => setDiscount(decimalOnly(e.target.value))}
                         />
                     </Field>
                     <div className="ak-bill">
@@ -572,6 +669,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                     </div>
                 </Disclosure>
             </div>
+        </div>
         </Sheet>
     );
 };

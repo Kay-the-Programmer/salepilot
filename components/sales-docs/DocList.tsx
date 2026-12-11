@@ -4,23 +4,42 @@ import { buildAssetUrl } from '../../services/api';
 import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate, toDateInputValue } from '../../utils/date';
 import { Icon } from '../crm/CrmBits';
-import LoadingSpinner from '../LoadingSpinner';
-import { Chip, EmptyState, SearchBox, Segmented } from '../standalone/AppKit';
-import { dueState, STATUS_TONE } from './docModel';
-import { DocType, DOC_ICON, DOC_LABEL, DOC_SINGULAR, SalesDocument, STATUS_LABEL } from './types';
+import {
+    Chip, EmptyState, Figures, Picker, SearchBox, Segmented, SkeletonRows, Toolbar,
+} from '../standalone/AppKit';
+import { DOC_SORTS, DocSort, dueState, sortDocs, STATUS_TONE, summariseDocs } from './docModel';
+import { DocType, DOC_ICON, DOC_LABEL, DOC_SINGULAR, isPriced, SalesDocument, STATUS_LABEL } from './types';
 import './salesDocs.css';
 
 /** The shelves a shop sorts its paperwork into. */
-type Shelf = 'open' | 'all' | 'draft' | 'done';
+type Shelf = 'open' | 'late' | 'all' | 'draft' | 'done';
 
-const SHELF_OF: Record<string, Shelf[]> = {
-    draft: ['open', 'draft'],
-    sent: ['open'],
-    accepted: ['open'],
-    declined: ['done'],
-    expired: ['done'],
-    converted: ['done'],
-    cancelled: ['done'],
+/** A status nobody is waiting on any more. */
+const CLOSED = new Set(['declined', 'expired', 'converted', 'cancelled']);
+
+/**
+ * Is this document on that shelf tonight?
+ *
+ * A function rather than the static status→shelves map this screen used to
+ * carry, because "late" cannot be read off a status: a quotation whose date
+ * passed last week is still marked `sent` until somebody gets round to it, and
+ * it is exactly the one the shop needs to see.
+ */
+const onShelf = (doc: SalesDocument, shelf: Shelf, today: string): boolean => {
+    switch (shelf) {
+        case 'all':
+            return true;
+        case 'draft':
+            return doc.status === 'draft';
+        case 'done':
+            return CLOSED.has(doc.status);
+        case 'late':
+            return !CLOSED.has(doc.status)
+                && !!doc.validUntil && doc.validUntil < today;
+        case 'open':
+        default:
+            return !CLOSED.has(doc.status);
+    }
 };
 
 interface DocListProps {
@@ -40,46 +59,104 @@ interface DocListProps {
 /**
  * The shelf of documents of one kind.
  *
- * Sorted into what is still live and what is finished, because that is the only
- * question a shop asks of a pile of quotations — which of these is still worth
- * chasing. The old screen listed everything in one run with a search box, so a
- * quote accepted in March sat between two cancelled ones and nothing told you
- * which three still needed sending.
+ * Three questions, in the order a shop asks them. What does this add up to —
+ * the figures across the top, which are also the filters for what they count.
+ * Which of these still needs me — the shelves, open first. And then: where is
+ * the one for Mrs Mwale — search, and an order to put the list in.
+ *
+ * The figures replaced a single number at the foot of the page that totalled
+ * whatever the filter happened to be showing: a figure about the filter rather
+ * than about the business. "Overdue · K4,200" is a figure about the business,
+ * and tapping it shows the four invoices behind it.
  */
 export const DocList: React.FC<DocListProps> = ({
     docType, docs, loading, storeSettings, canBrand, logoUrl, uploadingLogo, onUploadLogo, onOpen, onNew,
 }) => {
     const [shelf, setShelf] = useState<Shelf>('open');
     const [search, setSearch] = useState('');
+    const [sort, setSort] = useState<DocSort>('newest');
 
-    const money = (n: number | string | undefined) =>
-        formatCurrency(n, storeSettings);
+    const money = (n: number | string | undefined) => formatCurrency(n, storeSettings);
     const todayStr = toDateInputValue(new Date());
+    const priced = isPriced(docType);
 
     const counts = useMemo(() => {
-        const c: Record<Shelf, number> = { open: 0, all: docs.length, draft: 0, done: 0 };
-        for (const d of docs) for (const s of SHELF_OF[d.status] || []) c[s] += 1;
+        const c: Record<Shelf, number> = { open: 0, late: 0, all: docs.length, draft: 0, done: 0 };
+        for (const doc of docs) {
+            for (const s of ['open', 'late', 'draft', 'done'] as Shelf[]) {
+                if (onShelf(doc, s, todayStr)) c[s] += 1;
+            }
+        }
         return c;
-    }, [docs]);
+    }, [docs, todayStr]);
+
+    const summary = useMemo(() => summariseDocs(docs, todayStr), [docs, todayStr]);
 
     const visible = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return docs.filter(d => {
-            if (shelf !== 'all' && !(SHELF_OF[d.status] || []).includes(shelf)) return false;
+        const kept = docs.filter(doc => {
+            if (!onShelf(doc, shelf, todayStr)) return false;
             if (!q) return true;
-            return d.number.toLowerCase().includes(q)
-                || d.customerName.toLowerCase().includes(q);
+            return doc.number.toLowerCase().includes(q)
+                || doc.customerName.toLowerCase().includes(q);
         });
-    }, [docs, shelf, search]);
+        return sortDocs(kept, sort);
+    }, [docs, shelf, search, sort, todayStr]);
 
-    // What is on screen, added up — the figure an owner wants from a shelf of
-    // invoices, and one the old screen never showed.
+    // What is on screen, added up. Kept at the foot as the answer to "and this
+    // filter?", now that the figures above answer the bigger question.
     const shownTotal = useMemo(
-        () => visible.reduce((sum, d) => sum + (Number(d.total) || 0), 0),
+        () => visible.reduce((sum, doc) => sum + (Number(doc.total) || 0), 0),
         [visible],
     );
 
     const noun = DOC_LABEL[docType].toLowerCase();
+    const isQuote = docType === 'quotation';
+
+    /**
+     * The two or three numbers worth putting at the top of this kind of shelf.
+     *
+     * Different per type because the question is different: a quotation is
+     * worth chasing, an invoice is worth issuing, and a receipt is a record of
+     * something that already happened — so a receipt gets this month's takings
+     * and no notion of "open" at all.
+     */
+    const figures = priced
+        ? [
+            {
+                label: isQuote ? 'Live quotes' : 'Not yet issued',
+                value: summary.open,
+                note: money(summary.openValue),
+                onClick: () => setShelf('open'),
+                active: shelf === 'open',
+            },
+            {
+                label: isQuote ? 'Past their date' : 'Overdue',
+                value: summary.late,
+                note: summary.late > 0 ? money(summary.lateValue) : 'Nothing late',
+                tone: (summary.late > 0 ? 'bad' : 'plain') as 'bad' | 'plain',
+                onClick: () => setShelf('late'),
+                active: shelf === 'late',
+            },
+            {
+                label: 'This month',
+                value: money(summary.monthValue),
+                note: `${summary.month} written`,
+            },
+        ]
+        : [
+            {
+                label: 'This month',
+                value: summary.month,
+                note: docType === 'receipt' ? money(summary.monthValue) : 'written',
+            },
+            {
+                label: 'All time',
+                value: docs.length,
+                onClick: () => setShelf('all'),
+                active: shelf === 'all',
+            },
+        ];
 
     return (
         <div className="ak-page">
@@ -118,17 +195,24 @@ export const DocList: React.FC<DocListProps> = ({
                 </div>
             </header>
 
+            {docs.length > 0 && <Figures items={figures} />}
+
             {docs.length > 0 && (
-                <div className="ak-head" style={{ marginBottom: 12, alignItems: 'center' }}>
+                <Toolbar stick>
                     <Segmented
                         ariaLabel={`Filter ${noun}`}
                         value={shelf}
                         onChange={setShelf}
                         options={[
-                            { id: 'open', label: 'Open', count: counts.open },
-                            { id: 'draft', label: 'Drafts', count: counts.draft },
-                            { id: 'done', label: 'Closed', count: counts.done },
-                            { id: 'all', label: 'All', count: counts.all },
+                            { id: 'open' as Shelf, label: 'Open', count: counts.open },
+                            // Only when there is something late: a chip reading
+                            // "Late 0" is a worry about nothing.
+                            ...(counts.late > 0
+                                ? [{ id: 'late' as Shelf, label: 'Late', count: counts.late }]
+                                : []),
+                            { id: 'draft' as Shelf, label: 'Drafts', count: counts.draft },
+                            { id: 'done' as Shelf, label: 'Closed', count: counts.done },
+                            { id: 'all' as Shelf, label: 'All', count: counts.all },
                         ]}
                     />
                     <SearchBox
@@ -137,13 +221,17 @@ export const DocList: React.FC<DocListProps> = ({
                         placeholder="Number or customer"
                         className="ak-search--grow"
                     />
-                </div>
+                    <Picker
+                        ariaLabel={`Order the ${noun}`}
+                        value={sort}
+                        onChange={setSort}
+                        options={DOC_SORTS}
+                    />
+                </Toolbar>
             )}
 
             {loading && docs.length === 0 ? (
-                <div style={{ display: 'flex', justifyContent: 'center', padding: '56px 0' }}>
-                    <LoadingSpinner />
-                </div>
+                <SkeletonRows count={6} />
             ) : docs.length === 0 ? (
                 <EmptyState
                     icon={DOC_ICON[docType]}
@@ -161,11 +249,20 @@ export const DocList: React.FC<DocListProps> = ({
                 />
             ) : visible.length === 0 ? (
                 <EmptyState
-                    icon="filter_alt_off"
-                    title="Nothing on this shelf"
+                    icon={search.trim() ? 'search_off' : 'filter_alt_off'}
+                    title={search.trim() ? 'Nothing matches' : 'Nothing on this shelf'}
                     body={search.trim()
                         ? `No ${noun} match “${search.trim()}”.`
                         : `Every one of your ${noun} is somewhere else. Try All.`}
+                    action={(
+                        <button
+                            type="button"
+                            className="ak-btn-ghost"
+                            onClick={() => { setSearch(''); setShelf('all'); }}
+                        >
+                            Show all {noun}
+                        </button>
+                    )}
                 />
             ) : (
                 <>

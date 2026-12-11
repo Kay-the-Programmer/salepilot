@@ -178,3 +178,134 @@ export const daysBetween = (from: string, to: string): number | null => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return null;
     return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 };
+
+/* ------------------------------------------------------ what a shelf adds up to */
+
+export interface DocSummary {
+    /** Still worth chasing: a draft, something sent, something accepted. */
+    open: number;
+    openValue: number;
+    /** Live, and past its date — an expired quotation or an overdue invoice. */
+    late: number;
+    lateValue: number;
+    /** Finished, one way or another. */
+    done: number;
+    /** Issued in the current calendar month, and what they came to. */
+    month: number;
+    monthValue: number;
+}
+
+/** A status nobody is waiting on any more. */
+const CLOSED: DocStatus[] = ['converted', 'cancelled', 'declined'];
+
+/**
+ * The figures that go across the top of a shelf.
+ *
+ * The screen used to show one number — the total of whatever happened to be on
+ * screen — which is a figure about the filter rather than about the business.
+ * What a shop actually wants from a pile of quotations is how much of it is
+ * still live, and from a pile of invoices how much is late. Both are here, and
+ * both are the filter for the documents behind them.
+ *
+ * Deliberately no "paid" or "outstanding": this app issues invoices, and the
+ * money against them lives in the sale it creates. A figure here claiming to
+ * know what is still owed would be a second, wronger answer to a question
+ * Receivables already answers.
+ */
+export const summariseDocs = (docs: SalesDocument[], today: string): DocSummary => {
+    const month = today.slice(0, 7);
+    const sum: DocSummary = {
+        open: 0, openValue: 0, late: 0, lateValue: 0, done: 0, month: 0, monthValue: 0,
+    };
+
+    for (const doc of docs) {
+        const total = Number(doc.total) || 0;
+        const closed = CLOSED.includes(doc.status);
+
+        if (closed) {
+            sum.done += 1;
+        } else {
+            sum.open += 1;
+            sum.openValue += total;
+            // 'expired' is the status a shop sets by hand; the date is the
+            // truth whether or not anybody got round to it.
+            if (doc.status === 'expired' || (doc.validUntil && doc.validUntil < today)) {
+                sum.late += 1;
+                sum.lateValue += total;
+            }
+        }
+
+        if ((doc.issueDate || '').slice(0, 7) === month) {
+            sum.month += 1;
+            sum.monthValue += total;
+        }
+    }
+
+    return sum;
+};
+
+/* --------------------------------------------------------------- sorting */
+
+export type DocSort = 'newest' | 'oldest' | 'largest' | 'customer';
+
+export const DOC_SORTS: { id: DocSort; label: string }[] = [
+    { id: 'newest', label: 'Newest first' },
+    { id: 'oldest', label: 'Oldest first' },
+    { id: 'largest', label: 'Largest first' },
+    { id: 'customer', label: 'By customer' },
+];
+
+/**
+ * Put a shelf in order. A copy, never in place — the caller's array is the
+ * fetched list and sorting it would reorder what the app holds.
+ *
+ * Every comparison falls back to the document number, so the order is total:
+ * two quotations written the same day must not swap places between renders.
+ */
+export const sortDocs = (docs: SalesDocument[], by: DocSort): SalesDocument[] => {
+    const byNumber = (a: SalesDocument, b: SalesDocument) =>
+        a.number.localeCompare(b.number, undefined, { numeric: true });
+
+    return [...docs].sort((a, b) => {
+        switch (by) {
+            case 'oldest':
+                return (a.issueDate || '').localeCompare(b.issueDate || '') || byNumber(a, b);
+            case 'largest':
+                return (Number(b.total) || 0) - (Number(a.total) || 0) || byNumber(a, b);
+            case 'customer':
+                return a.customerName.localeCompare(b.customerName, undefined, { sensitivity: 'base' })
+                    || byNumber(a, b);
+            case 'newest':
+            default:
+                return (b.issueDate || '').localeCompare(a.issueDate || '') || byNumber(b, a);
+        }
+    });
+};
+
+/* ------------------------------------------------------------- duplicating */
+
+/**
+ * The same document again, as a fresh draft.
+ *
+ * A shop quotes the same four items to a different customer, or re-quotes last
+ * month's job at this month's prices, and until now that meant retyping the
+ * lines. The id and the number are dropped so the editor treats it as new and
+ * the server mints the next number; the status and dates are reset so nothing
+ * carries over a claim about something that already happened.
+ *
+ * The line ids go too: they belong to the document being copied, and sending
+ * them back would have the server either reject them or, worse, move them.
+ */
+export const asDuplicate = (doc: SalesDocument, today: string): SalesDocument => ({
+    ...doc,
+    id: undefined as unknown as string,
+    number: '',
+    status: 'draft',
+    issueDate: today,
+    validUntil: doc.validUntil ? addDays(today, daysBetween(doc.issueDate, doc.validUntil) ?? 14) : null,
+    convertedSaleId: null,
+    sourceDocumentId: null,
+    createdByName: null,
+    createdAt: undefined,
+    items: (doc.items || []).map(({ id, lineTotal, ...rest }) => ({ ...rest })),
+});

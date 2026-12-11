@@ -8,6 +8,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import { QrCodeBoard } from '../qr-codes/QrCodeBoard';
 import { Icon } from '../crm/CrmBits';
+import '../standalone/appkit.css';
 import './menu.css';
 
 interface TableCodesProps {
@@ -16,8 +17,8 @@ interface TableCodesProps {
     canManage: boolean;
 }
 
-const inputCls =
-    'w-full bg-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text placeholder-brand-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition';
+/** One input recipe for every standalone app, from the shared kit. */
+const inputCls = 'ak-input';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -145,7 +146,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
 
     if (loading) {
         return (
-            <div className="menu-app">
+            <div className="ak-page menu-app">
                 <p className="text-sm text-brand-text-muted">Loading your table codes…</p>
             </div>
         );
@@ -154,8 +155,8 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
     const on = settings?.enabled === true;
 
     return (
-        <div className="menu-app">
-            <div className="menu-head">
+        <div className="ak-page menu-app">
+            <div className="ak-head">
                 <div>
                     <h1 className="text-2xl font-extrabold text-brand-text">Table codes</h1>
                     <p className="text-sm text-brand-text-muted mt-1">
@@ -163,13 +164,13 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                         land on your till.
                     </p>
                 </div>
-                <button type="button" className="menu-btn-ghost" onClick={load}>
+                <button type="button" className="ak-btn-ghost" onClick={load}>
                     <Icon name="refresh" size={18} /> Refresh
                 </button>
             </div>
 
             {/* 1. The switch. Nothing else matters until this is on. */}
-            <section className="menu-card">
+            <section className="ak-card menu-card">
                 <label className="flex items-start gap-3">
                     <input
                         type="checkbox"
@@ -244,7 +245,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                    open the rooms live in the Rooms app: a grid of identical
                    black squares cannot be told apart, and an owner who prints
                    the wrong poster finds out from a customer. */}
-            <section className="menu-section">
+            <section className="ak-card menu-card">
                 <QrCodeBoard
                     kind="table"
                     venueName={storeSettings?.name || 'Our menu'}
@@ -254,7 +255,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
             </section>
 
             {/* 3. Offers — what members see on the menu, and what they can be texted. */}
-            <section className="menu-section">
+            <section className="ak-card menu-card">
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-brand-text-muted">
                     Offers
                 </h2>
@@ -279,7 +280,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                                 onChange={e => setOfferBody(e.target.value)}
                                 onKeyDown={e => { if (e.key === 'Enter') addOffer(); }}
                             />
-                            <button type="button" className="menu-btn" disabled={!offerTitle.trim() || busy === 'new-offer'} onClick={addOffer}>
+                            <button type="button" className="ak-btn" disabled={!offerTitle.trim() || busy === 'new-offer'} onClick={addOffer}>
                                 Add offer
                             </button>
                         </div>
@@ -291,7 +292,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                 ) : (
                     <ul className="grid gap-2 mt-3">
                         {promotions.map(promo => (
-                            <li key={promo.id} className="flex items-start justify-between gap-3 menu-card" style={{ margin: 0 }}>
+                            <li key={promo.id} className="ak-card menu-card flex items-start justify-between gap-3" style={{ margin: 0 }}>
                                 <div className="min-w-0">
                                     <p className={`text-sm font-bold ${promo.active ? 'text-brand-text' : 'text-brand-text-muted line-through'}`}>
                                         {promo.title}
@@ -307,7 +308,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                                     <div className="flex flex-col gap-1 flex-none">
                                         <button
                                             type="button"
-                                            className="menu-btn-ghost"
+                                            className="ak-btn-ghost"
                                             disabled={busy === promo.id || !promo.active || reach.optedInMembers === 0}
                                             onClick={() => textOffer(promo)}
                                         >
@@ -315,7 +316,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                                         </button>
                                         <button
                                             type="button"
-                                            className="menu-btn-ghost"
+                                            className="ak-btn-ghost"
                                             disabled={busy === promo.id}
                                             onClick={() => toggleOffer(promo)}
                                         >
@@ -331,7 +332,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
 
             {/* 4. Who it brought in. These are CRM customers — this is a window
                    onto them, not a second list. */}
-            <section className="menu-section">
+            <section className="ak-card menu-card">
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-brand-text-muted">
                     {members.length} member{members.length === 1 ? '' : 's'}
                 </h2>

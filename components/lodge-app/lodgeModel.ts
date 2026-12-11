@@ -362,3 +362,24 @@ export const describeStay = (booking: Pick<LodgeBooking, 'checkIn' | 'checkOut'>
     const nights = nightsBetween(booking.checkIn, booking.checkOut);
     return `${nights} night${nights === 1 ? '' : 's'}`;
 };
+
+/**
+ * A calendar day as a desk says it: "today", "tomorrow", then a short date.
+ *
+ * The room tiles printed the raw 'YYYY-MM-DD' — "Out 2026-12-12" — which a
+ * receptionist has to read as a date and then work out against today's before
+ * it means anything. The three days either side of today are the ones that
+ * come up at a front desk, and those are the three worth naming.
+ *
+ * Parsed at UTC noon so the label cannot slip a day in a timezone behind UTC,
+ * the same guard the rest of this file's calendar arithmetic uses.
+ */
+export const describeDay = (date: string, now: string = today()): string => {
+    if (!isCalendarDate(date)) return date;
+    if (date === now) return 'today';
+    if (date === addDays(now, 1)) return 'tomorrow';
+    if (date === addDays(now, -1)) return 'yesterday';
+    return new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, {
+        weekday: 'short', day: 'numeric', month: 'short',
+    });
+};

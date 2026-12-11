@@ -1,73 +1,38 @@
 /*
- * Menu app (restaurants, bars, cafes).
+ * Menu app (restaurants, bars, cafes) — only what the app kit does not give.
  *
- * Follows DESIGN.md: flat white surfaces with a 1px border rather than shadows,
- * navy for structure, orange reserved for conversion (which this screen has
- * none of — nothing here takes money). Rows are 48px tall because this is used
- * on a tablet with a thumb, not a mouse.
+ * This file used to carry its own buttons, its own card, its own empty state
+ * and its own page wrapper, all of which existed already in
+ * standalone/appkit.css as `ak-*`. Two implementations of a button is how one
+ * of them ends up without a focus ring; two implementations of a card is how
+ * this app ended up with 0.5rem corners next to Rooms' 14px ones in the same
+ * app switcher. They are gone, and what is left is the menu itself: a section's
+ * head controls, a dish row, and the spreadsheet preview.
+ *
+ * Follows DESIGN.md: flat surfaces with a 1px hairline rather than shadows,
+ * navy for structure, orange reserved for conversion — which this screen has
+ * none of, because nothing here takes money.
  */
 
-.menu-app {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 24px 16px 64px;
-}
+/* The page is `.ak-page`; this only narrows it. A menu is a column of names and
+   prices, and a 1240px line of it is a worse read, not a better one. */
+.menu-app { max-width: 920px; }
 
-.menu-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
-}
-
-/* --- buttons --- */
-
-.menu-btn,
-.menu-btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 0.5rem;
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    transition: background-color .15s, border-color .15s, opacity .15s;
-}
-
-.menu-btn {
-    background: var(--c-primary);
-    color: #fff;
-    border: 1px solid transparent;
-}
-
-.menu-btn:hover:not(:disabled) { filter: brightness(1.1); }
-
-.menu-btn-ghost {
-    background: transparent;
-    color: var(--c-primary);
-    border: 1px solid var(--c-outline-variant);
-}
-
-.menu-btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--c-primary) 6%, transparent); }
-
-.menu-btn:disabled,
-.menu-btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
-
-/* --- cards --- */
-
-.menu-card,
-.menu-section {
-    background: var(--c-surface-lowest);
-    border: 1px solid var(--c-outline-variant);
-    border-radius: 0.5rem;
+/*
+ * A padded card in a stack, for the upload and codes screens.
+ *
+ * `.ak-card` deliberately carries no padding and no margin, because most of
+ * the kit's uses of it hold rows that have their own. These two properties are
+ * all that is left of what used to be a whole second card implementation, and
+ * they are used as `class="ak-card menu-card"` — the kit draws the card, this
+ * spaces it.
+ */
+.menu-card {
     padding: 16px;
     margin-bottom: 16px;
 }
 
+/* A box and the button that acts on it, on one line. */
 .menu-add-section {
     display: flex;
     gap: 8px;
@@ -75,98 +40,54 @@
     margin-bottom: 12px;
 }
 
-/* Putting a category the business already has onto the menu. Quieter than
- * "Add section", because naming a new one is the usual way in and this is the
- * shortcut for a shop that has been filing stock for a year. */
-.menu-reuse {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.menu-reuse__label {
-    flex: 0 0 auto;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--c-on-surface-variant);
-}
-
-.menu-reuse select {
-    max-width: 260px;
-}
-
 @media (max-width: 640px) {
-    .menu-reuse { flex-wrap: wrap; }
-    .menu-reuse select { max-width: none; }
-}
-
-.menu-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 48px 16px;
-    color: var(--c-on-surface-variant);
-    background: var(--c-surface-lowest);
-    border: 1px dashed var(--c-outline-variant);
-    border-radius: 0.5rem;
+    .menu-add-section { flex-wrap: wrap; }
 }
 
 /* --- sections --- */
 
 /* A hidden section is dimmed rather than removed: the owner needs to see that
    it exists and why the till isn't showing it. */
-.menu-section.is-hidden { opacity: .62; }
-
-.menu-section-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--c-outline-variant);
-}
+.ak-fold.is-hidden { opacity: .62; }
 
 .menu-section-name {
-    flex: 1;
-    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
-    text-align: left;
-    font-size: 16px;
+    min-width: 0;
+    font-size: .9375rem;
     font-weight: 800;
-    color: var(--c-on-bg);
-    min-height: 40px;
+    color: var(--c-on-surface);
 }
 
-.menu-chip {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 0.75rem;
-    background: var(--c-surface-high);
-    color: var(--c-on-surface-variant);
-}
-
+/* How many things are in the section, in the fold's head. */
 .menu-count {
-    font-size: 12px;
-    font-weight: 700;
+    flex: none;
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--c-surface-container);
+    text-align: center;
+    font-size: .75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     color: var(--c-on-surface-variant);
-    min-width: 24px;
-    text-align: right;
 }
 
-.menu-section-actions { display: flex; gap: 2px; }
+.menu-section-actions { display: flex; gap: 2px; flex: none; }
 
 .menu-section-actions button {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 0.5rem;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
     color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: background .15s, color .15s;
 }
 
 .menu-section-actions button:hover:not(:disabled) {
@@ -179,39 +100,74 @@
     color: var(--c-error);
 }
 
-.menu-section-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.menu-section-actions button:disabled { opacity: .3; cursor: not-allowed; }
+
+.menu-section-actions button:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: -2px;
+}
+
+/*
+ * On a phone five 38px buttons are 190px of a 360px screen, sitting beside a
+ * section name and a count. They wrap to their own line under the head instead,
+ * where each is still a real target.
+ */
+@media (max-width: 560px) {
+    .ak-fold > div:first-child { flex-wrap: wrap; }
+    .menu-section-actions { width: 100%; justify-content: flex-end; }
+}
 
 /* --- items --- */
 
+/*
+ * A dish: picture, name, price, whether it counts stock, and the way off the
+ * menu.
+ *
+ * A grid rather than a flex row, so the price column lines up down the section
+ * — on a flex row every price sat wherever the name before it ended, which on
+ * a menu is the one column somebody actually reads vertically.
+ */
 .menu-items { display: flex; flex-direction: column; }
 
 .menu-item {
-    display: flex;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 124px auto 40px;
     align-items: center;
     gap: 8px;
-    min-height: 52px;
+    min-height: 56px;
+    padding: 6px 12px;
     border-bottom: 1px solid var(--c-outline-variant);
 }
 
 .menu-item:last-child { border-bottom: none; }
+
+.menu-items__none {
+    padding: 16px 14px;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--c-on-surface-variant);
+}
 
 /* The name and price are editable in place. They look like text until focused,
    because a menu screen full of input boxes reads as a form to fill in rather
    than a menu to glance at. */
 .menu-item-name,
 .menu-item-price {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 10px;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
-    padding: 8px 10px;
-    font-size: 15px;
-    color: var(--c-on-bg);
-    min-height: 40px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: .9375rem;
+    color: var(--c-on-surface);
 }
 
-.menu-item-name { flex: 1; min-width: 0; font-weight: 600; }
+.menu-item-name { font-weight: 600; }
 
-.menu-item-price { width: 104px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.menu-item-price { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .menu-item-name:hover,
 .menu-item-price:hover { border-color: var(--c-outline-variant); }
@@ -221,25 +177,66 @@
     outline: none;
     background: var(--c-surface-lowest);
     border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 16%, transparent);
 }
 
+/*
+ * The currency in front of the price. Quiet — it is the same character on every
+ * row, so it must not compete with the figure — but hard against it: the symbol
+ * pinned to the left of the column and the figure right-aligned at the other
+ * end reads as two separate things with a hole between them, not as a price.
+ * So the pair is right-aligned as one group.
+ */
+.menu-item-money {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.menu-item-money__unit {
+    flex: none;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+}
+
+/* Narrow, so the symbol and the figure read as one price. The box still holds
+   the longest thing a menu charges — "1250.00" — with room to spare. */
+.menu-item-money > .menu-item-price { flex: 0 1 80px; padding: 8px 8px 8px 4px; }
+
+/* Whether this item counts stock. A button, and it has always been one — but
+   it was styled as a chip with no border and no hover, so nothing said it
+   could be tapped. */
 .menu-track {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 6px 10px;
-    border-radius: 0.75rem;
-    font-size: 12px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 999px;
+    background: transparent;
+    font-family: inherit;
+    font-size: .75rem;
     font-weight: 700;
     white-space: nowrap;
-    background: var(--c-surface-high);
     color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
 }
 
+.menu-track:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-on-surface); }
+
 .menu-track.is-on {
-    background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--c-primary) 40%, transparent);
+    background: color-mix(in srgb, var(--c-primary) 10%, transparent);
     color: var(--c-primary);
 }
+
+.menu-track:disabled { opacity: .5; cursor: not-allowed; }
+
+.menu-track:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 
 .menu-item-remove {
     width: 40px;
@@ -247,21 +244,72 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 0.5rem;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
     color: var(--c-on-surface-variant);
-    flex-shrink: 0;
+    cursor: pointer;
 }
 
-.menu-item-remove:hover:not(:disabled) { background: color-mix(in srgb, var(--c-error) 10%, transparent); color: var(--c-error); }
+.menu-item-remove:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-error) 10%, transparent);
+    color: var(--c-error);
+}
 
+.menu-item-remove:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+/* The row at the end of a section that adds the next dish. */
 .menu-item-add {
     display: flex;
     gap: 8px;
     align-items: center;
-    padding-top: 12px;
+    padding: 12px;
+    border-top: 1px solid var(--c-outline-variant);
+    background: var(--c-surface-container);
 }
 
-.menu-item-add input[type="number"] { width: 112px; flex: none; }
+.menu-item-add > .ak-input { flex: 1; min-width: 0; }
+.menu-item-add__money { flex: 0 0 132px; }
+
+/* --- phone --- */
+
+@media (max-width: 600px) {
+    /*
+     * Two rows: the plate, the name and the way off the menu, then the price
+     * and whether it counts stock. Five columns across 360px means none of
+     * them is tappable.
+     *
+     * Flex with an explicit order, not a grid: the price column has to be wide
+     * enough for the currency and the box together, and a grid cell sized for
+     * the 44px picture above it is not — the symbol hung off the left edge of
+     * the row.
+     */
+    .menu-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .menu-item-pic { order: 1; }
+    .menu-item-name { order: 2; flex: 1 1 auto; width: auto; }
+    .menu-item-remove { order: 3; }
+
+    /* Indented to the width of the picture, so the price lines up under the
+       name rather than under the plate. */
+    .menu-item-money { order: 4; flex: 0 0 auto; margin-left: 52px; }
+    .menu-track { order: 5; margin-left: auto; }
+
+    /* With no column headings above them, the boxes need their own edges back:
+       a borderless box does not read as somewhere to type. */
+    .menu-item-name,
+    .menu-item-price { border-color: var(--c-outline-variant); }
+
+    .menu-item-add { flex-wrap: wrap; }
+    .menu-item-add > .ak-input { flex: 1 1 100%; }
+    .menu-item-add__money { flex: 1 1 auto; }
+}
 
 /* --- upload --- */
 
@@ -274,7 +322,7 @@
     max-height: 340px;
     overflow: auto;
     border: 1px solid var(--c-outline-variant);
-    border-radius: 0.5rem;
+    border-radius: 12px;
 }
 
 .menu-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -299,7 +347,7 @@
 .menu-rejected {
     margin-top: 12px;
     padding: 12px;
-    border-radius: 0.5rem;
+    border-radius: 12px;
     background: color-mix(in srgb, var(--c-error) 8%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-error) 24%, transparent);
 }
@@ -307,24 +355,6 @@
 .menu-rejected ul { margin-top: 6px; font-size: 13px; }
 
 .menu-rejected li { padding: 2px 0; }
-
-/* --- phone --- */
-
-@media (max-width: 600px) {
-    .menu-app { padding: 16px 16px 64px; }
-
-    /* Stacked, because five controls across a 375px screen means none of them
-       is tappable. */
-    .menu-item { flex-wrap: wrap; padding: 10px 0; }
-
-    .menu-item-name { flex: 1 1 100%; }
-
-    .menu-item-add { flex-wrap: wrap; }
-
-    .menu-item-add input:not([type="number"]) { flex: 1 1 100%; }
-
-    .menu-add-section { flex-wrap: wrap; }
-}
 
 /* --- a picture on the menu row --------------------------------------------
  *
@@ -348,6 +378,14 @@
 }
 
 .menu-item-pic:hover { border-color: var(--c-primary); color: var(--c-primary); }
+
+/* The input inside is visually hidden, so the ring has to be drawn here or a
+   keyboard user tabbing the row never sees where they are. */
+.menu-item-pic:focus-within {
+    border-color: var(--c-primary);
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
 
 .menu-item-pic img {
     width: 100%;
@@ -379,6 +417,10 @@
 }
 
 @keyframes menu-pic-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-item-pic__busy::after { animation: none; }
+}
 
 /* The code-kind picker sits beside the label box and stays narrow: it is a
    choice between two things, not a field anyone types in. */

@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
-import { Chip, Disclosure, EmptyState, Field, Sheet, StepPicker } from '../standalone/AppKit';
+import {
+    Chip, Disclosure, EmptyState, Field, Figures, SearchBox, Sheet, SkeletonTiles, StepPicker, Toolbar,
+} from '../standalone/AppKit';
 import DayNav from './DayNav';
 import {
     ROOM_STATE_LABEL,
+    describeDay,
     lodgeMoney,
     addDays,
     roomStateOn,
@@ -65,6 +68,18 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
     const [editing, setEditing] = useState<LodgeRoom | null>(null);
     const [booking, setBooking] = useState<LodgeRoom | null>(null);
     const [saving, setSaving] = useState(false);
+
+    /**
+     * Which rooms the floor is showing, and the box for finding one by name.
+     *
+     * The counts used to be a sentence — "4 free · 2 arriving · 9 occupied" —
+     * under the title. A sentence cannot be tapped, and a desk reading
+     * "4 free" wants the four. So the counts became the filter, and a lodge
+     * with thirty rooms got a search box, because scanning thirty tiles for
+     * "214" is not how anybody finds a room.
+     */
+    const [only, setOnly] = useState<RoomState | 'all'>('all');
+    const [search, setSearch] = useState('');
 
     const counts = useMemo(() => summariseRooms(rooms, date), [rooms, date]);
     const roomTypes = useMemo(
@@ -254,6 +269,24 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
         [rooms, date],
     );
 
+    /** The floor as it is being looked at: one state, or a name typed in. */
+    const shown = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        return sorted.filter(room => {
+            if (only !== 'all' && roomStateOn(room, date) !== only) return false;
+            if (!q) return true;
+            return room.name.toLowerCase().includes(q)
+                || room.roomType.toLowerCase().includes(q)
+                || (room.currentGuestName || '').toLowerCase().includes(q);
+        });
+    }, [sorted, only, search, date]);
+
+    /** A figure is a filter: tapping it again goes back to the whole floor. */
+    const pick = (state: RoomState) => setOnly(prev => (prev === state ? 'all' : state));
+
+    // A search box earns its place once the floor is longer than a glance.
+    const bigFloor = rooms.length >= 10;
+
     return (
         <>
             <header className="ak-head">
@@ -262,12 +295,11 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                     <p className="ak-head__sub">
                         {rooms.length === 0
                             ? 'No rooms yet'
-                            : `${counts.free} free · ${counts.arriving} arriving · ${counts.occupied} occupied`
-                              + (counts.out_of_service ? ` · ${counts.out_of_service} out of service` : '')}
+                            : `${rooms.length} room${rooms.length === 1 ? '' : 's'}`
+                              + (only === 'all' ? '' : ` · showing ${ROOM_STATE_LABEL[only].toLowerCase()}`)}
                     </p>
                 </div>
                 <div className="ak-head__actions">
-                    {rooms.length > 0 && <DayNav date={date} onChange={onDateChange} />}
                     {canManageRooms && rooms.length > 0 && (
                         <button type="button" className="ak-btn-ghost" onClick={openAdd}>
                             <Icon name="add" size={18} /> Add a room
@@ -276,9 +308,71 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                 </div>
             </header>
 
-            {loading && rooms.length === 0 && (
-                <div className="ak-empty"><span>Loading your rooms…</span></div>
+            {rooms.length > 0 && (
+                <>
+                    <Figures
+                        items={[
+                            {
+                                label: 'Free tonight',
+                                value: counts.free,
+                                note: counts.free > 0 ? 'Still sellable' : 'Full house',
+                                tone: counts.free > 0 ? 'good' : 'plain',
+                                onClick: () => pick('free'),
+                                active: only === 'free',
+                            },
+                            {
+                                label: 'Arriving',
+                                value: counts.arriving,
+                                note: counts.arriving > 0 ? 'To check in' : 'Nobody due',
+                                onClick: () => pick('arriving'),
+                                active: only === 'arriving',
+                            },
+                            {
+                                label: 'Occupied',
+                                value: counts.occupied,
+                                note: 'Guests in house',
+                                onClick: () => pick('occupied'),
+                                active: only === 'occupied',
+                            },
+                            // Only when there is one: a lodge with every room
+                            // working does not need to be told so.
+                            ...(counts.out_of_service > 0
+                                ? [{
+                                    label: 'Out of service',
+                                    value: counts.out_of_service,
+                                    note: 'Not sellable',
+                                    tone: 'bad' as const,
+                                    onClick: () => pick('out_of_service'),
+                                    active: only === 'out_of_service',
+                                }]
+                                : []),
+                        ]}
+                    />
+
+                    {/* The night being looked at, beside the way to find a room.
+                        It used to sit in the header's action row, where on a
+                        phone it wrapped under "Add a room" and read as a second
+                        button. */}
+                    <Toolbar>
+                        <DayNav date={date} onChange={onDateChange} />
+                        {bigFloor && (
+                            <SearchBox
+                                value={search}
+                                onChange={setSearch}
+                                placeholder="Room or guest"
+                                className="ak-search--grow"
+                            />
+                        )}
+                        {only !== 'all' && (
+                            <button type="button" className="ak-seg" onClick={() => setOnly('all')}>
+                                Show every room
+                            </button>
+                        )}
+                    </Toolbar>
+                </>
             )}
+
+            {loading && rooms.length === 0 && <SkeletonTiles count={8} />}
 
             {!loading && rooms.length === 0 && (
                 <EmptyState
@@ -295,9 +389,28 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                 />
             )}
 
-            {rooms.length > 0 && (
+            {rooms.length > 0 && shown.length === 0 && (
+                <EmptyState
+                    icon={search.trim() ? 'search_off' : 'filter_alt_off'}
+                    title={search.trim() ? 'No room matches' : `Nothing ${ROOM_STATE_LABEL[only as RoomState].toLowerCase()}`}
+                    body={search.trim()
+                        ? `No room, type or guest matches “${search.trim()}”.`
+                        : 'Every room is doing something else tonight.'}
+                    action={(
+                        <button
+                            type="button"
+                            className="ak-btn-ghost"
+                            onClick={() => { setSearch(''); setOnly('all'); }}
+                        >
+                            Show every room
+                        </button>
+                    )}
+                />
+            )}
+
+            {shown.length > 0 && (
                 <div className="lodge-floor">
-                    {sorted.map(room => {
+                    {shown.map(room => {
                         const state = roomStateOn(room, date);
                         const bookingId = room.currentBookingId;
                         // The one move this room is waiting for, if any. Only on
@@ -317,7 +430,7 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                             <div key={room.id} className="lodge-room-slot">
                                 <button
                                     type="button"
-                                    className={`lodge-room is-${state}`}
+                                    className={`lodge-room is-${state}${quick ? ' has-quick' : ''}`}
                                     onClick={() => {
                                         if (bookingId) onOpenBooking(bookingId);
                                         else if (state === 'free') openBook(room);
@@ -329,22 +442,55 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                                         openEdit(room);
                                     }}
                                 >
-                                    <span className="lodge-room__name">{room.name}</span>
-                                    <Chip tone={STATE_TONE[state]}>{ROOM_STATE_LABEL[state]}</Chip>
-                                    {room.currentGuestName
-                                        ? (
-                                            <>
-                                                <span className="lodge-room__guest">{room.currentGuestName}</span>
-                                                <span className="lodge-room__type">
-                                                    {state === 'occupied'
-                                                        ? `out ${room.currentCheckOut}`
-                                                        : `in ${room.currentCheckIn}`}
-                                                </span>
-                                            </>
-                                        )
-                                        : <span className="lodge-room__type">{room.roomType}</span>}
-                                    <span className="lodge-room__rate">
-                                        {lodgeMoney(room.rate, storeSettings)} a night
+                                    {/*
+                                      * Three bands: what the room is called and
+                                      * what it is doing, then who is in it, then
+                                      * the rate.
+                                      *
+                                      * It used to be a flex column with the rate
+                                      * positioned absolutely over 46px of
+                                      * reserved bottom padding — so a long room
+                                      * type pushed the guest's name into the
+                                      * rate, and a tile with no quick action
+                                      * still carried the hole where one would
+                                      * have gone.
+                                      */}
+                                    <span className="lodge-room__top">
+                                        <span className="lodge-room__name">{room.name}</span>
+                                        <Chip tone={STATE_TONE[state]}>{ROOM_STATE_LABEL[state]}</Chip>
+                                    </span>
+
+                                    <span className="lodge-room__body">
+                                        {room.currentGuestName
+                                            ? (
+                                                <>
+                                                    <span className="lodge-room__guest">{room.currentGuestName}</span>
+                                                    <span className="lodge-room__type">
+                                                        {state === 'occupied'
+                                                            ? `Leaves ${describeDay(room.currentCheckOut || '', date)}`
+                                                            : `Arrives ${describeDay(room.currentCheckIn || '', date)}`}
+                                                    </span>
+                                                </>
+                                            )
+                                            : (
+                                                <>
+                                                    <span className="lodge-room__type">{room.roomType}</span>
+                                                    {room.capacity
+                                                        ? (
+                                                            <span className="lodge-room__type">
+                                                                Sleeps {room.capacity}
+                                                            </span>
+                                                        )
+                                                        : null}
+                                                </>
+                                            )}
+                                    </span>
+
+                                    <span className="lodge-room__foot">
+                                        <span className="lodge-room__rate">
+                                            {lodgeMoney(room.rate, storeSettings)}
+                                            <span className="lodge-room__per"> a night</span>
+                                        </span>
                                     </span>
                                 </button>
 
@@ -393,6 +539,16 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                     onClose={() => { setAdding(false); setEditing(null); }}
                     footer={(
                         <>
+                            {/* Why the button is off. Without it an owner who
+                                typed a name and no rate had a dead button and
+                                nothing on screen saying which box was empty. */}
+                            {!roomPayload() && (
+                                <p className="ak-note" style={{ textAlign: 'center', margin: 0 }}>
+                                    {roomForm.name.trim() === ''
+                                        ? 'Give the room a name or number.'
+                                        : 'Give the room a nightly rate.'}
+                                </p>
+                            )}
                             <button
                                 type="button"
                                 className="ak-btn"
@@ -585,7 +741,9 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                                       + ` · ${lodgeMoney(bookingRate * bookForm.nights, storeSettings)}`}
                             </button>
                             <p className="ak-note" style={{ textAlign: 'center' }}>
-                                Nothing is charged now — the guest pays when they check in.
+                                {bookForm.guestName.trim() === ''
+                                    ? 'Enter the guest’s name to take the booking.'
+                                    : 'Nothing is charged now — the guest pays when they check in.'}
                             </p>
                         </>
                     )}

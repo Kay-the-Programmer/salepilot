@@ -752,3 +752,368 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 
 .lodge-photo--add:hover { border-color: var(--c-primary); color: var(--c-primary); }
 .lodge-photo--add.is-busy { opacity: 0.6; cursor: wait; }
+
+/* ==========================================================================
+ * Added in the December polish pass: the shapes all three standalone apps
+ * were each solving badly on their own.
+ *
+ * Quotes & Invoices had a toolbar built out of `.ak-head` (a page header
+ * pretending to be a filter bar), Rooms had its counts as a sentence of prose
+ * nobody could act on, and the Menu app had none of this because it was not
+ * built on the kit at all. Rather than three versions, here they are once.
+ * ========================================================================== */
+
+/* -------------------------------------------------------------- the toolbar */
+
+/*
+ * Filters on the left, search on the right, wrapping to two lines on a phone.
+ *
+ * This is NOT `.ak-head`: a page header aligns to `flex-start` so a tall title
+ * block and a short button line up at the top, and using it for a row of chips
+ * and a search box left them misaligned by a couple of pixels on every screen
+ * that did it.
+ */
+.ak-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.ak-toolbar > .ak-segmented { flex: 0 1 auto; }
+
+/*
+ * Sticky, so a long list keeps its filters and its search in reach.
+ *
+ * `.crm-body` is the scrolling box on a desktop and the window scrolls on a
+ * phone; sticky works against whichever one it is, so this needs no
+ * breakpoint. The background is opaque because rows scroll underneath it.
+ */
+.ak-toolbar--stick {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    margin: 0 -16px 14px;
+    padding: 10px 16px;
+    background: var(--c-surface, #f7fafc);
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+/* A plain select used as a control in a toolbar — "Newest first". Narrower
+   than a field, because it is a choice and not something to type in. */
+.ak-pick {
+    min-height: 36px;
+    padding: 0 30px 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--c-outline-variant);
+    background: var(--c-surface-lowest);
+    font-family: inherit;
+    font-size: .8125rem;
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    /* The native arrow, drawn so the control can be a pill. */
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+
+.ak-pick:hover { border-color: var(--c-primary); color: var(--c-on-surface); }
+
+/* ------------------------------------------------------------ figures strip */
+
+/*
+ * Three or four numbers that say what this screen adds up to — and, where the
+ * figure names a subset, double as the filter for it.
+ *
+ * A shop looking at a shelf of invoices wants one thing before anything else:
+ * how much of this is still owed. Rooms wants how many it can still sell
+ * tonight. Both were prose in a subtitle, which cannot be tapped and cannot
+ * be read at a glance across a counter.
+ */
+.ak-figs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ak-fig {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 11px 13px;
+    text-align: left;
+    font-family: inherit;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 14px;
+    transition: border-color .15s, background .15s;
+}
+
+/* Only the ones that filter something are buttons; the rest are plain blocks,
+   so nothing invites a tap that does nothing. */
+button.ak-fig { cursor: pointer; }
+button.ak-fig:hover { border-color: var(--c-primary); }
+
+button.ak-fig.is-on {
+    border-color: var(--c-primary);
+    background: color-mix(in srgb, var(--c-primary) 7%, var(--c-surface-lowest));
+}
+
+.ak-fig__label {
+    font-size: .6875rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-fig__value {
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--c-on-surface);
+}
+
+/* A figure that is a problem — money overdue, rooms out of service. Stated in
+   the error colour, because the point of putting it here is to be noticed. */
+.ak-fig.is-bad .ak-fig__value { color: var(--c-error); }
+.ak-fig.is-good .ak-fig__value { color: #1b8a5a; }
+.dark .ak-fig.is-good .ak-fig__value { color: #4cc38a; }
+
+.ak-fig__note {
+    font-size: .6875rem;
+    line-height: 1.4;
+    color: var(--c-on-surface-variant);
+}
+
+/* --------------------------------------------------------------- skeletons */
+
+/*
+ * A shape where the content will be, rather than a spinner in the middle of an
+ * empty page. A desk on a slow connection then sees the screen it is about to
+ * get, which is the difference between "loading" and "broken".
+ */
+.ak-skel {
+    background: linear-gradient(
+        90deg,
+        var(--c-surface-container) 25%,
+        var(--c-surface-container-high, var(--c-surface-variant)) 37%,
+        var(--c-surface-container) 63%
+    );
+    background-size: 400% 100%;
+    border-radius: 8px;
+    animation: ak-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ak-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+.ak-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+.ak-skel-row:last-child { border-bottom: none; }
+.ak-skel-row__main { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+.ak-skel-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 10px;
+}
+
+.ak-skel-tile {
+    min-height: 124px;
+    border-radius: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ak-skel { animation: none; }
+}
+
+/* ------------------------------------------------------------- collapsible */
+
+/*
+ * A card whose head is the switch that opens it.
+ *
+ * The Menu app needs this: a venue with eleven sections and ninety dishes
+ * cannot work on a page eleven screens tall, and collapsing the eight it is
+ * not editing is the whole difference.
+ */
+.ak-fold { overflow: hidden; }
+
+.ak-fold__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 10px 8px 6px;
+    text-align: left;
+    font-family: inherit;
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ak-fold__head:hover { background: color-mix(in srgb, var(--c-primary) 4%, transparent); }
+
+/* The caret, which turns rather than being swapped for a different glyph —
+   one element, so it can animate and cannot get out of step with the state. */
+.ak-fold__caret {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--c-on-surface-variant);
+    transition: transform .18s var(--c-ease, ease);
+}
+
+.ak-fold.is-open .ak-fold__caret { transform: rotate(90deg); }
+
+.ak-fold__body { border-top: 1px solid var(--c-outline-variant); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ak-fold__caret { transition: none; }
+}
+
+/* ----------------------------------------------------------- money in a box */
+
+/*
+ * A number field with the currency in front of it.
+ *
+ * A bare box with "45" in it is ambiguous on a menu and on a quotation, and
+ * every screen that wanted this was writing its own flexbox around an input.
+ */
+.ak-money {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.ak-money__unit {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 0 9px;
+    border: 1px solid var(--c-outline-variant);
+    border-right: none;
+    border-radius: 10px 0 0 10px;
+    background: var(--c-surface-container);
+    font-size: .75rem;
+    font-weight: 800;
+    color: var(--c-on-surface-variant);
+}
+
+.ak-money > .ak-input {
+    border-radius: 0 10px 10px 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The focus ring has to cover the unit too, or the control reads as two. */
+.ak-money:focus-within > .ak-money__unit { border-color: var(--c-primary); }
+
+/* --------------------------------------------------- keyboard: a visible ring
+ *
+ * Every interactive shape in the kit, in one rule. Without it a keyboard user
+ * tabbing a sheet of fields has no idea where they are — which was true of all
+ * of these until now, because the browser's own outline is suppressed by the
+ * borders and backgrounds these set.
+ */
+.ak-btn:focus-visible,
+.ak-btn-ghost:focus-visible,
+.ak-btn-pay:focus-visible,
+.ak-btn-danger:focus-visible,
+.ak-seg:focus-visible,
+.ak-step:focus-visible,
+.ak-tender:focus-visible,
+.ak-row:focus-visible,
+.ak-fig:focus-visible,
+.ak-fold__head:focus-visible,
+.ak-pick:focus-visible,
+.ak-more:focus-visible,
+.ak-addline:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+/* On a filled navy button the navy ring is invisible, so it inverts. */
+.ak-btn:focus-visible,
+.ak-seg.is-on:focus-visible { outline-color: var(--c-on-primary); outline-offset: -4px; }
+
+/* ----------------------------------------------- rows that fit on a phone
+ *
+ * A row carrying a name, a line of meta, two chips, an amount and a chevron is
+ * six things on a 360px screen. It used to simply truncate: the customer's name
+ * became "Mwale Hardwa…" and the amount was pushed off. Now the chips and the
+ * amount drop to a second line under the name, which is what a list of
+ * documents looks like in every app that has thought about it.
+ */
+@media (max-width: 560px) {
+    .ak-row {
+        flex-wrap: wrap;
+        row-gap: 6px;
+        padding: 11px 12px;
+    }
+
+    .ak-row__main { flex: 1 1 100%; }
+    .ak-row__amount { margin-left: auto; }
+    .ak-row__chev { display: none; }
+}
+
+/* ------------------------------------------------------- tables on a phone */
+
+/* A table that cannot shrink any further scrolls sideways inside its card
+   rather than pushing the whole page wide. */
+.ak-tablewrap { width: 100%; overflow-x: auto; }
+
+/* ---------------------------------------------------- sheets that move in
+ *
+ * A dialog that simply appears is read as a page change; one that rises from
+ * the bottom of a phone or settles in the middle of a desktop is read as
+ * something on top of what you were doing — which is what it is, and what
+ * tells a user Escape will put it back.
+ */
+@keyframes ak-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ak-sheet-up { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ak-sheet-in { from { transform: translateX(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.ak-scrim { animation: ak-scrim-in .16s ease both; }
+.ak-sheet { animation: ak-sheet-up .2s var(--c-ease, cubic-bezier(.2, .7, .3, 1)) both; }
+.ak-sheet--drawer { animation-name: ak-sheet-in; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ak-scrim, .ak-sheet { animation: none; }
+}
+
+/* While a sheet is open the page behind it does not scroll. Both boxes are
+   named because the rail layout scrolls `.crm-body` on a desktop and the
+   document on a phone. */
+.ak-modal-open body,
+body.ak-modal-open { overflow: hidden; }
+.ak-modal-open .crm-body { overflow: hidden; }
+
+/* ------------------------------------------------------------ a quiet divider */
+
+.ak-rule {
+    height: 1px;
+    margin: 16px 0;
+    background: var(--c-outline-variant);
+    border: none;
+}

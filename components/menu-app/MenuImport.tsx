@@ -11,6 +11,8 @@ import {
     parseMenuCsv,
     sectionsIn,
 } from './menuModel';
+import '../standalone/appkit.css';
+import './menu.css';
 
 interface MenuImportProps {
     products: Product[];
@@ -19,8 +21,8 @@ interface MenuImportProps {
     onDone: () => void;
 }
 
-const inputCls =
-    'w-full bg-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text placeholder-brand-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition';
+/** One input recipe for every standalone app, from the shared kit. */
+const inputCls = 'ak-input';
 
 /**
  * Upload a menu from a spreadsheet.
@@ -160,22 +162,22 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
     };
 
     return (
-        <div className="menu-app">
-            <header className="menu-head">
+        <div className="ak-page menu-app">
+            <header className="ak-head">
                 <div>
                     <h1 className="text-xl font-extrabold text-brand-text">Upload your menu</h1>
                     <p className="text-sm text-brand-text-muted mt-0.5">
                         From a spreadsheet, or pasted straight in. Nothing is saved until you’ve checked it.
                     </p>
                 </div>
-                <button type="button" className="menu-btn-ghost" onClick={downloadTemplate}>
+                <button type="button" className="ak-btn-ghost" onClick={downloadTemplate}>
                     <Icon name="download" size={18} /> Example file
                 </button>
             </header>
 
-            <div className="menu-card">
+            <div className="ak-card menu-card">
                 <div className="menu-upload-row">
-                    <button type="button" className="menu-btn-ghost" onClick={() => fileRef.current?.click()}>
+                    <button type="button" className="ak-btn-ghost" onClick={() => fileRef.current?.click()}>
                         <Icon name="upload_file" size={18} /> Choose a CSV file
                     </button>
                     {fileName && <span className="text-sm text-brand-text-muted truncate">{fileName}</span>}
@@ -203,7 +205,7 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
             </div>
 
             {parsed && (
-                <div className="menu-card">
+                <div className="ak-card menu-card">
                     <h2 className="text-base font-bold text-brand-text">
                         {parsed.rows.length} item{parsed.rows.length === 1 ? '' : 's'} read
                         {sections.length > 0 && ` in ${sections.length} section${sections.length === 1 ? '' : 's'}`}
@@ -265,7 +267,7 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
                     <div className="menu-upload-actions">
                         <button
                             type="button"
-                            className="menu-btn"
+                            className="ak-btn"
                             disabled={saving || parsed.rows.length === 0}
                             onClick={save}
                         >
@@ -273,7 +275,7 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
                                 ? `Adding… ${progress ? `${progress.done}/${progress.total}` : ''}`
                                 : `Add ${parsed.rows.length} item${parsed.rows.length === 1 ? '' : 's'} to the menu`}
                         </button>
-                        <button type="button" className="menu-btn-ghost" disabled={saving} onClick={() => { setText(''); setFileName(''); }}>
+                        <button type="button" className="ak-btn-ghost" disabled={saving} onClick={() => { setText(''); setFileName(''); }}>
                             Clear
                         </button>
                     </div>

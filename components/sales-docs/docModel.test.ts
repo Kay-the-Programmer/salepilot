@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, docTaxLabel, dueState, nextStep, shareMessage } from './docModel';
+import {
+    addDays, asDuplicate, daysBetween, docTaxLabel, dueState, nextStep, shareMessage,
+    sortDocs, summariseDocs,
+} from './docModel';
 import type { SalesDocument } from './types';
 
 const doc = (over: Partial<SalesDocument>): SalesDocument => ({
@@ -132,5 +135,126 @@ describe('shareMessage', () => {
             bankAccounts: [{ id: 'b1', bankName: 'Zanaco', showOnInvoices: false }],
         } as any;
         expect(shareMessage(doc({ docType: 'invoice' }), settings, money, date)).not.toContain('Zanaco');
+    });
+});
+
+describe('summariseDocs — the figures across the top of a shelf', () => {
+    const today = '2026-03-15';
+
+    it('counts what is still live and what it comes to', () => {
+        const s = summariseDocs([
+            doc({ id: 'a', status: 'draft', total: 100 }),
+            doc({ id: 'b', status: 'sent', total: 200 }),
+            doc({ id: 'c', status: 'accepted', total: 300 }),
+            doc({ id: 'd', status: 'converted', total: 900 }),
+            doc({ id: 'e', status: 'cancelled', total: 900 }),
+            doc({ id: 'f', status: 'declined', total: 900 }),
+        ], today);
+        expect(s.open).toBe(3);
+        expect(s.openValue).toBe(600);
+        expect(s.done).toBe(3);
+    });
+
+    it('counts a live document past its date as late, whatever its status says', () => {
+        // The point of the figure: nobody got round to marking it expired, and
+        // it is still the one that needs chasing.
+        const s = summariseDocs([
+            doc({ id: 'a', status: 'sent', validUntil: '2026-03-01', total: 500 }),
+            doc({ id: 'b', status: 'sent', validUntil: '2026-04-01', total: 500 }),
+        ], today);
+        expect(s.late).toBe(1);
+        expect(s.lateValue).toBe(500);
+    });
+
+    it('leaves a finished document out of late, even one long past its date', () => {
+        const s = summariseDocs([
+            doc({ status: 'converted', validUntil: '2026-01-01' }),
+        ], today);
+        expect(s.late).toBe(0);
+    });
+
+    it('counts this calendar month by issue date, not by status', () => {
+        const s = summariseDocs([
+            doc({ id: 'a', issueDate: '2026-03-02', total: 100 }),
+            doc({ id: 'b', issueDate: '2026-03-31', total: 200, status: 'cancelled' }),
+            doc({ id: 'c', issueDate: '2026-02-28', total: 400 }),
+        ], today);
+        expect(s.month).toBe(2);
+        expect(s.monthValue).toBe(300);
+    });
+
+    it('adds an empty shelf up to zeroes rather than NaN', () => {
+        expect(summariseDocs([], today)).toEqual({
+            open: 0, openValue: 0, late: 0, lateValue: 0, done: 0, month: 0, monthValue: 0,
+        });
+    });
+});
+
+describe('sortDocs', () => {
+    const a = doc({ id: 'a', number: 'QT-0001', issueDate: '2026-03-01', total: 300, customerName: 'Zebra Ltd' });
+    const b = doc({ id: 'b', number: 'QT-0002', issueDate: '2026-03-05', total: 100, customerName: 'Acme Ltd' });
+    const c = doc({ id: 'c', number: 'QT-0003', issueDate: '2026-03-05', total: 200, customerName: 'Mwale' });
+
+    it('never reorders the caller\'s array', () => {
+        const list = [a, b, c];
+        sortDocs(list, 'largest');
+        expect(list.map(d => d.id)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('puts the newest, the oldest, the largest and the customer first in turn', () => {
+        expect(sortDocs([a, b, c], 'newest')[0].issueDate).toBe('2026-03-05');
+        expect(sortDocs([a, b, c], 'oldest')[0].id).toBe('a');
+        expect(sortDocs([a, b, c], 'largest')[0].id).toBe('a');
+        expect(sortDocs([a, b, c], 'customer')[0].customerName).toBe('Acme Ltd');
+    });
+
+    it('breaks a tie by number, so the order cannot wobble between renders', () => {
+        // b and c are the same day. Whichever way round they arrive, the result
+        // is the same — which is what stops rows swapping places as you type.
+        expect(sortDocs([b, c], 'newest').map(d => d.id))
+            .toEqual(sortDocs([c, b], 'newest').map(d => d.id));
+    });
+});
+
+describe('asDuplicate', () => {
+    const source = doc({
+        id: 'd9',
+        number: 'QT-0042',
+        status: 'converted',
+        issueDate: '2026-01-10',
+        validUntil: '2026-01-24',
+        convertedSaleId: 'sale-1',
+        createdByName: 'Chanda',
+        items: [{ id: 'line-1', name: 'Cement', quantity: 2, unitPrice: 120, lineTotal: 240 }],
+    });
+    const copy = asDuplicate(source, '2026-03-15');
+
+    it('comes back as an unsaved draft, so the server mints the next number', () => {
+        expect(copy.id).toBeUndefined();
+        expect(copy.number).toBe('');
+        expect(copy.status).toBe('draft');
+    });
+
+    it('carries nothing that claimed something already happened', () => {
+        expect(copy.convertedSaleId).toBeNull();
+        expect(copy.createdByName).toBeNull();
+        expect(copy.createdAt).toBeUndefined();
+    });
+
+    it('keeps the lines but not their ids — they belong to the original', () => {
+        expect(copy.items).toHaveLength(1);
+        expect(copy.items?.[0].name).toBe('Cement');
+        expect(copy.items?.[0].id).toBeUndefined();
+        expect(copy.items?.[0].lineTotal).toBeUndefined();
+    });
+
+    it('dates it today and keeps the same validity window', () => {
+        expect(copy.issueDate).toBe('2026-03-15');
+        // 14 days on the original, so 14 days on the copy.
+        expect(copy.validUntil).toBe('2026-03-29');
+    });
+
+    it('leaves a document with no validity date without one', () => {
+        expect(asDuplicate(doc({ validUntil: null }), '2026-03-15').validUntil).toBeNull();
     });
 });

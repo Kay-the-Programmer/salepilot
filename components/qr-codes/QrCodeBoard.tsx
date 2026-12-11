@@ -6,6 +6,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import { printHtml } from '../../utils/printHtml';
 import { Icon } from '../crm/CrmBits';
+import '../standalone/appkit.css';
 import '../menu-app/menu.css';
 
 /**
@@ -265,7 +266,7 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                     {liveCodes.length} {liveCodes.length === 1 ? copy.noun : copy.nounPlural} in use
                 </h2>
                 {liveCodes.length > 0 && (
-                    <button type="button" className="menu-btn-ghost" onClick={() => print(liveCodes)}>
+                    <button type="button" className="ak-btn-ghost" onClick={() => print(liveCodes)}>
                         <Icon name="print" size={18} /> Print them all
                     </button>
                 )}
@@ -274,17 +275,17 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
             {canManage && (
                 <div className="menu-add-section mt-3">
                     <input
-                        className="w-full bg-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text placeholder-brand-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition"
+                        className="ak-input"
                         placeholder={copy.placeholder}
                         value={newLabel}
                         onChange={e => setNewLabel(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') addCode(); }}
                     />
-                    <button type="button" className="menu-btn" disabled={!newLabel.trim() || busy === 'new-code'} onClick={addCode}>
+                    <button type="button" className="ak-btn" disabled={!newLabel.trim() || busy === 'new-code'} onClick={addCode}>
                         Add
                     </button>
                     {allowBatch && (
-                        <button type="button" className="menu-btn-ghost" disabled={busy === 'batch'} onClick={() => addBatch(10)}>
+                        <button type="button" className="ak-btn-ghost" disabled={busy === 'batch'} onClick={() => addBatch(10)}>
                             + 10 tables
                         </button>
                     )}
@@ -292,7 +293,7 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
             )}
 
             {liveCodes.length === 0 ? (
-                <div className="menu-empty mt-3">
+                <div className="ak-empty mt-3">
                     <Icon name="qr_code_2" size={36} />
                     <p className="font-bold mt-2">{copy.emptyTitle}</p>
                     <p className="text-sm mt-1">{copy.emptyHint}</p>
@@ -300,11 +301,11 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
             ) : (
                 <ul className="grid gap-3 mt-3 sm:grid-cols-2 lg:grid-cols-3">
                     {liveCodes.map(code => (
-                        <li key={code.id} className="menu-card" style={{ margin: 0 }}>
+                        <li key={code.id} className="ak-card menu-card" style={{ margin: 0 }}>
                             {renaming?.id === code.id ? (
                                 <div className="flex gap-2">
                                     <input
-                                        className="w-full bg-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text outline-none focus:border-primary"
+                                        className="ak-input"
                                         value={renaming.label}
                                         autoFocus
                                         onChange={e => setRenaming({ id: code.id, label: e.target.value })}
@@ -313,7 +314,7 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                                             if (e.key === 'Escape') setRenaming(null);
                                         }}
                                     />
-                                    <button type="button" className="menu-btn" disabled={busy === code.id} onClick={saveRename}>Save</button>
+                                    <button type="button" className="ak-btn" disabled={busy === code.id} onClick={saveRename}>Save</button>
                                 </div>
                             ) : (
                                 <div className="flex items-start justify-between gap-2">
@@ -347,16 +348,16 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                             </button>
 
                             <div className="flex gap-2 mt-3">
-                                <button type="button" className="menu-btn-ghost flex-1" onClick={() => print([code])}>
+                                <button type="button" className="ak-btn-ghost flex-1" onClick={() => print([code])}>
                                     <Icon name="print" size={16} /> Print
                                 </button>
-                                <button type="button" className="menu-btn-ghost" onClick={() => copyLink(code)} aria-label={`Copy the link for ${code.label}`}>
+                                <button type="button" className="ak-btn-ghost" onClick={() => copyLink(code)} aria-label={`Copy the link for ${code.label}`}>
                                     <Icon name="link" size={16} />
                                 </button>
                                 {canManage && (
                                     <button
                                         type="button"
-                                        className="menu-btn-ghost"
+                                        className="ak-btn-ghost"
                                         disabled={busy === code.id}
                                         onClick={() => setActive(code, false)}
                                         aria-label={`Retire ${code.label}`}
@@ -382,7 +383,7 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                                 {canManage && (
                                     <button
                                         type="button"
-                                        className="menu-btn-ghost"
+                                        className="ak-btn-ghost"
                                         disabled={busy === code.id}
                                         onClick={() => setActive(code, true)}
                                     >
@@ -409,7 +410,7 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                         <p className="text-lg font-extrabold text-slate-900">{showing.label}</p>
                         {qr[showing.id] && <img src={qr[showing.id]} alt="" className="w-full mt-3" />}
                         <p className="text-xs text-slate-500 mt-2 break-all">{showing.url}</p>
-                        <button type="button" className="menu-btn mt-4 w-full justify-center" onClick={() => setShowing(null)}>
+                        <button type="button" className="ak-btn mt-4 w-full justify-center" onClick={() => setShowing(null)}>
                             Done
                         </button>
                     </div>

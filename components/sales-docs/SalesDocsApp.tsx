@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User, StoreSettings, Customer, Product, Sale } from '../../types';
 import { api } from '../../services/api';
 import { formatCurrency } from '../../utils/currency';
+import { toDateInputValue } from '../../utils/date';
 import { announceLogoUpdate } from '../../utils/pdfDocument';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
@@ -10,6 +11,7 @@ import { Banner } from '../standalone/AppKit';
 import DocList from './DocList';
 import DocDetail from './DocDetail';
 import DocEditor from './DocEditor';
+import { asDuplicate } from './docModel';
 import { DocStatus, DocType, DOC_ICON, DOC_LABEL, DOC_TYPES, SalesDocument, STATUS_LABEL } from './types';
 import './salesDocs.css';
 
@@ -284,6 +286,13 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
                     onStatus={status => changeStatus(selected, status)}
                     onConvertToInvoice={() => convertToInvoice(selected)}
                     onConvertToSale={() => convertToSale(selected)}
+                    onDuplicate={() => {
+                        // The copy opens in the editor as an unsaved draft, so
+                        // nothing is written until the shop has had a look at
+                        // it — a duplicate is nearly always about to be changed.
+                        setEditing(asDuplicate(selected, toDateInputValue(new Date())));
+                        setSelected(null);
+                    }}
                     onDelete={() => removeDocument(selected)}
                 />
             )}

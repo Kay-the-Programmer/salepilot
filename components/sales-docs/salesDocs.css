@@ -273,13 +273,29 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
         grid-template-areas:
             'desc desc desc'
-            'qty price drop';
+            'qty price drop'
+            'total total total';
         row-gap: 8px;
     }
 
     .sd-lines.is-unpriced .sd-line { grid-template-areas: 'desc desc desc' 'qty qty drop'; }
 
-    .sd-line__total { display: none; }
+    /*
+     * The line's amount stays, as its own row under the two boxes.
+     *
+     * It used to be hidden on a phone, which meant the one figure a shop
+     * checks after typing a quantity — what this line comes to — was the one
+     * figure a phone could not show. There is room for it: it is a single
+     * right-aligned number on a line of its own.
+     */
+    .sd-line__total {
+        padding-top: 2px;
+        border-top: 1px dashed var(--c-outline-variant);
+        font-size: .8125rem;
+    }
+
+    .sd-lines.is-unpriced .sd-line__total { display: none; }
+
     .sd-line--head { display: none; }
 
     .sd-line__cap {

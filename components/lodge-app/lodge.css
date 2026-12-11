@@ -73,16 +73,27 @@
    which one a tap lands on. */
 .lodge-room-slot { position: relative; display: flex; }
 
+/*
+ * Three bands, as a grid: the name and the state, who is in it, the rate.
+ *
+ * It was a flex column with the rate positioned absolutely inside 46px of
+ * reserved bottom padding and 44px of reserved right padding — on every tile,
+ * whether or not it had the controls those gaps were for. So a tile with no
+ * quick action carried a hole where one would have gone, and a long room type
+ * ("Executive Twin — Garden") ran straight into the rate underneath it.
+ *
+ * The grid reserves nothing it does not need: the middle band takes the slack,
+ * the rate sits in a real footer, and the two controls that cannot be nested
+ * inside this button are kept clear by padding on the bands they actually
+ * overlap.
+ */
 .lodge-room {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-height: 124px;
-    padding: 13px;
-    /* Room for the edit control top-right and the quick action bottom-right. */
-    padding-right: 44px;
-    padding-bottom: 46px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 7px;
+    min-height: 128px;
+    padding: 12px 13px;
     text-align: left;
     font-family: inherit;
     background: var(--c-surface-lowest);
@@ -95,6 +106,32 @@
 
 .lodge-room:hover { background: color-mix(in srgb, var(--c-primary) 4%, var(--c-surface-lowest)); }
 
+/* The name, and what the room is doing, on one line. Padded clear of the edit
+   control in the corner. */
+.lodge-room__top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding-right: 34px;
+}
+
+.lodge-room__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.lodge-room__foot {
+    display: flex;
+    align-items: center;
+    min-height: 30px;
+}
+
+/* Only a tile that HAS a quick action keeps room for one. */
+.lodge-room.has-quick .lodge-room__foot { padding-right: 104px; }
+
 /* State is carried on the left edge AND in the chip's words, never by colour
    alone — a colour-blind receptionist must be able to read the floor. */
 .lodge-room.is-free { border-left-color: var(--c-outline-variant); }
@@ -106,37 +143,48 @@
 }
 
 .lodge-room__name {
+    flex: 1;
+    min-width: 0;
     font-size: 1.0625rem;
     font-weight: 800;
     letter-spacing: -0.01em;
-    color: var(--c-on-surface);
-}
-
-/* The tile is a flex column, so a chip in it would otherwise stretch to the
-   full width and read as a banner rather than a label. It cannot be set on
-   `.ak-chip` itself: in a row, flex-start would un-centre it. */
-.lodge-room > .ak-chip { align-self: flex-start; }
-
-.lodge-room__type,
-.lodge-room__guest,
-.lodge-room__rate {
-    font-size: .75rem;
-    color: var(--c-on-surface-variant);
-}
-
-.lodge-room__guest {
-    font-weight: 600;
     color: var(--c-on-surface);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+/* The chip keeps its own width beside a name that may be long. */
+.lodge-room__top > .ak-chip { flex: none; }
+
+.lodge-room__type,
+.lodge-room__guest {
+    font-size: .75rem;
+    color: var(--c-on-surface-variant);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lodge-room__guest {
+    font-weight: 600;
+    color: var(--c-on-surface);
+}
+
+/* The rate reads as money, so it is set as money: the figure in the text
+   colour and "a night" quiet beside it, rather than the whole phrase grey. */
 .lodge-room__rate {
-    position: absolute;
-    left: 13px;
-    bottom: 14px;
+    font-size: .875rem;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
+    color: var(--c-on-surface);
+    white-space: nowrap;
+}
+
+.lodge-room__per {
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--c-on-surface-variant);
 }
 
 /* 36px, because this is tapped with a thumb on a tablet at a front desk — and
@@ -216,6 +264,17 @@
     flex-direction: column;
     padding: 0;
     overflow: hidden;
+    /*
+     * The rows inside lay themselves out against THIS, not against the window.
+     *
+     * Three columns across a 1440px desktop are about 340px each, which is a
+     * phone's width — so a row with a chip, an amount and two buttons in it
+     * overflowed and the Confirm button was simply clipped away by the
+     * `overflow: hidden` above. Nothing on screen said a guest was waiting to
+     * be confirmed and there was no way to confirm them. A viewport media
+     * query cannot see that, because the viewport was 1440px wide.
+     */
+    container-type: inline-size;
 }
 
 .lodge-desk__head {
@@ -250,6 +309,65 @@
     color: var(--c-on-surface-variant);
 }
 
+/*
+ * A stay on the desk: the row you tap to open it, and beside it the one move
+ * it is waiting for.
+ *
+ * Two elements rather than one, because a button cannot contain a button — and
+ * on a phone they have to become two lines. Side by side at 360px the guest's
+ * name was truncated to "Daniel Mulen…" and the chip saying somebody was
+ * waiting for an answer was clipped in half by the Confirm button next to it.
+ */
+.lodge-stay {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-bottom: 1px solid var(--c-outline-variant);
+}
+
+.ak-rows > .lodge-stay:last-child { border-bottom: none; }
+
+/* The row's own hairline would double the one above. */
+.lodge-stay > .ak-row { border-bottom: none; }
+
+.lodge-stay__acts {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding-right: 12px;
+}
+
+/*
+ * A narrow stay row — in a desk column on a desktop, or anywhere on a phone —
+ * becomes two lines: the guest, then what to do about them.
+ *
+ * Keyed to the column's own width rather than the window's, so the same rule
+ * covers a 340px desk column on a 1440px screen and a 360px phone. 420px is
+ * where "name · chip · amount · two buttons" stops fitting on one line.
+ */
+@container (max-width: 420px) {
+    .lodge-stay {
+        flex-wrap: wrap;
+        padding-bottom: 10px;
+    }
+
+    .lodge-stay > .ak-row {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        padding-bottom: 2px;
+    }
+
+    .lodge-stay .ak-row__main { flex: 1 1 100%; }
+    .lodge-stay .ak-row__amount { margin-left: auto; }
+    .lodge-stay .ak-row__chev { display: none; }
+
+    /* Full width underneath, where a thumb lands on them. */
+    .lodge-stay__acts { width: 100%; padding: 0 12px; }
+    .lodge-stay__acts > * { flex: 1; }
+}
+
 /* ------------------------------------------------------------- the paywall */
 
 .lodge-locked {
@@ -270,30 +388,57 @@
  * and what state it is in, because "on" by itself tells an owner nothing about
  * what a guest will see.
  */
+/*
+ * It was written against `--ak-border`, `--ak-surface` and `--ak-muted`, none
+ * of which this app has ever defined — the kit's tokens are the `--c-*` ones
+ * `.crm` sets. So every one of them fell through to its hard-coded light
+ * fallback, and in dark mode this card rendered as a white box with #434651
+ * prose on it: the switch that decides whether guests can book at all, barely
+ * readable. On the real tokens it follows the theme like everything else.
+ */
 .lodge-switch {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     margin: 0 0 14px;
     padding: 12px 14px;
-    border: 1px solid var(--ak-border, #e2e8f0);
+    border: 1px solid var(--c-outline-variant);
     border-radius: 14px;
-    background: var(--ak-surface, #fff);
+    background: var(--c-surface-lowest);
+    color: var(--c-on-surface);
     cursor: pointer;
+    transition: border-color .15s;
 }
+
+.lodge-switch:hover { border-color: var(--c-primary); }
+
+.lodge-switch:focus-within {
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary) 16%, transparent);
+}
+
 .lodge-switch input {
     flex: 0 0 auto;
     width: 20px;
     height: 20px;
     margin-top: 2px;
-    accent-color: var(--primary, #ff7f27);
+    accent-color: var(--c-secondary-container, #ff7f27);
     cursor: pointer;
 }
-.lodge-switch span { display: grid; gap: 2px; }
-.lodge-switch strong { font-size: 14px; font-weight: 800; }
+
+.lodge-switch input:disabled { cursor: not-allowed; opacity: .5; }
+
+.lodge-switch span { display: grid; gap: 2px; min-width: 0; }
+
+.lodge-switch strong {
+    font-size: .875rem;
+    font-weight: 800;
+    color: var(--c-on-surface);
+}
+
 .lodge-switch em {
     font-style: normal;
-    font-size: 12.5px;
-    color: var(--ak-muted, #434651);
+    font-size: .75rem;
     line-height: 1.45;
+    color: var(--c-on-surface-variant);
 }

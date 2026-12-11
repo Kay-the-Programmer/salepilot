@@ -18,6 +18,18 @@ import './appkit.css';
 
 /* -------------------------------------------------------------- the sheet */
 
+/** What Tab stops on, for the focus trap below. */
+const FOCUSABLE = [
+    'a[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])',
+    'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+/**
+ * How many sheets are open, so stacked ones share one scroll lock. Module
+ * scope on purpose: two independent components have to agree on it.
+ */
+let openSheets = 0;
+
 export interface SheetProps {
     title: string;
     subtitle?: React.ReactNode;
@@ -57,11 +69,67 @@ export const Sheet: React.FC<SheetProps> = ({
     const closeRef = useRef(onClose);
     useEffect(() => { closeRef.current = onClose; });
 
-    // Escape closes. Installed once, so re-renders cannot disturb it.
+    /**
+     * Escape closes, and Tab stays inside.
+     *
+     * Installed once, so re-renders cannot disturb it. The trap matters more
+     * than it sounds: without it Tab walks out of the sheet into the page
+     * behind the scrim, where every control is still focusable but none of it
+     * is visible — a keyboard user ends up typing a room rate into the page
+     * they cannot see.
+     */
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') { closeRef.current(); return; }
+            if (e.key !== 'Tab') return;
+
+            const el = panel.current;
+            if (!el) return;
+            const stops = Array.from(
+                el.querySelectorAll<HTMLElement>(FOCUSABLE),
+            ).filter(n => n.offsetParent !== null || n === document.activeElement);
+            if (stops.length === 0) return;
+
+            const first = stops[0];
+            const last = stops[stops.length - 1];
+            const on = document.activeElement;
+
+            // Wrap at both ends, and also catch the case where focus is on the
+            // panel itself (it is `tabIndex={-1}` and takes focus on open).
+            if (e.shiftKey && (on === first || on === el)) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && on === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    /**
+     * The page behind a sheet does not scroll.
+     *
+     * Counted rather than set and unset, because sheets stack — the document
+     * editor opens over the document, and the first one closing must not give
+     * the page its scrollbar back while the second is still up. The scroll
+     * position of the rail's content box is put back on the way out, since
+     * `overflow: hidden` can clamp it.
+     */
+    useEffect(() => {
+        const body = document.querySelector<HTMLElement>('.crm-body');
+        const at = body?.scrollTop ?? 0;
+        openSheets += 1;
+        document.documentElement.classList.add('ak-modal-open');
+        return () => {
+            openSheets -= 1;
+            if (openSheets <= 0) {
+                openSheets = 0;
+                document.documentElement.classList.remove('ak-modal-open');
+                if (body) body.scrollTop = at;
+            }
+        };
     }, []);
 
     // Focus moves into the panel when it opens, so a keyboard user is not left
@@ -326,3 +394,215 @@ export const Banner: React.FC<{
         )}
     </div>
 );
+
+/* ----------------------------------------------------------------- toolbar */
+
+/**
+ * The row above a list: filters, then search, then whatever sorts it.
+ *
+ * Every app was building this out of `.ak-head` — the page-header shape, which
+ * aligns its children to the top so a title can sit beside a button. Used for a
+ * row of chips and a search box it left them a couple of pixels out of line on
+ * every screen that did it, and no amount of per-screen `style={{...}}` was
+ * going to fix that in one place.
+ *
+ * `stick` keeps it at the top of the scroll: on a hundred-row shelf of invoices
+ * the filters are the first thing you want and the first thing that scrolls
+ * away.
+ */
+export const Toolbar: React.FC<{
+    stick?: boolean;
+    className?: string;
+    children: React.ReactNode;
+}> = ({ stick, className, children }) => (
+    <div className={`ak-toolbar${stick ? ' ak-toolbar--stick' : ''}${className ? ` ${className}` : ''}`}>
+        {children}
+    </div>
+);
+
+/** A one-of-many choice as a compact pill — "Newest first", a room type. */
+export function Picker<T extends string>({ value, onChange, options, ariaLabel }: {
+    value: T;
+    onChange: (value: T) => void;
+    options: { id: T; label: string }[];
+    ariaLabel: string;
+}) {
+    return (
+        <select
+            className="ak-pick"
+            aria-label={ariaLabel}
+            value={value}
+            onChange={e => onChange(e.target.value as T)}
+        >
+            {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+    );
+}
+
+/* ----------------------------------------------------------------- figures */
+
+export interface FigureProps {
+    label: string;
+    value: React.ReactNode;
+    /** A word under the figure saying what it is counting. */
+    note?: React.ReactNode;
+    tone?: 'plain' | 'good' | 'bad';
+    /** Given, the figure becomes the filter for what it counts. */
+    onClick?: () => void;
+    active?: boolean;
+}
+
+/**
+ * The two-to-four numbers a screen adds up to, across the top.
+ *
+ * A figure that names a subset is also the way to see that subset — tapping
+ * "Overdue · K4,200" shows the four invoices behind it. That is the whole
+ * reason for putting a number on a screen: somebody is about to want the
+ * things it counts.
+ */
+export const Figures: React.FC<{ items: FigureProps[] }> = ({ items }) => (
+    <div className="ak-figs">
+        {items.map(f => {
+            const body = (
+                <>
+                    <span className="ak-fig__label">{f.label}</span>
+                    <span className="ak-fig__value">{f.value}</span>
+                    {f.note && <span className="ak-fig__note">{f.note}</span>}
+                </>
+            );
+            const cls = `ak-fig${f.tone && f.tone !== 'plain' ? ` is-${f.tone}` : ''}`;
+            return f.onClick
+                ? (
+                    <button
+                        key={f.label}
+                        type="button"
+                        className={`${cls}${f.active ? ' is-on' : ''}`}
+                        aria-pressed={!!f.active}
+                        onClick={f.onClick}
+                    >
+                        {body}
+                    </button>
+                )
+                : <div key={f.label} className={cls}>{body}</div>;
+        })}
+    </div>
+);
+
+/* --------------------------------------------------------------- skeletons */
+
+/** The shape of a list that has not arrived yet. */
+export const SkeletonRows: React.FC<{ count?: number }> = ({ count = 5 }) => (
+    <div className="ak-card" style={{ overflow: 'hidden' }} aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+            <div className="ak-skel-row" key={i}>
+                <div className="ak-skel-row__main">
+                    <span className="ak-skel" style={{ height: 13, width: `${48 + ((i * 13) % 30)}%` }} />
+                    <span className="ak-skel" style={{ height: 10, width: `${28 + ((i * 7) % 22)}%` }} />
+                </div>
+                <span className="ak-skel" style={{ height: 13, width: 64 }} />
+            </div>
+        ))}
+    </div>
+);
+
+/** The shape of a grid of tiles that has not arrived yet. */
+export const SkeletonTiles: React.FC<{ count?: number }> = ({ count = 8 }) => (
+    <div className="ak-skel-tiles" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => <span className="ak-skel ak-skel-tile" key={i} />)}
+    </div>
+);
+
+/* ------------------------------------------------------------- collapsible */
+
+/**
+ * A card whose heading opens and closes it.
+ *
+ * Different from `Disclosure`, which is a text link for "the fields nobody
+ * fills in". This is a section of content with a count and its own actions in
+ * the head — a menu section, a group of rooms — and the actions must stay
+ * usable whether it is open or shut, which is why they sit outside the button
+ * rather than in it.
+ */
+export const Fold: React.FC<{
+    title: React.ReactNode;
+    /** Shown in the head, right of the title — a count, a chip. */
+    aside?: React.ReactNode;
+    /** Buttons in the head. Outside the toggle, so they are their own targets. */
+    actions?: React.ReactNode;
+    open: boolean;
+    onToggle: () => void;
+    className?: string;
+    children: React.ReactNode;
+}> = ({ title, aside, actions, open, onToggle, className, children }) => (
+    <section className={`ak-card ak-fold${open ? ' is-open' : ''}${className ? ` ${className}` : ''}`}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingRight: 8 }}>
+            <button
+                type="button"
+                className="ak-fold__head"
+                aria-expanded={open}
+                onClick={onToggle}
+            >
+                <span className="ak-fold__caret"><Icon name="chevron_right" size={20} /></span>
+                <span className="ak-grow">{title}</span>
+                {aside}
+            </button>
+            {actions}
+        </div>
+        {open && <div className="ak-fold__body">{children}</div>}
+    </section>
+);
+
+/* ------------------------------------------------------------------- money */
+
+/**
+ * A price box with the currency in front of it.
+ *
+ * `value` is held as the string the user typed, not as a number: parsing on
+ * every keystroke is how a field ends up refusing the "." in "45." and the
+ * empty string while somebody clears it. Everything that is not a figure or a
+ * single point is dropped, so a price can never become `NaN` on its way to the
+ * server — which it could in the document editor, where the raw input value was
+ * being cast with `as any`.
+ */
+export const MoneyInput: React.FC<{
+    value: string;
+    onChange: (value: string) => void;
+    unit?: string;
+    id?: string;
+    ariaLabel?: string;
+    placeholder?: string;
+    className?: string;
+    onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+}> = ({ value, onChange, unit, id, ariaLabel, placeholder, className, onKeyDown }) => (
+    <div className={`ak-money${className ? ` ${className}` : ''}`}>
+        {unit && <span className="ak-money__unit" aria-hidden="true">{unit}</span>}
+        <input
+            id={id}
+            className="ak-input"
+            type="text"
+            inputMode="decimal"
+            aria-label={ariaLabel}
+            placeholder={placeholder ?? '0.00'}
+            value={value}
+            onKeyDown={onKeyDown}
+            onChange={e => onChange(decimalOnly(e.target.value))}
+        />
+    </div>
+);
+
+/**
+ * Keep only what can be part of a decimal number: digits and one point.
+ *
+ * Deliberately permissive about half-typed values — "", "4." and "." all pass,
+ * because a field that corrects you mid-number is worse than one that waits.
+ * It is the parse at save time that decides whether it is a number.
+ */
+export const decimalOnly = (raw: string): string => {
+    const cleaned = raw.replace(/[^0-9.]/g, '');
+    const at = cleaned.indexOf('.');
+    if (at === -1) return cleaned;
+    return cleaned.slice(0, at + 1) + cleaned.slice(at + 1).replace(/\./g, '');
+};
+
+/** The same, for a whole number — a quantity, a capacity. */
+export const digitsOnly = (raw: string): string => raw.replace(/[^0-9]/g, '');

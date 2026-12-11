@@ -8,7 +8,12 @@ import { api } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import { Icon } from '../crm/CrmBits';
+import { formatCurrency } from '../../utils/currency';
+import {
+    Chip, EmptyState, Field, Figures, Fold, MoneyInput, SearchBox, Sheet, Toolbar,
+} from '../standalone/AppKit';
 import '../crm/crm.css';
+import '../standalone/appkit.css';
 import './menu.css';
 
 interface MenuAppProps {
@@ -27,9 +32,6 @@ interface MenuAppProps {
     onLogout: () => void;
 }
 
-const inputCls =
-    'w-full bg-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text placeholder-brand-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition';
-
 /**
  * The Menu app: sections and the dishes and drinks in them.
  *
@@ -42,6 +44,17 @@ const inputCls =
  * What a venue actually needs that a shop does not is here: a deliberate order
  * (Starters before Desserts), prices editable in one tap on the row, and items
  * that do not count stock.
+ *
+ * It is now drawn with the same app kit as Rooms and Quotes & Invoices. It was
+ * the one standalone app that never joined: its own `.menu-btn`, its own empty
+ * state, its own card, and forty inline Tailwind strings against `brand-*`
+ * utilities — so it had none of the kit's keyboard handling, none of its
+ * sheets, and a different idea of what a button looks like from the two apps
+ * beside it in the switcher.
+ *
+ * Three things a venue could not do before: find a dish (ninety items, no
+ * search), work on one section without scrolling past ten others (nothing
+ * collapsed), and see a price as money rather than a bare number.
  */
 export const MenuApp: React.FC<MenuAppProps> = ({
     section, user, products, categories, storeSettings,
@@ -55,6 +68,30 @@ export const MenuApp: React.FC<MenuAppProps> = ({
     const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
     const [draft, setDraft] = useState<Record<string, { name: string; price: string }>>({});
     const [busy, setBusy] = useState<string | null>(null);
+
+    /** The "add a section" sheet — off the page, where it was two bare boxes. */
+    const [addingSection, setAddingSection] = useState(false);
+
+    /** Finding a dish on a long menu. */
+    const [search, setSearch] = useState('');
+
+    /**
+     * Which sections are SHUT, rather than which are open.
+     *
+     * Open is the default, so a venue with two sections sees them both without
+     * touching anything; the set only grows as somebody folds things away.
+     * Keyed by category id, so adding a section cannot silently close another
+     * one the way an index-keyed list would.
+     */
+    const [shut, setShut] = useState<Set<string>>(() => new Set());
+    const toggle = (id: string) => setShut(prev => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id); else next.add(id);
+        return next;
+    });
+
+    const money = (n: number | string | undefined) => formatCurrency(n, storeSettings);
+    const unit = storeSettings?.currency?.symbol || '';
 
     const menu = useMemo(() => buildMenu(products, categories), [products, categories]);
     const ordered = useMemo(() => menuSections(categories), [categories]);
@@ -97,6 +134,7 @@ export const MenuApp: React.FC<MenuAppProps> = ({
             // stock category: added here, it is on the customer's phone.
             await onSaveCategory({ name, parentId: null, attributes: [], onMenu: true } as Omit<Category, 'id'>);
             setNewSectionName('');
+            setAddingSection(false);
         } catch (err) {
             fail(err, 'Could not add that section.');
         } finally {
@@ -153,6 +191,7 @@ export const MenuApp: React.FC<MenuAppProps> = ({
         setBusy('reuse');
         try {
             await onSaveCategory({ ...target, onMenu: true });
+            setAddingSection(false);
             onRefresh?.();
         } catch (err) {
             fail(err, 'Could not add that section.');
@@ -356,256 +395,444 @@ export const MenuApp: React.FC<MenuAppProps> = ({
         );
     }
 
+    /**
+     * The menu as it is being looked at.
+     *
+     * A search keeps a section only if something in it matches — and matching
+     * the SECTION's own name keeps all of it, because somebody typing "dessert"
+     * wants the desserts, not nothing. A section that has been folded away
+     * opens itself while a search is running: hiding a match behind a closed
+     * fold is the one thing a search must never do.
+     */
+    const query = search.trim().toLowerCase();
+    const shown = useMemo(() => {
+        if (!query) return menu;
+        return menu
+            .map(({ category, items }) => {
+                if (category.name.toLowerCase().includes(query)) return { category, items };
+                return {
+                    category,
+                    items: items.filter(i =>
+                        i.name.toLowerCase().includes(query)
+                        || (i.sku || '').toLowerCase().includes(query)),
+                };
+            })
+            .filter(s => s.items.length > 0);
+    }, [menu, query]);
+
+    const isOpen = (id: string) => (query ? true : !shut.has(id));
+    const allShut = ordered.length > 0 && ordered.every(c => shut.has(c.id));
+
+    /** The cheapest and dearest things on the menu — a sanity check on pricing. */
+    const prices = useMemo(
+        () => menu.flatMap(s => s.items.map(i => Number(i.price) || 0)).filter(p => p > 0),
+        [menu],
+    );
+    const hiddenCount = ordered.filter(c => c.isHidden).length;
+
     return (
         <MenuShell active="menu" user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
-            <div className="menu-app">
-                <header className="menu-head">
-                    <div>
-                        <h1 className="text-xl font-extrabold text-brand-text">Your menu</h1>
-                        <p className="text-sm text-brand-text-muted mt-0.5">
-                            {ordered.length} section{ordered.length === 1 ? '' : 's'} · {itemTotal} item{itemTotal === 1 ? '' : 's'}
-                            {' · '}customers see them in this order
+            <div className="ak-page menu-app">
+                <header className="ak-head">
+                    <div className="ak-head__text">
+                        <h1 className="ak-head__title">Your menu</h1>
+                        <p className="ak-head__sub">
+                            Sections run top to bottom in the order below — that is the order a customer
+                            reads them in, on the till and on their own phone.
                         </p>
                     </div>
-                    <button type="button" className="menu-btn-ghost" onClick={() => onNavigate('import')}>
-                        <Icon name="upload_file" size={18} /> Upload a menu
-                    </button>
+                    <div className="ak-head__actions">
+                        <button type="button" className="ak-btn-ghost" onClick={() => onNavigate('import')}>
+                            <Icon name="upload_file" size={18} /> Upload a menu
+                        </button>
+                        <button type="button" className="ak-btn" onClick={() => setAddingSection(true)}>
+                            <Icon name="add" size={18} /> Add a section
+                        </button>
+                    </div>
                 </header>
 
-                <div className="menu-add-section">
-                    <input
-                        className={inputCls}
-                        placeholder="New section, e.g. Starters"
-                        value={newSectionName}
-                        onChange={e => setNewSectionName(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') addSection(); }}
+                {menu.length > 0 && (
+                    <Figures
+                        items={[
+                            { label: 'Sections', value: ordered.length, note: 'In menu order' },
+                            { label: 'Items', value: itemTotal, note: 'On the menu' },
+                            ...(prices.length > 0
+                                ? [{
+                                    label: 'Cheapest',
+                                    value: money(Math.min(...prices)),
+                                    note: `Dearest ${money(Math.max(...prices))}`,
+                                }]
+                                : []),
+                            // Only when something is hidden: a venue showing
+                            // everything does not need to be told "Hidden 0".
+                            ...(hiddenCount > 0
+                                ? [{
+                                    label: 'Hidden',
+                                    value: hiddenCount,
+                                    note: 'Not on the till',
+                                    tone: 'bad' as const,
+                                }]
+                                : []),
+                        ]}
                     />
-                    <button
-                        type="button"
-                        className="menu-btn"
-                        onClick={addSection}
-                        disabled={!newSectionName.trim() || busy === 'new-section'}
-                    >
-                        Add section
-                    </button>
-                </div>
+                )}
 
-                {/* Your own categories are not on the menu until you say so.
-                    A bar's catalogue has Airtime and Cleaning in it, and a
-                    menu that opened with those would have to be pruned every
-                    time somebody filed something in the Stock app. */}
-                {offMenu.length > 0 && (
-                    <label className="menu-reuse">
-                        <span className="menu-reuse__label">Or add one you already have</span>
-                        <select
-                            className={inputCls}
-                            value=""
-                            disabled={busy === 'reuse'}
-                            onChange={e => { const id = e.target.value; e.target.value = ''; if (id) putOnMenu(id); }}
-                        >
-                            <option value="">Choose a category…</option>
-                            {offMenu.map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                        </select>
-                    </label>
+                {/* A search box earns its place once the menu is past a glance,
+                    and the fold-everything button once there is more than one
+                    section to fold. */}
+                {(itemTotal >= 12 || ordered.length > 1) && (
+                    <Toolbar stick>
+                        {itemTotal >= 12 && (
+                            <SearchBox
+                                value={search}
+                                onChange={setSearch}
+                                placeholder="Find a dish or a drink"
+                                className="ak-search--grow"
+                            />
+                        )}
+                        {ordered.length > 1 && (
+                            <button
+                                type="button"
+                                className="ak-seg"
+                                onClick={() => setShut(allShut ? new Set() : new Set(ordered.map(c => c.id)))}
+                            >
+                                <Icon name={allShut ? 'unfold_more' : 'unfold_less'} size={16} />
+                                {allShut ? ' Open all' : ' Fold all'}
+                            </button>
+                        )}
+                    </Toolbar>
                 )}
 
                 {menu.length === 0 && (
-                    <div className="menu-empty">
-                        <Icon name="restaurant_menu" size={40} />
-                        <h2 className="text-base font-bold text-brand-text mt-3">No menu yet</h2>
-                        <p className="text-sm text-brand-text-muted mt-1 max-w-sm">
-                            Your menu is its own list, so your stock categories aren’t on it until you add
-                            them. Name a section above, add one you already have, or upload the menu you
-                            already have as a spreadsheet.
-                        </p>
-                        <button type="button" className="menu-btn mt-4" onClick={() => onNavigate('import')}>
-                            Upload a menu
-                        </button>
-                    </div>
-                )}
-
-                {menu.map(({ category, items }, index) => {
-                    const key = category.id;
-                    const d = draftFor(key);
-                    return (
-                        <section key={key} className={`menu-section ${category.isHidden ? 'is-hidden' : ''}`}>
-                            <div className="menu-section-head">
-                                {renaming?.id === category.id ? (
-                                    <input
-                                        className={inputCls}
-                                        autoFocus
-                                        value={renaming.name}
-                                        onChange={e => setRenaming({ id: category.id, name: e.target.value })}
-                                        onBlur={saveRename}
-                                        onKeyDown={e => {
-                                            if (e.key === 'Enter') saveRename();
-                                            if (e.key === 'Escape') setRenaming(null);
-                                        }}
-                                    />
-                                ) : (
-                                    <button
-                                        type="button"
-                                        className="menu-section-name"
-                                        onClick={() => setRenaming({ id: category.id, name: category.name })}
-                                        title="Rename this section"
-                                    >
-                                        {category.name}
-                                        {category.isHidden && <span className="menu-chip">Hidden from the till</span>}
-                                    </button>
-                                )}
-
-                                <span className="menu-count">{items.length}</span>
-
-                                <div className="menu-section-actions">
-                                    <button type="button" title="Move up" aria-label={`Move ${category.name} up`}
-                                        disabled={index === 0 || busy === category.id}
-                                        onClick={() => move(category.id, -1)}>
-                                        <Icon name="arrow_upward" size={18} />
-                                    </button>
-                                    <button type="button" title="Move down" aria-label={`Move ${category.name} down`}
-                                        disabled={index >= ordered.length - 1 || busy === category.id}
-                                        onClick={() => move(category.id, 1)}>
-                                        <Icon name="arrow_downward" size={18} />
-                                    </button>
-                                    <button type="button"
-                                        title={category.isHidden ? 'Show on the till' : 'Hide from the till'}
-                                        aria-label={category.isHidden ? 'Show on the till' : 'Hide from the till'}
-                                        disabled={busy === category.id}
-                                        onClick={() => toggleHidden(category)}>
-                                        <Icon name={category.isHidden ? 'visibility_off' : 'visibility'} size={18} />
-                                    </button>
-                                    <button type="button" title="Take off the menu"
-                                        aria-label={`Take ${category.name} off the menu`}
-                                        className="is-danger"
-                                        disabled={busy === category.id}
-                                        onClick={() => takeOffMenu(category, items.length)}>
-                                        <Icon name="remove_circle_outline" size={18} />
-                                    </button>
-                                </div>
-                            </div>
-
-                            <ul className="menu-items">
-                                {items.map(item => (
-                                    <li key={item.id} className="menu-item">
-                                        {/* The plate. A menu read on a phone
-                                            sells what the customer can see. */}
-                                        <label
-                                            className="menu-item-pic"
-                                            title={item.imageUrls?.[0] ? 'Change the picture' : 'Add a picture'}
-                                        >
-                                            {item.imageUrls?.[0]
-                                                ? <img src={item.imageUrls[0]} alt="" />
-                                                : <Icon name="add_a_photo" size={18} />}
-                                            {uploading === item.id && <span className="menu-item-pic__busy" aria-hidden="true" />}
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                className="sr-only"
-                                                disabled={uploading === item.id}
-                                                aria-label={`Picture of ${item.name}`}
-                                                onChange={e => {
-                                                    const file = e.target.files?.[0];
-                                                    e.target.value = '';
-                                                    pickPicture(item, file);
-                                                }}
-                                            />
-                                        </label>
-                                        <input
-                                            className="menu-item-name"
-                                            defaultValue={item.name}
-                                            aria-label={`Name of ${item.name}`}
-                                            onBlur={e => {
-                                                const name = e.target.value.trim();
-                                                if (name && name !== item.name) patchItem(item, { name });
-                                                else e.target.value = item.name;
-                                            }}
-                                        />
-                                        <input
-                                            className="menu-item-price"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            inputMode="decimal"
-                                            defaultValue={item.price}
-                                            aria-label={`Price of ${item.name}`}
-                                            onBlur={e => {
-                                                const price = Number.parseFloat(e.target.value);
-                                                if (Number.isFinite(price) && price >= 0 && price !== item.price) {
-                                                    patchItem(item, { price });
-                                                } else {
-                                                    e.target.value = String(item.price);
-                                                }
-                                            }}
-                                        />
-                                        {/* Counting is off for food and on for bottled drinks. Off
-                                            means the till never refuses the sale and the sale never
-                                            moves a stock figure. */}
-                                        <button
-                                            type="button"
-                                            className={`menu-track ${item.trackStock !== false ? 'is-on' : ''}`}
-                                            disabled={busy === item.id}
-                                            onClick={() => patchItem(item, { trackStock: item.trackStock === false })}
-                                            title={item.trackStock !== false
-                                                ? `Counts stock — ${item.stock} left. Tap to stop counting.`
-                                                : 'Made to order, never runs out. Tap to count stock.'}
-                                        >
-                                            <Icon name={item.trackStock !== false ? 'inventory_2' : 'restaurant'} size={16} />
-                                            {item.trackStock !== false ? `${item.stock} in stock` : 'Made to order'}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="menu-item-remove"
-                                            aria-label={`Take ${item.name} off the menu`}
-                                            disabled={busy === item.id}
-                                            onClick={() => removeItem(item)}
-                                        >
-                                            <Icon name="close" size={18} />
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="menu-item-add">
-                                <input
-                                    className={inputCls}
-                                    placeholder={`New item in ${category.name}`}
-                                    value={d.name}
-                                    onChange={e => setDraftFor(key, { name: e.target.value })}
-                                    onKeyDown={e => { if (e.key === 'Enter') addItem(category.id); }}
-                                />
-                                <input
-                                    className={inputCls}
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    inputMode="decimal"
-                                    placeholder="Price"
-                                    value={d.price}
-                                    onChange={e => setDraftFor(key, { price: e.target.value })}
-                                    onKeyDown={e => { if (e.key === 'Enter') addItem(category.id); }}
-                                />
-                                <button
-                                    type="button"
-                                    className="menu-btn"
-                                    disabled={busy === `add-${key}`}
-                                    onClick={() => addItem(category.id)}
-                                >
-                                    Add
+                    <EmptyState
+                        icon="restaurant_menu"
+                        title="No menu yet"
+                        body={'Your menu is its own list, so the categories you file stock under are not on '
+                            + 'it until you add them. Name a section, add one you already have, or upload '
+                            + 'the menu you already have as a spreadsheet.'}
+                        action={(
+                            <div className="ak-wrap" style={{ justifyContent: 'center' }}>
+                                <button type="button" className="ak-btn" onClick={() => setAddingSection(true)}>
+                                    <Icon name="add" size={18} /> Add a section
+                                </button>
+                                <button type="button" className="ak-btn-ghost" onClick={() => onNavigate('import')}>
+                                    Upload a menu
                                 </button>
                             </div>
-                        </section>
-                    );
-                })}
+                        )}
+                    />
+                )}
+
+                {menu.length > 0 && shown.length === 0 && (
+                    <EmptyState
+                        icon="search_off"
+                        title="Nothing matches"
+                        body={`No section or item matches “${search.trim()}”.`}
+                        action={(
+                            <button type="button" className="ak-btn-ghost" onClick={() => setSearch('')}>
+                                Clear the search
+                            </button>
+                        )}
+                    />
+                )}
+
+                <div className="ak-stack ak-stack--sm">
+                    {shown.map(({ category, items }) => {
+                        const key = category.id;
+                        const d = draftFor(key);
+                        // Position in the WHOLE menu, not in what the search
+                        // left — otherwise "move up" on a filtered list moves a
+                        // section past one that is not on screen.
+                        const index = ordered.findIndex(c => c.id === key);
+                        const working = busy === key;
+
+                        return (
+                            <Fold
+                                key={key}
+                                className={category.isHidden ? 'is-hidden' : undefined}
+                                open={isOpen(key)}
+                                onToggle={() => toggle(key)}
+                                title={
+                                    renaming?.id === key ? (
+                                        <input
+                                            className="ak-input"
+                                            autoFocus
+                                            aria-label={`Rename ${category.name}`}
+                                            value={renaming.name}
+                                            // The head is a toggle; a click in
+                                            // the box must not fold the section.
+                                            onClick={e => e.stopPropagation()}
+                                            onChange={e => setRenaming({ id: key, name: e.target.value })}
+                                            onBlur={saveRename}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') saveRename();
+                                                if (e.key === 'Escape') setRenaming(null);
+                                            }}
+                                        />
+                                    ) : (
+                                        <span className="menu-section-name">
+                                            {category.name}
+                                            {category.isHidden && <Chip>Hidden from the till</Chip>}
+                                        </span>
+                                    )
+                                }
+                                aside={<span className="menu-count">{items.length}</span>}
+                                actions={(
+                                    <div className="menu-section-actions">
+                                        {/* Renaming is its own button now. It
+                                            used to be hidden on the section's
+                                            title, which nothing said and which
+                                            the fold now needs for itself. */}
+                                        <button
+                                            type="button"
+                                            title="Rename this section"
+                                            aria-label={`Rename ${category.name}`}
+                                            disabled={working}
+                                            onClick={() => setRenaming({ id: key, name: category.name })}
+                                        >
+                                            <Icon name="edit" size={18} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Move up"
+                                            aria-label={`Move ${category.name} up`}
+                                            disabled={index <= 0 || working}
+                                            onClick={() => move(key, -1)}
+                                        >
+                                            <Icon name="arrow_upward" size={18} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Move down"
+                                            aria-label={`Move ${category.name} down`}
+                                            disabled={index < 0 || index >= ordered.length - 1 || working}
+                                            onClick={() => move(key, 1)}
+                                        >
+                                            <Icon name="arrow_downward" size={18} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title={category.isHidden ? 'Show on the till' : 'Hide from the till'}
+                                            aria-label={category.isHidden ? 'Show on the till' : 'Hide from the till'}
+                                            disabled={working}
+                                            onClick={() => toggleHidden(category)}
+                                        >
+                                            <Icon name={category.isHidden ? 'visibility_off' : 'visibility'} size={18} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Take off the menu"
+                                            aria-label={`Take ${category.name} off the menu`}
+                                            className="is-danger"
+                                            disabled={working}
+                                            onClick={() => takeOffMenu(category, items.length)}
+                                        >
+                                            <Icon name="remove_circle_outline" size={18} />
+                                        </button>
+                                    </div>
+                                )}
+                            >
+                                <ul className="menu-items">
+                                    {items.map(item => (
+                                        <li key={item.id} className="menu-item">
+                                            {/* The plate. A menu read on a phone
+                                                sells what the customer can see. */}
+                                            <label
+                                                className="menu-item-pic"
+                                                title={item.imageUrls?.[0] ? 'Change the picture' : 'Add a picture'}
+                                            >
+                                                {item.imageUrls?.[0]
+                                                    ? <img src={item.imageUrls[0]} alt="" />
+                                                    : <Icon name="add_a_photo" size={18} />}
+                                                {uploading === item.id && <span className="menu-item-pic__busy" aria-hidden="true" />}
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    className="sr-only"
+                                                    disabled={uploading === item.id}
+                                                    aria-label={`Picture of ${item.name}`}
+                                                    onChange={e => {
+                                                        const file = e.target.files?.[0];
+                                                        e.target.value = '';
+                                                        pickPicture(item, file);
+                                                    }}
+                                                />
+                                            </label>
+
+                                            <input
+                                                className="menu-item-name"
+                                                defaultValue={item.name}
+                                                aria-label={`Name of ${item.name}`}
+                                                onBlur={e => {
+                                                    const name = e.target.value.trim();
+                                                    if (name && name !== item.name) patchItem(item, { name });
+                                                    else e.target.value = item.name;
+                                                }}
+                                            />
+
+                                            {/* The currency in front of the box,
+                                                because "45" on a menu row says
+                                                nothing about what it is. */}
+                                            <span className="menu-item-money">
+                                                {unit && <span className="menu-item-money__unit">{unit}</span>}
+                                                <input
+                                                    className="menu-item-price"
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0"
+                                                    inputMode="decimal"
+                                                    defaultValue={item.price}
+                                                    aria-label={`Price of ${item.name}`}
+                                                    onBlur={e => {
+                                                        const price = Number.parseFloat(e.target.value);
+                                                        if (Number.isFinite(price) && price >= 0 && price !== item.price) {
+                                                            patchItem(item, { price });
+                                                        } else {
+                                                            e.target.value = String(item.price);
+                                                        }
+                                                    }}
+                                                />
+                                            </span>
+
+                                            {/* Counting is off for food and on for bottled drinks. Off
+                                                means the till never refuses the sale and the sale never
+                                                moves a stock figure. */}
+                                            <button
+                                                type="button"
+                                                className={`menu-track ${item.trackStock !== false ? 'is-on' : ''}`}
+                                                disabled={busy === item.id}
+                                                onClick={() => patchItem(item, { trackStock: item.trackStock === false })}
+                                                title={item.trackStock !== false
+                                                    ? `Counts stock — ${item.stock} left. Tap to stop counting.`
+                                                    : 'Made to order, never runs out. Tap to count stock.'}
+                                            >
+                                                <Icon name={item.trackStock !== false ? 'inventory_2' : 'restaurant'} size={16} />
+                                                {item.trackStock !== false ? `${item.stock} in stock` : 'Made to order'}
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="menu-item-remove"
+                                                aria-label={`Take ${item.name} off the menu`}
+                                                disabled={busy === item.id}
+                                                onClick={() => removeItem(item)}
+                                            >
+                                                <Icon name="close" size={18} />
+                                            </button>
+                                        </li>
+                                    ))}
+
+                                    {items.length === 0 && (
+                                        <li className="menu-items__none">
+                                            Nothing in this section yet — add the first dish below.
+                                        </li>
+                                    )}
+                                </ul>
+
+                                {/* Adding is the thing this screen is for, so it
+                                    is a row at the end of the section rather
+                                    than a button that opens a form. */}
+                                <div className="menu-item-add">
+                                    <input
+                                        className="ak-input"
+                                        placeholder={`New item in ${category.name}`}
+                                        value={d.name}
+                                        onChange={e => setDraftFor(key, { name: e.target.value })}
+                                        onKeyDown={e => { if (e.key === 'Enter') addItem(key); }}
+                                    />
+                                    <MoneyInput
+                                        unit={unit}
+                                        ariaLabel={`Price of the new item in ${category.name}`}
+                                        className="menu-item-add__money"
+                                        value={d.price}
+                                        onChange={v => setDraftFor(key, { price: v })}
+                                        onKeyDown={e => { if (e.key === 'Enter') addItem(key); }}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="ak-btn"
+                                        disabled={busy === `add-${key}`}
+                                        onClick={() => addItem(key)}
+                                    >
+                                        {busy === `add-${key}` ? 'Adding…' : 'Add'}
+                                    </button>
+                                </div>
+                            </Fold>
+                        );
+                    })}
+                </div>
 
                 {menu.length > 0 && (
-                    <p className="text-xs text-brand-text-muted mt-6">
+                    <p className="ak-note" style={{ marginTop: 18 }}>
                         These prices are what the till charges. Items marked “Made to order” never run out;
                         switch counting on for bottled drinks so you can see what’s left.
                     </p>
                 )}
             </div>
+
+            {/* --- add a section --- */}
+            {addingSection && (
+                <Sheet
+                    title="Add a section"
+                    subtitle="A section is a heading on the menu — Starters, Mains, Drinks."
+                    onClose={() => { setAddingSection(false); setNewSectionName(''); }}
+                    footer={(
+                        <button
+                            type="button"
+                            className="ak-btn"
+                            disabled={!newSectionName.trim() || busy === 'new-section'}
+                            onClick={addSection}
+                        >
+                            {busy === 'new-section' ? 'Adding…' : 'Add section'}
+                        </button>
+                    )}
+                >
+                    <Field label="Name" wide htmlFor="menu-new-section">
+                        <input
+                            id="menu-new-section"
+                            className="ak-input"
+                            autoFocus
+                            placeholder="Starters"
+                            value={newSectionName}
+                            onChange={e => setNewSectionName(e.target.value)}
+                            onKeyDown={e => { if (e.key === 'Enter') addSection(); }}
+                        />
+                    </Field>
+
+                    {/* Your own categories are not on the menu until you say so.
+                        A bar's catalogue has Airtime and Cleaning in it, and a
+                        menu that opened with those would have to be pruned every
+                        time somebody filed something in the Stock app. */}
+                    {offMenu.length > 0 && (
+                        <>
+                            <hr className="ak-rule" />
+                            <Field
+                                label="Or put one you already have on the menu"
+                                wide
+                                htmlFor="menu-reuse"
+                                hint="Its items come with it, and nothing in your stock records changes."
+                            >
+                                <select
+                                    id="menu-reuse"
+                                    className="ak-input"
+                                    value=""
+                                    disabled={busy === 'reuse'}
+                                    onChange={e => {
+                                        const id = e.target.value;
+                                        e.target.value = '';
+                                        if (id) putOnMenu(id);
+                                    }}
+                                >
+                                    <option value="">Choose a category…</option>
+                                    {offMenu.map(c => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                            </Field>
+                        </>
+                    )}
+                </Sheet>
+            )}
         </MenuShell>
     );
 };
