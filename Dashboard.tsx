@@ -1365,11 +1365,16 @@ export default function Dashboard() {
 
     const suspenseFallback = <div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>;
 
-    // ── Standalone Business Assistant app (/assistant, /assistant/chat) ──
-    // Opens from the app switcher as its own focused app (AI Suite). Runs on
-    // the same in-memory data the dashboard already loaded, and the conversational
-    // view streams from the existing /ai/chat backend. Gated by the `quick-view`
-    // entitlement that every role with AI access already holds.
+    // ── Insights (/assistant, /assistant/chat) ──
+    // The DETERMINISTIC agent, as its own focused app from the app switcher:
+    // the 31 catalogued actions, their findings and the question box over
+    // them. Every answer is SQL and arithmetic — it calls /api/agent and no
+    // model, so the same question always comes back the same way. (The older
+    // comment here claimed it streams from /ai/chat; it never has.)
+    //
+    // The model surface is SalePilot AI, which is a separate section and does
+    // not live here. See salepilot/AI_AGENT_PLAN.md.
+    // Gated by `quick-view`, which every role with AI access already holds.
     const assistantParts = location.pathname.split('/');
     if (assistantParts[1] === 'assistant' && currentUser) {
         const aiAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];

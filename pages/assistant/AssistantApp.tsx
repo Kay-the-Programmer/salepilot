@@ -4,28 +4,41 @@ import { getCurrentUser } from '../../services/authService';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import type { User, Product, Sale, Customer, StoreSettings } from '../../types';
+import { currencyFromSettings, greetingWord, type CurrencyContext } from './insights';
 import {
-  computeInsights,
-  fetchBusinessInsights,
-  greetingWord,
-  type BusinessInsights,
-  type InsightCard,
-} from './insights';
+  getAgentMonitor, SEVERITY_STYLE, type Finding, type MonitorReport,
+} from '../../services/agentService';
 import AssistantChat from './AssistantChat';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import './assistant.css';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
+
+/**
+ * The Business Assistant, as a deterministic agent.
+ *
+ * The dashboard used to show three cards derived on the client from whatever
+ * sales, product and customer rows the host had already loaded — a second
+ * opinion, computed differently from anything the server would say, which is
+ * how a shop ends up being told two things about one figure.
+ *
+ * It now shows the agent's own monitor sweep: every read-only rule run server
+ * side against the shop's records, with the thresholds that shop has set. The
+ * cards are findings, each one openable as the rule that produced it, so
+ * "6 products are low" and the low-stock answer are the same arithmetic rather
+ * than two approximations of it.
+ */
 
 type View = 'dashboard' | 'chat';
 
 interface AssistantAppProps {
   /** Provided by the Dashboard shell (authenticated session). */
   user?: User | null;
-  /** When true, the AI add-on isn't on the plan — show an upgrade gate. */
+  /** When true, the assistant isn't on the plan — show an upgrade gate. */
   locked?: boolean;
   /** Active section, derived from the route (/assistant vs /assistant/chat). */
   section?: View;
-  /** Shared, already-loaded data from the host (Dashboard) — no extra fetch. */
+  /** Shared, already-loaded data from the host. Only the currency is read now;
+   *  the figures come from the agent so client and server cannot disagree. */
   products?: Product[];
   sales?: Sale[];
   customers?: Customer[];
@@ -35,25 +48,19 @@ interface AssistantAppProps {
   onLogout?: () => void;
 }
 
-const toneClasses: Record<InsightCard['badgeTone'], { icon: string; badge: string; cta: string }> = {
-  primary: { icon: 'm3-bg-primary-fixed m3-text-primary', badge: 'm3-text-primary', cta: 'm3-bg-primary m3-text-on-primary' },
-  secondary: { icon: 'm3-bg-secondary-fixed m3-text-secondary', badge: 'm3-text-secondary', cta: 'border-2 m3-border-secondary m3-text-secondary' },
-  tertiary: { icon: 'm3-bg-tertiary-fixed m3-text-tertiary', badge: 'm3-text-tertiary', cta: 'm3-bg-tertiary m3-text-on-tertiary' },
+const DOMAIN_ICON: Record<string, string> = {
+  inventory: 'inventory_2',
+  sales: 'point_of_sale',
+  finance: 'payments',
 };
 
-const cardIcon: Record<string, string> = {
-  'Sales Alert': 'trending_up',
-  'Inventory Tip': 'inventory_2',
-  'Customer Note': 'stars',
-};
+const ruleLabel = (rule: string): string =>
+  rule.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
 const AssistantApp: React.FC<AssistantAppProps> = ({
   user: userProp,
   locked = false,
   section,
-  products,
-  sales,
-  customers,
   storeSettings,
   onNavigate,
   onExit,
@@ -62,43 +69,41 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
   const { preference, cycleTheme } = useTheme();
   const { openAppSwitcher } = useAppSwitcher();
 
-  // When embedded by Dashboard, `user` is provided; otherwise resolve the session.
   const [user, setUser] = useState<User | null>(userProp ?? getCurrentUser());
-  // Did the host pass live data? (controlled vs standalone mode)
-  const hostProvidedData = products !== undefined || sales !== undefined || customers !== undefined;
-
-  const [insights, setInsights] = useState<BusinessInsights | null>(
-    hostProvidedData ? computeInsights(products, sales, customers, storeSettings ?? null) : null,
-  );
-  const [loading, setLoading] = useState(!hostProvidedData);
+  const [report, setReport] = useState<MonitorReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<View>(section ?? 'dashboard');
   const [dashInput, setDashInput] = useState('');
   const [pendingQuery, setPendingQuery] = useState<string | undefined>();
-  const insightsRef = useRef<HTMLDivElement>(null);
+  const [pendingAction, setPendingAction] = useState<string | undefined>();
+  const findingsRef = useRef<HTMLDivElement>(null);
 
-  // Standalone fallback: if no session and no host, send to login.
+  const currency: CurrencyContext = useMemo(
+    () => currencyFromSettings(storeSettings ?? null),
+    [storeSettings],
+  );
+
   useEffect(() => {
     if (userProp) { setUser(userProp); return; }
     if (!getCurrentUser()) navigate('/login', { replace: true });
   }, [userProp, navigate]);
 
-  // Recompute from host data whenever it changes; otherwise fetch once.
+  // One source for every figure on this screen: the agent's own sweep.
   useEffect(() => {
-    if (hostProvidedData) {
-      setInsights(computeInsights(products, sales, customers, storeSettings ?? null));
-      setLoading(false);
-      return;
-    }
+    if (locked) { setLoading(false); return; }
     let active = true;
     setLoading(true);
-    fetchBusinessInsights()
-      .then((data) => { if (active) setInsights(data); })
-      .catch((e) => console.error('[assistant] insights failed', e))
+    getAgentMonitor()
+      .then(r => { if (active) { setReport(r); setLoadError(null); } })
+      .catch(e => {
+        console.error('[assistant] monitor failed', e);
+        if (active) setLoadError(e?.body?.message || e?.message || 'Could not run the checks.');
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [hostProvidedData, products, sales, customers, storeSettings]);
+  }, [locked]);
 
-  // Keep the view in sync with the route-driven section prop.
   useEffect(() => {
     if (section && section !== view) setView(section);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,7 +117,13 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
     onNavigate?.(next);
   };
   const openChat = (query?: string) => {
+    setPendingAction(undefined);
     setPendingQuery(query);
+    setSection('chat');
+  };
+  const openAction = (actionId: string) => {
+    setPendingQuery(undefined);
+    setPendingAction(actionId);
     setSection('chat');
   };
   const goHome = () => setSection('dashboard');
@@ -125,32 +136,32 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
     openChat(q);
   };
 
-  const goInsights = () => {
+  const goFindings = () => {
     setSection('dashboard');
-    requestAnimationFrame(() => insightsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => findingsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const handleExit = () => (onExit ? onExit() : navigate('/'));
 
   if (!user) return null;
 
-  // Premium gate — the AI Business Assistant is a paid add-on.
   if (locked) {
     return (
       <div className="sp-assistant h-full flex flex-col items-center justify-center text-center px-6 overflow-hidden">
         <div className="max-w-md sp-fade-in">
-          <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 56 }}>auto_awesome</span>
-          <h1 className="text-2xl font-bold m3-text-on-surface mt-3 mb-1">AI Business Assistant</h1>
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full m3-bg-secondary-fixed m3-text-secondary mb-4">Premium add-on</span>
+          <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 56 }}>rule_settings</span>
+          <h1 className="text-2xl font-bold m3-text-on-surface mt-3 mb-1">Insights</h1>
+          <span className="inline-block text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full m3-bg-secondary-fixed m3-text-secondary mb-4">Paid plan</span>
           <p className="m3-text-on-surface-variant mb-6 leading-relaxed">
-            Unlock a conversational assistant grounded on your store data — sales trends, forecasts,
-            low-stock alerts, customer insights and instant reports, on demand.
+            Ask about stock, sales and the money in plain words and get the same answer every time, straight from
+            your records — low stock, expiring batches, till shortfalls, duplicate sales, overdue invoices — and let
+            it draft the purchase orders.
           </p>
           <button
             onClick={() => navigate('/subscription')}
             className="w-full py-3 rounded-xl m3-bg-primary m3-text-on-primary font-semibold active:scale-95 transition hover:opacity-90"
           >
-            Unlock premium
+            Upgrade
           </button>
           <button
             onClick={handleExit}
@@ -163,18 +174,27 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
     );
   }
 
-  const cards = insights ? [insights.salesAlert, insights.inventoryTip, insights.customerNote] : [];
-  const currency = insights?.currency || { symbol: '$', code: 'USD', position: 'before' as const };
+  const findings = report?.findings ?? [];
+  const critical = report?.bySeverity.critical ?? 0;
+  const warning = report?.bySeverity.warning ?? 0;
+  const info = report?.bySeverity.info ?? 0;
+  const failedRules = (report?.ran ?? []).filter(r => r.error);
+
+  const summary = loadError
+    ? loadError
+    : findings.length === 0
+      ? 'Nothing needs your attention: every check passed on your current records.'
+      : `${findings.length} thing${findings.length === 1 ? '' : 's'} to look at — ${critical} critical, ${warning} worth a look, ${info} for information.`;
 
   return (
     <div className="sp-assistant h-full flex overflow-hidden">
       {/* Desktop sidebar rail */}
       <aside className="hidden md:flex flex-col w-60 flex-shrink-0 m3-bg-surface border-r m3-border-outline-variant">
-        <SidebarBrand label="Business Assistant" className="sp-brand--inset" />
+        <SidebarBrand label="Insights" className="sp-brand--inset" />
         <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto sp-scroll">
-          <RailItem icon="dashboard" label="Dashboard" active={view === 'dashboard'} onClick={goHome} />
-          <RailItem icon="forum" label="Assistant" active={view === 'chat'} onClick={() => openChat()} />
-          <RailItem icon="insights" label="Insights" onClick={goInsights} />
+          <RailItem icon="dashboard" label="Watchlist" active={view === 'dashboard'} onClick={goHome} />
+          <RailItem icon="forum" label="Ask a question" active={view === 'chat'} onClick={() => openChat()} />
+          <RailItem icon="rule" label="Findings" onClick={goFindings} />
         </nav>
         <div className="px-3 py-3 space-y-1 border-t m3-border-outline-variant flex-shrink-0">
           <RailItem icon="apps" label="SalePilot Apps" onClick={openAppSwitcher} />
@@ -197,14 +217,13 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
 
       {/* Main column */}
       <div className="flex-1 min-h-0 flex flex-col">
-        {/* Mobile top app bar */}
         <StandaloneTopBar
-          label="Business Assistant"
+          label="Insights"
           currentRoute="assistant"
           navItems={[
-            { icon: 'dashboard', label: 'Home', active: view === 'dashboard', onClick: goHome },
-            { icon: 'forum', label: 'Assistant', active: view === 'chat', onClick: () => openChat() },
-            { icon: 'insights', label: 'Insights', active: false, onClick: goInsights },
+            { icon: 'dashboard', label: 'Watchlist', active: view === 'dashboard', onClick: goHome },
+            { icon: 'forum', label: 'Ask', active: view === 'chat', onClick: () => openChat() },
+            { icon: 'rule', label: 'Findings', active: false, onClick: goFindings },
           ]}
           onExit={handleExit}
           rightExtra={
@@ -222,109 +241,181 @@ const AssistantApp: React.FC<AssistantAppProps> = ({
           }
         />
 
-      {/* Body */}
-      <div className="flex-1 min-h-0 flex flex-col">
-        {view === 'chat' ? (
-          <div className="flex-1 min-h-0">
-            <AssistantChat
-              userName={firstName}
-              currency={currency}
-              initialQuery={pendingQuery}
-              onConsumedInitialQuery={() => setPendingQuery(undefined)}
-            />
-          </div>
-        ) : (
-          <>
-            <main className="flex-1 overflow-y-auto sp-scroll px-4 md:px-8 py-6 max-w-7xl mx-auto w-full">
-              {/* Greeting */}
-              <section className="mb-6">
-                <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface mb-1">
-                  {greetingWord()}{firstName ? `, ${firstName}` : ''}!
-                </h2>
-                {loading ? (
-                  <div className="h-5 w-3/4 rounded m3-bg-surface-high animate-pulse mt-2" />
-                ) : (
-                  <p className="text-base md:text-lg m3-text-on-surface-variant max-w-2xl leading-relaxed">
-                    {insights?.summary}
-                  </p>
+        <div className="flex-1 min-h-0 flex flex-col">
+          {view === 'chat' ? (
+            <div className="flex-1 min-h-0">
+              <AssistantChat
+                userName={firstName}
+                currency={currency}
+                initialQuery={pendingQuery}
+                onConsumedInitialQuery={() => setPendingQuery(undefined)}
+                initialActionId={pendingAction}
+                onConsumedInitialAction={() => setPendingAction(undefined)}
+              />
+            </div>
+          ) : (
+            <>
+              <main className="flex-1 overflow-y-auto sp-scroll px-4 md:px-8 py-6 max-w-7xl mx-auto w-full">
+                <section className="mb-6">
+                  <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface mb-1">
+                    {greetingWord()}{firstName ? `, ${firstName}` : ''}.
+                  </h2>
+                  {loading ? (
+                    <div className="h-5 w-3/4 rounded m3-bg-surface-high animate-pulse mt-2" />
+                  ) : (
+                    <p className={`text-base md:text-lg max-w-2xl leading-relaxed ${loadError ? 'm3-text-error' : 'm3-text-on-surface-variant'}`}>
+                      {summary}
+                    </p>
+                  )}
+                  {report && (
+                    <p className="text-[11px] m3-text-outline mt-1">
+                      {report.ran.length} checks run against your records · as of {new Date(report.asOf).toLocaleString()}
+                    </p>
+                  )}
+                </section>
+
+                {/* Severity strip */}
+                {!loading && !loadError && (
+                  <div className="grid grid-cols-3 gap-3 mb-6">
+                    <Tally label="Critical" value={critical} tone="m3-text-error" icon="error" />
+                    <Tally label="Worth a look" value={warning} tone="m3-text-tertiary" icon="warning" />
+                    <Tally label="For information" value={info} tone="m3-text-on-surface-variant" icon="info" />
+                  </div>
                 )}
-              </section>
 
-              {/* Insight bento grid */}
-              <div ref={insightsRef} className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-                {loading
-                  ? [0, 1, 2].map((i) => <div key={i} className="glass-card p-6 rounded-2xl h-52 animate-pulse" />)
-                  : cards.map((card) => {
-                      const tone = toneClasses[card.badgeTone];
-                      return (
-                        <div
-                          key={card.title}
-                          className={`glass-card p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between sp-fade-in ${card.badgeTone === 'secondary' ? 'border-l-4 m3-border-secondary' : ''}`}
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-3">
-                              <span className={`material-symbols-outlined p-2 rounded-lg ${tone.icon}`}>
-                                {cardIcon[card.title] || 'insights'}
-                              </span>
-                              <span className={`text-xs font-bold ${tone.badge}`}>{card.badge}</span>
-                            </div>
-                            <h3 className="text-lg font-bold m3-text-on-surface mb-1">{card.title}</h3>
-                            <p className="text-sm m3-text-on-surface-variant leading-relaxed">{card.body}</p>
-                          </div>
-                          <button
-                            onClick={() => openChat(card.prompt)}
-                            className={`mt-5 w-full py-2.5 font-semibold text-sm rounded-lg active:scale-95 transition hover:opacity-90 ${tone.cta}`}
-                          >
-                            {card.cta}
-                          </button>
-                        </div>
-                      );
-                    })}
-              </div>
+                {/* The findings themselves */}
+                <div ref={findingsRef} className="mb-8">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-lg font-bold m3-text-on-surface">What the checks found</h3>
+                    {report && report.byRule.length > 0 && (
+                      <span className="text-[11px] m3-text-on-surface-variant">
+                        {report.byRule.length} rule{report.byRule.length === 1 ? '' : 's'} with something to say
+                      </span>
+                    )}
+                  </div>
 
-              {/* Ask AI visualizer */}
-              <button
-                onClick={() => openChat()}
-                className="relative w-full h-44 rounded-2xl overflow-hidden m3-bg-surface-high flex items-center justify-center group active:scale-[0.99] transition"
-              >
-                <div className="text-center px-6">
-                  <p className="text-sm font-semibold m3-text-primary mb-3">Tap to ask SalePilot AI anything</p>
-                  <div className="flex gap-1.5 justify-center items-end h-12">
-                    {[8, 12, 6, 10, 7, 11].map((h, i) => (
-                      <span key={i} className="viz-bar idle group-hover:opacity-100" style={{ height: `${h * 4}px`, animationDelay: `${i * 0.12}s` }} />
+                  {loading ? (
+                    <div className="space-y-2">
+                      {[0, 1, 2, 3].map(i => <div key={i} className="glass-card rounded-2xl h-20 animate-pulse" />)}
+                    </div>
+                  ) : findings.length === 0 && !loadError ? (
+                    <div className="glass-card rounded-2xl p-6 text-center">
+                      <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 36 }}>task_alt</span>
+                      <p className="text-sm font-semibold m3-text-on-surface mt-2">Everything checks out</p>
+                      <p className="text-[12.5px] m3-text-on-surface-variant mt-1">
+                        No low stock, no expiring batches, no till shortfalls, no duplicate sales, nothing overdue.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {findings.slice(0, 12).map(f => (
+                        <FindingRow key={f.key} finding={f} onOpen={openAction} />
+                      ))}
+                      {findings.length > 12 && (
+                        <p className="text-[12px] m3-text-on-surface-variant px-1">
+                          and {findings.length - 12} more — open a rule to see all of them.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {failedRules.length > 0 && (
+                    <div className="mt-3 rounded-xl m3-bg-error-container px-3 py-2">
+                      <p className="text-[11.5px] m3-text-error">
+                        {failedRules.length} check{failedRules.length === 1 ? '' : 's'} could not run:{' '}
+                        {failedRules.map(r => r.actionId).join(', ')}. The rest still ran.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Rule tally */}
+                {report && report.byRule.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-6">
+                    {report.byRule.map(r => (
+                      <span key={r.rule} className="px-2.5 py-1 rounded-full m3-bg-surface-high text-[11.5px] m3-text-on-surface-variant">
+                        {ruleLabel(r.rule)} · <strong className="m3-text-on-surface">{r.count}</strong>
+                      </span>
                     ))}
                   </div>
-                </div>
-              </button>
-            </main>
+                )}
 
-            {/* Floating conversational input */}
-            <div className="flex-shrink-0 px-4 md:px-8 pb-2 max-w-4xl mx-auto w-full">
-              <form
-                onSubmit={submitDashInput}
-                className="ai-input-glow flex items-center m3-bg-surface-lowest border m3-border-outline-variant rounded-full p-2 shadow-lg h-14 transition"
-              >
-                <span className="material-symbols-outlined m3-text-primary pl-3 pr-2" style={{ fontSize: 22 }}>auto_awesome</span>
-                <input
-                  value={dashInput}
-                  onChange={(e) => setDashInput(e.target.value)}
-                  placeholder="Ask me anything about your business…"
-                  className="flex-1 bg-transparent border-none focus:ring-0 outline-none text-[15px] m3-text-on-surface m3-placeholder"
-                />
                 <button
-                  type="submit"
-                  className="w-10 h-10 flex items-center justify-center m3-bg-primary m3-text-on-primary rounded-full mr-0.5 hover:scale-105 transition active:scale-90"
-                  title="Ask"
+                  onClick={() => openChat()}
+                  className="relative w-full h-36 rounded-2xl overflow-hidden m3-bg-surface-high flex items-center justify-center group active:scale-[0.99] transition"
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: 20 }}>arrow_upward</span>
+                  <div className="text-center px-6">
+                    <p className="text-sm font-semibold m3-text-primary mb-1">Ask the agent</p>
+                    <p className="text-[12px] m3-text-on-surface-variant">
+                      It answers from your records, the same way every time, and shows its working.
+                    </p>
+                  </div>
                 </button>
-              </form>
-            </div>
-          </>
-        )}
-      </div>
+              </main>
 
+              {/* Composer */}
+              <div className="flex-shrink-0 px-4 md:px-8 pb-2 max-w-4xl mx-auto w-full">
+                <form
+                  onSubmit={submitDashInput}
+                  className="ai-input-glow flex items-center m3-bg-surface-lowest border m3-border-outline-variant rounded-full p-2 shadow-lg h-14 transition"
+                >
+                  <span className="material-symbols-outlined m3-text-primary pl-3 pr-2" style={{ fontSize: 22 }}>rule_settings</span>
+                  <input
+                    value={dashInput}
+                    onChange={(e) => setDashInput(e.target.value)}
+                    placeholder="What is low on stock? Is any till short?"
+                    className="flex-1 bg-transparent border-none focus:ring-0 outline-none text-[15px] m3-text-on-surface m3-placeholder"
+                  />
+                  <button
+                    type="submit"
+                    className="w-10 h-10 flex items-center justify-center m3-bg-primary m3-text-on-primary rounded-full mr-0.5 hover:scale-105 transition active:scale-90"
+                    title="Ask"
+                  >
+                    <span className="material-symbols-outlined" style={{ fontSize: 20 }}>arrow_upward</span>
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+        </div>
       </div>
+    </div>
+  );
+};
+
+const Tally: React.FC<{ label: string; value: number; tone: string; icon: string }> = ({ label, value, tone, icon }) => (
+  <div className="glass-card rounded-2xl px-4 py-3">
+    <div className="flex items-center gap-1.5">
+      <span className={`material-symbols-outlined ${tone}`} style={{ fontSize: 16 }}>{icon}</span>
+      <p className="text-[11px] m3-text-on-surface-variant truncate">{label}</p>
+    </div>
+    <p className={`text-2xl font-bold tabular-nums ${value > 0 ? tone : 'm3-text-on-surface-variant'}`}>{value}</p>
+  </div>
+);
+
+const FindingRow: React.FC<{ finding: Finding; onOpen: (actionId: string) => void }> = ({ finding, onOpen }) => {
+  const style = SEVERITY_STYLE[finding.severity];
+  const target = finding.source ?? finding.suggests;
+  return (
+    <div className="glass-card rounded-2xl px-4 py-3 flex items-start gap-3 sp-fade-in">
+      <span className={`material-symbols-outlined flex-shrink-0 ${style.className}`} style={{ fontSize: 20, marginTop: 1 }}>
+        {style.icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-medium m3-text-on-surface leading-snug">{finding.title}</p>
+        <p className="text-[11px] m3-text-on-surface-variant mt-0.5">{ruleLabel(finding.rule)}</p>
+      </div>
+      {target && (
+        <button
+          onClick={() => onOpen(target)}
+          className="flex-shrink-0 self-center px-3 py-1.5 rounded-lg m3-bg-surface-high m3-text-on-surface text-[11.5px] font-semibold active:scale-95 transition"
+        >
+          <span className="material-symbols-outlined align-middle mr-0.5" style={{ fontSize: 14 }}>
+            {DOMAIN_ICON[target.split('.')[0]] ?? 'open_in_new'}
+          </span>
+          Open
+        </button>
+      )}
     </div>
   );
 };

@@ -58,7 +58,7 @@ export const STANDALONE_APPS: AppDef[] = [
     // Hustle POS is withheld from launch as a separate app — its keypad is the
     // POS's "Quick" mode. See HUSTLE_APP_ENABLED in utils/entitlements.
     // { name: 'Online Orders', page: 'orders', route: 'orders', desc: 'Orders customers placed online', iconName: 'shopping_bag', requires: 'orders', group: 'Sell' },
-    { name: 'Ask SalePilot', page: 'assistant', route: 'assistant', desc: 'Ask questions about your shop', iconName: 'auto_awesome', requires: 'quick-view', module: MODULES.AI_ASSISTANT, group: 'Money' },
+    { name: 'Insights', page: 'assistant', route: 'assistant', desc: 'What your own figures say, checked', iconName: 'auto_awesome', requires: 'quick-view', module: MODULES.AI_ASSISTANT, group: 'Money' },
     { name: 'Customers', page: 'crm', route: 'crm', desc: 'Customer list, loyalty and messages', iconName: 'diversity_3', requires: 'customers', group: 'Customers' },
     // Marketing Suite is withheld from launch — see MARKETING_ENABLED in utils/entitlements.
     { name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
