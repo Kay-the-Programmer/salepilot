@@ -42,6 +42,14 @@ const targets = {
     markdown: join(webRoot, 'docs', 'USER_GUIDE.md'),
 };
 
+/** The repo each target lives in, so we can tell "not checked out" from "stale". */
+const roots = {
+    web: webRoot,
+    desktop: join(projects, 'salepilot-desktop'),
+    android: join(projects, 'salepilot_mobile_v2'),
+    markdown: webRoot,
+};
+
 /* ------------------------------------------------------------------ emitters */
 
 /** A Dart single-quoted string. `$` has to go, or Dart reads it as interpolation. */
@@ -240,6 +248,11 @@ const emitMarkdown = () => {
 
 /** Write only on a real change, and report what happened. */
 const put = (label, path, content) => {
+    // A sibling repo that is not checked out is not stale, it is simply not
+    // here. CI clones one repository at a time, so without this the check
+    // would fail forever on the two Flutter targets and could never be a gate.
+    const root = roots[label];
+    if (root && !existsSync(root)) return { label, path, state: 'absent' };
     const existing = existsSync(path) ? readFileSync(path, 'utf8') : null;
     if (existing === content) return { label, path, state: 'unchanged' };
     if (check) return { label, path, state: 'stale' };

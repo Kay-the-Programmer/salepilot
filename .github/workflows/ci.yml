@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    name: Typecheck + tests + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      # The user guide is written once under docs/user-guide and compiled into
+      # the web app, the Windows till and the Android app. Editing the source
+      # without rebuilding ships a stale guide, which is exactly what had
+      # happened to both Flutter apps.
+      #
+      # Only the targets that are actually checked out get verified - CI clones
+      # one repository at a time, so the two Flutter copies report as absent
+      # here rather than stale.
+      - name: User guide is in sync
+        run: npm run guide:check
+
+      - name: Production build
+        run: npm run build
