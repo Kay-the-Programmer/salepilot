@@ -2,6 +2,11 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+// Before React mounts: a crash in the first render is the one you most
+// need to hear about, and the one nobody reports.
+import { initErrorReporting } from './services/errorReporting';
+
+initErrorReporting();
 
 
 const rootElement = document.getElementById('root');

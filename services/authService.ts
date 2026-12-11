@@ -16,6 +16,7 @@ import { User } from '../types';
 import { api, API_BASE_URL, cookieSessionWorks, getCsrfHeader } from './api';
 import { firebaseSignOut } from './firebase/auth';
 import { forgetBusinessMode } from '../utils/hospitality';
+import { setErrorUser } from './errorReporting';
 
 const CURRENT_USER_KEY = 'salePilotUser';
 
@@ -55,6 +56,7 @@ const updateStoredUser = (updatedFields: Partial<User>): User | null => {
     if (user) {
         const newUser = { ...user, ...updatedFields };
         localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(newUser));
+        setErrorUser({ id: newUser.id, storeId: newUser.currentStoreId });
         return newUser;
     }
     return null;
@@ -98,6 +100,8 @@ const persistSession = async (normalized: User): Promise<User> => {
         session = withoutToken as User;
     }
     localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(session));
+    // So a crash report says WHICH shop hit it. Opaque ids only.
+    setErrorUser({ id: session.id, storeId: session.currentStoreId });
     return session;
 };
 
@@ -152,6 +156,7 @@ export const loginWithGoogle = async (
  */
 export const logout = (): void => {
     localStorage.removeItem(CURRENT_USER_KEY);
+    setErrorUser(null);
     // The remembered till style belongs to the shop that just signed out, not
     // to whoever signs in next on this machine.
     forgetBusinessMode();

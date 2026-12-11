@@ -1,4 +1,5 @@
 import React from 'react';
+import { captureError } from '../services/errorReporting';
 
 interface ErrorBoundaryProps {
     children: React.ReactNode;
@@ -24,8 +25,9 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
     }
 
     componentDidCatch(error: Error, info: React.ErrorInfo) {
-        // Replace with your error tracker (e.g. Sentry.captureException(error)).
         console.error(`[ErrorBoundary${this.props.name ? `:${this.props.name}` : ''}]`, error, info?.componentStack);
+        // Which boundary caught it says which part of the app went down.
+        captureError(error, { boundary: this.props.name || 'unnamed' });
     }
 
     private handleReload = () => {
