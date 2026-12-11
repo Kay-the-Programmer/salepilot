@@ -225,8 +225,8 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
                     <div className="mt-6 flex justify-center gap-5">
                         <a href="/privacy" className="text-xs text-brand-text-muted hover:text-primary transition-colors">Privacy</a>
-                        <a href="#" className="text-xs text-brand-text-muted hover:text-primary transition-colors">Terms</a>
-                        <a href="#" className="text-xs text-brand-text-muted hover:text-primary transition-colors">Support</a>
+                        <a href="/terms" className="text-xs text-brand-text-muted hover:text-primary transition-colors">Terms</a>
+                        <a href="/support" className="text-xs text-brand-text-muted hover:text-primary transition-colors">Support</a>
                     </div>
                 </div>
             </main>

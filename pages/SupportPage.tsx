@@ -18,7 +18,9 @@ export default function SupportPage() {
     useEffect(() => {
         const fetchContact = async () => {
             try {
-                const data = await api.get<SupportContact>('/whatsapp/support-contact');
+                // The public endpoint on purpose: this page is reachable from the
+                // login screen, and a cashier without `messaging:read` needs it too.
+                const data = await api.get<SupportContact>('/whatsapp/support-contact/public');
                 setContact(data);
             } catch (err: any) {
                 console.error(err);
@@ -36,14 +38,14 @@ export default function SupportPage() {
         return (
             <div className="p-6 text-center text-red-600">
                 <p>Unable to load support information. Please try again later.</p>
-                <p className="text-sm text-gray-500 mt-2">{error}</p>
+                <p className="text-sm text-brand-text-muted mt-2">{error}</p>
             </div>
         );
     }
 
     if (!contact) {
         return (
-            <div className="p-6 text-center text-gray-500">
+            <div className="p-6 text-center text-brand-text-muted">
                 <p>Support contact details are currently unavailable.</p>
             </div>
         );
@@ -57,16 +59,16 @@ export default function SupportPage() {
 
     return (
         <div className="p-6 max-w-2xl mx-auto">
-            <h1 className="text-2xl font-bold text-gray-800 mb-6">Contact Support</h1>
+            <h1 className="text-2xl font-bold text-brand-text mb-6">Contact Support</h1>
 
-            <div className="liquid-glass-card rounded-[2rem] border border-gray-100 p-8 text-center space-y-6">
+            <div className="liquid-glass-card rounded-[2rem] border border-brand-border p-8 text-center space-y-6">
                 <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
                     <ChatBubbleLeftRightIcon className="w-10 h-10" />
                 </div>
 
                 <div>
-                    <h2 className="text-xl font-bold text-gray-900">Need Help?</h2>
-                    <p className="text-gray-500 mt-2">
+                    <h2 className="text-xl font-bold text-brand-text">Need Help?</h2>
+                    <p className="text-brand-text-muted mt-2">
                         {contact.message || "Our support team is available on WhatsApp to assist you with any questions or issues."}
                     </p>
                 </div>
@@ -83,8 +85,8 @@ export default function SupportPage() {
                 </a>}
 
                 {contact.phone && (
-                    <div className="text-sm text-gray-500">
-                        Or add us manually: <span className="font-medium text-gray-700 select-all">{contact.phone}</span>
+                    <div className="text-sm text-brand-text-muted">
+                        Or add us manually: <span className="font-medium text-brand-text select-all">{contact.phone}</span>
                     </div>
                 )}
             </div>
