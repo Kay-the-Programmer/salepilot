@@ -22,6 +22,8 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'));
 const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('@/pages/TermsOfServicePage'));
+const SupportPublicPage = lazy(() => import('@/pages/SupportPublicPage'));
+const LandingPage = lazy(() => import('@/pages/LandingPage'));
 // The page behind a table QR code. Public, and deliberately outside the app
 // shell: whoever scanned it is a customer at a table, not a user of the system.
 const MemberOrderPage = lazy(() => import('@/pages/order/MemberOrderPage'));
@@ -33,6 +35,30 @@ import { initGA } from "./src/utils/analytics";
 import { api } from './services/api';
 import { setPageModules, setPlanConfig, PlanConfigEntry } from './utils/entitlements';
 import { installNumberInputWheelGuard } from './utils/numberInputWheelGuard';
+import { getCurrentUser } from './services/authService';
+import { getCsrfHeader } from './services/api';
+
+/**
+ * What `/` serves: a stranger gets the landing page, anyone with a session
+ * gets their shop.
+ *
+ * Both checks are synchronous, so there is no flash of the wrong page.
+ *
+ *  - the stored user is the same source `Dashboard` itself gates on, so the
+ *    two can never disagree about who is signed in; and
+ *  - `sp_csrf` catches the case that would otherwise be a nasty regression:
+ *    a signed-in user whose localStorage was cleared or evicted (which phones
+ *    do under storage pressure) still holds the httpOnly session cookie. The
+ *    server issues `sp_csrf` only alongside that cookie, never to an
+ *    anonymous visitor, so its presence means a session exists and `Dashboard`
+ *    should get the chance to revive it rather than showing them marketing
+ *    for a product they already pay for.
+ */
+const hasSession = (): boolean =>
+    !!getCurrentUser() || Object.keys(getCsrfHeader()).length > 0;
+
+const RootRoute: React.FC = () => (hasSession() ? <Dashboard /> : <LandingPage />);
+
 
 
 export default function App() {
@@ -73,14 +99,17 @@ export default function App() {
                                 {/* Default route starts at Login/Dashboard */}
                                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
                                 <Route path="/terms" element={<TermsOfServicePage />} />
+                                <Route path="/support" element={<SupportPublicPage />} />
                                 {/* Scanned from a table tent: no login, no shell. */}
                                 <Route path="/order/:token" element={<MemberOrderPage />} />
-                                <Route
-                                    path="/"
-                                    element={<Dashboard />}
-                                />
-
-
+                                {/*
+                                  * The front door. A stranger gets the landing page — what this
+                                  * is and what it costs — while anyone with a session goes
+                                  * straight to their shop, as before. `/login` is unchanged, so
+                                  * a bookmark to the login form still lands on it.
+                                  */}
+                                <Route path="/" element={<RootRoute />} />
+                                <Route path="/pricing" element={<LandingPage />} />
 
                                 {/* Authentication & Onboarding handled by Dashboard */}
                                 <Route path="/login" element={<Dashboard />} />

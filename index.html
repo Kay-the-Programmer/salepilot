@@ -22,7 +22,12 @@
   <meta property="og:title" content="SalePilot — POS & Inventory">
   <meta property="og:description"
     content="Sales, stock, customers and books in one place, for shops in Zambia.">
-  <meta property="og:image" content="/images/salepilot.png">
+  <!-- Absolute, not relative: WhatsApp and Facebook will not resolve a
+       relative path when they build a link preview, and a shared SalePilot
+       link showing no image is a shared link nobody taps. -->
+  <meta property="og:image" content="https://salepilot.space/images/salepilot.png">
+  <meta property="og:url" content="https://salepilot.space/">
+  <link rel="canonical" href="https://salepilot.space/">
   <meta name="twitter:card" content="summary">
   <!-- Plus Jakarta Sans — app typeface -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

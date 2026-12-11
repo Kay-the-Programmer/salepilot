@@ -6,37 +6,62 @@ interface LandingPageHeaderProps {
   onStartFree: () => void;
 }
 
+/**
+ * The public header, shared by the landing page, Privacy, Terms and Support.
+ *
+ * On brand tokens rather than literal whites and greys, because these pages
+ * follow the app's light/dark setting and the old hardcoded `bg-white` left
+ * the logo stranded on a dark canvas.
+ */
+const NAV = [
+  { href: "/#features", label: "What you get" },
+  { href: "/#who", label: "Who it is for" },
+  { href: "/#pricing", label: "Pricing" },
+  { href: "/#faq", label: "Questions" },
+];
+
 const LandingPageHeader: React.FC<LandingPageHeaderProps> = ({ onLogin, onStartFree }) => {
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-sm border-b border-brand-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          <div className="flex items-center space-x-8">
-            <div className="flex items-center">
-              <img className="w-36 h-auto" src={salepilot} alt="SalePilot Logo" />
-            </div>
+          <div className="flex items-center gap-8">
+            <a href="/" aria-label="SalePilot home" className="flex items-center shrink-0">
+              {/* The wordmark is deep navy, which all but vanishes on the dark
+                  canvas. There is no light variant of the asset, so render it
+                  white in dark mode — the same treatment the footer uses. */}
+              <img
+                className="w-36 h-auto dark:brightness-0 dark:invert"
+                src={salepilot}
+                alt="SalePilot Logo"
+              />
+            </a>
 
-            {/* <nav className="hidden md:flex items-center space-x-6">
-              <a href="#product" className="text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors">Product</a>
-              <a href="#how-it-works" className="text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors">How It Works</a>
-              <a href="#pricing" className="text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors">Pricing</a>
-              <a href="#retailers" className="text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors">For Retailers</a>
-              <a href="#support" className="text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors">Support</a>
-            </nav> */}
+            <nav className="hidden lg:flex items-center gap-6">
+              {NAV.map(item => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-sm font-medium text-brand-text-muted hover:text-primary transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
           </div>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={onLogin}
-              className="hidden md:block text-sm font-medium text-gray-700 hover:text-[#002b6b] transition-colors px-3 py-2"
+              className="hidden sm:block text-sm font-medium text-brand-text-muted hover:text-primary transition-colors px-3 py-2"
             >
               Log in
             </button>
             <button
               onClick={onStartFree}
-              className="bg-gradient-to-r from-[#002b6b] to-[#1a428a] text-white px-6 py-2.5 rounded-lg text-sm font-semibold hover:shadow-lg hover:scale-105 transform transition-all duration-300"
+              className="bg-sp-orange text-white px-5 sm:px-6 py-2.5 rounded-lg text-sm font-semibold hover:brightness-95 transition-all"
             >
-              Start Free
+              Start free
             </button>
           </div>
         </div>
