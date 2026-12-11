@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/landing/LandingPageHeader';
 import LandingPricing from '../components/landing/LandingPricing';
 import LandingFooter from '../components/landing/LandingFooter';
+import {
+    BackToTop, CursorSpotlight, MagneticButton, Reveal, TiltCard, useScrollToId,
+} from '../components/landing/motion';
 
 import miniMart from '../assets/mini-mart.png';
 import hardware from '../assets/hardware.png';
@@ -148,15 +151,14 @@ const LandingPage: React.FC = () => {
 
     // `/pricing` is the same page, opened at the pricing block — a shareable
     // link for the question people ask first.
+    const scrollToId = useScrollToId();
     useEffect(() => {
         const target = location.pathname === '/pricing' ? 'pricing' : location.hash.slice(1);
         if (!target) return;
         // After the first paint, so the section exists to scroll to.
-        const id = window.setTimeout(() => {
-            document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 80);
+        const id = window.setTimeout(() => scrollToId(target), 80);
         return () => window.clearTimeout(id);
-    }, [location.pathname, location.hash]);
+    }, [location.pathname, location.hash, scrollToId]);
 
     return (
         <div className="min-h-screen bg-background text-brand-text">
@@ -168,6 +170,9 @@ const LandingPage: React.FC = () => {
                     aria-hidden="true"
                     className="absolute -top-24 -right-24 w-[32rem] h-[32rem] rounded-full bg-sp-orange/20 blur-3xl"
                 />
+                {/* Follows the cursor across the navy. Scoped to the hero: on
+                    the light sections below it would read as a smudge. */}
+                <CursorSpotlight />
                 <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-32 pb-20 sm:pt-40 sm:pb-28">
                     <div className="max-w-3xl">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-sp-orange mb-5">
@@ -184,18 +189,14 @@ const LandingPage: React.FC = () => {
                         </p>
 
                         <div className="mt-9 flex flex-col sm:flex-row gap-3 sm:items-center">
-                            <button
+                            {/* The one button this page exists to get pressed. */}
+                            <MagneticButton
                                 onClick={goRegister}
-                                className="min-h-[52px] px-8 rounded-lg bg-sp-orange text-white font-semibold text-base hover:brightness-95 transition-all"
+                                className="w-full sm:w-auto min-h-[52px] px-8 rounded-lg bg-sp-orange text-white font-semibold text-base hover:brightness-95"
                             >
                                 Start your {TRIAL_DAYS}-day free trial
-                            </button>
-                            <a
-                                href="#pricing"
-                                className="min-h-[52px] px-8 rounded-lg border border-white/30 text-white font-semibold text-base inline-flex items-center justify-center hover:bg-white/10 transition-colors"
-                            >
-                                See pricing
-                            </a>
+                            </MagneticButton>
+
                         </div>
 
                         <p className="mt-5 text-sm text-white/60">
@@ -223,7 +224,7 @@ const LandingPage: React.FC = () => {
 
             {/* ── What you get ─────────────────────────────────────────── */}
             <Section id="features">
-                <div className="max-w-2xl">
+                <Reveal className="max-w-2xl">
                     <Eyebrow>What you get</Eyebrow>
                     <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                         Everything the shop runs on, in one place.
@@ -232,19 +233,18 @@ const LandingPage: React.FC = () => {
                         Not a till that needs three other programs around it. The sale, the stock
                         it came out of and the entry in your books are the same event.
                     </p>
-                </div>
+                </Reveal>
 
                 <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {FEATURES.map(f => (
-                        <div
-                            key={f.title}
-                            className="rounded-2xl border border-brand-border bg-surface p-7"
-                        >
-                            <h3 className="font-bold text-lg leading-snug">{f.title}</h3>
-                            <p className="mt-3 text-sm text-brand-text-muted leading-relaxed">
-                                {f.body}
-                            </p>
-                        </div>
+                    {FEATURES.map((f, i) => (
+                        <Reveal key={f.title} delay={i * 70} className="h-full">
+                            <TiltCard className="h-full rounded-2xl border border-brand-border bg-surface p-7">
+                                <h3 className="font-bold text-lg leading-snug">{f.title}</h3>
+                                <p className="mt-3 text-sm text-brand-text-muted leading-relaxed">
+                                    {f.body}
+                                </p>
+                            </TiltCard>
+                        </Reveal>
                     ))}
                 </div>
             </Section>
@@ -252,7 +252,7 @@ const LandingPage: React.FC = () => {
             {/* ── Offline ──────────────────────────────────────────────── */}
             <section className="bg-sp-navy text-white overflow-hidden">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24 grid lg:grid-cols-2 gap-12 items-center">
-                    <div>
+                    <Reveal>
                         <Eyebrow>When the network goes</Eyebrow>
                         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
                             A till that stops trading is worse than a notebook.
@@ -275,8 +275,8 @@ const LandingPage: React.FC = () => {
                                 </li>
                             ))}
                         </ul>
-                    </div>
-                    <div className="relative">
+                    </Reveal>
+                    <Reveal delay={120} className="relative">
                         <img
                             src={offlineArt}
                             alt=""
@@ -284,13 +284,13 @@ const LandingPage: React.FC = () => {
                             loading="lazy"
                             className="w-full h-auto rounded-2xl"
                         />
-                    </div>
+                    </Reveal>
                 </div>
             </section>
 
             {/* ── Who it is for ────────────────────────────────────────── */}
             <Section id="who">
-                <div className="max-w-2xl">
+                <Reveal className="max-w-2xl">
                     <Eyebrow>Who it is for</Eyebrow>
                     <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                         Built for the shop you actually run.
@@ -299,28 +299,27 @@ const LandingPage: React.FC = () => {
                         One counter or six branches, a bar with open tabs or a guesthouse with
                         rooms — the till changes to suit the trade.
                     </p>
-                </div>
+                </Reveal>
 
                 <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {TRADES.map(t => (
-                        <div
-                            key={t.name}
-                            className="rounded-2xl border border-brand-border bg-surface overflow-hidden group"
-                        >
-                            <div className="aspect-[4/3] bg-warm-50 overflow-hidden">
-                                <img
-                                    src={t.img}
-                                    alt=""
-                                    aria-hidden="true"
-                                    loading="lazy"
-                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
-                            </div>
-                            <div className="p-5">
-                                <h3 className="font-bold">{t.name}</h3>
-                                <p className="text-sm text-brand-text-muted mt-1">{t.line}</p>
-                            </div>
-                        </div>
+                    {TRADES.map((t, i) => (
+                        <Reveal key={t.name} delay={i * 70} className="h-full">
+                            <TiltCard className="h-full rounded-2xl border border-brand-border bg-surface overflow-hidden group">
+                                <div className="aspect-[4/3] bg-warm-50 overflow-hidden">
+                                    <img
+                                        src={t.img}
+                                        alt=""
+                                        aria-hidden="true"
+                                        loading="lazy"
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    />
+                                </div>
+                                <div className="p-5">
+                                    <h3 className="font-bold">{t.name}</h3>
+                                    <p className="text-sm text-brand-text-muted mt-1">{t.line}</p>
+                                </div>
+                            </TiltCard>
+                        </Reveal>
                     ))}
                 </div>
             </Section>
@@ -331,14 +330,14 @@ const LandingPage: React.FC = () => {
             {/* ── FAQ ──────────────────────────────────────────────────── */}
             <Section id="faq" className="bg-surface">
                 <div className="max-w-3xl mx-auto">
-                    <div className="text-center">
+                    <Reveal className="text-center">
                         <Eyebrow>Questions</Eyebrow>
                         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                             The things people ask first.
                         </h2>
-                    </div>
+                    </Reveal>
 
-                    <div className="mt-12 divide-y divide-brand-border border-y border-brand-border">
+                    <Reveal className="mt-12 block divide-y divide-brand-border border-y border-brand-border">
                         {FAQS.map(item => (
                             <details key={item.q} className="group py-5">
                                 <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold min-h-[32px]">
@@ -355,14 +354,15 @@ const LandingPage: React.FC = () => {
                                 </p>
                             </details>
                         ))}
-                    </div>
+                    </Reveal>
                 </div>
             </Section>
 
             {/* ── Close ────────────────────────────────────────────────── */}
             <section className="bg-background pb-24">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6">
-                    <div className="rounded-3xl bg-sp-navy px-8 py-14 sm:px-14 sm:py-16 text-center text-white">
+                    <Reveal className="relative overflow-hidden rounded-3xl bg-sp-navy px-8 py-14 sm:px-14 sm:py-16 text-center text-white">
+                        <CursorSpotlight size={420} />
                         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
                             Try it on tomorrow's trading.
                         </h2>
@@ -384,11 +384,12 @@ const LandingPage: React.FC = () => {
                                 I already have an account
                             </button>
                         </div>
-                    </div>
+                    </Reveal>
                 </div>
             </section>
 
             <LandingFooter />
+            <BackToTop />
         </div>
     );
 };

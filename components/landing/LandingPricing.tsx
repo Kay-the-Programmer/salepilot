@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import type { BackendPlan } from '../../types/subscription';
+import { Reveal, TiltCard } from './motion';
 
 /**
  * Public pricing, hydrated from `GET /subscriptions/plans`.
@@ -52,7 +53,7 @@ const LandingPricing: React.FC<{ onStart: () => void }> = ({ onStart }) => {
     return (
         <section id="pricing" className="scroll-mt-20 py-20 sm:py-28 bg-background">
             <div className="max-w-6xl mx-auto px-4 sm:px-6">
-                <div className="text-center max-w-2xl mx-auto">
+                <Reveal className="text-center max-w-2xl mx-auto">
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-sp-orange mb-3">
                         Pricing
                     </p>
@@ -63,7 +64,7 @@ const LandingPricing: React.FC<{ onStart: () => void }> = ({ onStart }) => {
                         Not per till, not per computer. Put SalePilot on the counter PC, the
                         supervisor's phone and the tablet by the door for the same money.
                     </p>
-                </div>
+                </Reveal>
 
                 {/* Billing cycle */}
                 <div className="mt-10 flex justify-center">
@@ -108,13 +109,13 @@ const LandingPricing: React.FC<{ onStart: () => void }> = ({ onStart }) => {
                         </div>
                     ))}
 
-                    {ordered.map(plan => {
+                    {ordered.map((plan, idx) => {
                         const { amount, unit } = priceFor(plan);
                         const featured = !!plan.isPopular;
                         return (
-                            <div
-                                key={plan.id}
-                                className={`relative rounded-2xl bg-surface p-8 flex flex-col h-full transition-shadow ${
+                            <Reveal key={plan.id} delay={idx * 90} className="h-full">
+                            <TiltCard
+                                className={`relative rounded-2xl bg-surface p-8 flex flex-col h-full ${
                                     featured
                                         ? 'border-2 border-sp-orange shadow-lg lg:-mt-4 lg:pb-12'
                                         : 'border border-brand-border'
@@ -160,7 +161,8 @@ const LandingPricing: React.FC<{ onStart: () => void }> = ({ onStart }) => {
                                         </li>
                                     ))}
                                 </ul>
-                            </div>
+                            </TiltCard>
+                            </Reveal>
                         );
                     })}
                 </div>
