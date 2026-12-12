@@ -45,7 +45,7 @@ const LOW_BATTERY_PERCENT = 20;
 const UnsupportedNotice: React.FC<{ reason: PrinterSupportReason }> = ({ reason }) => {
     if (reason === 'ios') {
         return (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 space-y-2">
+            <div className="rounded-lg border border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-100 space-y-2">
                 <p className="font-bold">iPhone and iPad cannot connect to a receipt printer</p>
                 <p>
                     Apple does not let web pages reach printers, and every browser on iOS runs on
@@ -65,7 +65,7 @@ const UnsupportedNotice: React.FC<{ reason: PrinterSupportReason }> = ({ reason 
 
     if (reason === 'insecure-context') {
         return (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 space-y-2">
+            <div className="rounded-lg border border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-100 space-y-2">
                 <p className="font-bold">Printer access needs a secure connection</p>
                 <p>
                     Browsers only offer printers to pages served over HTTPS, and this till is open
@@ -77,7 +77,7 @@ const UnsupportedNotice: React.FC<{ reason: PrinterSupportReason }> = ({ reason 
     }
 
     return (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div className="rounded-lg border border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-100">
             This browser cannot talk to a receipt printer directly. Use Chrome or Edge &mdash;
             on Android too &mdash; or install the SalePilot desktop app. Receipts still print
             through the normal browser dialog.
@@ -230,13 +230,13 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                 )}
 
                                 {status.needsReconnect && (
-                                    <p className="mt-2 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+                                    <p className="mt-2 rounded-md bg-amber-50 dark:bg-amber-400/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-100">
                                         Saved, but this browser needs one tap to open the link again after a
                                         refresh. Tap <strong>Reconnect</strong> before the first sale.
                                     </p>
                                 )}
                                 {lowBattery && (
-                                    <p className="mt-2 rounded-md bg-red-50 px-2 py-1.5 text-[11px] text-danger">
+                                    <p className="mt-2 rounded-md bg-danger-muted px-2 py-1.5 text-[11px] text-danger">
                                         Battery is low. A pocket printer drops the connection mid-receipt when
                                         it runs flat — charge it before the shift.
                                     </p>
@@ -339,7 +339,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                         className="rounded-lg border border-brand-border px-3 py-2 text-sm font-bold text-brand-text hover:bg-surface disabled:opacity-50">
                         {busy ? 'Working…' : 'Test print'}
                     </button>
-                    <button type="button" onClick={save} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90">
+                    <button type="button" onClick={save} className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90">
                         Save
                     </button>
                 </div>

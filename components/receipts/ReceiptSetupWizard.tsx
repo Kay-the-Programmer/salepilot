@@ -487,7 +487,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                             type="button"
                             disabled={busy || !printer?.transport}
                             onClick={testPrint}
-                            className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white disabled:opacity-40"
+                            className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-on-primary disabled:opacity-40"
                         >
                             Print test receipt
                         </button>
@@ -564,7 +564,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                         type="button"
                         disabled={busy}
                         onClick={() => (isLast ? finish() : setStep(s => s + 1))}
-                        className="rounded-lg bg-primary px-5 py-2 text-sm font-bold text-white disabled:opacity-50"
+                        className="rounded-lg bg-primary px-5 py-2 text-sm font-bold text-on-primary disabled:opacity-50"
                     >
                         {isLast ? (busy ? 'Saving…' : 'Save & finish') : 'Next'}
                     </button>

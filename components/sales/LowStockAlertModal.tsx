@@ -4,6 +4,7 @@ import { useGuardedAction } from '../../hooks/useGuardedAction';
 import { asNumber } from '../inventory/stockStatus';
 import { api } from '@/services/api';
 import { BellAlertIcon } from '../icons';
+import { Modal } from '../ui/Modal';
 import { useToast } from '../../contexts/ToastContext';
 import ProductSummaryCard from './ProductSummaryCard';
 
@@ -57,67 +58,49 @@ const LowStockAlertModal: React.FC<LowStockAlertModalProps> = ({
         }
     });
 
-    if (!isOpen || !product) return null;
+    if (!product) return null;
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in">
-            <div className="liquid-glass-card rounded-[2rem] max-w-md w-full mx-4 overflow-hidden animate-scale-up">
-                {/* Header */}
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 px-6 py-5 border-b border-amber-100">
-                    <div className="flex items-center gap-3">
-                        <div className="p-3 bg-amber-500 rounded-xl shadow-lg">
-                            <BellAlertIcon className="w-6 h-6 text-white" />
-                        </div>
-                        <div>
-                            <h3 className="text-lg font-bold text-slate-900">Low Stock Alert</h3>
-                            <p className="text-xs text-slate-600 mt-0.5">Notify admin to restock</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-6">
-                    <div className="mb-4">
-                        <p className="text-slate-700 font-medium mb-2">
-                            Send a notification to admin about low stock for:
-                        </p>
-                        <p className="text-sm text-slate-500 mb-4">
-                            The admin will be notified to reorder "<span className="font-bold text-slate-900">{product.name}</span>".
-                        </p>
-                    </div>
-
-                    {/* Product Info Card */}
-                    <ProductSummaryCard
-                        product={product}
-                        badge={<>
-                            <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-                                {stockCount} left
-                            </span>
-                            <span className="text-xs text-slate-500">
-                                Reorder at: {product.reorderPoint || storeSettings.lowStockThreshold}
-                            </span>
-                        </>}
-                    />
-                </div>
-
-                {/* Footer */}
-                <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex gap-3">
-                    <button
-                        onClick={onClose}
-                        className="flex-1 px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border-2 border-slate-200 rounded-xl hover:bg-slate-50 transition-all duration-200 active:scale-95 transition-all duration-300"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={handleSendAlert}
-                        disabled={sending}
-                        className="flex-1 px-4 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl hover:shadow-lg transition-all duration-200 disabled:opacity-60"
-                    >
-                        {sending ? 'Sending…' : 'Send Alert'}
-                    </button>
-                </div>
+        <Modal
+            open={isOpen}
+            onClose={onClose}
+            size="sm"
+            zIndexClass="z-[200]"
+            title="Low stock"
+            icon={<BellAlertIcon className="w-5 h-5 text-warning" />}
+            disabled={sending}
+            sheet
+        >
+            <div className="p-5 space-y-4">
+                <p className="text-sm text-brand-text">
+                    Tell whoever buys the stock that{' '}
+                    <span className="font-bold">{product.name}</span> is running out.
+                </p>
+                <ProductSummaryCard
+                    product={product}
+                    badge={<>
+                        {/* Amber as TEXT has to go darker in light and lighter in
+                            dark; the raw --color-warning token is a fill, and on
+                            its own tint it reads at about 2:1 either way. */}
+                        <span className="text-xs font-bold text-amber-700 dark:text-amber-200 bg-amber-50 dark:bg-amber-400/15 px-2 py-0.5 rounded-full">
+                            {stockCount} left
+                        </span>
+                        <span className="text-xs text-brand-text-muted">
+                            Reorder at {product.reorderPoint || storeSettings.lowStockThreshold}
+                        </span>
+                    </>}
+                />
             </div>
-        </div>
+
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-brand-border bg-surface-variant/40">
+                <button type="button" className="v2-btn v2-btn--ghost" onClick={onClose} disabled={sending}>
+                    Cancel
+                </button>
+                <button type="button" className="v2-btn v2-btn--primary" onClick={handleSendAlert} disabled={sending}>
+                    {sending ? 'Sending…' : 'Send alert'}
+                </button>
+            </div>
+        </Modal>
     );
 };
 

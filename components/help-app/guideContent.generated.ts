@@ -2191,6 +2191,46 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 ]
             },
             {
+                "id": "sold-out",
+                "title": "Mark something sold out",
+                "summary": "The kitchen runs out of the fish. One tap, and nobody can order it.",
+                "keywords": [
+                    "sold out",
+                    "finished",
+                    "86",
+                    "off the menu",
+                    "run out",
+                    "unavailable",
+                    "out of stock"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "Food made to order has no stock to count, so nothing else can say you have run out of it. **Sold out** is how you say it."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Open the **Menu** app and find the item.",
+                            "Tap the **On** button on its row. It turns red and reads **Sold out**.",
+                            "When you have it again, tap it once more."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "A sold-out dish stays exactly where it is on your menu, with its price and its photograph. Customers scanning a table code see it marked **Sold out** and cannot add it, and if somebody is holding an older copy of the menu on their phone, their order is refused and tells them which dish is finished."
+                    },
+                    {
+                        "type": "tip",
+                        "text": "When you open in the morning, **Everything back on** at the top of the Menu app puts back whatever you ran out of the night before, in one tap."
+                    },
+                    {
+                        "type": "note",
+                        "text": "It does not stop your own staff ringing it up on the till — if you find one more portion in the back, you can still sell it. Sold out is about what customers can order for themselves."
+                    }
+                ]
+            },
+            {
                 "id": "open-bills",
                 "title": "Open a bill, add to it, settle it",
                 "summary": "The way a table or a tab actually works.",

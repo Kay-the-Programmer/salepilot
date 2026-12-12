@@ -69,6 +69,29 @@ export const DayNav: React.FC<DayNavProps> = ({ date, onChange, minDate }) => {
             >
                 <Icon name="chevron_right" size={20} />
             </button>
+
+            {/*
+                A way to a date that is not next door.
+
+                Stepping is right for the desk — tonight, tomorrow, the night
+                after — and useless for the thing a lodge is actually asked:
+                "have you got a room for the 23rd of December?" That was
+                twenty-odd clicks away, so in practice nobody looked and the
+                booking was taken blind. The real date input sits under a
+                calendar button, because a bare date box beside two chevrons
+                reads as a form to fill in rather than a way to jump.
+            */}
+            <label className="lodge-daynav__jump" title="Go to a date">
+                <Icon name="calendar_month" size={18} />
+                <span className="sr-only">Go to a date</span>
+                <input
+                    type="date"
+                    value={date}
+                    min={minDate}
+                    aria-label="Go to a date"
+                    onChange={e => { if (e.target.value) onChange(e.target.value); }}
+                />
+            </label>
         </div>
     );
 };

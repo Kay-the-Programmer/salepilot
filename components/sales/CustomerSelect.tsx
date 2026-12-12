@@ -185,7 +185,7 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
                     </div>
                     <button
                         onClick={handleClear}
-                        className="p-1.5 text-primary dark:text-primary hover:text-white dark:hover:text-white rounded-full hover:bg-primary dark:hover:bg-primary active:scale-95 transition-all duration-300"
+                        className="p-1.5 text-primary hover:text-on-primary rounded-full hover:bg-primary active:scale-95 transition-all duration-300"
                         aria-label="Remove customer"
                     >
                         <XMarkIcon className="w-4 h-4" />
@@ -240,7 +240,7 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
                         type="button"
                         onClick={handleSave}
                         disabled={!canSave}
-                        className="mt-2 w-full px-4 py-3 rounded-2xl bg-primary text-white font-semibold text-sm shadow-sm hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                        className="mt-2 w-full px-4 py-3 rounded-2xl bg-primary text-on-primary font-semibold text-sm shadow-sm hover:brightness-110 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     >
                         {saving ? 'Saving...' : 'Save to customers'}
                     </button>

@@ -566,7 +566,18 @@ export default function Dashboard() {
         }
     };
 
-    const handleSaveProduct = async (productData: Product | Omit<Product, 'id'>): Promise<Product> => {
+    /**
+     * `quiet` is for a caller that has already said something better.
+     *
+     * The Menu app's sold-out toggle names the dish — "Grilled Bream is off for
+     * now. Nobody can order it." — and a second toast reading "Product updated
+     * successfully!" underneath it is worse than no toast at all. Putting a
+     * whole sold-out list back on fired one of them per item.
+     */
+    const handleSaveProduct = async (
+        productData: Product | Omit<Product, 'id'>,
+        opts?: { quiet?: boolean },
+    ): Promise<Product> => {
         // ProductEditForm persists the product itself (image-aware postFormData/
         // putFormData) and hands back the saved record — which always carries a
         // server id. So when we're given a product that already has an id, the
@@ -584,7 +595,7 @@ export default function Dashboard() {
             setProducts(prev => isNew
                 ? [saved, ...prev]
                 : prev.map(p => (p.id === saved.id ? saved : p)));
-            showToast(`Product ${isNew ? 'added' : 'updated'} successfully!`, 'success');
+            if (!opts?.quiet) showToast(`Product ${isNew ? 'added' : 'updated'} successfully!`, 'success');
             logEvent('Inventory', isNew ? 'Create Product' : 'Update Product');
             try { await dbService.put('products', saved); } catch (_) { /* cache best-effort */ }
             return saved;

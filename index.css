@@ -34,6 +34,15 @@
   border-radius: inherit;
 }
 
+/* Inverted in dark mode. The halo exists to separate the ring from whatever is
+   under it; on a charcoal surface a white one at 85% is a lamp, and it is not
+   needed, because dark mode's primary is already the light inverse-blue. A dark
+   halo does the same job the other way round — including on a light-blue
+   primary button, where the outline itself disappears into the fill. */
+.dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.65);
+}
+
 @media (prefers-contrast: more) {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline-width: 4px;
@@ -65,6 +74,11 @@ body,
   /* Semantic color tokens — space-separated RGB for Tailwind alpha support */
   --color-primary:        0 43 107;     /* #002B6B Deep Navy */
   --color-primary-dark:   0 25 68;      /* #001944 darker navy (hover/pressed) */
+  /* What goes ON the primary fill. In dark mode primary becomes the light
+     inverse-primary blue, so anything written on it has to flip to navy ink —
+     white on #B0C6FF is unreadable. Use `text-on-primary`, never `text-white`,
+     on a `bg-primary` surface. */
+  --color-on-primary:     255 255 255;  /* white on Deep Navy */
   --color-secondary:      255 127 39;   /* #FF7F27 Vibrant Orange */
   --color-accent:         255 127 39;   /* #FF7F27 Vibrant Orange */
   --color-background:     247 250 252;  /* #F7FAFC cool off-white canvas */
@@ -87,6 +101,7 @@ body,
   /* Semantic color tokens — dark mode (derived from Velocity dark scheme) */
   --color-primary:        176 198 255;  /* #B0C6FF inverse-primary */
   --color-primary-dark:   145 177 255;  /* #91B1FF */
+  --color-on-primary:     0 43 107;     /* #002B6B navy ink on light blue */
   --color-secondary:      255 148 77;   /* #FF944D brightened orange */
   --color-accent:         255 148 77;   /* #FF944D */
   --color-background:     17 20 24;      /* #111418 deep cool charcoal */

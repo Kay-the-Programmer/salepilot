@@ -22,8 +22,15 @@ interface MenuAppProps {
     products: Product[];
     categories: Category[];
     storeSettings: StoreSettings | null;
-    /** Reconciles local state for an already-saved product. */
-    onSaveProduct: (product: Product | Omit<Product, 'id'>) => Promise<Product>;
+    /**
+     * Reconciles local state for an already-saved product. `quiet` suppresses
+     * its generic "Product updated" toast, for the callers here that say
+     * something more useful themselves.
+     */
+    onSaveProduct: (
+        product: Product | Omit<Product, 'id'>,
+        opts?: { quiet?: boolean },
+    ) => Promise<Product>;
     /** Resolves false when the save was refused. */
     onSaveCategory: (category: Category | Omit<Category, 'id'>) => Promise<boolean> | void;
     onRefresh?: () => void;
@@ -345,6 +352,58 @@ export const MenuApp: React.FC<MenuAppProps> = ({
         }
     };
 
+    /**
+     * "86 the fish" — the most frequent thing anybody does to a menu.
+     *
+     * Stock cannot say it. A dish is made to order, so it holds no stock, and
+     * before this the only way to stop a phone ordering something the kitchen
+     * had run out of was to take the dish off the menu altogether and build it
+     * again in the morning. This is a flag for tonight: the dish keeps its
+     * section, its price and its photograph, and one tap puts it back.
+     */
+    const toggleSoldOut = async (product: Product) => {
+        const out = !product.soldOut;
+        setBusy(product.id);
+        try {
+            await api.put(`/products/${product.id}`, { soldOut: out });
+            await onSaveProduct({ ...product, soldOut: out }, { quiet: true });
+            showToast(
+                out
+                    ? `${product.name} is off for now. Nobody can order it.`
+                    : `${product.name} is back on.`,
+                'success',
+            );
+        } catch (err) {
+            fail(err, out ? 'Could not mark that sold out.' : 'Could not put that back on.');
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    /** Start of service: last night's sold-out list goes back on in one tap. */
+    const [restoring, setRestoring] = useState(false);
+    const putEverythingBack = async () => {
+        const out = menu.flatMap(s => s.items).filter(i => i.soldOut);
+        if (out.length === 0) return;
+        setRestoring(true);
+        try {
+            for (const item of out) {
+                await api.put(`/products/${item.id}`, { soldOut: false });
+                await onSaveProduct({ ...item, soldOut: false }, { quiet: true });
+            }
+            showToast(
+                out.length === 1
+                    ? `${out[0].name} is back on.`
+                    : `${out.length} items are back on the menu.`,
+                'success',
+            );
+        } catch (err) {
+            fail(err, 'Could not put everything back on.');
+        } finally {
+            setRestoring(false);
+        }
+    };
+
     const removeItem = async (product: Product) => {
         const ok = await confirm({
             title: `Take “${product.name}” off the menu?`,
@@ -366,6 +425,57 @@ export const MenuApp: React.FC<MenuAppProps> = ({
             setBusy(null);
         }
     };
+
+    // --- what the menu screen is showing ----------------------------------
+
+    /*
+     * Worked out HERE, above the two sections that return early.
+     *
+     * React counts the hooks a component runs and insists the count never
+     * changes between renders, so a `useMemo` that sits below `if (section ===
+     * 'codes') return …` runs on the menu screen and not on the other two.
+     * Walking from Your menu to Table codes then threw "rendered fewer hooks
+     * than expected" and took the app down with it. Nothing below this point
+     * may call a hook.
+     */
+
+    /**
+     * The menu as it is being looked at.
+     *
+     * A search keeps a section only if something in it matches — and matching
+     * the SECTION's own name keeps all of it, because somebody typing "dessert"
+     * wants the desserts, not nothing. A section that has been folded away
+     * opens itself while a search is running: hiding a match behind a closed
+     * fold is the one thing a search must never do.
+     */
+    const query = search.trim().toLowerCase();
+    const shown = useMemo(() => {
+        if (!query) return menu;
+        return menu
+            .map(({ category, items }) => {
+                if (category.name.toLowerCase().includes(query)) return { category, items };
+                return {
+                    category,
+                    items: items.filter(i =>
+                        i.name.toLowerCase().includes(query)
+                        || (i.sku || '').toLowerCase().includes(query)),
+                };
+            })
+            .filter(s => s.items.length > 0);
+    }, [menu, query]);
+
+    /** The cheapest and dearest things on the menu — a sanity check on pricing. */
+    const prices = useMemo(
+        () => menu.flatMap(s => s.items.map(i => Number(i.price) || 0)).filter(p => p > 0),
+        [menu],
+    );
+
+    /** What the kitchen has run out of tonight. */
+    const soldOut = useMemo(() => menu.flatMap(s => s.items).filter(i => i.soldOut), [menu]);
+
+    const isOpen = (id: string) => (query ? true : !shut.has(id));
+    const allShut = ordered.length > 0 && ordered.every(c => shut.has(c.id));
+    const hiddenCount = ordered.filter(c => c.isHidden).length;
 
     // --- render -----------------------------------------------------------
 
@@ -394,41 +504,6 @@ export const MenuApp: React.FC<MenuAppProps> = ({
             </MenuShell>
         );
     }
-
-    /**
-     * The menu as it is being looked at.
-     *
-     * A search keeps a section only if something in it matches — and matching
-     * the SECTION's own name keeps all of it, because somebody typing "dessert"
-     * wants the desserts, not nothing. A section that has been folded away
-     * opens itself while a search is running: hiding a match behind a closed
-     * fold is the one thing a search must never do.
-     */
-    const query = search.trim().toLowerCase();
-    const shown = useMemo(() => {
-        if (!query) return menu;
-        return menu
-            .map(({ category, items }) => {
-                if (category.name.toLowerCase().includes(query)) return { category, items };
-                return {
-                    category,
-                    items: items.filter(i =>
-                        i.name.toLowerCase().includes(query)
-                        || (i.sku || '').toLowerCase().includes(query)),
-                };
-            })
-            .filter(s => s.items.length > 0);
-    }, [menu, query]);
-
-    const isOpen = (id: string) => (query ? true : !shut.has(id));
-    const allShut = ordered.length > 0 && ordered.every(c => shut.has(c.id));
-
-    /** The cheapest and dearest things on the menu — a sanity check on pricing. */
-    const prices = useMemo(
-        () => menu.flatMap(s => s.items.map(i => Number(i.price) || 0)).filter(p => p > 0),
-        [menu],
-    );
-    const hiddenCount = ordered.filter(c => c.isHidden).length;
 
     return (
         <MenuShell active="menu" user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
@@ -463,6 +538,17 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                                     note: `Dearest ${money(Math.max(...prices))}`,
                                 }]
                                 : []),
+                            // What the kitchen has run out of tonight. Up here
+                            // because it is the figure that changes during
+                            // service, and the one a customer feels.
+                            ...(soldOut.length > 0
+                                ? [{
+                                    label: 'Sold out',
+                                    value: soldOut.length,
+                                    note: soldOut.length === 1 ? soldOut[0].name : 'Nobody can order these',
+                                    tone: 'bad' as const,
+                                }]
+                                : []),
                             // Only when something is hidden: a venue showing
                             // everything does not need to be told "Hidden 0".
                             ...(hiddenCount > 0
@@ -480,7 +566,7 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                 {/* A search box earns its place once the menu is past a glance,
                     and the fold-everything button once there is more than one
                     section to fold. */}
-                {(itemTotal >= 12 || ordered.length > 1) && (
+                {(itemTotal >= 12 || ordered.length > 1 || soldOut.length > 0) && (
                     <Toolbar stick>
                         {itemTotal >= 12 && (
                             <SearchBox
@@ -498,6 +584,21 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                             >
                                 <Icon name={allShut ? 'unfold_more' : 'unfold_less'} size={16} />
                                 {allShut ? ' Open all' : ' Fold all'}
+                            </button>
+                        )}
+                        {/* The first thing a kitchen does when it opens: put
+                            back everything it ran out of last night. One tap
+                            beats hunting for them down the menu. */}
+                        {soldOut.length > 0 && (
+                            <button
+                                type="button"
+                                className="ak-seg"
+                                disabled={restoring}
+                                onClick={() => { void putEverythingBack(); }}
+                                title="Put every sold-out item back on sale"
+                            >
+                                <Icon name="restart_alt" size={16} />
+                                {restoring ? ' Putting back…' : ` Everything back on (${soldOut.length})`}
                             </button>
                         )}
                     </Toolbar>
@@ -634,7 +735,7 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                             >
                                 <ul className="menu-items">
                                     {items.map(item => (
-                                        <li key={item.id} className="menu-item">
+                                        <li key={item.id} className={`menu-item${item.soldOut ? ' is-out' : ''}`}>
                                             {/* The plate. A menu read on a phone
                                                 sells what the customer can see. */}
                                             <label
@@ -708,6 +809,24 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                                             >
                                                 <Icon name={item.trackStock !== false ? 'inventory_2' : 'restaurant'} size={16} />
                                                 {item.trackStock !== false ? `${item.stock} in stock` : 'Made to order'}
+                                            </button>
+
+                                            {/* Tonight's supply, which is not
+                                                the same question as stock: a
+                                                dish that counts nothing still
+                                                runs out. */}
+                                            <button
+                                                type="button"
+                                                className={`menu-out${item.soldOut ? ' is-out' : ''}`}
+                                                disabled={busy === item.id || restoring}
+                                                aria-pressed={!!item.soldOut}
+                                                onClick={() => { void toggleSoldOut(item); }}
+                                                title={item.soldOut
+                                                    ? `${item.name} is off the menu for now. Tap to put it back on.`
+                                                    : `Mark ${item.name} sold out — nobody can order it until you put it back.`}
+                                            >
+                                                <Icon name={item.soldOut ? 'block' : 'check_circle'} size={16} />
+                                                {item.soldOut ? 'Sold out' : 'On'}
                                             </button>
 
                                             <button

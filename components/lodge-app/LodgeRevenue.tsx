@@ -146,7 +146,7 @@ export const LodgeRevenue: React.FC<LodgeRevenueProps> = ({ storeSettings }) => 
                         />
                     ) : (
                         <>
-                            <div className="ak-card" style={{ overflowX: 'auto', marginBottom: 16 }}>
+                            <div className="ak-card ak-tablewrap" style={{ marginBottom: 16 }}>
                                 <table className="ak-table">
                                     <caption className="ak-label" style={{ padding: '14px 12px 10px', textAlign: 'left' }}>
                                         By kind of room
@@ -176,7 +176,7 @@ export const LodgeRevenue: React.FC<LodgeRevenueProps> = ({ storeSettings }) => 
                                 </table>
                             </div>
 
-                            <div className="ak-card" style={{ overflowX: 'auto' }}>
+                            <div className="ak-card ak-tablewrap">
                                 <table className="ak-table">
                                     <caption className="ak-label" style={{ padding: '14px 12px 10px', textAlign: 'left' }}>
                                         By room

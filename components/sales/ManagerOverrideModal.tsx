@@ -136,7 +136,7 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
                         Cancel
                     </button>
                     <button type="button" disabled={busy || !pin} onClick={submit}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+                        className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-50">
                         {busy ? 'Checking…' : 'Approve'}
                     </button>
                 </div>

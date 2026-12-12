@@ -28,8 +28,19 @@ function useTypeahead<T>(options: T[], onPick: (item: T) => void, onDismiss?: ()
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const box = useRef<HTMLDivElement>(null);
+    const listId = useRef(`ak-ta-${Math.random().toString(36).slice(2, 9)}`).current;
 
-    useEffect(() => { setActive(0); }, [options.length]);
+    /**
+     * Back to the first match whenever the matches change.
+     *
+     * Keyed on what the options ARE, not how many there are: typing another
+     * letter very often returns a different eight products rather than fewer,
+     * and watching only the length left the highlight down at row six of a
+     * list it had never seen — so Enter took the sixth match of a search the
+     * user had just narrowed.
+     */
+    const shape = options.length > 0 ? JSON.stringify(options.map((o: any) => o?.id ?? o)) : '';
+    useEffect(() => { setActive(0); }, [shape]);
 
     // A click anywhere else closes the menu. Without this the list stays over
     // the fields beneath it and swallows the next tap.
@@ -68,7 +79,22 @@ function useTypeahead<T>(options: T[], onPick: (item: T) => void, onDismiss?: ()
         }
     };
 
-    return { open, setOpen, active, setActive, box, onKeyDown };
+    /**
+     * What a screen reader needs to know about a box like this: that it opens a
+     * list, whether the list is open, and which row is highlighted right now.
+     * The markup had `role="listbox"` on the menu and nothing at all on the
+     * input, which means a blind user got an ordinary text field and no hint
+     * that arrowing through anything was possible.
+     */
+    const aria = {
+        role: 'combobox' as const,
+        'aria-expanded': open,
+        'aria-controls': listId,
+        'aria-autocomplete': 'list' as const,
+        'aria-activedescendant': open && options.length > 0 ? `${listId}-${active}` : undefined,
+    };
+
+    return { open, setOpen, active, setActive, box, onKeyDown, listId, aria };
 }
 
 /* --------------------------------------------------------------- customers */
@@ -122,6 +148,7 @@ export const CustomerPicker: React.FC<CustomerPickerProps> = ({
                 <input
                     id={inputId}
                     className="ak-input"
+                    {...ta.aria}
                     value={typing ? query : value}
                     placeholder="Type a name, or pick a saved customer"
                     autoComplete="off"
@@ -148,7 +175,7 @@ export const CustomerPicker: React.FC<CustomerPickerProps> = ({
             )}
 
             {ta.open && (
-                <div className="sd-pick__menu" role="listbox">
+                <div className="sd-pick__menu" role="listbox" id={ta.listId}>
                     {matches.length === 0 ? (
                         <p className="sd-pick__none">
                             No saved customer matches. The name you typed goes on the document as it is.
@@ -156,6 +183,7 @@ export const CustomerPicker: React.FC<CustomerPickerProps> = ({
                     ) : matches.map((c, i) => (
                         <button
                             key={c.id}
+                            id={`${ta.listId}-${i}`}
                             type="button"
                             role="option"
                             aria-selected={i === ta.active}
@@ -223,6 +251,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
                 <input
                     ref={input}
                     className="ak-input"
+                    {...ta.aria}
                     value={query}
                     placeholder="Add an item — type a name or scan a code"
                     autoComplete="off"
@@ -234,7 +263,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
             </div>
 
             {ta.open && (
-                <div className="sd-pick__menu" role="listbox">
+                <div className="sd-pick__menu" role="listbox" id={ta.listId}>
                     {matches.length === 0 ? (
                         <p className="sd-pick__none">
                             Nothing matches “{query.trim()}”. Add it as a custom line instead.
@@ -242,6 +271,7 @@ export const ProductPicker: React.FC<ProductPickerProps> = ({
                     ) : matches.map((p, i) => (
                         <button
                             key={p.id}
+                            id={`${ta.listId}-${i}`}
                             type="button"
                             role="option"
                             aria-selected={i === ta.active}

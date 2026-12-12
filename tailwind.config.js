@@ -21,6 +21,7 @@ export default {
                     DEFAULT: 'rgb(var(--color-primary) / <alpha-value>)',
                     dark:    'rgb(var(--color-primary-dark) / <alpha-value>)',
                 },
+                'on-primary':      'rgb(var(--color-on-primary) / <alpha-value>)',
                 secondary:         'rgb(var(--color-secondary) / <alpha-value>)',
                 accent:            'rgb(var(--color-accent) / <alpha-value>)',
                 background:        'rgb(var(--color-background) / <alpha-value>)',

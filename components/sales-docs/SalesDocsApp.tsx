@@ -101,11 +101,51 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
         }
     };
 
+    /**
+     * How many documents of a type are loaded, against how many there are.
+     *
+     * Zero means all of them. It is only ever non-zero on a shop with years of
+     * paperwork, and it exists because the alternative is lying: the figures
+     * above the list and the total under it are worked out from what is
+     * loaded, so a list that quietly stopped at the first page would also
+     * quietly understate "this month" and the value of everything live.
+     */
+    const [capped, setCapped] = useState(0);
+
+    /**
+     * Every document of this type, not the first page of them.
+     *
+     * The list used to ask for 100 and take whatever came back. The server has
+     * always returned `totalCount`, and has always accepted an offset, so a
+     * shop with 140 quotations had 40 of them simply missing from the app —
+     * with nothing on screen to say so. It pages until it has them all, in the
+     * largest pages the server allows, and stops at a ceiling so that one
+     * enormous store cannot sit on a spinner for a minute.
+     */
     const load = useCallback(async (type: DocType) => {
+        const PAGE = 200;   // the server's own maximum
+        const CEILING = 2000;
         try {
-            const data = await api.get<{ items: SalesDocument[] }>(`/sales-documents?type=${type}&limit=100`);
-            setDocs(data.items || []);
+            const all: SalesDocument[] = [];
+            let total = 0;
+            for (let offset = 0; offset < CEILING; offset += PAGE) {
+                const data = await api.get<{ items: SalesDocument[]; totalCount?: number }>(
+                    `/sales-documents?type=${type}&limit=${PAGE}&offset=${offset}`,
+                );
+                const page = data.items || [];
+                all.push(...page);
+                total = Number(data.totalCount) || all.length;
+                // A short page means the end, whatever the count says.
+                if (page.length < PAGE || all.length >= total) break;
+            }
+            setDocs(all);
+            setCapped(all.length < total ? total : 0);
         } catch (e: any) {
+            // Clearing matters: leaving the previous type's documents on screen
+            // under the new type's heading is worse than an empty list, because
+            // it reads as real.
+            setDocs([]);
+            setCapped(0);
             setError(e?.message || 'Could not load documents.');
         }
     }, []);
@@ -259,6 +299,15 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
             {error && (
                 <div style={{ maxWidth: 1040, margin: '16px auto 0', padding: '0 16px' }}>
                     <Banner tone="bad" icon="error" onDismiss={() => setError(null)}>{error}</Banner>
+                </div>
+            )}
+
+            {capped > 0 && (
+                <div style={{ maxWidth: 1040, margin: '16px auto 0', padding: '0 16px' }}>
+                    <Banner tone="info" icon="history">
+                        Showing the {docs.length.toLocaleString()} most recent of {capped.toLocaleString()}
+                        {' '}{DOC_LABEL[tab].toLowerCase()}. The figures below cover what is shown.
+                    </Banner>
                 </div>
             )}
 

@@ -1931,12 +1931,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                             cartItem={cartItem}
                                             storeSettings={storeSettings}
                                             addToCart={addToCart}
-                                            updateQuantity={updateQuantity}
                                             onLowStockAlert={(p) => {
                                                 setLowStockProduct(p);
                                                 setShowLowStockAlert(true);
                                             }}
-                                            variant="grid"
                                             menuStyle={hospitality}
                                         />
                                     );
@@ -2169,6 +2167,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         total={total}
                                         subtotal={subtotal}
                                         taxAmount={taxAmount}
+                                        discountAmount={discountAmount}
                                         discount={discount}
                                         setDiscount={setDiscount}
                                         discountType={discountType}

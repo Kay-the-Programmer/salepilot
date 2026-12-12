@@ -21,12 +21,20 @@
   --v2-color-accent: #ff7f27;
   --v2-color-accent-hover: #e86d12;
   --v2-color-accent-soft: #ffdbc9;
+  --v2-color-on-accent: #ffffff;
+  /* Defined once, for BOTH themes: the new-order band is deliberately the same
+     orange in light and dark, so what sits on it must not flip with the theme. */
+  --v2-color-accent-fixed-soft: #ffdbc9;
 
   /* cool neutrals */
   --v2-color-bg: #f7fafc;
   --v2-color-surface: #ffffff;
   --v2-color-surface-2: #f1f4f6;
   --v2-color-surface-3: #ebeef0;
+  /* A chip that has to lift off a surface it sits ON TOP of — the price over a
+     product photo. In light that is white; in dark it has to go lighter than
+     the card, not darker, or the chip reads as a hole. */
+  --v2-color-surface-raised: #ffffff;
 
   /* ink */
   --v2-color-ink: #181c1e;
@@ -45,7 +53,22 @@
   --v2-color-warning: #f59e0b;
   --v2-color-warning-soft: #fef3c7;
   --v2-color-danger: #ba1a1a;
+  --v2-color-danger-hover: #a5342a;
   --v2-color-danger-soft: #ffdad6;
+  --v2-color-on-danger: #ffffff;
+
+  /* Orange as TEXT. The brand orange is a fill, not an ink: on a light surface
+     a "3 left" tag has to go dark enough to read, and in dark mode light
+     enough. One token so neither theme has a hand-picked hex. */
+  --v2-color-accent-ink: #9b4500;
+
+  /* Washes — the faint tint a hover, a soft chip or a destructive row is
+     painted with. A token because the colour has to flip with the theme: navy
+     at 6% is invisible on charcoal. */
+  --v2-wash-primary: rgba(0, 43, 107, 0.06);
+  --v2-wash-primary-strong: rgba(0, 43, 107, 0.1);
+  --v2-wash-danger: rgba(186, 26, 26, 0.06);
+  --v2-wash-danger-strong: rgba(186, 26, 26, 0.12);
 
   /* weights */
   --v2-weight-medium: 500;
@@ -97,29 +120,61 @@
 }
 
 .dark {
-  --v2-color-bg: #15151f;
-  --v2-color-surface: #1a1a2e;
-  --v2-color-surface-2: #22223a;
-  --v2-color-surface-3: #2b2b45;
+  /* Surfaces follow the app's Velocity dark scheme (index.css), so the till
+     sits in the same charcoal as every other app instead of drifting into the
+     purple it used to use. */
+  --v2-color-bg: #111418;
+  --v2-color-surface: #1c2024;
+  --v2-color-surface-2: #23272c;
+  --v2-color-surface-3: #2d3133;
+  --v2-color-surface-raised: #343a41;
 
-  --v2-color-ink: #f4f2ee;
-  --v2-color-text: #e6e4ed;
-  --v2-color-text-muted: #a6a4b5;
-  --v2-color-text-subtle: #74738a;
+  --v2-color-ink: #eef1f3;
+  --v2-color-text: #e2e5ea;
+  --v2-color-text-muted: #b4b8c3;
+  --v2-color-text-subtle: #8b8f9b;
 
-  --v2-color-border: #2f2f47;
-  --v2-color-border-strong: #3c3c58;
-  --v2-color-divider: #262640;
+  --v2-color-border: #343841;
+  --v2-color-border-strong: #4a4f5a;
+  --v2-color-divider: #272b31;
 
-  --v2-color-primary-soft: #10213f;
-  --v2-color-primary-border: #1c448c;
+  /* Deep navy is all but invisible on a dark surface — a price, an In-cart
+     border and the + on a product card were painting #002b6b onto #1c2024. So
+     dark mode takes the Velocity inverse-primary (light blue) for anything
+     drawn IN the brand colour, and navy ink for anything drawn ON it. */
+  --v2-color-primary: #b0c6ff;
+  --v2-color-primary-hover: #c9d8ff;
+  --v2-color-primary-active: #91b1ff;
+  --v2-color-on-primary: #002b6b;
+  --v2-color-primary-soft: #16233d;
+  --v2-color-primary-border: #3b5894;
+
+  /* Orange is the one colour that reads the same in both themes, so Charge and
+     the new-order band keep their exact light-mode look. */
   --v2-color-accent-soft: #3a2a0d;
-  --v2-color-success-soft: #103c30;
-  --v2-color-danger-soft: #3a1714;
+  --v2-color-accent-ink: #ffb68e;
 
+  --v2-color-success: #4ade80;
+  --v2-color-success-soft: #0d2f1e;
+  --v2-color-warning: #fbbf24;
+  --v2-color-warning-soft: #3a2a06;
+  --v2-color-danger: #ff5449;
+  --v2-color-danger-hover: #ff7067;
+  --v2-color-danger-soft: #3a1714;
+  --v2-color-on-danger: #5c0004;
+
+  --v2-shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
   --v2-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
   --v2-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
   --v2-shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.55);
+  --v2-shadow-focus: 0 0 0 3px rgba(176, 198, 255, 0.28);
+
+  /* The washes a hover or a soft chip is painted with. Navy at 6% is nothing
+     on a charcoal surface, so dark mode lifts with light instead. */
+  --v2-wash-primary: rgba(176, 198, 255, 0.10);
+  --v2-wash-primary-strong: rgba(176, 198, 255, 0.16);
+  --v2-wash-danger: rgba(255, 84, 73, 0.14);
+  --v2-wash-danger-strong: rgba(255, 84, 73, 0.2);
 }
 
 /* ---------- Shell ---------- */
@@ -354,7 +409,7 @@
   padding: 0 5px;
   border-radius: var(--v2-radius-pill);
   background: var(--v2-color-accent);
-  color: #fff;
+  color: var(--v2-color-on-accent);
   font-size: 11px;
   font-weight: var(--v2-weight-heavy);
 }
@@ -543,7 +598,7 @@
 }
 
 .prodcard--soldout {
-  opacity: 0.5;
+  opacity: 0.55;
   filter: grayscale(1);
   pointer-events: none;
 }
@@ -574,7 +629,7 @@
   right: var(--v2-space-2);
   padding: 2px var(--v2-space-2);
   border-radius: var(--v2-radius-sm);
-  background: var(--v2-color-surface);
+  background: var(--v2-color-surface-raised);
   box-shadow: var(--v2-shadow-xs);
   font-size: var(--v2-text-sm);
   font-weight: var(--v2-weight-bold);
@@ -592,15 +647,16 @@
   border-radius: var(--v2-radius-pill);
   font-size: 11px;
   font-weight: var(--v2-weight-bold);
-  color: #fff;
 }
 
 .prodcard__tag--soldout {
   background: var(--v2-color-danger);
+  color: var(--v2-color-on-danger);
 }
 
 .prodcard__tag--low {
   background: var(--v2-color-accent);
+  color: var(--v2-color-on-accent);
 }
 
 .prodcard__qty {
@@ -856,12 +912,12 @@
 
 /* ---------- Cart foot ---------- */
 .cart__foot {
-  padding: var(--v2-space-4) var(--v2-space-5) var(--v2-space-5);
+  padding: var(--v2-space-4) var(--v2-space-5) var(--v2-space-4);
   border-top: 1px solid var(--v2-color-divider);
   background: var(--v2-color-surface-2);
   display: flex;
   flex-direction: column;
-  gap: var(--v2-space-4);
+  gap: var(--v2-space-3);
 }
 
 .cart__methods {
@@ -1054,8 +1110,28 @@
   background: var(--v2-color-surface);
   border: 1px solid var(--v2-color-border);
   border-radius: var(--v2-radius-md);
-  padding: 0 var(--v2-space-2) 0 var(--v2-space-3);
+  padding: 0 var(--v2-space-1) 0 var(--v2-space-3);
   height: 44px;
+}
+
+/* Take the discount back off. In the field rather than beside it: the row only
+   exists while a discount is being set, so its undo belongs in the same place. */
+.cart__discount-off {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--v2-radius-sm);
+  background: none;
+  color: var(--v2-color-text-subtle);
+  cursor: pointer;
+}
+
+.cart__discount-off:hover {
+  background: var(--v2-wash-primary);
+  color: var(--v2-color-text);
 }
 
 .cart__discount-icon {
@@ -1082,6 +1158,19 @@
   font-family: inherit;
   font-size: var(--v2-text-sm);
   color: var(--v2-color-ink);
+}
+
+/* No spinner. A pair of 8px arrows beside the clear button on a touch screen
+   is two things to miss and one to hit by accident. */
+.cart__discount input::-webkit-outer-spin-button,
+.cart__discount input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cart__discount input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .cart__totals {
@@ -1125,7 +1214,7 @@
   /* Conversion action → Velocity orange (DESIGN.md reserves orange for
      Checkout / Pay; navy is for standard flow actions). */
   background: var(--v2-color-accent);
-  color: #ffffff;
+  color: var(--v2-color-on-accent);
   cursor: pointer;
   font-family: inherit;
   box-shadow: var(--v2-shadow-sm);
@@ -1176,6 +1265,48 @@
   gap: var(--v2-space-3);
 }
 
+.cart__quietrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--v2-space-1);
+}
+
+/* The occasional actions. Deliberately unpainted and small: Charge is the only
+   thing on this panel that looks like a button, so a cashier's eye has one
+   place to land. Still 40px tall, because a finger has to hit them. */
+.cart__quiet {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 var(--v2-space-2);
+  border: 0;
+  border-radius: var(--v2-radius-md);
+  background: none;
+  color: var(--v2-color-text-muted);
+  font-family: inherit;
+  font-size: var(--v2-text-sm);
+  font-weight: var(--v2-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--v2-duration-fast) var(--v2-ease),
+    color var(--v2-duration-fast) var(--v2-ease);
+}
+
+.cart__quiet:hover {
+  background: var(--v2-wash-primary);
+  color: var(--v2-color-text);
+}
+
+.cart__quiet--danger:hover {
+  background: var(--v2-wash-danger);
+  color: var(--v2-color-danger);
+}
+
 .cart__invoice {
   border: none;
   background: none;
@@ -1224,7 +1355,7 @@
 
 .v2-btn--primary {
   background: var(--v2-color-primary);
-  color: #ffffff;
+  color: var(--v2-color-on-primary);
 }
 
 .v2-btn--primary:hover:not(:disabled) {
@@ -1323,6 +1454,14 @@
 .heldcard__sub {
   font-size: var(--v2-text-xs);
   color: var(--v2-color-text-muted);
+}
+
+/* The "2× Coke, 1× Bread" line. One line, cut off — a parked sale is
+   identified by what is on it, but not at the cost of the row's height. */
+.heldcard__sub--preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .heldcard .v2-btn {
@@ -1693,7 +1832,7 @@
   padding: 0 4px;
   border-radius: var(--v2-radius-pill);
   background: var(--v2-color-accent);
-  color: #fff;
+  color: var(--v2-color-on-accent);
   font-size: 10px;
   font-weight: var(--v2-weight-heavy);
   display: inline-flex;
@@ -1956,7 +2095,7 @@
 }
 
 .cart__charge--danger:hover:not(:disabled) {
-  background: #a5342a;
+  background: var(--v2-color-danger-hover);
 }
 
 /* ---------- Mobile cart bar (summary → opens cart sheet) ---------- */
@@ -2260,7 +2399,7 @@
 .sale__section--active {
     background: var(--v2-color-primary);
     border-color: var(--v2-color-primary);
-    color: #fff;
+    color: var(--v2-color-on-primary);
 }
 
 /* How many bills are running, on the POS menu entry. */
@@ -2270,7 +2409,7 @@
     padding: 1px 7px;
     border-radius: 0.75rem;
     background: var(--v2-color-primary);
-    color: #fff;
+    color: var(--v2-color-on-primary);
     font-size: 12px;
     font-weight: 800;
     text-align: center;
@@ -2284,7 +2423,7 @@
     gap: 8px;
     padding: 10px 12px;
     border-bottom: 1px solid var(--v2-color-border);
-    background: rgba(0, 43, 107, .06);
+    background: var(--v2-wash-primary);
     color: var(--v2-color-primary);
 }
 
@@ -2302,7 +2441,7 @@
     color: var(--v2-color-primary);
 }
 
-.cart__billbar button:hover { background: rgba(0, 43, 107, .1); }
+.cart__billbar button:hover { background: var(--v2-wash-primary-strong); }
 
 /* Saving the order to a bill is a venue's commonest action after taking it, so
    it gets a full-width button of its own rather than a share of the row that
@@ -2323,7 +2462,7 @@
     font-weight: 800;
 }
 
-.cart__savebill:hover:not(:disabled) { background: rgba(0, 43, 107, .06); }
+.cart__savebill:hover:not(:disabled) { background: var(--v2-wash-primary); }
 
 .cart__savebill:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -2370,8 +2509,8 @@
     gap: 10px;
     padding: 14px;
     border-radius: 0.5rem;
-    background: rgba(186, 26, 26, .06);
-    border: 1px solid rgba(186, 26, 26, .2);
+    background: var(--v2-wash-danger);
+    border: 1px solid var(--v2-wash-danger-strong);
     color: var(--v2-color-text);
     font-size: 13px;
     margin-bottom: 16px;
@@ -2392,8 +2531,8 @@
 .tabs-view__list { display: flex; flex-direction: column; gap: 10px; }
 
 .tabs-view__void {
-    background: #ba1a1a;
-    color: #fff;
+    background: var(--v2-color-danger);
+    color: var(--v2-color-on-danger);
     border-radius: 0.5rem;
     font-weight: 800;
 }
@@ -2430,7 +2569,7 @@
 
 .tabcard__meta { font-size: 12px; color: var(--v2-color-text-muted); }
 
-.tabcard__flag { font-size: 11px; font-weight: 700; color: #9b4500; }
+.tabcard__flag { font-size: 11px; font-weight: 700; color: var(--v2-color-accent-ink); }
 
 .tabcard__total {
     font-size: 17px;
@@ -2453,13 +2592,13 @@
 }
 
 .tabcard__actions button:hover:not(:disabled) {
-    background: rgba(0, 43, 107, .06);
+    background: var(--v2-wash-primary);
     color: var(--v2-color-primary);
 }
 
 .tabcard__actions button.is-danger:hover:not(:disabled) {
-    background: rgba(186, 26, 26, .08);
-    color: #ba1a1a;
+    background: var(--v2-wash-danger);
+    color: var(--v2-color-danger);
 }
 
 .tabcard__actions button:disabled { opacity: .35; cursor: not-allowed; }
@@ -2539,7 +2678,7 @@
     justify-content: center;
     border-radius: 0.75rem;
     background: var(--v2-color-primary);
-    color: #fff;
+    color: var(--v2-color-on-primary);
     font-size: 12px;
     font-weight: 800;
 }
@@ -2551,7 +2690,7 @@
     color: var(--v2-color-text-muted);
 }
 
-.menutile__tag--low { color: #9b4500; }
+.menutile__tag--low { color: var(--v2-color-accent-ink); }
 
 /* ---------- Customer on the sale (cart header) ---------- */
 /* Labelled, not a bare glyph: the cashier has to be able to find where a
@@ -2637,8 +2776,8 @@
     align-self: flex-start;
     padding: 4px 10px;
     border-radius: 9999px;
-    background: rgba(255, 127, 39, .12);
-    color: #9b4500;
+    background: var(--v2-color-accent-soft);
+    color: var(--v2-color-accent-ink);
     font-size: 12px;
     font-weight: 800;
 }
@@ -2674,23 +2813,23 @@
     margin: 0 0 8px;
     padding: 10px 12px;
     min-height: 44px;
-    border: 1px dashed var(--c-outline-variant);
+    border: 1px dashed var(--v2-color-border-strong);
     border-radius: 12px;
-    background: var(--c-surface-low);
-    color: var(--c-on-surface-variant);
+    background: var(--v2-color-surface-2);
+    color: var(--v2-color-text-muted);
     font: inherit;
     font-size: 13px;
     text-align: left;
     cursor: pointer;
 }
 
-.cart__reward--ask:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.cart__reward--ask:hover { border-color: var(--v2-color-primary); color: var(--v2-color-primary); }
 
 .cart__reward--on {
     border-style: solid;
-    border-color: color-mix(in srgb, var(--c-tertiary) 50%, var(--c-outline-variant));
-    background: color-mix(in srgb, var(--c-tertiary) 10%, var(--c-surface));
-    color: var(--c-on-surface);
+    border-color: color-mix(in srgb, var(--v2-color-accent) 50%, var(--v2-color-border-strong));
+    background: color-mix(in srgb, var(--v2-color-accent) 10%, var(--v2-color-surface));
+    color: var(--v2-color-text);
     cursor: default;
 }
 
@@ -2700,16 +2839,16 @@
     font-size: 13px;
     letter-spacing: 0.04em;
 }
-.cart__reward-text em { font-style: normal; font-size: 11px; color: var(--c-on-surface-variant); }
+.cart__reward-text em { font-style: normal; font-size: 11px; color: var(--v2-color-text-muted); }
 
 .cart__reward-input {
     flex: 1 1 auto;
     min-width: 0;
     height: 34px;
     padding: 0 10px;
-    border: 1px solid var(--c-outline-variant);
+    border: 1px solid var(--v2-color-border-strong);
     border-radius: 8px;
-    background: var(--c-surface);
+    background: var(--v2-color-surface);
     color: inherit;
     font: inherit;
     font-size: 13px;
@@ -2724,7 +2863,7 @@
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: var(--c-primary);
+    color: var(--v2-color-primary);
     font: inherit;
     font-size: 12px;
     font-weight: 700;
@@ -2732,8 +2871,8 @@
 }
 
 .cart__reward button[type="submit"] {
-    background: var(--c-primary);
-    color: var(--c-on-primary);
+    background: var(--v2-color-primary);
+    color: var(--v2-color-on-primary);
     padding: 0 14px;
 }
 
@@ -2754,7 +2893,7 @@
     gap: var(--v2-space-3);
     padding: 10px var(--v2-space-6);
     background: var(--v2-color-accent);
-    color: #fff;
+    color: var(--v2-color-on-accent);
     border-bottom: 2px solid rgba(0, 0, 0, .12);
     animation: sale-neworder-in .25s var(--v2-ease);
 }
@@ -2822,7 +2961,7 @@
     font-weight: 800;
     cursor: pointer;
 }
-.sale__neworder-go:hover { background: var(--v2-color-accent-soft); }
+.sale__neworder-go:hover { background: var(--v2-color-accent-fixed-soft); }
 
 .sale__neworder-mute {
     flex: 0 0 auto;

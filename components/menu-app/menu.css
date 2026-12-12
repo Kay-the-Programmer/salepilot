@@ -131,7 +131,7 @@
 
 .menu-item {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 124px auto 40px;
+    grid-template-columns: 44px minmax(0, 1fr) 124px auto auto 40px;
     align-items: center;
     gap: 8px;
     min-height: 56px;
@@ -207,8 +207,10 @@
 
 /* Whether this item counts stock. A button, and it has always been one — but
    it was styled as a chip with no border and no hover, so nothing said it
-   could be tapped. */
-.menu-track {
+   could be tapped. `.menu-out` — sold out or on — is the same pill, because
+   the two sit side by side on the row and reading as one pair is the point. */
+.menu-track,
+.menu-out {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -226,7 +228,8 @@
     transition: border-color .15s, background .15s, color .15s;
 }
 
-.menu-track:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-on-surface); }
+.menu-track:hover:not(:disabled),
+.menu-out:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-on-surface); }
 
 .menu-track.is-on {
     border-color: color-mix(in srgb, var(--c-primary) 40%, transparent);
@@ -234,9 +237,37 @@
     color: var(--c-primary);
 }
 
-.menu-track:disabled { opacity: .5; cursor: not-allowed; }
+.menu-track:disabled,
+.menu-out:disabled { opacity: .5; cursor: not-allowed; }
 
-.menu-track:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+.menu-track:focus-visible,
+.menu-out:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+
+/*
+ * Sold out, which is NOT the same question as stock.
+ *
+ * The "on" state is deliberately quiet — almost everything on a menu is on,
+ * and a wall of green ticks down the section would say nothing. Sold out is
+ * the state worth seeing from across the room, because it is the one a
+ * customer feels: the pill goes to the error colour and the row behind it
+ * fades, so the two or three dishes the kitchen has run out of are findable
+ * on a menu of ninety.
+ */
+.menu-out.is-out {
+    border-color: color-mix(in srgb, var(--c-error) 45%, transparent);
+    background: color-mix(in srgb, var(--c-error) 12%, transparent);
+    color: var(--c-error);
+}
+
+.menu-out.is-out:hover:not(:disabled) { border-color: var(--c-error); color: var(--c-error); }
+
+/* The row reads as off, but the controls stay at full strength: this is the
+   row somebody is about to put back on. */
+.menu-item.is-out > .menu-item-pic,
+.menu-item.is-out > .menu-item-name,
+.menu-item.is-out > .menu-item-money { opacity: .55; }
+
+.menu-item.is-out > .menu-item-name { text-decoration: line-through; }
 
 .menu-item-remove {
     width: 40px;
@@ -299,7 +330,13 @@
     /* Indented to the width of the picture, so the price lines up under the
        name rather than under the plate. */
     .menu-item-money { order: 4; flex: 0 0 auto; margin-left: 52px; }
+
+    /* The two pills share the right-hand end of the second row, in the order
+       they are asked about: what it costs, whether it counts, whether it is on
+       tonight. They wrap to a third row together on the narrowest phones
+       rather than squeezing the price. */
     .menu-track { order: 5; margin-left: auto; }
+    .menu-out { order: 6; }
 
     /* With no column headings above them, the boxes need their own edges back:
        a borderless box does not read as somewhere to type. */

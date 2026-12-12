@@ -370,7 +370,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                 <div className="flex-none p-4 sm:px-6 border-t border-brand-border bg-background print-hidden flex gap-3">
                     <button
                         onClick={onClose}
-                        className="flex-none px-5 py-3 rounded-lg bg-surface-variant text-brand-text font-semibold text-[15px] hover:bg-warm-300 active:scale-95 transition-all"
+                        className="flex-none px-5 py-3 rounded-lg bg-surface-variant text-brand-text font-semibold text-[15px] hover:bg-warm-300 dark:hover:bg-warm-700 active:scale-95 transition-all"
                     >
                         Done
                     </button>
@@ -410,7 +410,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                                         ? `${printer.label} — tap Print to reconnect`
                                         : `${printer.label} connected`
                         }
-                        className="flex-none px-4 py-3 rounded-lg bg-surface-variant text-brand-text hover:bg-warm-300 active:scale-95 transition-all"
+                        className="flex-none px-4 py-3 rounded-lg bg-surface-variant text-brand-text hover:bg-warm-300 dark:hover:bg-warm-700 active:scale-95 transition-all"
                     >
                         <PosIcon name="settings" size={18} />
                     </button>

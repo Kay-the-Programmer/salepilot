@@ -417,7 +417,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
                                 {startOfDay ? 'Not now' : 'Cancel'}
                             </button>
                             <button type="button" disabled={busy} onClick={doOpen}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-50">
                                 {busy ? 'Opening…' : 'Open till'}
                             </button>
                         </>
@@ -430,7 +430,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
                                 Done
                             </button>
                             <button type="button" disabled={busy} onClick={() => { setError(null); setView('counting'); }}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-50">
                                 Close till
                             </button>
                         </>
@@ -443,7 +443,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
                                 Back
                             </button>
                             <button type="button" disabled={busy} onClick={doClose}
-                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50">
+                                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-50">
                                 {busy ? 'Closing…' : 'Submit count'}
                             </button>
                         </>
@@ -451,7 +451,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
 
                     {view === 'result' && (
                         <button type="button" onClick={onClose}
-                            className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white hover:opacity-90">
+                            className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary hover:opacity-90">
                             Done
                         </button>
                     )}

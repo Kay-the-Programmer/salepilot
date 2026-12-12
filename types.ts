@@ -45,6 +45,15 @@ export interface Product {
      */
     trackStock?: boolean;
     /**
+     * Finished for now — the kitchen has run out.
+     *
+     * Separate from stock on purpose: a made-to-order dish holds no stock, so
+     * nothing else can say it has run out. It hides the item from the customer's
+     * phone and refuses orders for it, and changes nothing else about the
+     * product — clearing it puts the dish straight back on sale.
+     */
+    soldOut?: boolean;
+    /**
      * Does a room charge its stay through this product?
      *
      * Server-computed, read-only. Room nights are real catalogue rows — a sale

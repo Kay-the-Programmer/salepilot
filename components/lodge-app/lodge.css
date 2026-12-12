@@ -60,6 +60,64 @@
 .lodge-daynav__step:hover:not(:disabled) { background: var(--c-surface-container); color: var(--c-on-surface); }
 .lodge-daynav__step:disabled { opacity: .35; cursor: not-allowed; }
 
+/*
+ * The jump to a date that isn't next door.
+ *
+ * The date input itself is laid over the calendar icon and made invisible
+ * rather than hidden: `display: none` or `visibility: hidden` would stop the
+ * browser opening its own date picker, and a custom calendar here would be a
+ * worse one than every phone already has. So the control is the icon, and the
+ * real input is the full-size, transparent thing on top of it.
+ */
+.lodge-daynav__jump {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 999px;
+    color: var(--c-on-surface-variant);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.lodge-daynav__jump:hover { background: var(--c-surface-container); color: var(--c-on-surface); }
+
+.lodge-daynav__jump:focus-within {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+    color: var(--c-on-surface);
+}
+
+.lodge-daynav__jump input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: transparent;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Chrome and Edge put their own calendar glyph in the box; it is the one
+   thing in there that still has to be clickable, stretched over the whole
+   control so a tap anywhere on the icon opens the picker. */
+.lodge-daynav__jump input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
 /* ---------------------------------------------- the floor: one tile a room */
 
 .lodge-floor {

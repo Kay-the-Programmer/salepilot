@@ -1089,6 +1089,22 @@ If you already have your menu written down, **Upload menu** can take it and buil
 
 > **Good to know.** A menu item is still a product underneath, so everything else in SalePilot — sales reports, margin, the books — treats a plate of nshima exactly as it treats a bag of sugar.
 
+### Mark something sold out
+
+*The kitchen runs out of the fish. One tap, and nobody can order it.* — SalePilot web app
+
+Food made to order has no stock to count, so nothing else can say you have run out of it. **Sold out** is how you say it.
+
+1. Open the **Menu** app and find the item.
+2. Tap the **On** button on its row. It turns red and reads **Sold out**.
+3. When you have it again, tap it once more.
+
+A sold-out dish stays exactly where it is on your menu, with its price and its photograph. Customers scanning a table code see it marked **Sold out** and cannot add it, and if somebody is holding an older copy of the menu on their phone, their order is refused and tells them which dish is finished.
+
+> **Tip.** When you open in the morning, **Everything back on** at the top of the Menu app puts back whatever you ran out of the night before, in one tap.
+
+> **Good to know.** It does not stop your own staff ringing it up on the till — if you find one more portion in the back, you can still sell it. Sold out is about what customers can order for themselves.
+
 ### Open a bill, add to it, settle it
 
 *The way a table or a tab actually works.* — SalePilot web app, SalePilot for Windows
