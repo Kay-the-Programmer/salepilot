@@ -56,12 +56,21 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
     const [tokenStored, setTokenStored] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    /**
+     * False when we could not read the saved connection. Then the boxes on
+     * screen are empty because we don't KNOW what is stored — not because
+     * nothing is — so a save must touch only what was typed. Sending the rest
+     * would blank a working connection, and regenerate the verify token Meta
+     * is already checking against.
+     */
+    const [serverKnown, setServerKnown] = useState(false);
 
     useEffect(() => {
         let active = true;
         whatsappService.getConfig()
             .then(cfg => {
                 if (!active || !cfg) return;
+                setServerKnown(true);
                 setForm({
                     phone_number_id: cfg.phone_number_id || '',
                     business_account_id: cfg.business_account_id || '',
@@ -75,35 +84,53 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 setSecretSet(!!cfg.app_secret_set);
                 setTokenStored(!!cfg.webhook_verify_token);
             })
-            .catch(() => { /* no config yet — keep the generated verify token */ })
+            .catch(() => { /* keep the generated verify token; serverKnown stays false */ })
             .finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
     }, []);
 
     const set = <K extends keyof ConnectForm>(k: K, v: ConnectForm[K]) => setForm(f => ({ ...f, [k]: v }));
 
+    /**
+     * The store has a working connection — from what we loaded, or from the
+     * status the page already fetched. Either source is enough to know the
+     * secrets need not be retyped.
+     */
+    const connected = tokenSet || !!status?.configured;
+
     const save = async () => {
         if (!canManage) return;
-        if (!form.phone_number_id.trim()) { onNotify('Phone Number ID is required.'); return; }
-        if (!tokenSet && !form.access_token.trim()) { onNotify('Access Token is required to connect.'); return; }
+        // Required means required to CONNECT. Once a store is connected the
+        // server already holds the id, the token and the verify token, and the
+        // two secrets are write-only — so demanding them again to change one
+        // field asks for the one thing the form is unable to show. Adding the
+        // App Secret on its own has to be a two-box job: paste, save.
+        if (!connected) {
+            if (!form.phone_number_id.trim()) { onNotify('Phone Number ID is required to connect.'); return; }
+            if (!form.access_token.trim()) { onNotify('Access Token is required to connect.'); return; }
+        }
         setSaving(true);
         try {
-            const payload: Record<string, unknown> = {
-                phone_number_id: form.phone_number_id.trim(),
-                business_account_id: form.business_account_id.trim() || undefined,
-                display_phone_number: form.display_phone_number.trim() || undefined,
-                webhook_verify_token: form.webhook_verify_token.trim(),
-                is_enabled: form.is_enabled,
-            };
+            // Only what is actually on screen, so a blank box never erases a
+            // saved value. is_enabled is a real choice either way; the rest
+            // goes only when we know it is the store's own value.
+            const payload: Record<string, unknown> = { is_enabled: form.is_enabled };
+            const put = (key: string, value: string) => { if (value.trim()) payload[key] = value.trim(); };
+            put('phone_number_id', form.phone_number_id);
+            put('business_account_id', form.business_account_id);
+            put('display_phone_number', form.display_phone_number);
+            if (serverKnown || !connected) put('webhook_verify_token', form.webhook_verify_token);
             if (form.access_token.trim()) payload.access_token = form.access_token.trim();
             if (form.app_secret.trim()) payload.app_secret = form.app_secret.trim();
             await whatsappService.saveConfig(payload);
             if (form.access_token.trim()) setTokenSet(true);
             if (form.app_secret.trim()) setSecretSet(true);
             setForm(f => ({ ...f, access_token: '', app_secret: '' }));
-            // The server now holds the verify token that is on screen, so it is
-            // safe to register with Meta.
-            setTokenStored(true);
+            // Only claim the server holds the token on screen if we just sent
+            // it. Where we deliberately withheld it, the one displayed is a
+            // browser-generated stand-in and registering it with Meta would
+            // fail — the warning above has to stay up.
+            if (payload.webhook_verify_token) setTokenStored(true);
             onNotify('WhatsApp connection saved.');
             onSaved?.();
         } catch (e: any) {
@@ -150,10 +177,20 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 </button>
             </div>
 
+            {connected && !serverKnown && (
+                <div className="crm-channel-note crm-channel-note--warn">
+                    <Icon name="warning" size={16} fill={1} />
+                    <span>
+                        We couldn't read your saved connection just now, so these boxes are blank — your settings are
+                        still there. Fill in only what you want to change; everything you leave empty is left alone.
+                    </span>
+                </div>
+            )}
+
             {/* Credentials */}
             <div className="crm-wa-conn-grid">
                 <label className="crm-field">
-                    <span className="crm-field__label">Phone Number ID *</span>
+                    <span className="crm-field__label">Phone Number ID{connected ? '' : ' *'}</span>
                     <input className="crm-input" type="text" value={form.phone_number_id} disabled={ro}
                         onChange={e => set('phone_number_id', e.target.value)} placeholder="From WhatsApp → API setup" />
                 </label>
@@ -171,11 +208,15 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
             </label>
 
             <label className="crm-field">
-                <span className="crm-field__label">Access Token *</span>
+                <span className="crm-field__label">Access Token{tokenSet ? ' — saved' : ' *'}</span>
                 <input className="crm-input" type="password" value={form.access_token} disabled={ro}
                     onChange={e => set('access_token', e.target.value)}
-                    placeholder={tokenSet ? '•••••••• (saved — type to replace)' : 'EAAG… permanent System User token'} />
-                <span className="crm-wa-hint">Stored encrypted; never shown again. A permanent System User token is recommended.</span>
+                    placeholder={tokenSet ? '•••••••• saved — leave blank to keep it' : 'EAAG… permanent System User token'} />
+                <span className="crm-wa-hint">
+                    {tokenSet
+                        ? 'Already stored, encrypted. Leave this blank unless you are replacing it.'
+                        : 'Stored encrypted; never shown again. A permanent System User token is recommended.'}
+                </span>
             </label>
 
             {/*
@@ -185,10 +226,10 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 sees a connection that sends perfectly and never hears back.
             */}
             <label className="crm-field">
-                <span className="crm-field__label">App Secret *</span>
+                <span className="crm-field__label">App Secret{secretSet ? ' — saved' : ' *'}</span>
                 <input className="crm-input" type="password" value={form.app_secret} disabled={ro}
                     onChange={e => set('app_secret', e.target.value)}
-                    placeholder={secretSet ? '•••••••• (saved — type to replace)' : 'Meta App → App settings → Basic → App secret'} />
+                    placeholder={secretSet ? '•••••••• saved — leave blank to keep it' : 'Meta App → App settings → Basic → App secret'} />
                 <span className="crm-wa-hint">
                     Needed to <b>receive</b> messages. Meta signs each incoming message with it; without it we cannot
                     tell a real message from a forged one, so nothing reaches your inbox.
@@ -200,7 +241,7 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                     <Icon name="warning" size={16} fill={1} />
                     <span>
                         You can send, but customers' replies are being rejected: no App Secret is saved for this store.
-                        Add it above and save.
+                        Paste it above and press Save — nothing else needs re-entering.
                     </span>
                 </div>
             )}
@@ -236,7 +277,7 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
             {!ro && (
                 <div className="crm-wa-conn-foot">
                     <button type="button" className="crm-btn crm-btn--primary" disabled={saving} onClick={save}>
-                        <Icon name="link" size={18} /> {saving ? 'Saving…' : 'Save connection'}
+                        <Icon name="link" size={18} /> {saving ? 'Saving…' : (connected ? 'Save' : 'Save connection')}
                     </button>
                 </div>
             )}
