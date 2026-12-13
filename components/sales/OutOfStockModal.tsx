@@ -30,7 +30,7 @@ const OutOfStockModal: React.FC<OutOfStockModalProps> = ({ isOpen, onClose, prod
             icon={<PosIcon name="error" size={20} fill={1} className="text-danger" />}
             sheet
         >
-            <div className="p-5 space-y-4">
+            <div className="px-6 py-5 space-y-4">
                 <p className="text-sm text-brand-text">
                     <span className="font-bold">{product.name}</span> has nothing left to sell.
                 </p>
@@ -48,7 +48,7 @@ const OutOfStockModal: React.FC<OutOfStockModalProps> = ({ isOpen, onClose, prod
                 </p>
             </div>
 
-            <div className="flex justify-end gap-2 px-5 py-4 border-t border-brand-border bg-surface-variant/40">
+            <div className="flex justify-end gap-2 px-6 py-4 border-t border-brand-border bg-surface-variant/40">
                 <button type="button" className="v2-btn v2-btn--primary" onClick={onClose}>
                     Got it
                 </button>

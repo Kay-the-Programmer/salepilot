@@ -24,7 +24,17 @@
   padding: var(--v2-space-5) var(--v2-space-4);
 }
 
-.posshell__nav { display: flex; flex-direction: column; gap: 4px; }
+/* The nav scrolls, the brand and the foot stay put. A rail is top:0/bottom:0,
+   so without this a short screen (a phone in landscape) pushes Logout off the
+   bottom with nothing to scroll. */
+.posshell__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .posshell__navitem {
   display: flex;
   align-items: center;

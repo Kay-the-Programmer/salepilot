@@ -37,7 +37,7 @@ const HeldSalesModal: React.FC<HeldSalesModalProps> = ({
         icon={<PosIcon name="pause_circle" size={20} fill={1} />}
         sheet
     >
-        <div className="p-4 sm:p-5 overflow-y-auto">
+        <div className="px-4 sm:px-6 py-5 overflow-y-auto">
             {heldSales.length === 0 ? (
                 <div className="sale__empty" style={{ padding: '2.5rem 0' }}>
                     <PosIcon name="pause_circle" size={40} />

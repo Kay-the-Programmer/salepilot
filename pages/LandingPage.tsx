@@ -4,8 +4,10 @@ import Header from '../components/landing/LandingPageHeader';
 import LandingPricing from '../components/landing/LandingPricing';
 import LandingFooter from '../components/landing/LandingFooter';
 import {
-    BackToTop, CursorSpotlight, MagneticButton, Reveal, TiltCard, useScrollToId,
+    BackToTop, CursorSpotlight, Reveal, TiltCard, useScrollToId,
 } from '../components/landing/motion';
+import HeroSlides from '../components/landing/HeroSlides';
+import SyncDemo from '../components/landing/SyncDemo';
 
 import miniMart from '../assets/mini-mart.png';
 import hardware from '../assets/hardware.png';
@@ -13,7 +15,6 @@ import pharmacy from '../assets/pharmacy.png';
 import restaurant from '../assets/resturant.png';
 import boutique from '../assets/boutique.png';
 import retailShop from '../assets/retail-shop.png';
-import offlineArt from '../assets/offline.png';
 
 /**
  * The public front door.
@@ -173,50 +174,20 @@ const LandingPage: React.FC = () => {
                 {/* Follows the cursor across the navy. Scoped to the hero: on
                     the light sections below it would read as a smudge. */}
                 <CursorSpotlight />
-                <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-32 pb-20 sm:pt-40 sm:pb-28">
-                    <div className="max-w-3xl">
-                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sp-orange mb-5">
-                            Point of sale · Stock · Books
-                        </p>
-                        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
-                            Know what you sold, what is left,
-                            <span className="text-sp-orange"> and what you actually made.</span>
-                        </h1>
-                        <p className="mt-6 text-lg sm:text-xl text-white/80 leading-relaxed max-w-2xl">
-                            SalePilot is a till, a stock book and an accounts book in one. It keeps
-                            selling when the network drops, and it runs on the computer, the phone
-                            and the tablet you already have — one price for all of them.
-                        </p>
-
-                        <div className="mt-9 flex flex-col sm:flex-row gap-3 sm:items-center">
-                            {/* The one button this page exists to get pressed. */}
-                            <MagneticButton
-                                onClick={goRegister}
-                                className="w-full sm:w-auto min-h-[52px] px-8 rounded-lg bg-sp-orange text-white font-semibold text-base hover:brightness-95"
-                            >
-                                Start your {TRIAL_DAYS}-day free trial
-                            </MagneticButton>
-
-                        </div>
-
-                        <p className="mt-5 text-sm text-white/60">
-                            No card and no deposit to start. Pay by mobile money when the trial ends.
-                        </p>
-                    </div>
-                </div>
+                <HeroSlides onStart={goRegister} trialDays={TRIAL_DAYS} />
 
                 {/* Three facts, not three boasts. */}
                 <div className="relative border-t border-white/10">
                     <div className="max-w-6xl mx-auto px-4 sm:px-6 grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
                         {[
-                            ['Sells offline', 'The queue does not stop when the line does'],
-                            ['Web, Windows & Android', 'One subscription covers the shop'],
-                            ['Kwacha, mobile money, WhatsApp', 'Built for how Zambian shops trade'],
-                        ].map(([head, sub]) => (
-                            <div key={head} className="py-6 sm:px-6 first:sm:pl-0 last:sm:pr-0">
+                            'Sells offline',
+                            'Web · Windows · Android',
+                            'One price, every device',
+                        ].map((head, i) => (
+                            <Reveal key={head} delay={400 + i * 90} className="py-5 sm:px-6 first:sm:pl-0 last:sm:pr-0 flex items-center gap-3">
+                                <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-sp-orange shrink-0" />
                                 <p className="font-bold text-white">{head}</p>
-                                <p className="text-sm text-white/60 mt-1">{sub}</p>
-                            </div>
+                            </Reveal>
                         ))}
                     </div>
                 </div>
@@ -277,13 +248,7 @@ const LandingPage: React.FC = () => {
                         </ul>
                     </Reveal>
                     <Reveal delay={120} className="relative">
-                        <img
-                            src={offlineArt}
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            className="w-full h-auto rounded-2xl"
-                        />
+                        <SyncDemo />
                     </Reveal>
                 </div>
             </section>
