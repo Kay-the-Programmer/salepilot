@@ -16,6 +16,8 @@ interface ConnectForm {
     business_account_id: string;
     display_phone_number: string;
     access_token: string;
+    /** Meta app secret — what Meta signs this store's inbound webhooks with. */
+    app_secret: string;
     webhook_verify_token: string;
     is_enabled: boolean;
 }
@@ -40,9 +42,18 @@ const copy = (value: string, onNotify: (m: string) => void) => {
 export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, canManage, onNotify, onSaved }) => {
     const [form, setForm] = useState<ConnectForm>({
         phone_number_id: '', business_account_id: '', display_phone_number: '',
-        access_token: '', webhook_verify_token: genToken(), is_enabled: true,
+        access_token: '', app_secret: '', webhook_verify_token: genToken(), is_enabled: true,
     });
     const [tokenSet, setTokenSet] = useState(false);
+    const [secretSet, setSecretSet] = useState(false);
+    /**
+     * True when the verify token on screen is the one the SERVER holds.
+     *
+     * It matters because the token is generated here, in the browser, and only
+     * reaches the server on save. Handing Meta an unsaved one fails
+     * verification with a bare 403 that says nothing about why.
+     */
+    const [tokenStored, setTokenStored] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -56,10 +67,13 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                     business_account_id: cfg.business_account_id || '',
                     display_phone_number: cfg.display_phone_number || '',
                     access_token: '',
+                    app_secret: '',
                     webhook_verify_token: cfg.webhook_verify_token || genToken(),
                     is_enabled: cfg.is_enabled ?? true,
                 });
                 setTokenSet(!!cfg.access_token_set);
+                setSecretSet(!!cfg.app_secret_set);
+                setTokenStored(!!cfg.webhook_verify_token);
             })
             .catch(() => { /* no config yet — keep the generated verify token */ })
             .finally(() => { if (active) setLoading(false); });
@@ -82,9 +96,14 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 is_enabled: form.is_enabled,
             };
             if (form.access_token.trim()) payload.access_token = form.access_token.trim();
+            if (form.app_secret.trim()) payload.app_secret = form.app_secret.trim();
             await whatsappService.saveConfig(payload);
             if (form.access_token.trim()) setTokenSet(true);
-            set('access_token', '');
+            if (form.app_secret.trim()) setSecretSet(true);
+            setForm(f => ({ ...f, access_token: '', app_secret: '' }));
+            // The server now holds the verify token that is on screen, so it is
+            // safe to register with Meta.
+            setTokenStored(true);
             onNotify('WhatsApp connection saved.');
             onSaved?.();
         } catch (e: any) {
@@ -159,12 +178,48 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 <span className="crm-wa-hint">Stored encrypted; never shown again. A permanent System User token is recommended.</span>
             </label>
 
+            {/*
+                Sending needs the token. RECEIVING needs this: Meta signs every
+                inbound message with the app secret of the store's OWN Meta app,
+                and a message we cannot verify is dropped. Left out, the shop
+                sees a connection that sends perfectly and never hears back.
+            */}
+            <label className="crm-field">
+                <span className="crm-field__label">App Secret *</span>
+                <input className="crm-input" type="password" value={form.app_secret} disabled={ro}
+                    onChange={e => set('app_secret', e.target.value)}
+                    placeholder={secretSet ? '•••••••• (saved — type to replace)' : 'Meta App → App settings → Basic → App secret'} />
+                <span className="crm-wa-hint">
+                    Needed to <b>receive</b> messages. Meta signs each incoming message with it; without it we cannot
+                    tell a real message from a forged one, so nothing reaches your inbox.
+                </span>
+            </label>
+
+            {status?.configured && !secretSet && (
+                <div className="crm-channel-note crm-channel-note--warn">
+                    <Icon name="warning" size={16} fill={1} />
+                    <span>
+                        You can send, but customers' replies are being rejected: no App Secret is saved for this store.
+                        Add it above and save.
+                    </span>
+                </div>
+            )}
+
             {/* Webhook */}
             <div className="crm-wa-webhook">
                 <h4 className="crm-wa-conn-title" style={{ fontSize: 15 }}>Webhook</h4>
                 <p className="crm-wa-conn-sub" style={{ marginBottom: 10 }}>
                     In your Meta App → WhatsApp → Configuration, set these, then subscribe to the <b>messages</b> field.
                 </p>
+                {!tokenStored && (
+                    <div className="crm-channel-note crm-channel-note--warn" style={{ marginTop: 0, marginBottom: 10 }}>
+                        <Icon name="warning" size={16} fill={1} />
+                        <span>
+                            Save the connection first. This verify token was generated here in your browser — until you
+                            save, the server has never seen it and Meta's check will fail with “Forbidden”.
+                        </span>
+                    </div>
+                )}
                 <div className="crm-wa-copyrow">
                     <span className="crm-wa-copyrow__label">Callback URL</span>
                     <code className="crm-wa-copyrow__val">{CALLBACK_URL}</code>
@@ -174,7 +229,7 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                     <span className="crm-wa-copyrow__label">Verify Token</span>
                     <code className="crm-wa-copyrow__val">{form.webhook_verify_token}</code>
                     <button type="button" className="crm-iconbtn" aria-label="Copy verify token" onClick={() => copy(form.webhook_verify_token, onNotify)}><Icon name="content_copy" size={18} /></button>
-                    {!ro && <button type="button" className="crm-iconbtn" aria-label="Regenerate verify token" title="Regenerate" onClick={() => set('webhook_verify_token', genToken())}><Icon name="refresh" size={18} /></button>}
+                    {!ro && <button type="button" className="crm-iconbtn" aria-label="Regenerate verify token" title="Regenerate" onClick={() => { set('webhook_verify_token', genToken()); setTokenStored(false); }}><Icon name="refresh" size={18} /></button>}
                 </div>
             </div>
 

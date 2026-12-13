@@ -748,6 +748,12 @@ export interface WhatsAppConfig {
     greeting_message?: string;
     /** Write-only Meta Cloud API token; the backend never echoes it back. */
     access_token?: string;
+    /**
+     * Write-only Meta **app secret** of the store's own Meta app. The backend
+     * verifies every inbound webhook's signature with it, so without it
+     * customer replies are rejected and never reach the inbox.
+     */
+    app_secret?: string;
 }
 
 export interface WhatsAppConversation {

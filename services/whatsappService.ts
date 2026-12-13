@@ -13,6 +13,12 @@ export interface WhatsAppStatus {
     enabled: boolean;
     /** Store has the premium WhatsApp module unlocked. */
     entitled: boolean;
+    /**
+     * The store's own Meta app secret is saved. Sending does not need it;
+     * RECEIVING does — without it the server cannot verify Meta's signature
+     * and drops every incoming message.
+     */
+    appSecretSet?: boolean;
     /** The business number shown to customers (E.164), if known. */
     displayPhoneNumber?: string | null;
 }
@@ -44,7 +50,7 @@ export const whatsappService = {
 
     /** Full integration config (Settings screen). The access token is masked;
      *  a boolean `access_token_set` says whether one is already stored. */
-    getConfig: () => api.get<WhatsAppConfig & { access_token_set?: boolean }>('/whatsapp/config'),
+    getConfig: () => api.get<WhatsAppConfig & { access_token_set?: boolean; app_secret_set?: boolean }>('/whatsapp/config'),
 
     /** Save the store's Cloud API credentials (PUT). Requires `messaging:manage`.
      *  A blank `access_token` keeps the stored one (write-only secret). */
