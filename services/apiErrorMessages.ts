@@ -66,9 +66,31 @@ export class NetworkError extends Error {
  * because the honest answer is the same every time — it is not your fault,
  * nothing was saved, try again.
  */
+/**
+ * Text that was plainly written for a person, not emitted by a machine.
+ *
+ * A bare `TypeError`, a stack frame, a JSON blob or anything with a tag in it
+ * is a developer artefact: shown in a toast it is noise at best, and at worst
+ * it leaks how the inside works. One sentence of ordinary prose is the bar.
+ */
+const isReadableProse = (text: string): boolean =>
+  text.length <= 400
+  && text.includes(' ')
+  && !/^[A-Z]\w*Error\b|\bundefined\b|\bnull\b|^\{|^\[|\bat \w+ \(|<\/?\w/.test(text);
+
 export const messageForStatus = (status: number, serverMessage?: unknown): string => {
   const fromServer = typeof serverMessage === 'string' ? serverMessage.trim() : '';
-  if (fromServer && status < 500) return fromServer;
+  // 502 is the exception to the 5xx rule above. It does not mean we broke: it
+  // means a service we depend on refused, and the handlers that raise it —
+  // WhatsApp, SMS, the payment gateway — relay what that service said, which
+  // is the only thing that tells the shopkeeper what to do. Swallowing it
+  // turned "WhatsApp authentication failed: the access token has expired —
+  // reconnect with a permanent token" into "check your connection", sending
+  // people to look at their router over a problem on the Meta dashboard.
+  //
+  // Only when it reads as prose, though: a 502 can also come from a proxy in
+  // front of us, and that one answers in HTML.
+  if (fromServer && (status < 500 || (status === 502 && isReadableProse(fromServer)))) return fromServer;
   return STATUS_MESSAGE[status]
     || (status >= 500
       ? STATUS_MESSAGE[500]

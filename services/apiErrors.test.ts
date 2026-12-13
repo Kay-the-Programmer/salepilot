@@ -47,6 +47,18 @@ describe('messageForStatus', () => {
     assertReadable(messageForStatus(500, 'ER_DUP_ENTRY: duplicate key value'));
   });
 
+  it('relays what an outside service refused, on a 502', () => {
+    // A 502 is not our failure — it is WhatsApp, the SMS network or the
+    // payment gateway saying no, and only their reason says what to do.
+    // Generic text here sent a shopkeeper to check their internet connection
+    // over an expired token on the Meta dashboard.
+    const meta = 'WhatsApp authentication failed: the access token has expired. '
+      + 'Reconnect with a permanent System User token in WhatsApp, then Connect.';
+    expect(messageForStatus(502, meta)).toBe(meta);
+    expect(messageForStatus(502, 'Africa’s Talking rejected the request.'))
+      .toBe('Africa’s Talking rejected the request.');
+  });
+
   it('gives every common status something to do about it', () => {
     for (const status of [400, 403, 404, 408, 409, 413, 422, 429, 500, 502, 503, 504]) {
       assertReadable(messageForStatus(status));
