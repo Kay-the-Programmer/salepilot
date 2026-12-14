@@ -1599,3 +1599,19 @@ textarea {
   from { opacity: 0.15; transform: translateX(-5px); }
   to   { opacity: 1;    transform: none; }
 }
+
+/* The /about tour.
+
+   `abFill` is one chapter of the rail filling over that scene's own duration,
+   passed in as the animation duration — so the bar and the timeline cannot
+   drift apart, which they would if the fill were driven by its own timer.
+   `abRise` is how a scene's copy arrives: transform and opacity only, staggered
+   with animation-delay, so a three-minute recording costs nothing to play. */
+@keyframes abFill {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+@keyframes abRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}

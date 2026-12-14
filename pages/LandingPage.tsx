@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/landing/LandingPageHeader';
 import LandingPricing from '../components/landing/LandingPricing';
 import LandingFooter from '../components/landing/LandingFooter';
@@ -218,6 +218,38 @@ const LandingPage: React.FC = () => {
                         </Reveal>
                     ))}
                 </div>
+
+                {/*
+                  * The way into the tour.
+                  *
+                  * It sits at the foot of the feature list on purpose: this is
+                  * the moment a reader has just been told six things and would
+                  * rather be shown them. The page's one job is still the trial
+                  * button, so this is a quiet second door, not a rival to it.
+                  */}
+                <Reveal delay={120} className="mt-10 block">
+                    <div className="rounded-2xl border border-brand-border bg-surface p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div className="flex-1">
+                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-sp-orange">
+                                Rather be shown?
+                            </p>
+                            <h3 className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight">
+                                Watch the whole thing in three minutes.
+                            </h3>
+                            <p className="mt-2 text-sm text-brand-text-muted leading-relaxed max-w-xl">
+                                A sale, the stock behind it, the books it writes, cashing up, and
+                                everything else SalePilot does — playing by itself, with real
+                                figures.
+                            </p>
+                        </div>
+                        <Link
+                            to="/about"
+                            className="shrink-0 inline-flex min-h-[52px] items-center justify-center px-7 rounded-lg bg-sp-navy text-white font-semibold hover:bg-sp-navy-light transition-colors"
+                        >
+                            Watch the tour
+                        </Link>
+                    </div>
+                </Reveal>
             </Section>
 
             {/* ── Offline ──────────────────────────────────────────────── */}

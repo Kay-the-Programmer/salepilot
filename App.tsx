@@ -24,6 +24,10 @@ const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('@/pages/TermsOfServicePage'));
 const SupportPublicPage = lazy(() => import('@/pages/SupportPublicPage'));
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
+// The tour: what SalePilot is, as a timeline that plays itself. Public and
+// deliberately outside the app shell — it is shown at a first meeting and
+// screen-recorded, so nothing of the application's own chrome belongs in frame.
+const AboutPage = lazy(() => import('@/pages/AboutPage'));
 // The page behind a table QR code. Public, and deliberately outside the app
 // shell: whoever scanned it is a customer at a table, not a user of the system.
 const MemberOrderPage = lazy(() => import('@/pages/order/MemberOrderPage'));
@@ -122,6 +126,11 @@ export default function App() {
                                   */}
                                 <Route path="/" element={<RootRoute />} />
                                 <Route path="/pricing" element={<LandingPage />} />
+                                {/*
+                                  * The tour. Public whether or not there is a session: an owner
+                                  * who already pays may well be the one showing it to somebody.
+                                  */}
+                                <Route path="/about" element={<AboutPage />} />
 
                                 {/* Authentication & Onboarding handled by Dashboard */}
                                 <Route path="/login" element={<Dashboard />} />

@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import salepilot from "../../assets/salepilot.png";
 import { useScrolledPast, useScrollToId } from "./motion";
 
@@ -26,6 +27,10 @@ const NAV = [
   { href: "/#who", label: "Who it is for" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#faq", label: "Questions" },
+  // Another route rather than an anchor on this one, so it is a real
+  // navigation: `onNavClick` only intercepts a jump within the page it is
+  // already on, and leaves this one to the router.
+  { href: "/about", label: "Watch the tour", route: true },
 ];
 
 const LandingPageHeader: React.FC<LandingPageHeaderProps> = ({ onLogin, onStartFree }) => {
@@ -93,19 +98,26 @@ const LandingPageHeader: React.FC<LandingPageHeaderProps> = ({ onLogin, onStartF
             </a>
 
             <nav className="hidden lg:flex items-center gap-6">
-              {NAV.map(item => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={e => onNavClick(e, item.href)}
-                  className="relative text-sm font-medium text-brand-text-muted hover:text-primary transition-colors
+              {NAV.map(item => {
+                const underline = `relative text-sm font-medium text-brand-text-muted hover:text-primary transition-colors
                              after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:w-full after:origin-left
                              after:scale-x-0 after:bg-sp-orange after:transition-transform after:duration-300
-                             hover:after:scale-x-100 motion-reduce:after:transition-none"
-                >
-                  {item.label}
-                </a>
-              ))}
+                             hover:after:scale-x-100 motion-reduce:after:transition-none`;
+                return item.route ? (
+                  <Link key={item.href} to={item.href} className={underline}>
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={e => onNavClick(e, item.href)}
+                    className={underline}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
             </nav>
           </div>
 

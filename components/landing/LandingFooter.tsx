@@ -23,6 +23,7 @@ const LandingFooter: React.FC = () => (
                 <div>
                     <h3 className="text-white font-semibold text-sm mb-4">Product</h3>
                     <ul className="space-y-2.5 text-sm">
+                        <li><Link to="/about" className="hover:text-white transition-colors">Watch the tour</Link></li>
                         <li><a href="/#features" className="hover:text-white transition-colors">What you get</a></li>
                         <li><a href="/#who" className="hover:text-white transition-colors">Who it is for</a></li>
                         <li><a href="/#pricing" className="hover:text-white transition-colors">Pricing</a></li>
