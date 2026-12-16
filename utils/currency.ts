@@ -1,3 +1,4 @@
+import { moneySubTypeFor } from './paymentMethods';
 /**
  * Currency formatter for contexts without per-store `StoreSettings` (platform/admin,
  * customer portal, etc.). Replaces the ad-hoc `new Intl.NumberFormat(...)` blocks that
@@ -72,7 +73,7 @@ export const isCashMethod = (
     const method = paymentMethodsOf(settings).find(m => m.name.toLowerCase() === name.toLowerCase());
     const id = (method?.id || '').toLowerCase();
     if (id === 'cash' || id === 'pm_cash') return true;
-    return (method?.name || name).toLowerCase().includes('cash');
+    return moneySubTypeFor(method?.name || name) === 'cash';
 };
 
 /**
@@ -80,7 +81,7 @@ export const isCashMethod = (
  * number and an operator transaction ID rather than cash given.
  */
 export const isMobileMoneyMethod = (name: string | undefined | null): boolean =>
-    ['mobile', 'lenco', 'mtn', 'airtel'].some(k => (name || '').toLowerCase().includes(k));
+    !!name && moneySubTypeFor(name) === 'mobile_money';
 
 /** Anything carrying a store's currency — `StoreSettings`, a partial of one
  *  loaded mid-flight, or nothing at all. */

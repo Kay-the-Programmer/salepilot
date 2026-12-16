@@ -1,3 +1,4 @@
+import { moneySubTypeFor } from '../../utils/paymentMethods';
 import { toDateInputValue } from '../../utils/date';
 
 /**
@@ -110,10 +111,7 @@ export const accountForMethod = (accounts: ExpenseAccountChoice[], method: strin
     // Same rule as the server (accounting.service moneySubTypeFor): notes and
     // coins are Cash, MTN/Airtel/mobile money is Mobile Money, card/bank is
     // Bank, and 'on account' is a bill to pay later.
-    const m = method.toLowerCase();
-    const want = method === ON_ACCOUNT ? 'accounts_payable'
-        : /mtn|airtel|zamtel|mobile|momo|lenco|wallet/.test(m) ? 'mobile_money'
-            : /card|visa|master|bank|transfer|eft|swipe/.test(m) ? 'bank' : 'cash';
+    const want = method === ON_ACCOUNT ? 'accounts_payable' : moneySubTypeFor(method);
     const match = accounts.find(a => a.subType === want) || accounts.find(a => a.subType === 'cash');
     return (match || accounts[0]).id;
 };
