@@ -285,7 +285,12 @@ go wrong here is about which request went where.
 
 ## 5. Outstanding
 
-**1. The receipt still does not print the `rcptNo`.** The poller fetches it and
+**1. DONE 2026-12-18 (ESC/POS on web + Windows):** the till waits up to 4 s for the filing, then
+prints a ZRA SMART INVOICE block (SDC ID, Invoice No = rcptNo, MRC, internal data, signature, QR of
+qrCodeUrl); if the VSDC has not answered it prints "Invoice No pending — ask for a reprint", and any
+reprint carries the number. Still open: the browser-dialog / PDF receipt paths and Android.
+
+~~**1. The receipt still does not print the `rcptNo`.** The poller fetches it and
 `GET /api/zra/receipt/:saleId` serves it, but no receipt template prints it yet, and until one does
 the shop is filing correctly and still handing over a non-compliant slip. There is a sequencing
 question inside this, not just a layout one: the spec requires the number *on* the receipt, and the

@@ -326,3 +326,30 @@ describe('the per-class tax breakdown on a receipt', () => {
         expect(text).not.toContain('Zero rated');
     });
 });
+
+describe('ZRA Smart Invoice section', () => {
+    const filed = {
+        status: 'filed', rcptNo: 1234, sdcId: 'SDC0012345', mrcNo: 'MRC7',
+        intrlData: 'ABCD1234EFGH', rcptSign: 'SIGN5678', qrCodeUrl: 'https://zra.example/v?i=1234',
+        vsdcDate: '20261218103000',
+    };
+    it('prints the rcptNo, SDC id, signature and a QR when filed', () => {
+        const text = asText(buildReceiptBytes(sale, settings, { paperWidth: 80, fiscal: filed }));
+        expect(text).toContain('ZRA SMART INVOICE');
+        expect(text).toContain('Invoice No');
+        expect(text).toContain('1234');
+        expect(text).toContain('SDC0012345');
+        expect(text).toContain('SIGN5678');
+        expect(text).toContain('\x1d(k'); // GS ( k: QR symbol
+        expect(text).toContain('https://zra.example/v?i=1234');
+    });
+    it('says the number is pending, and never invents one, before the VSDC answers', () => {
+        const text = asText(buildReceiptBytes(sale, settings, { paperWidth: 58, fiscal: { status: 'pending' } }));
+        expect(text).toContain('ZRA SMART INVOICE');
+        expect(text).toContain('pending');
+        expect(text).not.toMatch(/Invoice No\s+\d/);
+    });
+    it('prints no ZRA section for a shop that does not file', () => {
+        expect(asText(buildReceiptBytes(sale, settings, { paperWidth: 80 }))).not.toContain('ZRA');
+    });
+});

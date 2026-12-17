@@ -9,6 +9,7 @@ import PrinterSettingsModal from './PrinterSettingsModal';
 import { buildReceiptBytes, receiptCode } from '../../utils/receiptEscPos';
 import { PrinterError, PrinterStatus, getOpenDrawer, getPaperWidth, getPrinterStatus, isSupported, printBytes, reconnect } from '../../services/thermalPrinter';
 import { useToast } from '../../contexts/ToastContext';
+import { fetchZraReceipt } from '../../services/zraReceipt';
 import { receiptWhatsAppLink } from '../../utils/receiptWhatsApp';
 import { printHtml, snapshotForPrint } from '../../utils/printHtml';
 
@@ -121,9 +122,11 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                 await reconnect();
                 setPrinter(await getPrinterStatus());
             }
+            const fiscal = await fetchZraReceipt(saleData.transactionId);
             await printBytes(buildReceiptBytes(saleData, storeSettings, {
                 paperWidth: getPaperWidth(),
                 openDrawer: getOpenDrawer(),
+                fiscal,
             }));
         } catch (err) {
             // The sale is already banked. Say what went wrong and leave the

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
+import { fetchZraReceipt } from '../services/zraReceipt';
 import { Product, CartItem, Sale, Customer, StoreSettings, Payment, Category, User, Return, OpenTab, CustomerOrder } from '../types';
 import { api } from '@/services/api';
 import { formatCurrency, isCashMethod as isCashTender, isMobileMoneyMethod, paymentMethodsOf } from '../utils/currency';
@@ -382,9 +383,11 @@ const SalesPage: React.FC<SalesPageProps> = ({
             if (printer?.transport) {
                 try {
                     if (printer.needsReconnect) await reconnect();
+                    const fiscal = await fetchZraReceipt(sale.transactionId);
                     await printBytes(buildReceiptBytes(sale, storeSettings, {
                         paperWidth: getPaperWidth(),
                         openDrawer: getOpenDrawer(),
+                        fiscal,
                     }));
                     announce(false);
                     return;

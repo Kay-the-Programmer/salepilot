@@ -6,6 +6,18 @@ import { COLUMNS, EscPosBuilder, wrap } from './escpos';
  *  is loaded, so the till has to be told — see `thermalPrinter`. */
 export type PaperWidth = 58 | 80;
 
+/** GET /api/zra/receipt/:saleId — what a ZRA-compliant receipt prints. */
+export interface ZraReceipt {
+    status: 'pending' | 'claimed' | 'filed' | 'failed' | 'rejected' | string;
+    rcptNo?: number | string | null;
+    intrlData?: string | null;
+    rcptSign?: string | null;
+    sdcId?: string | null;
+    mrcNo?: string | null;
+    qrCodeUrl?: string | null;
+    vsdcDate?: string | null;
+}
+
 /** Characters of the transaction id that become the sale's receipt code. */
 const RECEIPT_CODE_LENGTH = 10;
 
@@ -47,7 +59,7 @@ const shortDate = (iso: string): string => {
 export const buildReceiptBytes = (
     sale: Sale,
     settings: StoreSettings,
-    options: { paperWidth: PaperWidth; openDrawer?: boolean },
+    options: { paperWidth: PaperWidth; openDrawer?: boolean; fiscal?: ZraReceipt | null },
 ): Uint8Array => {
     const columns = COLUMNS[options.paperWidth];
     const b = new EscPosBuilder(columns);
@@ -114,6 +126,26 @@ export const buildReceiptBytes = (
     if (typeof sale.cashReceived === 'number' && sale.cashReceived > 0) {
         b.columnsRow('Cash', money(sale.cashReceived));
         b.columnsRow('Change', money(sale.changeDue ?? 0));
+    }
+
+    // ── ZRA Smart Invoice ──
+    // ZRA requires the rcptNo ON the receipt. It only exists once the VSDC has
+    // answered, so a receipt printed before that says so plainly and a reprint
+    // carries the number.
+    const fiscal = options.fiscal;
+    if (fiscal) {
+        b.rule().align('center').bold(true).line('ZRA SMART INVOICE').bold(false).align('left');
+        if (fiscal.status === 'filed' && fiscal.rcptNo) {
+            if (fiscal.sdcId) b.columnsRow('SDC ID', String(fiscal.sdcId));
+            b.columnsRow('Invoice No', String(fiscal.rcptNo));
+            if (fiscal.mrcNo) b.columnsRow('MRC', String(fiscal.mrcNo));
+            if (fiscal.vsdcDate) b.columnsRow('Date', String(fiscal.vsdcDate));
+            if (fiscal.intrlData) { b.line('Internal data:'); wrap(String(fiscal.intrlData), columns).forEach(l => b.line(l)); }
+            if (fiscal.rcptSign) { b.line('Signature:'); wrap(String(fiscal.rcptSign), columns).forEach(l => b.line(l)); }
+            if (fiscal.qrCodeUrl) b.align('center').qr(String(fiscal.qrCodeUrl)).align('left');
+        } else {
+            wrap('Invoice No pending with ZRA. Ask for a reprint to receive it.', columns).forEach(l => b.line(l));
+        }
     }
 
     // ── Footer ──

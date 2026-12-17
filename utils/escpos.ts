@@ -150,6 +150,22 @@ export class EscPosBuilder {
         return this;
     }
 
+    /**
+     * A QR symbol (GS ( k, model 2). Used for the ZRA verification link, which
+     * is too long to be useful as printed text. ASCII only; skipped if empty.
+     */
+    qr(value: string): this {
+        const data = Array.from(value).map(c => c.charCodeAt(0)).filter(c => c >= 0x20 && c < 0x7f);
+        if (!data.length || data.length > 700) return this;
+        const len = data.length + 3;
+        this.bytes.push(GS, 0x28, 0x6b, 4, 0, 0x31, 0x41, 0x32, 0x00); // model 2
+        this.bytes.push(GS, 0x28, 0x6b, 3, 0, 0x31, 0x43, 0x05);       // module size 5
+        this.bytes.push(GS, 0x28, 0x6b, 3, 0, 0x31, 0x45, 0x31);       // error correction M
+        this.bytes.push(GS, 0x28, 0x6b, len & 0xff, len >> 8, 0x31, 0x50, 0x30, ...data); // store
+        this.bytes.push(GS, 0x28, 0x6b, 3, 0, 0x31, 0x51, 0x30);       // print
+        return this;
+    }
+
     build(): Uint8Array {
         return new Uint8Array(this.bytes);
     }
