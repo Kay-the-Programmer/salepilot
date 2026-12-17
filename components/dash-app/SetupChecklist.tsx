@@ -118,10 +118,10 @@ export const SetupChecklist: React.FC<SetupChecklistProps> = ({
         <section className="crm-card crm-card--pad" style={{ marginBottom: 20 }} aria-labelledby="setup-checklist-heading">
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
                 <div style={{ minWidth: 0 }}>
-                    <h3 id="setup-checklist-heading" style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
+                    <h3 id="setup-checklist-heading" style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 700 }}>
                         Get your shop ready
                     </h3>
-                    <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--c-on-surface-variant)' }}>
+                    <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface-variant)' }}>
                         {doneCount} of {steps.length} done — about five minutes in total.
                     </p>
                 </div>
@@ -175,20 +175,20 @@ export const SetupChecklist: React.FC<SetupChecklistProps> = ({
 
                             <span style={{ flex: 1, minWidth: 0 }}>
                                 <span style={{
-                                    display: 'block', fontSize: 14, fontWeight: 600,
+                                    display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 600,
                                     textDecoration: step.done ? 'line-through' : 'none',
                                 }}>
                                     {step.title}
                                 </span>
                                 {!step.done && (
-                                    <span style={{ display: 'block', fontSize: 12.5, color: 'var(--c-on-surface-variant)', marginTop: 2 }}>
+                                    <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface-variant)', marginTop: 2 }}>
                                         {step.detail}
                                     </span>
                                 )}
                             </span>
 
                             {step.done ? (
-                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--c-on-surface-variant)' }}>Done</span>
+                                <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: 'var(--c-on-surface-variant)' }}>Done</span>
                             ) : (
                                 <button type="button" className={`crm-btn ${isNext ? 'crm-btn--primary' : 'crm-btn--tonal'}`} onClick={step.onGo}>
                                     {step.cta}

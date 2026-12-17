@@ -359,8 +359,8 @@ const SuperAdminFeedback: React.FC = () => {
                                                 <div className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-xl ${tm.cls}`}>{tm.emoji}</div>
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${tm.cls}`}>{tm.label}</span>
-                                                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${sm.cls}`}>{sm.label}</span>
+                                                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${tm.cls}`}>{tm.label}</span>
+                                                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${sm.cls}`}>{sm.label}</span>
                                                         <Stars value={it.rating} />
                                                     </div>
                                                     {it.subject && <h4 className="mt-1.5 text-base font-bold text-brand-text tracking-tight truncate">{it.subject}</h4>}

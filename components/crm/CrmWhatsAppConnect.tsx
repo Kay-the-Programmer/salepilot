@@ -285,7 +285,7 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
 
             {/* Webhook */}
             <div className="crm-wa-webhook">
-                <h4 className="crm-wa-conn-title" style={{ fontSize: 15 }}>Webhook</h4>
+                <h4 className="crm-wa-conn-title" style={{ fontSize: 'var(--fs-base)' }}>Webhook</h4>
                 <p className="crm-wa-conn-sub" style={{ marginBottom: 10 }}>
                     In your Meta App → WhatsApp → Configuration, set these, then subscribe to the <b>messages</b> field.
                 </p>

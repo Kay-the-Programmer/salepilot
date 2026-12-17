@@ -127,7 +127,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                 <div className="w-full max-w-[400px] animate-fade-in">
                     <div className="rounded-2xl border border-brand-border bg-surface p-7 shadow-sm sm:p-8">
                         <div className="mb-7">
-                            <h1 className="text-[22px] font-bold tracking-tight text-brand-text">Welcome back</h1>
+                            <h1 className="text-2xl font-bold tracking-tight text-brand-text">Welcome back</h1>
                             <p className="mt-1.5 text-sm text-brand-text-muted">
                                 Log in to manage your store.
                             </p>

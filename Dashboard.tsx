@@ -1281,7 +1281,7 @@ export default function Dashboard() {
                                             className="w-full px-4 py-3 text-left hover:bg-surface-variant/60 flex items-center justify-between group transition-colors"
                                         >
                                             <span className="font-semibold text-brand-text group-hover:text-sp-green-dark">{s.name}</span>
-                                            <span className="material-symbols-rounded text-brand-text-muted group-hover:text-sp-green-dark text-[20px]">chevron_right</span>
+                                            <span className="material-symbols-rounded text-brand-text-muted group-hover:text-sp-green-dark text-xl">chevron_right</span>
                                         </button>
                                     ))}
                                 </div>

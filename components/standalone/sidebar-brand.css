@@ -32,7 +32,7 @@
 }
 
 .sp-brand__label {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.3;
   padding-left: 2px;
@@ -78,7 +78,7 @@
 }
 .sp-brand--bar .sp-brand__logo { height: 22px; align-self: center; }
 .sp-brand--bar .sp-brand__label {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   letter-spacing: 0.02em;
   padding-left: 0;
   white-space: nowrap;

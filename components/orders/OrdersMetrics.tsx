@@ -33,7 +33,7 @@ const OrdersMetrics: React.FC<OrdersMetricsProps> = ({
                         { label: 'Avg Value', value: formatCurrency(stats.avgOrderValue, storeSettings), accent: false }
                     ].map((s, i) => (
                         <div key={i} className="flex flex-col justify-center md:pr-6 md:border-r border-brand-border md:last:border-r-0 md:last:pr-0">
-                            <span className="text-[11px] font-semibold text-brand-text-muted uppercase tracking-wider mb-1">{s.label}</span>
+                            <span className="text-xs font-semibold text-brand-text-muted uppercase tracking-wider mb-1">{s.label}</span>
                             <span className={`text-xl font-bold tracking-tight tnum leading-none ${s.accent ? 'text-primary' : 'text-brand-text'}`}>{s.value}</span>
                         </div>
                     ))}

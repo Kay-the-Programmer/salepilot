@@ -18,7 +18,7 @@ export const NotificationsButton: React.FC<{ variant: 'rail' | 'bar'; className?
             aria-hidden="true"
             style={{
                 position: 'absolute', top: 2, right: variant === 'bar' ? 2 : 'auto', left: variant === 'rail' ? 26 : 'auto',
-                minWidth: 16, height: 16, padding: '0 4px', borderRadius: 8, fontSize: 10, fontWeight: 700, lineHeight: '16px',
+                minWidth: 16, height: 16, padding: '0 4px', borderRadius: 8, fontSize: 'var(--fs-2xs)', fontWeight: 700, lineHeight: '16px',
                 background: 'var(--c-error, #d32f2f)', color: '#fff', textAlign: 'center',
             }}
         >{n > 99 ? '99+' : n}</span>

@@ -17,7 +17,7 @@
 
 .downloads-app .downloads-hero__eyebrow {
     display: inline-block;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -36,42 +36,13 @@
 
 .downloads-app .downloads-hero__sub {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--fs-base);
     line-height: 1.55;
     color: var(--sp-on-surface-variant, #434651);
     max-width: 58ch;
 }
 
-/* ---- platform tabs ---- */
-
-.downloads-app .downloads-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 20px;
-}
-
-.downloads-app .downloads-tab {
-    padding: 8px 16px;
-    border-radius: 999px;
-    border: 1px solid var(--sp-border, #E0E3E5);
-    background: transparent;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--sp-on-surface-variant, #434651);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.downloads-app .downloads-tab:hover {
-    border-color: var(--sp-primary, #002B6B);
-}
-
-.downloads-app .downloads-tab.is-active {
-    background: var(--sp-primary, #002B6B);
-    border-color: var(--sp-primary, #002B6B);
-    color: #fff;
-}
+/* ---- platform tabs: the shared SubNav (components/standalone/subnav.css) ---- */
 
 /* ---- the current release ---- */
 
@@ -92,7 +63,7 @@
 
 .downloads-app .downloads-card__title {
     margin: 0 0 4px;
-    font-size: 20px;
+    font-size: var(--fs-lg);
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--sp-on-surface, #181C1E);
@@ -100,7 +71,7 @@
 
 .downloads-app .downloads-card__meta {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--fs-sm);
     color: var(--sp-on-surface-variant, #434651);
     display: flex;
     align-items: center;
@@ -114,7 +85,7 @@
     border-radius: 999px;
     background: var(--sp-accent, #FF7F27);
     color: #002B6B;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -128,7 +99,7 @@
     border-radius: 12px;
     background: var(--sp-accent, #FF7F27);
     color: #002B6B;
-    font-size: 15px;
+    font-size: var(--fs-base);
     font-weight: 800;
     cursor: pointer;
     transition: opacity 0.15s, transform 0.1s;
@@ -172,7 +143,7 @@
 .downloads-app .downloads-notes h3,
 .downloads-app .downloads-older h3 {
     margin: 0 0 8px;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -181,7 +152,7 @@
 
 .downloads-app .downloads-notes p {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-base);
     line-height: 1.6;
     color: var(--sp-on-surface, #181C1E);
     white-space: pre-line;
@@ -193,21 +164,21 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    font-size: 15px;
+    font-size: var(--fs-base);
     line-height: 1.5;
     color: var(--sp-on-surface, #181C1E);
 }
 
 .downloads-app .downloads-checksum {
     margin: 20px 0 0;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     color: var(--sp-on-surface-variant, #434651);
     word-break: break-all;
 }
 
 .downloads-app .downloads-checksum code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size: var(--fs-xs);
 }
 
 /* ---- older versions ---- */
@@ -233,13 +204,13 @@
     padding: 12px 16px;
     border: 1px solid var(--sp-border, #E0E3E5);
     border-radius: 12px;
-    font-size: 15px;
+    font-size: var(--fs-base);
     color: var(--sp-on-surface, #181C1E);
 }
 
 .downloads-app .downloads-older__meta {
     display: block;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     color: var(--sp-on-surface-variant, #434651);
     margin-top: 2px;
 }
@@ -256,13 +227,13 @@
 
 .downloads-app .downloads-empty h2 {
     margin: 0 0 8px;
-    font-size: 18px;
+    font-size: var(--fs-md);
     font-weight: 700;
     color: var(--sp-on-surface, #181C1E);
 }
 
 .downloads-app .downloads-empty p {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--fs-base);
     line-height: 1.55;
 }

@@ -54,14 +54,14 @@
 .ak-head__text { min-width: 0; }
 
 .ak-head__title {
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--c-on-surface);
 }
 
 .ak-head__sub {
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     margin-top: 2px;
     color: var(--c-on-surface-variant);
@@ -71,7 +71,7 @@
 
 /* A quiet note under a block — "nothing is charged now", a definition. */
 .ak-note {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     line-height: 1.55;
     color: var(--c-on-surface-variant);
 }
@@ -90,7 +90,7 @@
     padding: 0 16px;
     border-radius: 12px;
     font-family: inherit;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     border: 1px solid transparent;
     cursor: pointer;
@@ -135,7 +135,7 @@
     min-height: 36px;
     padding: 0 12px;
     border-radius: 10px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
 }
 
 /* A bare icon button — close, edit, overflow. */
@@ -169,7 +169,7 @@
 
 /* Section label above a card or inside one. */
 .ak-label {
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -190,7 +190,7 @@
 
 .ak-empty__title {
     margin-top: 12px;
-    font-size: 1rem;
+    font-size: var(--fs-base);
     font-weight: 700;
     color: var(--c-on-surface);
 }
@@ -198,7 +198,7 @@
 .ak-empty__body {
     margin-top: 4px;
     max-width: 400px;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     line-height: 1.55;
 }
 
@@ -213,7 +213,7 @@
     gap: 4px;
     padding: 3px 9px;
     border-radius: 999px;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .03em;
@@ -245,7 +245,7 @@
     border: 1px solid var(--c-outline-variant);
     background: transparent;
     font-family: inherit;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface-variant);
     cursor: pointer;
@@ -294,7 +294,7 @@
 .ak-row__main { flex: 1; min-width: 0; }
 
 .ak-row__name {
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface);
     overflow: hidden;
@@ -303,7 +303,7 @@
 }
 
 .ak-row__meta {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     margin-top: 1px;
     color: var(--c-on-surface-variant);
     overflow: hidden;
@@ -312,7 +312,7 @@
 }
 
 .ak-row__amount {
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -336,7 +336,7 @@
 .ak-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 
 .ak-field > span {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--c-on-surface-variant);
 }
@@ -344,7 +344,7 @@
 /* A hint under a field, in normal weight so it reads as prose. */
 .ak-field > span.ak-field__hint {
     font-weight: 500;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     line-height: 1.5;
 }
 
@@ -356,7 +356,7 @@
     min-height: 44px;
     padding: 10px 12px;
     font-family: inherit;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--c-on-surface);
     background: var(--c-surface-lowest);
@@ -401,7 +401,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     border: 1px solid var(--c-outline-variant);
     background: var(--c-surface-lowest);
     font-family: inherit;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--c-on-surface);
@@ -427,7 +427,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     border: none;
     background: none;
     font-family: inherit;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-primary);
     cursor: pointer;
@@ -493,7 +493,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 .ak-sheet__headtext { flex: 1; min-width: 0; }
 
 .ak-sheet__title {
-    font-size: 1.0625rem;
+    font-size: var(--fs-md);
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--c-on-surface);
@@ -501,7 +501,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 
 .ak-sheet__sub {
     margin-top: 2px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     color: var(--c-on-surface-variant);
 }
@@ -547,7 +547,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     color: var(--c-on-surface-variant);
 }
 
@@ -556,7 +556,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 .ak-bill__line.is-total {
     padding-top: 8px;
     border-top: 1px solid var(--c-outline-variant);
-    font-size: 1rem;
+    font-size: var(--fs-base);
     font-weight: 800;
     color: var(--c-on-surface);
 }
@@ -578,7 +578,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     background: var(--c-surface-lowest);
     border: 1px solid var(--c-outline-variant);
     font-family: inherit;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface);
     cursor: pointer;
@@ -607,7 +607,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 
 .ak-metric__value {
     margin-top: 6px;
-    font-size: 1.5rem;
+    font-size: var(--fs-xl);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
@@ -616,19 +616,19 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 
 .ak-metric__note {
     margin-top: 2px;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     line-height: 1.45;
     color: var(--c-on-surface-variant);
 }
 
 /* ------------------------------------------------------------------ tables */
 
-.ak-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.ak-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 
 .ak-table th {
     padding: 10px 12px;
     text-align: left;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -655,7 +655,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     gap: 8px;
     padding: 11px 13px;
     border-radius: 12px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
 }
 
@@ -701,8 +701,8 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     margin-bottom: 8px;
 }
 
-.lodge-photos__title { font-size: 13px; font-weight: 700; color: var(--c-on-surface); }
-.lodge-photos__count { font-size: 11px; color: var(--c-on-surface-variant); }
+.lodge-photos__title { font-size: var(--fs-sm); font-weight: 700; color: var(--c-on-surface); }
+.lodge-photos__count { font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
 
 .lodge-photos__strip {
     display: flex;
@@ -746,7 +746,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     border-style: dashed;
     color: var(--c-on-surface-variant);
     cursor: pointer;
-    font-size: 11px;
+    font-size: var(--fs-xs);
     font-weight: 600;
 }
 
@@ -809,7 +809,7 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
     border: 1px solid var(--c-outline-variant);
     background: var(--c-surface-lowest);
     font-family: inherit;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface-variant);
     cursor: pointer;
@@ -866,7 +866,7 @@ button.ak-fig.is-on {
 }
 
 .ak-fig__label {
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -874,7 +874,7 @@ button.ak-fig.is-on {
 }
 
 .ak-fig__value {
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
@@ -888,7 +888,7 @@ button.ak-fig.is-on {
 .dark .ak-fig.is-good .ak-fig__value { color: #4cc38a; }
 
 .ak-fig__note {
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     line-height: 1.4;
     color: var(--c-on-surface-variant);
 }
@@ -1015,7 +1015,7 @@ button.ak-fig.is-on {
     border-right: none;
     border-radius: 10px 0 0 10px;
     background: var(--c-surface-container);
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     color: var(--c-on-surface-variant);
 }

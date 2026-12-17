@@ -97,7 +97,7 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
                                     }`}
                             >
                                 <p>{msg.content}</p>
-                                <div className={`text-[10px] mt-1 flex items-center justify-end gap-1 ${msg.direction === 'outbound' ? 'text-blue-100' : 'text-gray-400'
+                                <div className={`text-2xs mt-1 flex items-center justify-end gap-1 ${msg.direction === 'outbound' ? 'text-blue-100' : 'text-gray-400'
                                     }`}>
                                     {msg.is_ai_generated && <span>🤖 AI • </span>}
                                     {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

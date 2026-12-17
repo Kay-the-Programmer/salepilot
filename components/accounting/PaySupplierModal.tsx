@@ -114,7 +114,7 @@ const PaySupplierModal: React.FC<{
     };
 
     const field = 'w-full px-4 py-3 rounded-xl text-sm font-semibold bg-surface-variant text-brand-text border border-brand-border focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all';
-    const label = 'block text-[11px] font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
+    const label = 'block text-xs font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
     const who_ = people.find(c => c.id === who);
 
     return (
@@ -190,13 +190,13 @@ const PaySupplierModal: React.FC<{
                                         <li key={s.id} className={`flex items-center justify-between gap-3 px-4 py-2.5 text-sm ${take <= 0 ? 'opacity-50' : ''}`}>
                                             <span className="min-w-0">
                                                 <span className="font-semibold text-brand-text">{s.invoiceNumber || s.poNumber}</span>
-                                                <span className="block text-[11px] text-brand-text-muted">
+                                                <span className="block text-xs text-brand-text-muted">
                                                     {new Date(s.invoiceDate).toLocaleDateString()}{s.dueDate ? ` · due ${new Date(s.dueDate).toLocaleDateString()}` : ''}
                                                 </span>
                                             </span>
                                             <span className="text-right tabular-nums">
                                                 <span className="font-bold text-brand-text">{formatCurrency(take, storeSettings)}</span>
-                                                <span className="block text-[11px] text-brand-text-muted">
+                                                <span className="block text-xs text-brand-text-muted">
                                                     {take >= due - 0.004 && take > 0 ? 'paid in full' : take > 0 ? `of ${formatCurrency(due, storeSettings)}` : 'not this time'}
                                                 </span>
                                             </span>

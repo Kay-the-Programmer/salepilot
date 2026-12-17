@@ -31,7 +31,7 @@ interface UnifiedRecordPaymentModalProps {
 
 // Shared modal field language.
 const FIELD = 'w-full px-4 py-3 rounded-xl text-sm font-semibold bg-surface-variant text-brand-text border border-brand-border focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all';
-const LABEL = 'block text-[11px] font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
+const LABEL = 'block text-xs font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
 
 const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
     isOpen,
@@ -98,11 +98,11 @@ const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
                         {/* Balance summary */}
                         <div className="rounded-2xl bg-primary/5 border border-primary/15 px-5 py-4 flex items-center justify-between gap-4">
                             <div className="min-w-0">
-                                <div className="text-[11px] font-bold text-primary/80 uppercase tracking-wider mb-1">Balance Due</div>
+                                <div className="text-xs font-bold text-primary/80 uppercase tracking-wider mb-1">Balance Due</div>
                                 <div className="text-2xl font-black text-primary tracking-tight">{formatCurrency(balanceDue, storeSettings)}</div>
                             </div>
                             <div className="text-right min-w-0">
-                                <div className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wider mb-1">Billed To</div>
+                                <div className="text-xs font-bold text-brand-text-muted uppercase tracking-wider mb-1">Billed To</div>
                                 <div className="text-sm font-bold text-brand-text truncate max-w-[160px]">{customerOrSupplierName || 'N/A'}</div>
                             </div>
                         </div>
@@ -111,8 +111,8 @@ const UnifiedRecordPaymentModal: React.FC<UnifiedRecordPaymentModalProps> = ({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <label className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wider">Amount</label>
-                                    <button type="button" onClick={() => setAmount(balanceDue.toFixed(2))} className="text-[11px] font-bold text-primary hover:underline">
+                                    <label className="text-xs font-bold text-brand-text-muted uppercase tracking-wider">Amount</label>
+                                    <button type="button" onClick={() => setAmount(balanceDue.toFixed(2))} className="text-xs font-bold text-primary hover:underline">
                                         Pay full
                                     </button>
                                 </div>

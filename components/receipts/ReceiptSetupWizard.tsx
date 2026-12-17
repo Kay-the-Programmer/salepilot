@@ -132,7 +132,7 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
     <label className="block">
         <span className="mb-1 block text-xs font-bold text-brand-text">{label}</span>
         {children}
-        {hint && <span className="mt-1 block text-[11px] text-brand-text-muted">{hint}</span>}
+        {hint && <span className="mt-1 block text-xs text-brand-text-muted">{hint}</span>}
     </label>
 );
 
@@ -271,7 +271,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                             // The preview already shows the name wrapping, but
                             // "why is my shop on three lines" is exactly where a
                             // first-time user needs the answer, not the symptom.
-                            <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                 That name is longer than the paper. It still prints, but it will run onto
                                 more than one line — about {nameBudget} letters fit across the top.
                             </p>
@@ -336,7 +336,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                     }`}
                                 >
                                     <span className="block text-sm font-bold text-brand-text">{w} mm</span>
-                                    <span className="mt-0.5 block text-[11px] text-brand-text-muted">
+                                    <span className="mt-0.5 block text-xs text-brand-text-muted">
                                         {w === 58
                                             ? 'The narrow roll. Nearly all pocket and small counter printers.'
                                             : 'The wide roll. Larger counter printers.'}
@@ -344,7 +344,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                 </button>
                             ))}
                         </div>
-                        <p className="rounded-lg bg-surface-variant px-3 py-2 text-[11px] text-brand-text-muted">
+                        <p className="rounded-lg bg-surface-variant px-3 py-2 text-xs text-brand-text-muted">
                             Not sure? Measure the roll, or just try one and press{' '}
                             <strong>Print test receipt</strong> on the next step. If the prices on the right
                             edge are missing or the lines wrap oddly, it is the other size.
@@ -393,14 +393,14 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                     finds this printer on its own the first time it starts &mdash; there is
                                     nothing to install for the printer and nothing to set up.
                                 </p>
-                                <p className="text-[11px]">
+                                <p className="text-xs">
                                     Carry on and finish setup here: your receipt details are saved to your
                                     shop, so the desktop app will already have them.
                                 </p>
                                 <button
                                     type="button"
                                     onClick={() => setUsbBlocked(false)}
-                                    className="text-[11px] font-bold underline"
+                                    className="text-xs font-bold underline"
                                 >
                                     Try a different printer
                                 </button>
@@ -437,7 +437,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                                 <span className="block text-sm font-bold text-brand-text">
                                                     A pocket or mobile printer
                                                 </span>
-                                                <span className="block text-[11px] text-brand-text-muted">
+                                                <span className="block text-xs text-brand-text-muted">
                                                     Battery powered, connects wirelessly. Switch it on first.
                                                 </span>
                                             </span>
@@ -455,7 +455,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                                 <span className="block text-sm font-bold text-brand-text">
                                                     A printer on my counter, by cable
                                                 </span>
-                                                <span className="block text-[11px] text-brand-text-muted">
+                                                <span className="block text-xs text-brand-text-muted">
                                                     Plugged into this computer with a USB cable.
                                                 </span>
                                             </span>
@@ -473,7 +473,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                                 <span className="block text-sm font-bold text-brand-text">
                                                     A printer on a COM port
                                                 </span>
-                                                <span className="block text-[11px] text-brand-text-muted">
+                                                <span className="block text-xs text-brand-text-muted">
                                                     Try this if the cable option above did not find it.
                                                 </span>
                                             </span>
@@ -492,7 +492,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                             Print test receipt
                         </button>
                         {!printer?.transport && !unsupported && (
-                            <p className="text-center text-[11px] text-brand-text-muted">
+                            <p className="text-center text-xs text-brand-text-muted">
                                 Connect a printer above to try a test print.
                             </p>
                         )}
@@ -507,7 +507,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                 <div className="flex shrink-0 items-center justify-between border-b border-brand-border px-5 py-4">
                     <div>
                         <h2 className="text-base font-bold text-brand-text">Set up your receipt</h2>
-                        <p className="text-[11px] text-brand-text-muted">
+                        <p className="text-xs text-brand-text-muted">
                             Step {step + 1} of {STEPS.length} — {STEPS[step].label}
                         </p>
                     </div>
@@ -542,11 +542,11 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                     </div>
 
                     <div className={`${showPreviewOnMobile ? 'block' : 'hidden'} md:block`}>
-                        <p className="mb-2 text-center text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                        <p className="mb-2 text-center text-xs font-black uppercase tracking-wider text-brand-text-muted">
                             Your receipt
                         </p>
                         <ReceiptPaper bytes={previewBytes} paperWidth={paper} />
-                        <p className="mt-2 max-w-[16rem] text-center text-[11px] text-brand-text-muted">
+                        <p className="mt-2 max-w-[16rem] text-center text-xs text-brand-text-muted">
                             A sample sale, laid out exactly as it will print.
                         </p>
                     </div>

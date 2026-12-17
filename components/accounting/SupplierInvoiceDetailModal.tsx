@@ -18,7 +18,7 @@ interface SupplierInvoiceDetailModalProps {
     storeSettings: StoreSettings;
 }
 
-const LABEL = 'text-[11px] font-bold text-brand-text-muted uppercase tracking-wider';
+const LABEL = 'text-xs font-bold text-brand-text-muted uppercase tracking-wider';
 
 const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({ isOpen, onClose, invoice, onRecordPayment, storeSettings }) => {
     if (!isOpen) return null;
@@ -57,7 +57,7 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                     icon={<ClipboardDocumentListIcon className="w-5 h-5 text-primary" />}
                     title="Invoice Details"
                     subtitle={<>Ref: {invoice.invoiceNumber}</>}
-                    badge={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>}
+                    badge={<span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusChip}`}>{statusLabel}</span>}
                     onClose={onClose}
                 />
 
@@ -70,11 +70,11 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                             <div className="text-base font-black text-brand-text mt-1">{formatCurrency(invoice.amount, storeSettings)}</div>
                         </div>
                         <div className="rounded-xl bg-success/10 border border-success/20 p-3 text-center">
-                            <div className="text-[11px] font-bold text-success uppercase tracking-wider">Paid</div>
+                            <div className="text-xs font-bold text-success uppercase tracking-wider">Paid</div>
                             <div className="text-base font-black text-success mt-1">{formatCurrency(paid, storeSettings)}</div>
                         </div>
                         <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
-                            <div className="text-[11px] font-bold text-primary uppercase tracking-wider">Balance</div>
+                            <div className="text-xs font-bold text-primary uppercase tracking-wider">Balance</div>
                             <div className="text-base font-black text-primary mt-1">{formatCurrency(balanceDue, storeSettings)}</div>
                         </div>
                     </div>

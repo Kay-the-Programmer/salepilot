@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { SubNav } from '../standalone/SubNav';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { formatMoney } from '../crm/crmModel';
@@ -138,14 +139,7 @@ export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSumma
                 <div className={`crm-stat${prices?.length ? ' ap-stat--alert' : ''}`}><div><p className="crm-stat__label">Prices losing margin</p><p className="crm-stat__value">{prices ? prices.length : '–'}</p></div></div>
             </div>
 
-            <div className="ap-tabs" role="tablist">
-                {tabs.map(t => (
-                    <button key={t.id} type="button" role="tab" aria-selected={tab === t.id}
-                        className={`ap-tab${tab === t.id ? ' is-active' : ''}`} onClick={() => setTab(t.id)}>
-                        {t.label}{t.count ? <span className="ap-tab__count">{t.count}</span> : null}
-                    </button>
-                ))}
-            </div>
+            <SubNav items={tabs} value={tab} onChange={setTab} ariaLabel="Autopilot checks" />
 
             {error && (
                 <div className="crm-panel">

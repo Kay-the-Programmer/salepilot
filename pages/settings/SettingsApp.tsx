@@ -234,7 +234,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
         <nav className="flex-1 px-3 py-2 overflow-y-auto sp-scroll">
           {(['Store', 'System'] as const).map((grp) => (
             <div key={grp} className="mb-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider m3-text-on-surface-variant px-3 py-2">{grp}</p>
+              <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant px-3 py-2">{grp}</p>
               {CATEGORIES.filter((c) => c.group === grp).map((c) => (
                 <button key={c.id} onClick={() => setActive(c.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${active === c.id ? 'm3-bg-primary-fixed m3-text-primary' : 'm3-text-on-surface-variant hover:m3-bg-surface-high'}`}>
                   <span className="material-symbols-outlined" style={{ fontSize: 22, fontVariationSettings: active === c.id ? "'FILL' 1" : undefined }}>{c.icon}</span>{c.label}
@@ -264,20 +264,20 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
           <div className="px-4 mb-4">
             <button onClick={() => openCategory('store')} className="w-full flex items-center gap-3 p-3 rounded-2xl m3-bg-surface-lowest shadow-sm active:scale-[0.99] transition">
               <span className="w-14 h-14 rounded-full m3-bg-primary-fixed m3-text-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined" style={{ fontSize: 28 }}>storefront</span></span>
-              <span className="min-w-0 flex-1 text-left"><span className="block text-base font-bold m3-text-on-surface truncate">{currentSettings.name || 'Your store'}</span><span className="block text-[13px] m3-text-on-surface-variant">Store profile & configuration</span></span>
+              <span className="min-w-0 flex-1 text-left"><span className="block text-base font-bold m3-text-on-surface truncate">{currentSettings.name || 'Your store'}</span><span className="block text-sm m3-text-on-surface-variant">Store profile & configuration</span></span>
               <span className="material-symbols-outlined m3-text-outline" style={{ fontSize: 22 }}>chevron_right</span>
             </button>
           </div>
 
           {(['Store', 'System'] as const).map((grp) => (
             <div key={grp} className="px-4 mb-5">
-              <p className="text-[12px] font-semibold m3-text-on-surface-variant px-3 pb-1.5">{grp}</p>
+              <p className="text-xs font-semibold m3-text-on-surface-variant px-3 pb-1.5">{grp}</p>
               <div className="rounded-2xl m3-bg-surface-lowest shadow-sm overflow-hidden">
                 {CATEGORIES.filter((c) => c.group === grp).map((c, idx, arr) => (
                   <button key={c.id} onClick={() => openCategory(c.id)} className="w-full flex items-center gap-3 pl-3 active:m3-bg-surface-high transition">
                     <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${tileTone[c.id]}`}><span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: "'FILL' 1" }}>{c.icon}</span></span>
                     <span className={`flex-1 flex items-center justify-between py-3.5 pr-3 ${idx < arr.length - 1 ? 'border-b m3-border-outline-variant' : ''}`}>
-                      <span className="text-[15px] font-medium m3-text-on-surface text-left">{c.label}</span>
+                      <span className="text-base font-medium m3-text-on-surface text-left">{c.label}</span>
                       <span className="material-symbols-outlined m3-text-outline" style={{ fontSize: 22 }}>chevron_right</span>
                     </span>
                   </button>
@@ -299,11 +299,11 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
         {/* Content (desktop always; mobile only in detail) */}
         <main className={`${mobileDetail ? 'block' : 'hidden'} md:block flex-1 min-h-0 overflow-y-auto sp-scroll px-4 md:px-8 py-6`}>
           <div className="max-w-2xl mx-auto w-full pb-28">
-            <h2 className="text-2xl md:text-[28px] font-bold m3-text-on-surface mb-1">{meta.label}</h2>
+            <h2 className="text-2xl md:text-3xl font-bold m3-text-on-surface mb-1">{meta.label}</h2>
             <p className="text-sm m3-text-on-surface-variant mb-5">{descriptions[active]}</p>
             {(active === 'store' || active === 'financial' || active === 'inventory') && (
               <button type="button" onClick={() => setShowAdvanced(v => !v)}
-                className="mb-4 text-[13px] font-semibold m3-text-primary inline-flex items-center gap-1">
+                className="mb-4 text-sm font-semibold m3-text-primary inline-flex items-center gap-1">
                 <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{showAdvanced ? 'expand_less' : 'tune'}</span>
                 {showAdvanced ? 'Hide advanced options' : 'Show advanced options'}
               </button>
@@ -327,7 +327,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                         {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace logo' : 'Upload logo'}
                         <input type="file" accept="image/*" className="sr-only" disabled={uploadingLogo} onChange={uploadLogo} />
                       </label>
-                      <p className="text-[12px] m3-text-on-surface-variant mt-1.5">
+                      <p className="text-xs m3-text-on-surface-variant mt-1.5">
                         Prints at the top of quotations, invoices, receipts and delivery notes.
                       </p>
                     </div>
@@ -360,11 +360,11 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                     placeholder={currentSettings.name || 'My Store'}
                   />
                   {smsSenderApproved ? (
-                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                    <p className="text-xs text-brand-text-muted mt-1.5">
                       Your messages already arrive from “{currentSettings.smsSenderId}”, so this name isn’t added to them.
                     </p>
                   ) : (
-                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                    <p className="text-xs text-brand-text-muted mt-1.5">
                       Added in front of every text you send, so customers know it’s you:
                       “<strong>{(currentSettings.smsDisplayName || currentSettings.name || 'My Store').trim()}: </strong>
                       Your order is ready.” It counts towards the {smsPrefixCost.limit}-character message,
@@ -382,7 +382,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                     disabled={smsSenderApproved}
                     placeholder="e.g. KAYHW"
                   />
-                  <p className="text-[11px] text-brand-text-muted mt-1.5">
+                  <p className="text-xs text-brand-text-muted mt-1.5">
                     {smsSenderApproved
                       ? currentSettings.smsSenderIdRequested
                         // Still approved and still sending as the old ID: a request
@@ -413,7 +413,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                       <option value="exclusive">Tax added at the till</option>
                       <option value="inclusive">Tax already included in the price</option>
                     </select>
-                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                    <p className="text-xs text-brand-text-muted mt-1.5">
                       Changes what customers pay. With tax included, a {currentSettings.currency?.symbol || 'K'}116
                       shelf price stays {currentSettings.currency?.symbol || 'K'}116 and the tax is taken out of it;
                       otherwise tax is added on top at the till.
@@ -432,19 +432,19 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                 </Card>
                 <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mt-4 mb-2 px-1">Bank accounts on invoices</p>
                 <Card>
-                  <p className="text-[13px] m3-text-on-surface-variant -mt-1">
+                  <p className="text-sm m3-text-on-surface-variant -mt-1">
                     Saved once and printed on every invoice under “Payment details”, so customers know where to pay.
                   </p>
                   {(currentSettings.bankAccounts || []).length === 0 && (
-                    <p className="text-[13px] m3-text-on-surface-variant">No bank accounts yet.</p>
+                    <p className="text-sm m3-text-on-surface-variant">No bank accounts yet.</p>
                   )}
                   {(currentSettings.bankAccounts || []).map((bank, i) => (
                     <div key={bank.id} className="rounded-xl border m3-border-outline-variant p-3 space-y-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-bold m3-text-on-surface flex-1 truncate">
+                        <span className="text-sm font-bold m3-text-on-surface flex-1 truncate">
                           {bank.bankName || `Account ${i + 1}`}
                         </span>
-                        <label className="flex items-center gap-1.5 text-[12px] font-semibold m3-text-on-surface-variant cursor-pointer">
+                        <label className="flex items-center gap-1.5 text-xs font-semibold m3-text-on-surface-variant cursor-pointer">
                           <input type="checkbox" checked={bank.showOnInvoices !== false}
                             onChange={(e) => setBank(i, { showOnInvoices: e.target.checked })} />
                           Show on invoices
@@ -477,12 +477,12 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                 <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mt-4 mb-2 px-1">Accept mobile money (Lenco)</p>
                 {hasGateway ? (
                   <Card>
-                    <p className="text-[13px] m3-text-on-surface-variant mb-3 px-1">
+                    <p className="text-sm m3-text-on-surface-variant mb-3 px-1">
                       Connect your own Lenco account to take MTN / Airtel Money at checkout. Payments settle directly to you.
                     </p>
                     <Field label="Lenco public key"><input className={inputCls} name="lencoPublicKey" value={currentSettings.lencoPublicKey || ''} onChange={handleChange} placeholder="pk_live_…" /></Field>
                     <Field label="Lenco secret key"><input className={inputCls} type="password" name="lencoSecretKey" value={currentSettings.lencoSecretKey || ''} onChange={handleChange} placeholder="sk_live_…" /></Field>
-                    <ol className="text-[12px] m3-text-on-surface-variant mt-1 px-1 list-decimal list-inside space-y-0.5">
+                    <ol className="text-xs m3-text-on-surface-variant mt-1 px-1 list-decimal list-inside space-y-0.5">
                       <li>Sign in to your Lenco account (or open one at lenco.co).</li>
                       <li>Go to <strong>Settings → API keys</strong>.</li>
                       <li>Copy the public key and the secret key into the two boxes above, then Save.</li>
@@ -495,13 +495,13 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                         <span className="material-symbols-rounded" style={{ color: 'var(--m3-on-secondary-container, #b35300)' }}>lock</span>
                       </div>
                       <h4 className="mt-3 text-base font-extrabold m3-text-on-surface">Accept Mobile Money</h4>
-                      <p className="mt-1 text-[13px] m3-text-on-surface-variant max-w-sm mx-auto">
+                      <p className="mt-1 text-sm m3-text-on-surface-variant max-w-sm mx-auto">
                         Unlock this add-on to connect your own Lenco account and take MTN / Airtel Money payments at checkout. Payments settle directly to your account.
                       </p>
                       <button type="button" onClick={unlockGateway}
                         className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl text-white transition-all active:scale-95"
                         style={{ background: 'var(--m3-primary, #FF7F27)' }}>
-                        <span className="material-symbols-rounded text-[18px]">auto_awesome</span>
+                        <span className="material-symbols-rounded text-lg">auto_awesome</span>
                         Unlock add-on
                       </button>
                     </div>
@@ -523,7 +523,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                     <span className="w-11 h-11 rounded-xl m3-bg-primary-fixed m3-text-primary flex items-center justify-center"><span className="material-symbols-outlined">apps</span></span>
                     <div>
                       <p className="font-bold m3-text-on-surface">Apps for your business</p>
-                      <p className="text-[12px] m3-text-on-surface-variant">Switch on what you run. Everything off is hidden from your app list, so nobody wades through tiles they never use.</p>
+                      <p className="text-xs m3-text-on-surface-variant">Switch on what you run. Everything off is hidden from your app list, so nobody wades through tiles they never use.</p>
                     </div>
                   </div>
                 </Card>
@@ -551,8 +551,8 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                 />
 
                 <Card>
-                  <p className="text-[13px] font-semibold m3-text-on-surface">Not here?</p>
-                  <p className="text-[12px] m3-text-on-surface-variant">
+                  <p className="text-sm font-semibold m3-text-on-surface">Not here?</p>
+                  <p className="text-xs m3-text-on-surface-variant">
                     Every other app — the till, stock, customers, books, buying stock — is part of every shop and needs no switch.
                     What your plan includes is on <button type="button" onClick={() => navigate('/subscription')} className="underline font-semibold m3-text-primary">Plan &amp; billing</button>.
                   </p>
@@ -578,7 +578,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                     >
                       Set up my receipt
                     </button>
-                    <p className="mt-3 text-[11px] m3-text-on-surface-variant">
+                    <p className="mt-3 text-xs m3-text-on-surface-variant">
                       Your logo is not shown: a thermal printer prints text only, so the logo
                       appears on PDF invoices but never on a till receipt.
                     </p>
@@ -624,7 +624,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                       ))}
                     </select>
                   </Field>
-                  <p className="mt-2 text-[12px] m3-text-on-surface-variant">
+                  <p className="mt-2 text-xs m3-text-on-surface-variant">
                     For a bar or restaurant open past midnight, pick an hour after you close. Day-end reports, "Today" and the daily sales list then keep the whole night together.
                   </p>
                 </Card>
@@ -647,7 +647,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                         Change
                       </button>
                     </div>
-                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                    <p className="text-xs text-brand-text-muted mt-1.5">
                       Set by the <strong>Menu &amp; table service</strong> switch on Apps &amp; features, which is also
                       where the Menu app is switched on.
                     </p>
@@ -682,7 +682,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
               <Card>
                 <div className="flex items-center gap-3 mb-4">
                   <span className="w-11 h-11 rounded-xl m3-bg-primary-fixed m3-text-primary flex items-center justify-center"><span className="material-symbols-outlined">card_membership</span></span>
-                  <div><p className="font-bold m3-text-on-surface">Subscription & billing</p><p className="text-[12px] m3-text-on-surface-variant">Manage your plan, invoices and payment.</p></div>
+                  <div><p className="font-bold m3-text-on-surface">Subscription & billing</p><p className="text-xs m3-text-on-surface-variant">Manage your plan, invoices and payment.</p></div>
                 </div>
                 <button onClick={() => navigate('/subscription')} className="w-full py-3 rounded-xl m3-bg-primary m3-text-on-primary font-semibold active:scale-95 transition">Open subscription</button>
               </Card>
@@ -762,10 +762,10 @@ const AppToggle: React.FC<{
         <div className="flex items-center gap-2 flex-wrap">
           <p className="font-bold m3-text-on-surface">{title}</p>
           {locked && lockedLabel && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full m3-bg-surface-high m3-text-on-surface-variant">{lockedLabel}</span>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full m3-bg-surface-high m3-text-on-surface-variant">{lockedLabel}</span>
           )}
         </div>
-        <p className="text-[12px] m3-text-on-surface-variant mt-0.5">{blurb}</p>
+        <p className="text-xs m3-text-on-surface-variant mt-0.5">{blurb}</p>
       </div>
       <button
         type="button"
@@ -783,11 +783,11 @@ const AppToggle: React.FC<{
       {adds.map((a) => (
         <li key={a} className="flex items-start gap-2">
           <span className="material-symbols-outlined m3-text-primary shrink-0" style={{ fontSize: 17, fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-          <span className="text-[12px] m3-text-on-surface-variant">{a}</span>
+          <span className="text-xs m3-text-on-surface-variant">{a}</span>
         </li>
       ))}
     </ul>
-    {note && <p className="text-[11px] m3-text-on-surface-variant">{note}</p>}
+    {note && <p className="text-xs m3-text-on-surface-variant">{note}</p>}
     {locked && onUnlock && (
       <button type="button" onClick={onUnlock} className="w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-95 transition">
         See what unlocks it
@@ -802,7 +802,7 @@ const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <label className="block">
-    <span className="text-[13px] font-semibold m3-text-on-surface-variant">{label}</span>
+    <span className="text-sm font-semibold m3-text-on-surface-variant">{label}</span>
     <div className="mt-1.5">{children}</div>
   </label>
 );
@@ -811,7 +811,7 @@ const PaymentMethods: React.FC<{ title: string; items: { id: string; name: strin
   <div className="mt-3">
     <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 px-1">{title}</p>
     <div className="m3-bg-surface-lowest rounded-2xl border m3-border-outline-variant shadow-sm p-4 space-y-2">
-      {items.length === 0 && <p className="text-[13px] m3-text-on-surface-variant">None added yet.</p>}
+      {items.length === 0 && <p className="text-sm m3-text-on-surface-variant">None added yet.</p>}
       {items.map((pm, i) => (
         <div key={pm.id} className="flex items-center gap-2">
           <input className={inputCls} value={pm.name} onChange={(e) => onEdit(i, e.target.value)} />

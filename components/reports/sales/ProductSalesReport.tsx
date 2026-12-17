@@ -288,7 +288,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                         <th
                                             key={col.key}
                                             scope="col"
-                                            className={`py-2 px-3 text-[11px] font-bold uppercase tracking-wider text-brand-text-muted ${col.align === 'right' ? 'text-right' : 'text-left'}`}
+                                            className={`py-2 px-3 text-xs font-bold uppercase tracking-wider text-brand-text-muted ${col.align === 'right' ? 'text-right' : 'text-left'}`}
                                             aria-sort={sortBy === col.key ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                                         >
                                             <button
@@ -308,7 +308,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                     <tr key={r.productId} className="border-b border-brand-border/60 last:border-0">
                                         <td className="py-2.5 px-3">
                                             <div className="font-semibold text-brand-text truncate max-w-[280px]">{r.name}</div>
-                                            <div className="text-[11px] text-brand-text-muted truncate max-w-[280px]">
+                                            <div className="text-xs text-brand-text-muted truncate max-w-[280px]">
                                                 {r.sku || '—'} · {r.categoryName}
                                                 {r.returnedQuantity > 0 && ` · ${r.returnedQuantity} returned this period`}
                                             </div>

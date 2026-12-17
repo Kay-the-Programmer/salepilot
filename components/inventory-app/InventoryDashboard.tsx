@@ -74,7 +74,7 @@ export const InventoryDashboard: React.FC<InventoryDashboardProps> = ({
                 <div className="crm-stat col-span-2 md:col-span-1"><div>
                     <p className="crm-stat__label">Stock value</p>
                     <p className="crm-stat__value">{formatMoney(totalValue, storeSettings)}</p>
-                    <p className="crm-stat__sub" style={{ fontSize: 12, opacity: .75, margin: '4px 0 0' }}>
+                    <p className="crm-stat__sub" style={{ fontSize: 'var(--fs-xs)', opacity: .75, margin: '4px 0 0' }}>
                         {missingCostCount > 0 ? `${missingCostCount} without a cost price` : `sells for ${formatMoney(retailValue, storeSettings)}`}
                     </p>
                 </div></div>

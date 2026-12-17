@@ -129,7 +129,7 @@ const ChartOfAccountsView: React.FC<ChartOfAccountsViewProps> = ({
                                                 <span className="sm:hidden font-mono text-xs m3-text-on-surface-variant">{account.number}</span>
                                                 <h5 className="font-semibold m3-text-on-surface text-sm truncate">{account.name}</h5>
                                                 {account.subType && (
-                                                    <span className="text-[10px] px-1.5 py-0.5 m3-bg-surface-container m3-text-on-surface-variant rounded font-medium uppercase tracking-wide">System</span>
+                                                    <span className="text-2xs px-1.5 py-0.5 m3-bg-surface-container m3-text-on-surface-variant rounded font-medium uppercase tracking-wide">System</span>
                                                 )}
                                             </div>
                                             {account.description && (

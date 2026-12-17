@@ -33,16 +33,16 @@ const CARD = 'bg-surface border border-brand-border rounded-lg';
 
 const SectionTitle: React.FC<{ children: React.ReactNode; aside?: React.ReactNode }> = ({ children, aside }) => (
   <div className="flex items-center justify-between gap-2">
-    <h3 className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wider">{children}</h3>
+    <h3 className="text-xs font-bold text-brand-text-muted uppercase tracking-wider">{children}</h3>
     {aside}
   </div>
 );
 
 const StatTile: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
   <div className="bg-surface-variant/60 rounded-lg p-3 min-w-0">
-    <p className="text-[10px] font-semibold text-brand-text-muted uppercase tracking-wide mb-1 truncate">{label}</p>
+    <p className="text-2xs font-semibold text-brand-text-muted uppercase tracking-wide mb-1 truncate">{label}</p>
     {children}
-    {hint && <p className="text-[10px] text-brand-text-muted mt-0.5 truncate">{hint}</p>}
+    {hint && <p className="text-2xs text-brand-text-muted mt-0.5 truncate">{hint}</p>}
   </div>
 );
 
@@ -60,7 +60,7 @@ const Tag: React.FC<{ tone: 'warning' | 'success' | 'neutral'; children: React.R
       : tone === 'success'
         ? 'bg-success-muted text-primary'
         : 'bg-surface-variant text-brand-text-muted';
-  return <span className={`${cls} px-2.5 py-0.5 rounded-md text-[11px] font-semibold`}>{children}</span>;
+  return <span className={`${cls} px-2.5 py-0.5 rounded-md text-xs font-semibold`}>{children}</span>;
 };
 
 /* ── Overflow menu for secondary / destructive actions ─────────────────────── */
@@ -100,7 +100,7 @@ const MoreMenu: React.FC<{ items: MenuItem[]; openUp?: boolean }> = ({ items, op
         onClick={() => setOpen(o => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="h-10 px-3 inline-flex items-center gap-1.5 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors text-sm font-semibold"
+        className="h-11 md:h-10 px-3 inline-flex items-center gap-1.5 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors text-sm font-semibold"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5" aria-hidden="true">
           <circle cx="5" cy="12" r="1.8" />
@@ -156,7 +156,7 @@ const ActionBar: React.FC<{
     <button
       type="button"
       onClick={onAdjustStock}
-      className="flex-1 sm:flex-none h-10 px-4 bg-primary hover:bg-primary/90 text-on-primary active:scale-95 transition-all rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
+      className="flex-1 sm:flex-none h-11 md:h-10 px-4 bg-primary hover:bg-primary/90 text-on-primary active:scale-95 transition-all rounded-lg text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2"
     >
       <AdjustmentsHorizontalIcon className="w-4 h-4" />
       Adjust stock
@@ -166,7 +166,7 @@ const ActionBar: React.FC<{
       <button
         type="button"
         onClick={onReorder}
-        className={`flex-1 sm:flex-none h-10 px-4 rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors ${isLow
+        className={`flex-1 sm:flex-none h-11 md:h-10 px-4 rounded-lg text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 transition-colors ${isLow
             ? 'bg-sp-orange hover:bg-sp-orange/90 text-white'
             : 'border border-brand-border text-brand-text hover:bg-surface-variant'
           }`}
@@ -179,7 +179,7 @@ const ActionBar: React.FC<{
     <button
       type="button"
       onClick={onEdit}
-      className="h-10 px-3 sm:px-4 border border-brand-border text-brand-text hover:bg-surface-variant transition-colors rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
+      className="h-11 md:h-10 px-3 sm:px-4 border border-brand-border text-brand-text hover:bg-surface-variant transition-colors rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
       aria-label="Edit product"
     >
       <PencilIcon className="w-4 h-4" />
@@ -292,29 +292,30 @@ const ProductDetailView: React.FC<{
     ];
 
     return (
-      <div className="flex flex-col h-full bg-background overflow-hidden relative">
+      <div className="flex flex-col md:h-full bg-background md:overflow-hidden relative">
         <ProductDetailHeader product={product} onBack={onBack} />
 
-        <div className="flex-1 overflow-y-auto scroll-smooth">
-          <div className="max-w-7xl mx-auto p-4 lg:p-6 pb-8">
+        <div className="flex-1 md:overflow-y-auto scroll-smooth">
+          {/* Phones: room under the content for the pinned action bar. */}
+          <div className="max-w-7xl mx-auto p-4 lg:p-6 pb-28 md:pb-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
 
               {/* ───────── Identity + actions (first on mobile, top-right on desktop) ───────── */}
               <header className="lg:col-start-5 lg:col-span-8 lg:row-start-1 order-2 lg:order-none min-w-0">
                 <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap gap-2 mb-2.5">
+                    <div className="flex flex-wrap gap-2 empty:hidden md:mb-2.5">
                       {!isActive && <Tag tone="warning">Archived</Tag>}
                       {category && <Tag tone="success">{category.name}</Tag>}
                       {product.brand && <Tag tone="neutral">{product.brand}</Tag>}
                     </div>
-                    <h2 className="text-2xl font-bold tracking-tight text-brand-text break-words">{product.name}</h2>
-                    <p className="text-sm text-brand-text-muted mt-0.5">SKU: {product.sku || 'N/A'}</p>
+                    <h2 className="hidden md:block text-2xl font-bold tracking-tight text-brand-text break-words">{product.name}</h2>
+                    <p className="hidden md:block text-sm text-brand-text-muted mt-0.5">SKU: {product.sku || 'N/A'}</p>
                   </div>
 
                   {/* Desktop action bar — on mobile this moves to the pinned bottom bar */}
                   {canManage && (
-                    <div className="hidden lg:block shrink-0">
+                    <div className="hidden md:block shrink-0">
                       <ActionBar
                         isLow={isLow}
                         menuItems={menuItems}
@@ -413,7 +414,7 @@ const ProductDetailView: React.FC<{
                 </section>
 
                 {canQuickEdit && (
-                  <p className="text-[11px] text-brand-text-muted -mt-2 flex items-center gap-1.5">
+                  <p className="text-xs text-brand-text-muted -mt-2 flex items-center gap-1.5">
                     <PencilIcon className="w-3 h-3" />
                     Tap a price or the reorder level to edit it in place.
                   </p>
@@ -461,9 +462,9 @@ const ProductDetailView: React.FC<{
           </div>
         </div>
 
-        {/* Mobile: actions are pinned to the bottom, always one thumb-reach away */}
+        {/* Phones: actions pinned just above the tab bar (sp-formfoot), one thumb-reach away */}
         {canManage && (
-          <div className="lg:hidden shrink-0 bg-surface border-t border-brand-border px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+          <div className="sp-formfoot md:hidden bg-surface border-t border-brand-border px-3 py-2.5 shadow-[0_-4px_14px_-8px_rgb(0_0_0/0.25)]">
             <ActionBar
               isLow={isLow}
               menuItems={menuItems}
@@ -505,7 +506,7 @@ const StockPanel: React.FC<{
       <div className="absolute top-0 h-full w-0.5 bg-brand-text/50" style={{ left: `${reorderPct}%` }} title={`Reorder at ${reorder}`} />
     </div>
     <div className="relative h-4 mt-1">
-      <span className="absolute text-[10px] text-brand-text-muted -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(Math.max(reorderPct, 10), 90)}%` }}>
+      <span className="absolute text-2xs text-brand-text-muted -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(Math.max(reorderPct, 10), 90)}%` }}>
         Reorder at {reorder}
       </span>
     </div>

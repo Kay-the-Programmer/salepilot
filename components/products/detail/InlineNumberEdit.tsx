@@ -95,7 +95,7 @@ const InlineNumberEdit: React.FC<{
                 aria-invalid={!!error}
                 className="w-full h-9 px-2 text-lg font-bold tabular-nums rounded-md border border-secondary bg-surface text-brand-text outline-none focus:ring-2 focus:ring-secondary/20"
             />
-            {error && <span role="alert" className="text-[11px] font-medium text-danger">{error}</span>}
+            {error && <span role="alert" className="text-xs font-medium text-danger">{error}</span>}
         </form>
     );
 };

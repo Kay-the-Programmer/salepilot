@@ -210,7 +210,7 @@
   transition: height var(--v2-duration) var(--v2-ease);
 }
 .chart__col:hover .chart__bar { background: var(--v2-color-primary-hover); }
-.chart__label { font-size: 10px; font-weight: var(--v2-weight-semibold); color: var(--v2-color-text-subtle); white-space: nowrap; }
+.chart__label { font-size: var(--fs-2xs); font-weight: var(--v2-weight-semibold); color: var(--v2-color-text-subtle); white-space: nowrap; }
 
 .topitem { display: flex; align-items: center; justify-content: space-between; gap: var(--v2-space-3); padding: var(--v2-space-3) 0; border-bottom: 1px solid var(--v2-color-divider); }
 .topitem:last-child { border-bottom: none; }

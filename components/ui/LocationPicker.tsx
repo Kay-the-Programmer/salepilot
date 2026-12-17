@@ -226,7 +226,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                 <HiMapPin className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <h4 className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-[0.2em] mb-1">Selected Location</h4>
+                                <h4 className="text-2xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-[0.2em] mb-1">Selected Location</h4>
                                 {isLoadingAddress ? (
                                     <div className="flex flex-col gap-1.5 mt-1.5">
                                         <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse"></div>

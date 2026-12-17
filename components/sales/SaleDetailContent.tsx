@@ -67,7 +67,7 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
 
             {/* Items */}
             <div>
-                <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
+                <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
                     Items ({sale.cart.length})
                 </h4>
                 <div className="space-y-0 divide-y divide-slate-100 dark:divide-white/5">
@@ -97,7 +97,7 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
             {/* Payments */}
             {(sale.payments?.length || 0) > 0 && (
                 <div>
-                    <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
+                    <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
                         Payments
                     </h4>
                     <div className="space-y-0 divide-y divide-slate-100 dark:divide-white/5">
@@ -120,7 +120,7 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
 
             {/* Totals — clean flat rows */}
             <div className="pt-2">
-                <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
+                <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">
                     Summary
                 </h4>
                 <div className="space-y-0">
@@ -162,8 +162,8 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
                     )}
 
                     <div className="flex justify-between items-center pt-4 mt-2 border-t border-slate-200 dark:border-white/10">
-                        <span className="text-[15px] font-bold text-slate-900 dark:text-white tracking-wide">Net Total</span>
-                        <span className="text-[22px] font-black text-slate-900 dark:text-white tracking-tight tabular-nums">{formatCurrency(sale.total, storeSettings)}</span>
+                        <span className="text-base font-bold text-slate-900 dark:text-white tracking-wide">Net Total</span>
+                        <span className="text-2xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums">{formatCurrency(sale.total, storeSettings)}</span>
                     </div>
 
                     <div className="flex justify-between py-2">

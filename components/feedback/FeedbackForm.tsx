@@ -227,7 +227,7 @@ export const FeedbackForm: React.FC<{
                                         className={`h-1.5 rounded-full transition-all duration-300 ${i === stepIndex ? 'w-7 bg-sp-navy' : i < stepIndex ? 'w-1.5 bg-sp-navy' : 'w-1.5 bg-surface-variant'}`}
                                     />
                                 ))}
-                                <span className="ml-1.5 text-[10px] font-black uppercase tracking-widest text-brand-text-muted">
+                                <span className="ml-1.5 text-2xs font-black uppercase tracking-widest text-brand-text-muted">
                                     Step {stepIndex + 1} of 3
                                 </span>
                             </div>
@@ -252,7 +252,7 @@ export const FeedbackForm: React.FC<{
                                                         : 'border-brand-border bg-surface hover:bg-surface-variant hover:-translate-y-0.5'}`}
                                                 >
                                                     <span className="text-3xl leading-none transition-transform group-hover/mood:scale-110">{m.emoji}</span>
-                                                    <span className={`text-[10px] font-bold leading-none text-center ${isActive ? 'text-sp-navy' : 'text-brand-text-muted'}`}>{m.label}</span>
+                                                    <span className={`text-2xs font-bold leading-none text-center ${isActive ? 'text-sp-navy' : 'text-brand-text-muted'}`}>{m.label}</span>
                                                 </button>
                                             );
                                         })}
@@ -313,7 +313,7 @@ export const FeedbackForm: React.FC<{
                                                 key={s}
                                                 type="button"
                                                 onClick={() => insertSuggestion(s)}
-                                                className="px-2.5 py-1 rounded-full text-[12px] font-semibold text-brand-text-muted bg-surface-variant hover:bg-sp-navy-soft hover:text-sp-navy transition-colors active:scale-95"
+                                                className="px-2.5 py-1 rounded-full text-xs font-semibold text-brand-text-muted bg-surface-variant hover:bg-sp-navy-soft hover:text-sp-navy transition-colors active:scale-95"
                                             >
                                                 + {s}
                                             </button>
@@ -321,11 +321,11 @@ export const FeedbackForm: React.FC<{
                                     </div>
 
                                     <div className="mt-2 flex items-center justify-between gap-2">
-                                        <span className="text-[11px] font-semibold text-sp-navy min-h-[14px]">{encouragement}</span>
-                                        <span className="text-[11px] text-brand-text-muted tnum">{message.length}/5000</span>
+                                        <span className="text-xs font-semibold text-sp-navy min-h-[14px]">{encouragement}</span>
+                                        <span className="text-xs text-brand-text-muted tnum">{message.length}/5000</span>
                                     </div>
 
-                                    <p className="mt-4 text-[11px] text-brand-text-muted">
+                                    <p className="mt-4 text-xs text-brand-text-muted">
                                         Attached: this page · we may reply at {user.email}
                                     </p>
 

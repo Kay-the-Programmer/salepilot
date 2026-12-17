@@ -112,7 +112,7 @@ const SuperAdminCatalog: React.FC = () => {
                         onClick={() => (tab === 'modules' ? setEditModule(blankModule()) : setEditPlan(blankPlan()))}
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-sp-amber text-white hover:bg-sp-green-dark transition active:scale-95 shadow-sm"
                     >
-                        <span className="material-symbols-rounded text-[20px]">add</span>
+                        <span className="material-symbols-rounded text-xl">add</span>
                         {tab === 'modules' ? 'New add-on' : 'New plan'}
                     </button>
                 </div>
@@ -183,7 +183,7 @@ const Pill: React.FC<{ tone: 'green' | 'amber' | 'muted'; children: React.ReactN
     const cls = tone === 'green' ? 'bg-success-muted text-success'
         : tone === 'amber' ? 'bg-sp-amber-soft text-sp-amber'
         : 'bg-surface-variant text-brand-text-muted';
-    return <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${cls}`}>{children}</span>;
+    return <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${cls}`}>{children}</span>;
 };
 
 const ModuleCard: React.FC<{ m: CatalogModule; onEdit: () => void }> = ({ m, onEdit }) => (
@@ -289,7 +289,7 @@ const ModuleEditor: React.FC<{ initial: CatalogModule; onClose: () => void; onSa
     return (
         <Modal open onClose={onClose} size="2xl" disabled={saving}
             title={isNew ? 'New add-on module' : 'Edit add-on'}
-            icon={<span className="material-symbols-rounded text-sp-green text-[22px]">extension</span>}>
+            icon={<span className="material-symbols-rounded text-sp-green text-2xl">extension</span>}>
             <div className="p-6 overflow-y-auto space-y-4">
                 {err && <div className="p-3 rounded-xl bg-danger-muted text-danger text-sm font-medium">{err}</div>}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -394,7 +394,7 @@ const PlanEditor: React.FC<{ initial: CatalogPlan; modules: CatalogModule[]; onC
     return (
         <Modal open onClose={onClose} size="2xl" disabled={saving}
             title={isNew ? 'New subscription plan' : 'Edit plan'}
-            icon={<span className="material-symbols-rounded text-sp-green text-[22px]">workspace_premium</span>}>
+            icon={<span className="material-symbols-rounded text-sp-green text-2xl">workspace_premium</span>}>
             <div className="p-6 overflow-y-auto space-y-4">
                 {err && <div className="p-3 rounded-xl bg-danger-muted text-danger text-sm font-medium">{err}</div>}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

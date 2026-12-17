@@ -180,11 +180,11 @@ html.dark .sp-assistant {
 .sp-assistant .md-body ul { margin: 0.4rem 0; padding-left: 1.1rem; list-style: disc; }
 .sp-assistant .md-body ol { margin: 0.4rem 0; padding-left: 1.25rem; list-style: decimal; }
 .sp-assistant .md-body li { margin: 0.2rem 0; line-height: 1.5; }
-.sp-assistant .md-body table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: 12.5px; }
+.sp-assistant .md-body table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; font-size: var(--fs-sm); }
 .sp-assistant .md-body th,
 .sp-assistant .md-body td { border: 1px solid var(--m3-outline-variant); padding: 6px 10px; text-align: left; }
 .sp-assistant .md-body th { background: var(--m3-surface-high); font-weight: 600; }
-.sp-assistant .md-body code { background: var(--m3-surface-high); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+.sp-assistant .md-body code { background: var(--m3-surface-high); border-radius: 4px; padding: 1px 5px; font-size: var(--fs-xs); }
 .sp-assistant .md-body a { color: var(--m3-primary); text-decoration: underline; }
 
 /* ---- Voice visualizer ---- */

@@ -270,7 +270,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
 
                     <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-center gap-2">
-                            <h3 className={`text-[15px] font-semibold tracking-tight truncate transition-colors ${isSelected ? 'text-sp-navy' : 'text-brand-text group-hover:text-sp-navy'}`}>
+                            <h3 className={`text-base font-semibold tracking-tight truncate transition-colors ${isSelected ? 'text-sp-navy' : 'text-brand-text group-hover:text-sp-navy'}`}>
                                 {category.name}
                             </h3>
                             {/* Mobile Actions */}
@@ -343,11 +343,11 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
 
                         {/* Name */}
                         <div className="flex-1 min-w-0 flex flex-col">
-                            <span className={`text-[15px] font-semibold tracking-tight truncate transition-colors ${isSelected ? 'text-sp-navy' : 'text-brand-text group-hover:text-sp-navy'}`}>
+                            <span className={`text-base font-semibold tracking-tight truncate transition-colors ${isSelected ? 'text-sp-navy' : 'text-brand-text group-hover:text-sp-navy'}`}>
                                 {category.name}
                             </span>
                             {category.level > 0 && (
-                                <span className="text-[10px] font-bold tracking-widest text-brand-text-muted uppercase mt-0.5">Sub-category</span>
+                                <span className="text-2xs font-bold tracking-widest text-brand-text-muted uppercase mt-0.5">Sub-category</span>
                             )}
                         </div>
                     </div>
@@ -355,7 +355,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
                     {/* Column 2: Attributes (spans 3) */}
                     <div className="col-span-3">
                         {attributeCount > 0 ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-surface-variant text-[11px] font-bold tracking-wider text-brand-text-muted uppercase">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-surface-variant text-xs font-bold tracking-wider text-brand-text-muted uppercase">
                                 {attributeCount} {attributeCount === 1 ? 'attr' : 'attrs'}
                             </span>
                         ) : (
@@ -366,7 +366,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
                     {/* Column 3: Sub-categories (spans 2) */}
                     <div className="col-span-2">
                         {hasChildren ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-sp-navy-soft text-[11px] font-bold tracking-wider text-sp-navy uppercase">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-xl bg-sp-navy-soft text-xs font-bold tracking-wider text-sp-navy uppercase">
                                 {subCatCount} items
                             </span>
                         ) : (
@@ -407,17 +407,17 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
             {/* Header stats — flat tonal tiles, one glance each */}
             <div className="mb-4 grid grid-cols-3 gap-3">
                 <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-[10px] font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Categories</p>
+                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Categories</p>
                     <p className="text-2xl font-bold tracking-tight text-brand-text tnum">{categories.length}</p>
                 </div>
                 <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-[10px] font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Top-level</p>
+                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Top-level</p>
                     <p className="text-2xl font-bold tracking-tight text-brand-text tnum">
                         {categories.filter(c => !c.parentId).length}
                     </p>
                 </div>
                 <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-[10px] font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">With attributes</p>
+                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">With attributes</p>
                     <p className="text-2xl font-bold tracking-tight text-brand-text tnum">
                         {categories.filter(c => c.attributes.length > 0).length}
                     </p>
@@ -427,7 +427,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
             {/* Category list container */}
             <div className="bg-surface border border-brand-border rounded-lg overflow-hidden">
                 {/* Desktop header */}
-                <div className="hidden sm:grid grid-cols-12 gap-3 bg-surface-variant px-6 py-3 text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em]">
+                <div className="hidden sm:grid grid-cols-12 gap-3 bg-surface-variant px-6 py-3 text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em]">
                     <div className="col-span-6">Category Name</div>
                     <div className="col-span-3">Attributes</div>
                     <div className="col-span-2">Sub-categories</div>
@@ -440,7 +440,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
                 </div>
 
                 {/* Footer usage */}
-                <div className="bg-surface-variant/60 px-6 py-2.5 border-t border-brand-border text-[11px] font-bold tracking-wider text-brand-text-muted uppercase flex justify-between">
+                <div className="bg-surface-variant/60 px-6 py-2.5 border-t border-brand-border text-xs font-bold tracking-wider text-brand-text-muted uppercase flex justify-between">
                     <span>{displayedCategories.length} categories shown</span>
                 </div>
             </div>

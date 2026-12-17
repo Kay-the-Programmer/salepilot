@@ -156,7 +156,7 @@ export default function Header({
                             </button>
                         )}
                         {typeof title === 'string' ? (
-                            <h1 className="text-[17px] md:text-2xl font-semibold tracking-tight text-brand-text truncate">{title}</h1>
+                            <h1 className="text-lg md:text-2xl font-semibold tracking-tight text-brand-text truncate">{title}</h1>
                         ) : (
                             title
                         )}

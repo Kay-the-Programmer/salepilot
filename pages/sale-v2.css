@@ -77,14 +77,14 @@
   --v2-weight-heavy: 800;
 
   /* type scale */
-  --v2-text-xs: 0.75rem;
-  --v2-text-sm: 0.875rem;
-  --v2-text-base: 1rem;
-  --v2-text-lg: 1.125rem;
-  --v2-text-xl: 1.375rem;
-  --v2-text-2xl: 1.75rem;
-  --v2-text-3xl: 2.25rem;
-  --v2-text-display: 3rem;
+  --v2-text-xs: var(--fs-xs);
+  --v2-text-sm: var(--fs-sm);
+  --v2-text-base: var(--fs-base);
+  --v2-text-lg: var(--fs-md);
+  --v2-text-xl: var(--fs-lg);
+  --v2-text-2xl: var(--fs-2xl);
+  --v2-text-3xl: var(--fs-3xl);
+  --v2-text-display: var(--fs-4xl);
 
   /* spacing */
   --v2-space-1: 0.25rem;
@@ -3010,4 +3010,155 @@
 @media (prefers-reduced-motion: reduce) {
     .sale__neworder { animation: none; }
     .sale__neworder-dot { animation: none; }
+}
+
+/* ── Till sections (Till / Open bills / Orders / History) ─────────────
+   The shared SubNav, in the header: beside the logo on a wide till, a
+   full-width row under search on a phone. On a phone the row folds away
+   while you scroll the products (html[data-chrome="hidden"], set by
+   useRoomyChrome) and comes back on a small scroll up. */
+.sale__views {
+  order: 2;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+}
+.sale__views:empty { display: none; }
+
+.sale__heldchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border: 1px solid rgb(var(--color-accent) / 0.45);
+  border-radius: 999px;
+  background: rgb(var(--color-accent) / 0.12);
+  color: rgb(var(--color-text));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s ease, transform .1s ease;
+}
+.sale__heldchip:hover { background: rgb(var(--color-accent) / 0.2); }
+.sale__heldchip:active { transform: scale(0.96); }
+.sale__heldchip:focus-visible { outline: 2px solid rgb(var(--color-primary)); outline-offset: 2px; }
+.sale__heldchip .material-symbols-rounded,
+.sale__heldchip .material-symbols-outlined { color: rgb(var(--color-accent)); }
+.sale__heldchip-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--color-accent));
+  color: #fff;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+.dark .sale__heldchip-count { color: #1b1200; }
+
+@media (max-width: 860px) {
+  .sale__views {
+    order: 6;
+    flex-basis: 100%;
+    max-height: 56px;
+    overflow: hidden;
+    transition: max-height .25s cubic-bezier(.2, 0, 0, 1), opacity .2s ease, margin .25s cubic-bezier(.2, 0, 0, 1);
+  }
+  .sale__views .sp-subnav { width: 100%; }
+  /* Reading the product grid: give the row's height back to the products. */
+  html[data-chrome="hidden"] .sale__views {
+    max-height: 0;
+    opacity: 0;
+    margin-top: calc(-1 * var(--v2-space-3));
+    pointer-events: none;
+  }
+  .sale__heldchip { height: 34px; padding: 0 8px; }
+  .sale__heldchip-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sale__views, .sale__heldchip { transition: none; }
+}
+
+/* ── Add feedback: a brief wash over the line that changed ──────────── */
+.cart__line { position: relative; }
+.cart__line-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--color-primary) / 0.14);
+  pointer-events: none;
+  animation: cart-line-flash .6s ease-out forwards;
+}
+@keyframes cart-line-flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* ── Search: say what Enter will ring up ─────────────────────────────── */
+.sale__search-hint {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(var(--color-text));
+  color: rgb(var(--color-background));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.sale__search-hint kbd {
+  font: inherit;
+  font-weight: 800;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(var(--color-background) / 0.18);
+}
+/* Touch tills have no Enter key to point at. */
+@media (pointer: coarse) { .sale__search-hint { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart__line-flash { animation-duration: .01s; }
+}
+
+/* ── Phone cart bar: same primary action as desktop (orange "Charge"),
+   and it is where an add is seen, since the cart itself is hidden. ── */
+@media (max-width: 860px) {
+  .sale__cartbar { position: relative; overflow: hidden; }
+  .sale__cartbar-btn {
+    background: var(--v2-color-accent);
+    color: var(--v2-color-on-accent);
+    height: 52px;
+    min-width: 132px;
+    justify-content: center;
+    transition: background-color .15s ease, transform .1s ease;
+  }
+  .sale__cartbar-btn:active:not(:disabled) { transform: scale(0.97); }
+  .sale__cartbar-flash {
+    position: absolute;
+    inset: 0;
+    background: rgb(var(--color-primary) / 0.12);
+    pointer-events: none;
+    animation: cart-line-flash .6s ease-out forwards;
+  }
+}
+
+/* ── Phone payment sheet: within thumb reach ───────────────────────────
+   Total and tenders settle to the BOTTOM of the sheet, where a one-handed
+   thumb lands, instead of the top half (the hardest reach on a tall phone).
+   `margin-top: auto` only takes up spare room: a long sheet still scrolls
+   from the top as before. */
+@media (max-width: 860px) {
+  .pay__body > :first-child { margin-top: auto; }
+  .pay__body { padding-bottom: calc(var(--v2-space-5) + env(safe-area-inset-bottom)); }
 }

@@ -135,7 +135,7 @@ export const BulkPriceModal: React.FC<{
                 </p>
 
                 <div>
-                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-brand-text-muted">Change</p>
+                    <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-brand-text-muted">Change</p>
                     <div className="flex flex-wrap gap-2">
                         {([
                             { v: 'percent' as const, label: 'By percentage' },
@@ -173,7 +173,7 @@ export const BulkPriceModal: React.FC<{
                         </div>
                     )}
                     <div className="min-w-[8rem] flex-1">
-                        <label htmlFor="bulk-price-value" className="mb-1 block text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                        <label htmlFor="bulk-price-value" className="mb-1 block text-xs font-black uppercase tracking-wider text-brand-text-muted">
                             {mode === 'percent' ? 'Percent' : 'Amount'}
                         </label>
                         <input
@@ -190,7 +190,7 @@ export const BulkPriceModal: React.FC<{
                 </div>
 
                 <div>
-                    <p className="mb-1.5 text-[11px] font-black uppercase tracking-wider text-brand-text-muted">Apply to</p>
+                    <p className="mb-1.5 text-xs font-black uppercase tracking-wider text-brand-text-muted">Apply to</p>
                     <div className="flex flex-wrap gap-2">
                         {([
                             { v: 'price' as const, label: 'Selling price' },
@@ -211,7 +211,7 @@ export const BulkPriceModal: React.FC<{
 
                 {valid && (
                     <div className="rounded-lg border border-brand-border p-3">
-                        <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-brand-text-muted">Preview</p>
+                        <p className="mb-2 text-xs font-black uppercase tracking-wider text-brand-text-muted">Preview</p>
                         <ul className="space-y-1">
                             {preview.map(({ product, patch }) => (
                                 <li key={product.id} className="flex items-center justify-between gap-3 text-sm">
@@ -223,7 +223,7 @@ export const BulkPriceModal: React.FC<{
                             ))}
                         </ul>
                         {products.length > preview.length && (
-                            <p className="mt-2 text-[11px] text-brand-text-muted">
+                            <p className="mt-2 text-xs text-brand-text-muted">
                                 …and {products.length - preview.length} more.
                             </p>
                         )}
@@ -265,7 +265,7 @@ export const BulkCategoryModal: React.FC<{
                 <p className="text-sm text-brand-text-muted">
                     Moves the {count} selected product{count === 1 ? '' : 's'} into one category.
                 </p>
-                <label htmlFor="bulk-category" className="block text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                <label htmlFor="bulk-category" className="block text-xs font-black uppercase tracking-wider text-brand-text-muted">
                     Category
                 </label>
                 <select

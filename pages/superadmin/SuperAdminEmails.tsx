@@ -266,9 +266,9 @@ const SuperAdminEmails: React.FC = () => {
                                 </span>
                             </div>
                             <div className="flex items-center gap-1.5 mt-1">
-                                <span className="text-[11px] text-brand-text-muted">To: {t.recipient}</span>
+                                <span className="text-xs text-brand-text-muted">To: {t.recipient}</span>
                                 {t.category === 'tip' && (
-                                    <span className="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-secondary/15 text-secondary">Tip</span>
+                                    <span className="text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-secondary/15 text-secondary">Tip</span>
                                 )}
                             </div>
                         </button>
@@ -369,7 +369,7 @@ const SuperAdminEmails: React.FC = () => {
                                         type="button"
                                         title={v.description}
                                         onClick={() => insertVar(v.name)}
-                                        className="px-2 py-1 rounded-md border border-brand-border bg-surface-variant text-[11px] font-mono text-brand-text hover:border-primary hover:text-primary transition-colors"
+                                        className="px-2 py-1 rounded-md border border-brand-border bg-surface-variant text-xs font-mono text-brand-text hover:border-primary hover:text-primary transition-colors"
                                     >
                                         {'{{'}{v.name}{'}}'}
                                     </button>
@@ -440,7 +440,7 @@ const SuperAdminEmails: React.FC = () => {
                             <label className="block text-xs font-extrabold uppercase tracking-widest text-brand-text-muted mb-1.5">Preview (sample data)</label>
                             <div className="rounded-xl border border-brand-border overflow-hidden bg-white">
                                 <div className="px-4 py-2.5 border-b border-brand-border bg-surface-variant">
-                                    <span className="text-[11px] text-brand-text-muted uppercase tracking-wide font-bold">Subject</span>
+                                    <span className="text-xs text-brand-text-muted uppercase tracking-wide font-bold">Subject</span>
                                     <div className="text-sm font-semibold text-brand-text truncate">{previewSubject || '—'}</div>
                                 </div>
                                 <iframe

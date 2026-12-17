@@ -9,6 +9,9 @@ interface CartPanelProps {
     storeSettings: StoreSettings;
     updateQuantity: (productId: string, quantity: number) => void;
     removeFromCart: (productId: string) => void;
+    /** The line most recently added to, and a counter that changes on every add,
+     *  so the same line can flash again for a second tap. */
+    lastAdded?: { productId: string; tick: number } | null;
 }
 
 /**
@@ -19,7 +22,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({
     cart,
     storeSettings,
     updateQuantity,
-    removeFromCart
+    removeFromCart,
+    lastAdded,
 }) => {
     const getStepFor = (uom?: 'unit' | 'kg') => (uom === 'kg' ? 0.1 : 1);
 
@@ -42,6 +46,11 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                 const img = (item as any).imageUrls?.[0];
                 return (
                     <div className="cart__line" key={item.productId}>
+                        {/* A quiet "got it": a brief wash over the line that
+                            changed, instead of a toast on every tap. */}
+                        {lastAdded?.productId === item.productId && (
+                            <span key={lastAdded.tick} className="cart__line-flash" aria-hidden="true" />
+                        )}
                         <div className="cart__art">
                             {img
                                 ? <img src={buildAssetUrl(img)} alt={item.name} />

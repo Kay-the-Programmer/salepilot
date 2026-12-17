@@ -104,7 +104,7 @@ const ProductCard: React.FC<{
                     <h3 className="font-semibold text-base text-brand-text truncate">{product.name}</h3>
                     <p className="mt-0.5 text-xs text-brand-text-muted truncate">{categoryName} · {product.sku || 'N/A'}</p>
                 </div>
-                <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap ${pill}`}>
+                <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap ${pill}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
                     {status.label}
                 </span>

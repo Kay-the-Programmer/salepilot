@@ -355,10 +355,10 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             <div className="flex items-center justify-between mb-2">
               <span className="material-symbols-outlined m3-text-on-primary-container" style={{ fontSize: 22 }}>account_balance_wallet</span>
               {margin !== null && (
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full m3-text-on-primary-container" style={{ background: 'rgba(255,255,255,.15)' }} title="Profit as a share of sales">{margin.toFixed(1)}% margin</span>
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-full m3-text-on-primary-container" style={{ background: 'rgba(255,255,255,.15)' }} title="Profit as a share of sales">{margin.toFixed(1)}% margin</span>
               )}
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
+            <p className="text-xs font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
             <p className="sp-statcard__value font-bold m3-text-on-primary-container tracking-tight mt-0.5">{fmt(fin.period.netIncome)}</p>
           </div>
         </div>
@@ -370,7 +370,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-bold m3-text-on-surface">Cash Flow</h3>
-                <p className="text-[11px] m3-text-on-surface-variant">Last 6 months</p>
+                <p className="text-xs m3-text-on-surface-variant">Last 6 months</p>
               </div>
               <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-primary)' }} />Income</span>
@@ -384,7 +384,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
                     <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.income / cashFlowMax) * 150)}px`, background: 'var(--m3-primary)' }} title={fmt(c.income)} />
                     <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.expense / cashFlowMax) * 150)}px`, background: 'var(--m3-error)' }} title={fmt(c.expense)} />
                   </div>
-                  <span className="text-[11px] m3-text-on-surface-variant">{c.label}</span>
+                  <span className="text-xs m3-text-on-surface-variant">{c.label}</span>
                 </div>
               ))}
             </div>
@@ -408,11 +408,11 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
                     <span className="w-9 h-9 rounded-full m3-bg-surface-high flex items-center justify-center shrink-0"><span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 20 }}>store</span></span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold m3-text-on-surface truncate">{inv.supplierName}</p>
-                      <p className="text-[11px] m3-text-on-surface-variant">{[inv.invoiceNumber || inv.poNumber, overdue ? `overdue ${Math.abs(days)}d` : `due in ${days}d`].filter(Boolean).join(' · ')}</p>
+                      <p className="text-xs m3-text-on-surface-variant">{[inv.invoiceNumber || inv.poNumber, overdue ? `overdue ${Math.abs(days)}d` : `due in ${days}d`].filter(Boolean).join(' · ')}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold m3-text-on-surface">{fmt(due)}</p>
-                      <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${overdue ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>{overdue ? 'Overdue' : 'Pending'}</span>
+                      <span className={`text-2xs font-bold uppercase px-1.5 py-0.5 rounded ${overdue ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>{overdue ? 'Overdue' : 'Pending'}</span>
                     </div>
                   </div>
                 ))}
@@ -532,11 +532,11 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
 const StatCard: React.FC<{ icon: string; label: string; value: string; accent: string; sub?: string }> = ({ icon, label, value, accent, sub }) => (
   <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
     <div className="flex items-center justify-between mb-2">
-      <span className={`text-[11px] font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
+      <span className={`text-xs font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
       <span className={`material-symbols-outlined ${accent}`} style={{ fontSize: 20, opacity: 0.8 }}>{icon}</span>
     </div>
     <p className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{value}</p>
-    {sub && <p className="text-[11px] m3-text-on-surface-variant mt-1">{sub}</p>}
+    {sub && <p className="text-xs m3-text-on-surface-variant mt-1">{sub}</p>}
   </div>
 );
 
@@ -555,9 +555,9 @@ const LedgerCard: React.FC<{ title: string; entries: JournalEntry[]; fmt: (n: nu
           <div key={e.id} className="flex items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium m3-text-on-surface truncate">{e.description}</p>
-              <p className="text-[11px] m3-text-on-surface-variant">{[fmtLocalDate(e.date), e.reference].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs m3-text-on-surface-variant">{[fmtLocalDate(e.date), e.reference].filter(Boolean).join(' · ')}</p>
             </div>
-            {e.source?.type && <span className="text-[10px] font-medium px-2 py-0.5 rounded-full m3-bg-tertiary-fixed m3-text-tertiary capitalize">{e.source.type}</span>}
+            {e.source?.type && <span className="text-2xs font-medium px-2 py-0.5 rounded-full m3-bg-tertiary-fixed m3-text-tertiary capitalize">{e.source.type}</span>}
             <span className="text-sm font-bold m3-text-on-surface">{fmt(entryAmount(e))}</span>
           </div>
         ))}

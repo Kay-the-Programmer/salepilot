@@ -160,7 +160,7 @@ const CommandPalette: React.FC = () => {
             className="!max-h-[70vh]"
         >
             <div className="flex items-center gap-3 px-4 py-3 border-b border-brand-border">
-                <span className="material-symbols-rounded text-brand-text-muted text-[20px]" aria-hidden="true">search</span>
+                <span className="material-symbols-rounded text-brand-text-muted text-xl" aria-hidden="true">search</span>
                 <input
                     data-autofocus
                     value={query}
@@ -170,7 +170,7 @@ const CommandPalette: React.FC = () => {
                     aria-label="Search apps, products and customers"
                     className="flex-1 bg-transparent text-base text-brand-text placeholder:text-brand-text-muted outline-none"
                 />
-                <kbd className="hidden sm:inline-block rounded border border-brand-border px-1.5 py-0.5 text-[10px] font-bold text-brand-text-muted">ESC</kbd>
+                <kbd className="hidden sm:inline-block rounded border border-brand-border px-1.5 py-0.5 text-2xs font-bold text-brand-text-muted">ESC</kbd>
             </div>
 
             <div ref={listRef} className="overflow-y-auto py-2">
@@ -185,7 +185,7 @@ const CommandPalette: React.FC = () => {
                         return (
                             <React.Fragment key={r.id}>
                                 {showHeader && (
-                                    <p className="px-4 pt-2 pb-1 text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                                    <p className="px-4 pt-2 pb-1 text-xs font-black uppercase tracking-wider text-brand-text-muted">
                                         {GROUP_LABEL[r.kind]}
                                     </p>
                                 )}
@@ -196,13 +196,13 @@ const CommandPalette: React.FC = () => {
                                     onClick={() => go(r)}
                                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${i === active ? 'bg-surface-variant' : ''}`}
                                 >
-                                    <span className="material-symbols-rounded text-brand-text-muted text-[20px] shrink-0" aria-hidden="true">{r.icon}</span>
+                                    <span className="material-symbols-rounded text-brand-text-muted text-xl shrink-0" aria-hidden="true">{r.icon}</span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-sm font-semibold text-brand-text">{r.label}</span>
-                                        <span className="block truncate text-[11px] text-brand-text-muted">{r.hint}</span>
+                                        <span className="block truncate text-xs text-brand-text-muted">{r.hint}</span>
                                     </span>
                                     {i === active && (
-                                        <kbd className="hidden sm:inline-block shrink-0 rounded border border-brand-border px-1.5 py-0.5 text-[10px] font-bold text-brand-text-muted">↵</kbd>
+                                        <kbd className="hidden sm:inline-block shrink-0 rounded border border-brand-border px-1.5 py-0.5 text-2xs font-bold text-brand-text-muted">↵</kbd>
                                     )}
                                 </button>
                             </React.Fragment>

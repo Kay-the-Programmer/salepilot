@@ -70,7 +70,7 @@ html.dark .sp-subscription {
   padding: 10px 16px;
   border-radius: 12px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   width: 100%;
   text-align: left;
   color: var(--m3-on-surface-variant);

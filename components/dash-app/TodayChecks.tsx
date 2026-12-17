@@ -46,14 +46,14 @@ export const TodayChecks: React.FC = () => {
                             <div key={f.key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                                 <span className={`material-symbols-outlined ${style.className}`} style={{ fontSize: 20 }}>{style.icon}</span>
                                 <div style={{ minWidth: 0 }}>
-                                    <p style={{ margin: 0, fontSize: 13.5, fontWeight: 500 }}>{f.title}</p>
-                                    <p style={{ margin: '2px 0 0', fontSize: 11, opacity: 0.7 }}>{ruleLabel(f.rule)}</p>
+                                    <p style={{ margin: 0, fontSize: 'var(--fs-sm)', fontWeight: 500 }}>{f.title}</p>
+                                    <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', opacity: 0.7 }}>{ruleLabel(f.rule)}</p>
                                 </div>
                             </div>
                         );
                     })}
                     {findings.length > SHOWN && (
-                        <p style={{ margin: 0, fontSize: 12, opacity: 0.7 }}>
+                        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', opacity: 0.7 }}>
                             and {findings.length - SHOWN} more — ask the assistant for the full list.
                         </p>
                     )}

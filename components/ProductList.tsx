@@ -108,7 +108,7 @@ const ProductCard: React.FC<{
         ) : (
           <ProductPlaceholderIcon className="w-10 h-10 text-brand-text-muted/40" />
         )}
-        <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold ${chipCls}`}>
+        <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-2xs font-semibold ${chipCls}`}>
           {tone.key === 'out' ? 'Sold out' : `${stock} left`}
         </span>
       </div>
@@ -116,8 +116,8 @@ const ProductCard: React.FC<{
       {/* Body — price anchored bottom-right (DESIGN.md product tile) */}
       <div className="p-3">
         <div className="flex items-center justify-between gap-2 mb-1">
-          <span className="truncate text-[11px] font-medium text-brand-text-muted">{categoryName}</span>
-          <span className="shrink-0 font-mono text-[10px] text-brand-text-muted/70">#{product.sku?.slice(-6) || 'N/A'}</span>
+          <span className="truncate text-xs font-medium text-brand-text-muted">{categoryName}</span>
+          <span className="shrink-0 font-mono text-2xs text-brand-text-muted/70">#{product.sku?.slice(-6) || 'N/A'}</span>
         </div>
         <h3 className={`line-clamp-2 text-sm font-semibold leading-snug ${isSelected ? 'text-primary' : 'text-brand-text'}`}>
           {product.name}
@@ -126,7 +126,7 @@ const ProductCard: React.FC<{
         {onQuickStock ? <QuickStockButton productName={product.name} onClick={onQuickStock} /> : <span />}
         <p className="text-right text-base font-bold tabular-nums text-brand-text">
           {formatPrice(product.price)}
-          {product.unitOfMeasure === 'kg' && <span className="ml-1 text-[11px] font-medium text-brand-text-muted">/kg</span>}
+          {product.unitOfMeasure === 'kg' && <span className="ml-1 text-xs font-medium text-brand-text-muted">/kg</span>}
         </p>
         </div>
       </div>
@@ -172,7 +172,7 @@ const ProductListRow: React.FC<{
         <h3 className={`truncate text-sm font-semibold ${isSelected ? 'text-primary' : 'text-brand-text'}`}>
           {product.name}
         </h3>
-        <div className="flex items-center gap-2 text-[11px] text-brand-text-muted">
+        <div className="flex items-center gap-2 text-xs text-brand-text-muted">
           <span className="truncate">{categoryName}</span>
           <span className="text-brand-border">·</span>
           <span className="truncate font-mono">{product.sku}</span>
@@ -182,7 +182,7 @@ const ProductListRow: React.FC<{
       {/* Price + stock, right-aligned */}
       <div className="shrink-0 text-right">
         <p className="text-sm font-bold tabular-nums text-brand-text">{formatPrice(product.price)}</p>
-        <p className="text-[11px] tabular-nums text-brand-text-muted">{stock} {product.unitOfMeasure === 'kg' ? 'kg' : 'units'}</p>
+        <p className="text-xs tabular-nums text-brand-text-muted">{stock} {product.unitOfMeasure === 'kg' ? 'kg' : 'units'}</p>
       </div>
 
       {onQuickStock && <QuickStockButton productName={product.name} onClick={onQuickStock} />}

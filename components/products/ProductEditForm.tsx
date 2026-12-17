@@ -123,7 +123,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
     }, [isNew, hintBarcode]);
 
     // Shared field styling (Confident Clarity, mobile-first)
-    const labelCls = 'block text-[13px] font-semibold text-brand-text-muted mb-1.5';
+    const labelCls = 'block text-sm font-semibold text-brand-text-muted mb-1.5';
     const fieldCls = 'w-full bg-surface border border-brand-border rounded-lg text-sm py-2.5 px-3.5 text-brand-text placeholder:text-brand-text-muted/60 focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors';
     const cardCls = 'bg-surface p-4 sm:p-5 rounded-lg border border-brand-border';
     const sectionTitleCls = 'text-sm font-bold text-brand-text mb-4';
@@ -257,7 +257,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                 {productToEdit.id ? 'Edit product' : 'New product'}
                             </h1>
                             {productToEdit.id && (
-                                <p className="text-[11px] font-medium text-brand-text-muted truncate hidden sm:block">{productToEdit.name}</p>
+                                <p className="text-xs font-medium text-brand-text-muted truncate hidden sm:block">{productToEdit.name}</p>
                             )}
                         </div>
                     </div>
@@ -351,7 +351,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         <label htmlFor="costPrice" className={`${labelCls} flex items-center justify-between`}>
                                             <span>Cost Price</span>
                                             {cartonMode && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-success-muted text-primary">
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-success-muted text-primary">
                                                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                                     Auto
                                                 </span>
@@ -365,14 +365,14 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         </div>
                                         {product.unitOfMeasure !== 'kg' ? (
                                             <button type="button" onClick={goToCartonPrice}
-                                                className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline underline-offset-2">
+                                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-2">
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                                                 {cartonMode && parseFloat(cartonPrice) > 0 && parseInt(unitsPerCarton, 10) > 0
                                                     ? `From ${formatCurrency(parseFloat(cartonPrice), storeSettings)} a carton of ${parseInt(unitsPerCarton, 10)} · change`
                                                     : 'Bought by the carton? Enter the carton price'}
                                             </button>
                                         ) : (
-                                            <p className="text-[11px] text-brand-text-muted mt-1.5">What you paid for this item.</p>
+                                            <p className="text-xs text-brand-text-muted mt-1.5">What you paid for this item.</p>
                                         )}
                                     </div>
                                     <div>
@@ -385,18 +385,18 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         {isNew && priceHint && Number(product.price) !== priceHint.price && (
                                             <button type="button"
                                                 onClick={() => setProduct(prev => ({ ...prev, price: priceHint.price }))}
-                                                className="mt-2 w-full text-left text-[12px] font-semibold px-3 py-2 rounded-lg border border-accent/50 bg-accent/10 text-brand-text hover:bg-accent/20 transition-colors">
+                                                className="mt-2 w-full text-left text-xs font-semibold px-3 py-2 rounded-lg border border-accent/50 bg-accent/10 text-brand-text hover:bg-accent/20 transition-colors">
                                                 Use {formatCurrency(priceHint.price, storeSettings)} — {Math.round(priceHint.margin * 100)}% margin, {priceHint.source === 'category' ? 'usual for this category' : priceHint.source === 'store' ? 'usual for your shop' : 'a standard starting margin'}
                                             </button>
                                         )}
                                         {!(product.price > 0) && (
-                                            <p className="text-[11px] text-brand-text-muted mt-1.5">
+                                            <p className="text-xs text-brand-text-muted mt-1.5">
                                                 Leave blank to record the product now and price it later — it stays off the register until it has a price.
                                             </p>
                                         )}
                                         {(product.price > 0 && product.costPrice !== undefined) && (
                                             <div className="flex justify-between items-center bg-success-muted mt-2 p-3 rounded-lg">
-                                                <span className="text-[12px] font-semibold text-brand-text-muted">Est. Profit Margin</span>
+                                                <span className="text-xs font-semibold text-brand-text-muted">Est. Profit Margin</span>
                                                 <span className={`text-sm font-extrabold tabular-nums ${profitMargin >= 0 ? 'text-primary' : 'text-danger'}`}>{profitMargin.toFixed(1)}%</span>
                                             </div>
                                         )}
@@ -407,11 +407,11 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         <label htmlFor="stock" className={`${labelCls} flex items-center justify-between`}>
                                             <span>{productToEdit.id ? 'Stock' : 'Opening Stock *'}</span>
                                             {productToEdit.id ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-surface-variant text-brand-text-muted">
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-surface-variant text-brand-text-muted">
                                                     Adjust Stock only
                                                 </span>
                                             ) : cartonMode && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-success-muted text-primary">
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-success-muted text-primary">
                                                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                                     Auto-sync
                                                 </span>
@@ -423,7 +423,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             {(cartonMode || productToEdit.id) && <div className="absolute inset-0 z-10 cursor-not-allowed" title={productToEdit.id ? 'Stock moves only through Adjust Stock, purchase orders, sales and stock takes.' : 'Update Cartons Received to change stock'} />}
                                         </div>
                                         {!!productToEdit.id && (
-                                            <p className="mt-1.5 text-[11px] text-brand-text-muted">
+                                            <p className="mt-1.5 text-xs text-brand-text-muted">
                                                 Use <strong>Adjust Stock</strong> on the product page to change stock — every change is audited and posted to your books.
                                             </p>
                                         )}
@@ -485,7 +485,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                 </div>
                                 {relevantAttributes.length > 0 && (
                                     <div className="space-y-3 pt-1">
-                                        <p className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wide">Custom Attributes</p>
+                                        <p className="text-xs font-bold text-brand-text-muted uppercase tracking-wide">Custom Attributes</p>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             {relevantAttributes.map(attr => (
                                                 <div key={attr.id}>
@@ -523,7 +523,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         </button>
                                     </div>
                                     {duplicateOf && (
-                                        <p role="alert" className="text-[12px] font-semibold text-danger mt-1.5">
+                                        <p role="alert" className="text-xs font-semibold text-danger mt-1.5">
                                             This barcode is already on “{duplicateOf}”. Add stock to that item instead of creating a second one.
                                         </p>
                                     )}
@@ -591,7 +591,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             <div>
                                                 <label htmlFor="cartonsReceived" className={`${labelCls} flex justify-between items-end`}>
                                                     <span>Cartons Received</span>
-                                                    <span className="text-[10px] text-primary normal-case font-medium tracking-normal bg-success-muted px-2 py-0.5 rounded">auto-syncs to stock</span>
+                                                    <span className="text-2xs text-primary normal-case font-medium tracking-normal bg-success-muted px-2 py-0.5 rounded">auto-syncs to stock</span>
                                                 </label>
                                                 <div className="relative">
                                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">📦</span>
@@ -610,7 +610,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                                         </div>
                                                         {cartonsReceived && parseInt(cartonsReceived, 10) > 0 && parseInt(unitsPerCarton, 10) > 0 && (
                                                             <div className="flex items-baseline justify-between mt-1.5 pt-1.5 border-t border-brand-border">
-                                                                <p className="text-[11px] text-brand-text-muted font-semibold">Total Stock Added</p>
+                                                                <p className="text-xs text-brand-text-muted font-semibold">Total Stock Added</p>
                                                                 <span className="font-bold text-primary text-sm bg-success-muted px-2 rounded">+{parseInt(cartonsReceived, 10) * parseInt(unitsPerCarton, 10)} units</span>
                                                             </div>
                                                         )}
@@ -635,7 +635,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         <option value="zero">Zero rated (0%)</option>
                                         <option value="exempt">Exempt (0%)</option>
                                     </select>
-                                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                                    <p className="text-xs text-brand-text-muted mt-1.5">
                                         Staples are usually zero rated. Zero rated and exempt are both
                                         charged nothing, but a tax return reports them separately.
                                     </p>

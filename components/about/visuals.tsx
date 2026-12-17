@@ -69,45 +69,45 @@ export const BuyStockVisual: React.FC = () => {
         >
             <div className="space-y-1.5 min-h-[196px]">
                 <Row tone={step === 0 ? 'warn' : 'plain'}>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Mealie meal 25kg
                     </span>
-                    <span className="text-[10px] text-brand-text-muted">5 left · reorder at 6</span>
+                    <span className="text-2xs text-brand-text-muted">5 left · reorder at 6</span>
                 </Row>
 
                 <Row on={step >= 1} tone="lead">
-                    <span className="w-4 h-4 rounded bg-primary/20 text-primary text-[9px] font-bold grid place-items-center shrink-0 tnum">
+                    <span className="w-4 h-4 rounded bg-primary/20 text-primary text-2xs font-bold grid place-items-center shrink-0 tnum">
                         {ORDERED}
                     </span>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Ordered at {money(UNIT_COST)} each
                     </span>
-                    <span className="text-[11px] font-bold text-brand-text tnum">
+                    <span className="text-xs font-bold text-brand-text tnum">
                         {money(ORDERED * UNIT_COST)}
                     </span>
                 </Row>
 
                 <Row on={step >= 2}>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Delivery note checked at the door
                     </span>
-                    <span className="text-[10px] font-bold text-brand-text-muted">
+                    <span className="text-2xs font-bold text-brand-text-muted">
                         {step >= 3 ? `${RECEIVED} bags` : 'counting…'}
                     </span>
                 </Row>
 
                 <Row on={step >= 3} tone="warn">
-                    <span className="text-[11px] font-semibold text-warning flex-1 min-w-0">
+                    <span className="text-xs font-semibold text-warning flex-1 min-w-0">
                         2 short — stock takes {RECEIVED}, not {ORDERED}
                     </span>
                 </Row>
 
                 <Row on={step >= 4} tone="ok">
-                    <Tick className="w-4 h-4 text-[9px]" />
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <Tick className="w-4 h-4 text-2xs" />
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Supplier bill matched to the delivery
                     </span>
-                    <span className="text-[11px] font-bold text-brand-text tnum">
+                    <span className="text-xs font-bold text-brand-text tnum">
                         {money(RECEIVED * UNIT_COST)}
                     </span>
                 </Row>
@@ -151,29 +151,29 @@ export const BooksVisual: React.FC = () => {
             }
         >
             <div className="min-h-[196px]">
-                <p className="text-[10px] text-brand-text-muted px-1 pb-2">
+                <p className="text-2xs text-brand-text-muted px-1 pb-2">
                     Sale to Walk-in Customer — ID 1042
                 </p>
 
                 <div className="grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-1.5 items-center">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-brand-text-muted px-1">Account</span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-brand-text-muted text-right w-14">Debit</span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-brand-text-muted text-right w-14">Credit</span>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-brand-text-muted px-1">Account</span>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-brand-text-muted text-right w-14">Debit</span>
+                    <span className="text-2xs font-bold uppercase tracking-wider text-brand-text-muted text-right w-14">Credit</span>
 
                     {LINES.map((l, i) => (
                         <React.Fragment key={l.n}>
                             <span
-                                className={`text-[11px] font-semibold text-brand-text truncate px-1 transition-all duration-300 ${
+                                className={`text-xs font-semibold text-brand-text truncate px-1 transition-all duration-300 ${
                                     i < shown ? 'opacity-100' : 'opacity-0 translate-y-1'
                                 }`}
                             >
                                 <span className="text-brand-text-muted tnum mr-1.5">{l.n}</span>
                                 {l.name}
                             </span>
-                            <span className={`text-[11px] font-bold tnum text-right w-14 transition-opacity duration-300 ${i < shown ? 'opacity-100' : 'opacity-0'}`}>
+                            <span className={`text-xs font-bold tnum text-right w-14 transition-opacity duration-300 ${i < shown ? 'opacity-100' : 'opacity-0'}`}>
                                 {l.dr ? money(l.dr) : ''}
                             </span>
-                            <span className={`text-[11px] font-bold tnum text-right w-14 transition-opacity duration-300 ${i < shown ? 'opacity-100' : 'opacity-0'}`}>
+                            <span className={`text-xs font-bold tnum text-right w-14 transition-opacity duration-300 ${i < shown ? 'opacity-100' : 'opacity-0'}`}>
                                 {l.cr ? money(l.cr) : ''}
                             </span>
                         </React.Fragment>
@@ -185,11 +185,11 @@ export const BooksVisual: React.FC = () => {
                         done ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-success px-1">
+                    <span className="text-2xs font-bold uppercase tracking-wider text-success px-1">
                         Debits = credits
                     </span>
-                    <span className="text-[11px] font-extrabold tnum text-right w-14 text-success">{money(767)}</span>
-                    <span className="text-[11px] font-extrabold tnum text-right w-14 text-success">{money(767)}</span>
+                    <span className="text-xs font-extrabold tnum text-right w-14 text-success">{money(767)}</span>
+                    <span className="text-xs font-extrabold tnum text-right w-14 text-success">{money(767)}</span>
                 </div>
             </div>
         </Screen>
@@ -236,7 +236,7 @@ export const CashUpVisual: React.FC = () => {
         >
             <div className="min-h-[196px] space-y-1.5">
                 <Row tone={step === 0 ? 'lead' : 'plain'}>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0">
                         Cash in the drawer
                     </span>
                     <span className="text-sm font-extrabold text-brand-text tnum">
@@ -248,28 +248,28 @@ export const CashUpVisual: React.FC = () => {
                     <div className="rounded-lg bg-surface-variant/50 px-2.5 py-2 space-y-1">
                         {MOVES.map(m => (
                             <div key={m.label} className="flex items-baseline gap-2">
-                                <span className="text-[10px] text-brand-text-muted flex-1 min-w-0 truncate">{m.label}</span>
-                                <span className="text-[10px] font-bold text-brand-text tnum">{m.value}</span>
+                                <span className="text-2xs text-brand-text-muted flex-1 min-w-0 truncate">{m.label}</span>
+                                <span className="text-2xs font-bold text-brand-text tnum">{m.value}</span>
                             </div>
                         ))}
                         <div className="flex items-baseline gap-2 pt-1 mt-1 border-t border-brand-border">
-                            <span className="text-[10px] font-bold text-brand-text flex-1">Should be there</span>
-                            <span className="text-[11px] font-extrabold text-brand-text tnum">{money(EXPECTED)}</span>
+                            <span className="text-2xs font-bold text-brand-text flex-1">Should be there</span>
+                            <span className="text-xs font-extrabold text-brand-text tnum">{money(EXPECTED)}</span>
                         </div>
                     </div>
                 </div>
 
                 <Row on={step >= 3} tone="warn">
-                    <span className="text-[11px] font-bold text-warning flex-1 min-w-0">
+                    <span className="text-xs font-bold text-warning flex-1 min-w-0">
                         Short by {money(Math.abs(VARIANCE))}
                     </span>
-                    <span className="text-[10px] font-semibold text-brand-text-muted">
+                    <span className="text-2xs font-semibold text-brand-text-muted">
                         {step >= 4 ? 'Recorded against this shift' : ''}
                     </span>
                 </Row>
 
                 <p
-                    className={`text-[10px] text-brand-text-muted px-1 transition-opacity duration-500 ${
+                    className={`text-2xs text-brand-text-muted px-1 transition-opacity duration-500 ${
                         step >= 4 ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
@@ -314,21 +314,21 @@ export const ControlVisual: React.FC = () => {
             <div className="min-h-[196px] space-y-1.5">
                 {ROLES.map((r, i) => (
                     <Row key={r.label} on={step >= i} tone={step === i ? 'lead' : 'plain'}>
-                        <span className="text-[11px] font-bold text-brand-text w-28 shrink-0 truncate">{r.label}</span>
-                        <span className="text-[10px] text-brand-text-muted flex-1 min-w-0 truncate">{r.line}</span>
+                        <span className="text-xs font-bold text-brand-text w-28 shrink-0 truncate">{r.label}</span>
+                        <span className="text-2xs text-brand-text-muted flex-1 min-w-0 truncate">{r.line}</span>
                     </Row>
                 ))}
 
                 <div className={`pt-1 transition-opacity duration-500 ${step >= 3 ? 'opacity-100' : 'opacity-0'}`}>
                     <div className="rounded-lg border border-brand-border bg-background px-2.5 py-2">
-                        <p className="text-[10px] font-bold text-brand-text">
+                        <p className="text-2xs font-bold text-brand-text">
                             Manager PIN needed: 15% off a {money(411)} basket
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1">
                             {['Discount', 'Refund', 'Pay-out', 'No sale'].map(a => (
                                 <span
                                     key={a}
-                                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                    className={`px-1.5 py-0.5 rounded text-2xs font-bold ${
                                         a === 'Discount'
                                             ? 'bg-sp-orange text-white'
                                             : 'bg-surface-variant text-brand-text-muted'
@@ -339,7 +339,7 @@ export const ControlVisual: React.FC = () => {
                             ))}
                         </div>
                         <p
-                            className={`mt-1.5 text-[10px] font-semibold text-success transition-opacity duration-500 ${
+                            className={`mt-1.5 text-2xs font-semibold text-success transition-opacity duration-500 ${
                                 step >= 4 ? 'opacity-100' : 'opacity-0'
                             }`}
                         >
@@ -377,41 +377,41 @@ export const CustomersVisual: React.FC = () => {
         >
             <div className="min-h-[196px] space-y-1.5">
                 <Row tone={step === 0 ? 'lead' : 'plain'}>
-                    <span className="w-6 h-6 rounded-full bg-primary/15 text-primary text-[10px] font-bold grid place-items-center shrink-0">
+                    <span className="w-6 h-6 rounded-full bg-primary/15 text-primary text-2xs font-bold grid place-items-center shrink-0">
                         BM
                     </span>
                     <span className="flex-1 min-w-0">
-                        <span className="block text-[11px] font-bold text-brand-text truncate">Bwalya Mwale</span>
-                        <span className="block text-[9px] text-brand-text-muted truncate">097 •• ••  · 11 visits</span>
+                        <span className="block text-xs font-bold text-brand-text truncate">Bwalya Mwale</span>
+                        <span className="block text-2xs text-brand-text-muted truncate">097 •• ••  · 11 visits</span>
                     </span>
-                    <span className="text-[10px] font-bold text-brand-text tnum">
+                    <span className="text-2xs font-bold text-brand-text tnum">
                         {step >= 2 ? '248 pts' : '207 pts'}
                     </span>
                 </Row>
 
                 <Row on={step >= 1}>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Put on sale #1042
                     </span>
-                    <span className="text-[10px] font-bold text-brand-text tnum">{money(411)}</span>
+                    <span className="text-2xs font-bold text-brand-text tnum">{money(411)}</span>
                 </Row>
 
                 <Row on={step >= 2} tone="ok">
-                    <Tick className="w-4 h-4 text-[9px]" />
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0">
+                    <Tick className="w-4 h-4 text-2xs" />
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0">
                         41 points earned — 1 for every {money(10)}
                     </span>
                 </Row>
 
                 <Row on={step >= 3} tone="lead">
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">
                         Receipt sent on WhatsApp
                     </span>
-                    <span className="text-[9px] font-bold text-primary">Delivered</span>
+                    <span className="text-2xs font-bold text-primary">Delivered</span>
                 </Row>
 
                 <p
-                    className={`text-[10px] text-brand-text-muted px-1 transition-opacity duration-500 ${
+                    className={`text-2xs text-brand-text-muted px-1 transition-opacity duration-500 ${
                         step >= 4 ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
@@ -451,8 +451,8 @@ export const DocsVisual: React.FC = () => {
             <div className="min-h-[196px] space-y-1.5">
                 {STAGES.map((s, i) => (
                     <Row key={s.k} on={step >= i} tone={step === i ? s.tone : 'plain'}>
-                        <span className="text-[11px] font-bold text-brand-text w-28 shrink-0 truncate">{s.k}</span>
-                        <span className="text-[10px] text-brand-text-muted flex-1 min-w-0 truncate">{s.v}</span>
+                        <span className="text-xs font-bold text-brand-text w-28 shrink-0 truncate">{s.k}</span>
+                        <span className="text-2xs text-brand-text-muted flex-1 min-w-0 truncate">{s.v}</span>
                     </Row>
                 ))}
             </div>
@@ -490,38 +490,38 @@ export const HospitalityVisual: React.FC = () => {
         >
             <div className="min-h-[196px] space-y-1.5">
                 <Row tone={step === 0 ? 'lead' : 'plain'}>
-                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-[9px] font-bold grid place-items-center shrink-0 tnum">2</span>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">Mosi 375ml</span>
-                    <span className="text-[11px] font-bold text-brand-text tnum">{money(40)}</span>
+                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-2xs font-bold grid place-items-center shrink-0 tnum">2</span>
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">Mosi 375ml</span>
+                    <span className="text-xs font-bold text-brand-text tnum">{money(40)}</span>
                 </Row>
 
                 <Row on={step >= 1}>
-                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-[9px] font-bold grid place-items-center shrink-0 tnum">1</span>
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0 truncate">Chicken &amp; nshima</span>
-                    <span className="text-[11px] font-bold text-brand-text tnum">{money(85)}</span>
+                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-2xs font-bold grid place-items-center shrink-0 tnum">1</span>
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0 truncate">Chicken &amp; nshima</span>
+                    <span className="text-xs font-bold text-brand-text tnum">{money(85)}</span>
                 </Row>
 
                 <Row on={step >= 2} tone="plain">
-                    <span className="text-[10px] font-bold text-brand-text-muted flex-1 min-w-0 truncate">
+                    <span className="text-2xs font-bold text-brand-text-muted flex-1 min-w-0 truncate">
                         T-bone — marked sold out, off the menu
                     </span>
                 </Row>
 
                 <div className={`transition-all duration-300 ${step >= 3 ? 'opacity-100' : 'opacity-0 translate-y-1'}`}>
                     <div className={`rounded-lg border px-2.5 py-2 ${ringing ? 'border-sp-orange bg-sp-orange/10' : 'border-success/30 bg-success/10'}`}>
-                        <p className="text-[10px] font-bold text-brand-text">
+                        <p className="text-2xs font-bold text-brand-text">
                             {ringing ? 'Table 4 scanned the code and ordered' : 'Added to the table'}
                         </p>
-                        <p className="text-[10px] text-brand-text-muted mt-0.5">
+                        <p className="text-2xs text-brand-text-muted mt-0.5">
                             1 × Chips · 2 × Coke — {money(62)}
                         </p>
                     </div>
                 </div>
 
                 <Row on={step >= 5} tone="ok">
-                    <Tick className="w-4 h-4 text-[9px]" />
-                    <span className="text-[11px] font-bold text-brand-text flex-1 min-w-0">Bill settled</span>
-                    <span className="text-[11px] font-extrabold text-brand-text tnum">{money(187)}</span>
+                    <Tick className="w-4 h-4 text-2xs" />
+                    <span className="text-xs font-bold text-brand-text flex-1 min-w-0">Bill settled</span>
+                    <span className="text-xs font-extrabold text-brand-text tnum">{money(187)}</span>
                 </Row>
             </div>
         </Screen>
@@ -562,11 +562,11 @@ export const RoomsVisual: React.FC = () => {
                     const taken = r.state === 'Occupied' || (i === 1 && step >= 2);
                     return (
                         <Row key={r.n} on tone={i === 1 && step >= 1 ? 'lead' : 'plain'}>
-                            <span className="text-[11px] font-bold text-brand-text w-20 shrink-0">{r.n}</span>
-                            <span className="text-[10px] text-brand-text-muted flex-1 min-w-0">
+                            <span className="text-xs font-bold text-brand-text w-20 shrink-0">{r.n}</span>
+                            <span className="text-2xs text-brand-text-muted flex-1 min-w-0">
                                 {money(r.rate)} a night
                             </span>
-                            <span className={`text-[9px] font-bold ${taken ? 'text-warning' : 'text-success'}`}>
+                            <span className={`text-2xs font-bold ${taken ? 'text-warning' : 'text-success'}`}>
                                 {taken ? 'Taken' : 'Free'}
                             </span>
                         </Row>
@@ -574,21 +574,21 @@ export const RoomsVisual: React.FC = () => {
                 })}
 
                 <Row on={step >= 2} tone="plain">
-                    <span className="text-[10px] text-brand-text-muted flex-1 min-w-0 truncate">
+                    <span className="text-2xs text-brand-text-muted flex-1 min-w-0 truncate">
                         Mr Phiri · 2 nights · Room 2
                     </span>
-                    <span className="text-[10px] font-bold text-brand-text tnum">{money(900)}</span>
+                    <span className="text-2xs font-bold text-brand-text tnum">{money(900)}</span>
                 </Row>
 
                 <Row on={step >= 3} tone="ok">
-                    <Tick className="w-4 h-4 text-[9px]" />
-                    <span className="text-[11px] font-semibold text-brand-text flex-1 min-w-0">
+                    <Tick className="w-4 h-4 text-2xs" />
+                    <span className="text-xs font-semibold text-brand-text flex-1 min-w-0">
                         Paid at check-in, not on the way out
                     </span>
                 </Row>
 
                 <p
-                    className={`text-[10px] text-brand-text-muted px-1 transition-opacity duration-500 ${
+                    className={`text-2xs text-brand-text-muted px-1 transition-opacity duration-500 ${
                         step >= 4 ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
@@ -631,25 +631,25 @@ export const ReportsVisual: React.FC = () => {
 
                 <div className="mt-2 space-y-1.5">
                     <Row on={step >= 1}>
-                        <span className="text-[10px] text-brand-text-muted w-24 shrink-0">Best seller</span>
-                        <span className="text-[10px] font-semibold text-brand-text flex-1 min-w-0 truncate">Mealie meal 25kg · 9</span>
+                        <span className="text-2xs text-brand-text-muted w-24 shrink-0">Best seller</span>
+                        <span className="text-2xs font-semibold text-brand-text flex-1 min-w-0 truncate">Mealie meal 25kg · 9</span>
                     </Row>
                     <Row on={step >= 1}>
-                        <span className="text-[10px] text-brand-text-muted w-24 shrink-0">Best margin</span>
-                        <span className="text-[10px] font-semibold text-brand-text flex-1 min-w-0 truncate">Bread · 28%</span>
+                        <span className="text-2xs text-brand-text-muted w-24 shrink-0">Best margin</span>
+                        <span className="text-2xs font-semibold text-brand-text flex-1 min-w-0 truncate">Bread · 28%</span>
                     </Row>
                     <Row on={step >= 2}>
-                        <span className="text-[10px] text-brand-text-muted w-24 shrink-0">Dead stock</span>
-                        <span className="text-[10px] font-semibold text-warning flex-1 min-w-0 truncate">4 lines unsold in 90 days</span>
+                        <span className="text-2xs text-brand-text-muted w-24 shrink-0">Dead stock</span>
+                        <span className="text-2xs font-semibold text-warning flex-1 min-w-0 truncate">4 lines unsold in 90 days</span>
                     </Row>
                 </div>
 
                 <div className={`mt-2 transition-opacity duration-500 ${step >= 3 ? 'opacity-100' : 'opacity-0'}`}>
                     <div className="rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-2">
-                        <p className="text-[10px] font-bold text-brand-text">
+                        <p className="text-2xs font-bold text-brand-text">
                             “Which day last month did I make the most?”
                         </p>
-                        <p className="text-[10px] text-brand-text-muted mt-0.5">
+                        <p className="text-2xs text-brand-text-muted mt-0.5">
                             Asked in your own words. Answered from your own figures.
                         </p>
                     </div>
@@ -686,8 +686,8 @@ export const DevicesVisual: React.FC = () => {
                 {DEVICES.map((d, i) => (
                     <div key={d.name} className={`transition-all duration-500 ${step >= i ? 'opacity-100' : 'opacity-0 translate-y-2'}`}>
                         <div className="flex items-baseline gap-2">
-                            <span className="text-[11px] font-bold text-brand-text flex-1 min-w-0 truncate">{d.name}</span>
-                            <span className="text-[9px] text-brand-text-muted">{d.line}</span>
+                            <span className="text-xs font-bold text-brand-text flex-1 min-w-0 truncate">{d.name}</span>
+                            <span className="text-2xs text-brand-text-muted">{d.line}</span>
                         </div>
                         <div className="mt-1.5">
                             <Bar pct={step >= i ? 100 : 0} tone={step >= 3 ? 'ok' : 'lead'} />
@@ -696,7 +696,7 @@ export const DevicesVisual: React.FC = () => {
                 ))}
 
                 <p
-                    className={`text-[10px] text-brand-text-muted px-1 pt-1 transition-opacity duration-500 ${
+                    className={`text-2xs text-brand-text-muted px-1 pt-1 transition-opacity duration-500 ${
                         step >= 3 ? 'opacity-100' : 'opacity-0'
                     }`}
                 >
@@ -755,7 +755,7 @@ export const PlansVisual: React.FC = () => {
                 )}
 
                 {failed && (
-                    <p className="text-[11px] text-brand-text-muted py-8 text-center">
+                    <p className="text-xs text-brand-text-muted py-8 text-center">
                         Today's prices are on the pricing page.
                     </p>
                 )}
@@ -764,23 +764,23 @@ export const PlansVisual: React.FC = () => {
                     {ordered.map((p, i) => (
                         <Row key={p.id} on={step >= i} tone={p.isPopular ? 'lead' : 'plain'}>
                             <span className="flex-1 min-w-0">
-                                <span className="block text-[11px] font-extrabold text-brand-text truncate">
+                                <span className="block text-xs font-extrabold text-brand-text truncate">
                                     {p.name}
                                     {p.isPopular && (
-                                        <span className="ml-1.5 px-1.5 py-px rounded bg-sp-orange text-white text-[8px] font-bold uppercase tracking-wider align-middle">
+                                        <span className="ml-1.5 px-1.5 py-px rounded bg-sp-orange text-white text-2xs font-bold uppercase tracking-wider align-middle">
                                             Most shops
                                         </span>
                                     )}
                                 </span>
                                 {/* Blown up to fill a frame, a clipped sentence reads as a
                                     bug rather than as a space-saving. Two lines, then stop. */}
-                                <span className="block text-[9px] text-brand-text-muted leading-snug line-clamp-2">{p.description}</span>
+                                <span className="block text-2xs text-brand-text-muted leading-snug line-clamp-2">{p.description}</span>
                             </span>
                             <span className="text-right shrink-0">
                                 <span className="block text-sm font-extrabold text-brand-text tnum">
                                     {p.currency || 'ZMW'} {p.price.toLocaleString()}
                                 </span>
-                                <span className="block text-[8px] text-brand-text-muted">/ shop / month</span>
+                                <span className="block text-2xs text-brand-text-muted">/ shop / month</span>
                             </span>
                         </Row>
                     ))}
@@ -788,7 +788,7 @@ export const PlansVisual: React.FC = () => {
 
                 {ordered.length > 0 && (
                     <p
-                        className={`mt-2 text-[10px] text-brand-text-muted px-1 transition-opacity duration-500 ${
+                        className={`mt-2 text-2xs text-brand-text-muted px-1 transition-opacity duration-500 ${
                             step >= 3 ? 'opacity-100' : 'opacity-0'
                         }`}
                     >

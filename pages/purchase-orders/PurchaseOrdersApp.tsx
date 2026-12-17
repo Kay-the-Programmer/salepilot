@@ -285,7 +285,7 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
           <div className="sp-fade-in">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-2xl md:text-[28px] font-bold m3-text-on-surface">Quick order lists</h2>
+                <h2 className="text-2xl md:text-3xl font-bold m3-text-on-surface">Quick order lists</h2>
                 <p className="text-sm m3-text-on-surface-variant">Jot down what to order — no supplier or catalogue needed.</p>
               </div>
               <button onClick={addList} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold m3-bg-primary m3-text-on-primary shadow active:scale-95 transition">
@@ -306,7 +306,7 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
                       <span className="w-11 h-11 rounded-lg m3-bg-primary-fixed m3-text-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined">checklist</span></span>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold m3-text-on-surface truncate">{l.title}</p>
-                        <p className="text-[11px] m3-text-on-surface-variant">{l.items.length} item{l.items.length === 1 ? '' : 's'} · {done}/{l.items.length} checked{l.importedAt ? ' · imported' : ''}</p>
+                        <p className="text-xs m3-text-on-surface-variant">{l.items.length} item{l.items.length === 1 ? '' : 's'} · {done}/{l.items.length} checked{l.importedAt ? ' · imported' : ''}</p>
                       </div>
                       <span className="text-sm font-bold m3-text-on-surface">{fmt(listTotal(l))}</span>
                       <span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 20 }}>chevron_right</span>
@@ -340,7 +340,7 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className={`text-sm font-medium m3-text-on-surface truncate ${it.checked ? 'line-through opacity-60' : ''}`}>{it.name}</p>
-                        <p className="text-[11px] m3-text-on-surface-variant">{it.quantity} × {fmt(it.price)}</p>
+                        <p className="text-xs m3-text-on-surface-variant">{it.quantity} × {fmt(it.price)}</p>
                       </div>
                       <span className="text-sm font-semibold m3-text-on-surface">{fmt(it.price * it.quantity)}</span>
                       <button onClick={() => deleteItem(it.id)} className="m3-text-on-surface-variant hover:m3-text-error transition"><span className="material-symbols-outlined" style={{ fontSize: 20 }}>close</span></button>
@@ -353,15 +353,15 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
             {/* add item */}
             <form onSubmit={addItem} className="m3-bg-surface-container rounded-2xl p-3 mb-4 flex flex-wrap items-end gap-2">
               <div className="flex-1 min-w-[140px]">
-                <label className="text-[11px] font-semibold uppercase tracking-wide m3-text-on-surface-variant">Item</label>
+                <label className="text-xs font-semibold uppercase tracking-wide m3-text-on-surface-variant">Item</label>
                 <input value={itemName} onChange={(e) => setItemName(e.target.value)} placeholder="e.g. Sugar 1kg" className="mt-1 w-full h-11 px-3 rounded-xl m3-bg-surface-lowest border m3-border-outline-variant outline-none text-sm m3-text-on-surface m3-placeholder" />
               </div>
               <div className="w-16">
-                <label className="text-[11px] font-semibold uppercase tracking-wide m3-text-on-surface-variant">Qty</label>
+                <label className="text-xs font-semibold uppercase tracking-wide m3-text-on-surface-variant">Qty</label>
                 <input value={itemQty} onChange={(e) => setItemQty(e.target.value)} type="number" min="1" className="mt-1 w-full h-11 px-2 rounded-xl m3-bg-surface-lowest border m3-border-outline-variant outline-none text-sm m3-text-on-surface text-center" />
               </div>
               <div className="w-24">
-                <label className="text-[11px] font-semibold uppercase tracking-wide m3-text-on-surface-variant">Price</label>
+                <label className="text-xs font-semibold uppercase tracking-wide m3-text-on-surface-variant">Price</label>
                 <input value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} type="number" min="0" step="0.01" placeholder="0.00" className="mt-1 w-full h-11 px-2 rounded-xl m3-bg-surface-lowest border m3-border-outline-variant outline-none text-sm m3-text-on-surface" />
               </div>
               <button type="submit" className="h-11 px-4 rounded-xl m3-bg-primary m3-text-on-primary font-semibold active:scale-95 transition flex items-center gap-1"><span className="material-symbols-outlined" style={{ fontSize: 18 }}>add</span>Add</button>
@@ -369,10 +369,10 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
 
             {/* How it works — the list → inventory → purchase order procedure */}
             <div className="m3-bg-surface-container rounded-2xl p-4 mb-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 flex items-center gap-1.5">
                 <span className="material-symbols-outlined" style={{ fontSize: 16 }}>route</span> How it works
               </p>
-              <ol className="space-y-1.5 text-[12px] m3-text-on-surface-variant">
+              <ol className="space-y-1.5 text-xs m3-text-on-surface-variant">
                 <li><b className="m3-text-on-surface">1 · Build the list</b> — add each item with its quantity and unit cost; the estimated total updates as you type.</li>
                 <li><b className="m3-text-on-surface">2 · Import to inventory</b> (optional) — creates the items as products so stock can be tracked. Items you already stock are skipped, never duplicated.</li>
                 <li><b className="m3-text-on-surface">3 · Create purchase order</b> — drafts a PO from the items that are in your inventory (import first so every line is included). Choose a supplier under Orders, place it, then Receive on delivery to update stock.</li>
@@ -392,7 +392,7 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
               <span className="material-symbols-outlined" style={{ fontSize: 20 }}>inventory</span>
               {importing ? 'Importing…' : 'Import to inventory'}
             </button>
-            <p className="text-[11px] m3-text-on-surface-variant text-center mt-2">
+            <p className="text-xs m3-text-on-surface-variant text-center mt-2">
               Adds every item as a product in your inventory.
             </p>
 
@@ -406,12 +406,12 @@ const PurchaseOrdersApp: React.FC<PurchaseOrdersAppProps> = ({ products, categor
               {selected.exportedPoNumber ? 'Create another purchase order' : 'Create purchase order'}
             </button>
             {selected.exportedPoNumber ? (
-              <p className="text-[11px] m3-text-primary text-center mt-2 flex items-center justify-center gap-1">
+              <p className="text-xs m3-text-primary text-center mt-2 flex items-center justify-center gap-1">
                 <span className="material-symbols-outlined" style={{ fontSize: 14 }}>check_circle</span>
                 Exported to {selected.exportedPoNumber}
               </p>
             ) : (
-              <p className="text-[11px] m3-text-on-surface-variant text-center mt-2">
+              <p className="text-xs m3-text-on-surface-variant text-center mt-2">
                 Drafts a purchase order from items in your inventory — choose a supplier under Orders and place it.
               </p>
             )}

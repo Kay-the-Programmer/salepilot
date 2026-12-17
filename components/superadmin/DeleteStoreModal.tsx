@@ -70,7 +70,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
             <div className="w-full max-w-lg rounded-xl bg-surface border border-danger/40 shadow-xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-brand-border">
                     <h2 className="text-base font-bold text-danger">Delete this store permanently</h2>
-                    <p className="text-[11px] text-brand-text-muted mt-1">
+                    <p className="text-xs text-brand-text-muted mt-1">
                         This cannot be undone.
                     </p>
                 </div>
@@ -86,7 +86,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                                 <p className="text-sm font-bold text-brand-text">
                                     {preview.totalRows.toLocaleString()} records across {preview.tables.length} tables
                                 </p>
-                                <ul className="mt-2 space-y-0.5 text-[11px] text-brand-text-muted">
+                                <ul className="mt-2 space-y-0.5 text-xs text-brand-text-muted">
                                     {preview.tables.slice(0, 8).map(t => (
                                         <li key={t.table} className="flex justify-between gap-3">
                                             <span className="truncate">{t.table.replace(/_/g, ' ')}</span>
@@ -98,7 +98,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                                     )}
                                 </ul>
                                 {preview.fileUrls.length > 0 && (
-                                    <p className="mt-2 text-[11px] text-brand-text-muted">
+                                    <p className="mt-2 text-xs text-brand-text-muted">
                                         {preview.fileUrls.length} uploaded image
                                         {preview.fileUrls.length === 1 ? '' : 's'} will also be removed.
                                     </p>
@@ -108,7 +108,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                             {/* The consequence nobody expects, so it gets its own box. */}
                             {(preview.usersOrphaned.length > 0 || preview.usersRepointed.length > 0) && (
                                 <div className="rounded-lg border border-brand-border p-3 space-y-2">
-                                    <p className="text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                                    <p className="text-xs font-black uppercase tracking-wider text-brand-text-muted">
                                         People
                                     </p>
                                     {preview.usersOrphaned.length > 0 && (
@@ -118,7 +118,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                                                 {preview.usersOrphaned.length === 1 ? '' : 's'} will be left with no
                                                 store. They keep their login and can set up a new one.
                                             </p>
-                                            <p className="text-[11px] text-brand-text-muted truncate">
+                                            <p className="text-xs text-brand-text-muted truncate">
                                                 {preview.usersOrphaned.map(u => u.email).join(', ')}
                                             </p>
                                         </div>
@@ -138,7 +138,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                                     onChange={e => setArchive(e.target.checked)} />
                                 <span className="text-xs text-brand-text">
                                     Save a copy of everything first
-                                    <span className="block text-[11px] text-brand-text-muted">
+                                    <span className="block text-xs text-brand-text-muted">
                                         Written to the server, never published. Leave this on unless the
                                         store is being erased because someone asked to be forgotten —
                                         then a copy is the one thing you must not keep.
@@ -147,7 +147,7 @@ const DeleteStoreModal: React.FC<DeleteStoreModalProps> = ({
                             </label>
 
                             <div>
-                                <label className="block text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="confirm-store-name">
+                                <label className="block text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="confirm-store-name">
                                     Type <span className="text-brand-text">{storeName}</span> to confirm
                                 </label>
                                 <input

@@ -395,7 +395,7 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
             <LodgeShell active={section} user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
                 <div className="ak-page lodge-locked">
                     <Icon name="hotel" size={52} />
-                    <h1 className="ak-empty__title" style={{ fontSize: '1.375rem' }}>Rooms and bookings</h1>
+                    <h1 className="ak-empty__title" style={{ fontSize: 'var(--fs-xl)' }}>Rooms and bookings</h1>
                     <p className="ak-empty__body" style={{ maxWidth: 430 }}>
                         Let rooms by the night without ever double-booking one: your rooms and their rates,
                         who is arriving and who is leaving, check a guest in and out, and what the rooms earned

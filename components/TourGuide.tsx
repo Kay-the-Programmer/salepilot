@@ -115,7 +115,7 @@ export default function TourGuide({ user, run: forceRun, onTourEnd }: TourGuideP
             content: (
                 <div>
                     <h3 className="font-extrabold text-lg mb-2">Till menu</h3>
-                    <p>Open the menu to view <strong>Sales History</strong>, process refunds, recall <strong>Held Sales</strong>, or replay this guide.</p>
+                    <p>Switch between the <strong>Till</strong>, <strong>Orders</strong> and <strong>History</strong> (refunds live there) with the tabs at the top. This menu holds <strong>Held Sales</strong>, the cash drawer, printer and scanner settings, and this guide.</p>
                 </div>
             ),
             placement: 'bottom',
@@ -161,7 +161,7 @@ export default function TourGuide({ user, run: forceRun, onTourEnd }: TourGuideP
                     backgroundColor: SP_NAVY,
                     borderRadius: 10,
                     fontWeight: 700,
-                    fontSize: 14,
+                    fontSize: 'var(--fs-sm)',
                     padding: '10px 18px',
                 },
                 buttonBack: { color: SP_MUTED, fontWeight: 600, marginRight: 8 },

@@ -48,7 +48,7 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
                 <div className="crm-insight-card">
                     <div className="crm-insight-card__top">
                         <span className="crm-insight-card__iconbox"><Icon name="payments" size={24} fill={1} /></span>
-                        <span className="crm-stat__trend crm-stat__trend--p" style={{ fontSize: 13 }}>
+                        <span className="crm-stat__trend crm-stat__trend--p" style={{ fontSize: 'var(--fs-sm)' }}>
                             <Icon name="trending_up" size={16} /> Lifetime
                         </span>
                     </div>
@@ -61,7 +61,7 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
                 {/* Growth chart */}
                 <div className="crm-insight-card crm-seg__span2">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <h3 style={{ fontSize: 14, fontWeight: 700, margin: 0 }}>Customer Growth</h3>
+                        <h3 style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, margin: 0 }}>Customer Growth</h3>
                         <div className="crm-legend">
                             <span><i style={{ background: 'var(--c-primary)' }} /> New</span>
                             <span><i style={{ background: 'var(--c-secondary-fixed-dim)' }} /> Returning</span>
@@ -85,7 +85,7 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
             <div className="crm-seg crm-seg--2">
                 <div className="crm-insight-card">
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                        <h3 className="crm-panel__title" style={{ fontSize: 20 }}>Top Segments</h3>
+                        <h3 className="crm-panel__title" style={{ fontSize: 'var(--fs-lg)' }}>Top Segments</h3>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                         <div className="crm-segrow">

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { SubNav } from './SubNav';
 import { Icon } from '../crm/CrmBits';
 import './appkit.css';
 
@@ -228,23 +229,10 @@ export function Segmented<T extends string>({ options, value, onChange, ariaLabe
     onChange: (id: T) => void;
     ariaLabel: string;
 }) {
-    return (
-        <div className="ak-segmented" role="tablist" aria-label={ariaLabel}>
-            {options.map(o => (
-                <button
-                    key={o.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={value === o.id}
-                    className={`ak-seg${value === o.id ? ' is-on' : ''}`}
-                    onClick={() => onChange(o.id)}
-                >
-                    {o.label}
-                    {o.count !== undefined && o.count > 0 && <span className="ak-seg__count"> {o.count}</span>}
-                </button>
-            ))}
-        </div>
-    );
+    // One look for every tab row in the app: compact, scrolls sideways on a
+    // phone instead of wrapping, dark-safe. Not sticky: these sit inside
+    // toolbars and sheets that are too short to pin in.
+    return <SubNav items={options} value={value} onChange={onChange} ariaLabel={ariaLabel} sticky={false} className="sp-subnav--flush" />;
 }
 
 /* ------------------------------------------------------------------ search */

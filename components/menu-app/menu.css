@@ -55,7 +55,7 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    font-size: .9375rem;
+    font-size: var(--fs-base);
     font-weight: 800;
     color: var(--c-on-surface);
 }
@@ -68,7 +68,7 @@
     border-radius: 999px;
     background: var(--c-surface-container);
     text-align: center;
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: var(--c-on-surface-variant);
@@ -143,7 +143,7 @@
 
 .menu-items__none {
     padding: 16px 14px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     color: var(--c-on-surface-variant);
 }
@@ -161,7 +161,7 @@
     border: 1px solid transparent;
     border-radius: 10px;
     font-family: inherit;
-    font-size: .9375rem;
+    font-size: var(--fs-base);
     color: var(--c-on-surface);
 }
 
@@ -196,7 +196,7 @@
 
 .menu-item-money__unit {
     flex: none;
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--c-on-surface-variant);
 }
@@ -220,7 +220,7 @@
     border-radius: 999px;
     background: transparent;
     font-family: inherit;
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     white-space: nowrap;
     color: var(--c-on-surface-variant);
@@ -362,7 +362,7 @@
     border-radius: 12px;
 }
 
-.menu-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.menu-preview table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 
 .menu-preview th,
 .menu-preview td {
@@ -389,7 +389,7 @@
     border: 1px solid color-mix(in srgb, var(--c-error) 24%, transparent);
 }
 
-.menu-rejected ul { margin-top: 6px; font-size: 13px; }
+.menu-rejected ul { margin-top: 6px; font-size: var(--fs-sm); }
 
 .menu-rejected li { padding: 2px 0; }
 
@@ -475,7 +475,7 @@
     border-radius: 10px;
     border: 1px solid var(--brand-border, #e2e8f0);
     background: var(--surface, #fff);
-    font-size: 13px;
+    font-size: var(--fs-sm);
     line-height: 1.4;
     color: var(--brand-text-muted, #434651);
 }

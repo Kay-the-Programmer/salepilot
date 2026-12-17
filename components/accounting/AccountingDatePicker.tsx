@@ -88,7 +88,7 @@ const AccountingDatePicker: React.FC<{ value: DateRange; onChange: (r: DateRange
             <div className="border-t m3-border-outline-variant my-2" />
 
             <div className="px-1 pb-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider m3-text-on-surface-variant mb-1.5">Custom range</p>
+              <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant mb-1.5">Custom range</p>
               <div className="grid grid-cols-2 gap-2">
                 <input type="date" value={customStart} max={customEnd} onChange={e => setCustomStart(e.target.value)} className={dateInput} />
                 <input type="date" value={customEnd} min={customStart} onChange={e => setCustomEnd(e.target.value)} className={dateInput} />

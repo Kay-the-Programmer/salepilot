@@ -54,7 +54,7 @@ export const ProcureDashboard: React.FC<ProcureDashboardProps> = ({ overview, st
                     <span className="proc-metric__icon proc-metric__icon--s"><Icon name="pending_actions" size={24} /></span>
                     <div>
                         <p className="proc-metric__label">Awaiting Receipt</p>
-                        <p className="proc-metric__value">{awaitingReceiptItems.toLocaleString()} <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--c-outline)' }}>units</span></p>
+                        <p className="proc-metric__value">{awaitingReceiptItems.toLocaleString()} <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 400, color: 'var(--c-outline)' }}>units</span></p>
                         <p className="proc-metric__sub">across {awaitingReceiptOrders} order{awaitingReceiptOrders === 1 ? '' : 's'}</p>
                     </div>
                 </button>
@@ -149,7 +149,7 @@ export const ProcureDashboard: React.FC<ProcureDashboardProps> = ({ overview, st
                                 </div>
                             </div>
                             {reorderCount > 0 && (
-                                <button className="crm-btn crm-btn--primary" type="button" onClick={onAutoReorder} style={{ padding: '8px 14px', fontSize: 13 }}>
+                                <button className="crm-btn crm-btn--primary" type="button" onClick={onAutoReorder} style={{ padding: '8px 14px', fontSize: 'var(--fs-sm)' }}>
                                     Buy stock
                                 </button>
                             )}
@@ -168,7 +168,7 @@ export const ProcureDashboard: React.FC<ProcureDashboardProps> = ({ overview, st
                                 </div>
                             </div>
                             {awaitingReceiptOrders > 0 && (
-                                <button className="crm-btn crm-btn--tonal" type="button" onClick={onViewOrders} style={{ padding: '8px 14px', fontSize: 13 }}>Receive</button>
+                                <button className="crm-btn crm-btn--tonal" type="button" onClick={onViewOrders} style={{ padding: '8px 14px', fontSize: 'var(--fs-sm)' }}>Receive</button>
                             )}
                         </div>
 

@@ -195,7 +195,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                     ) : (
                         <>
                             <div className="rounded-lg border border-brand-border p-3">
-                                <p className="text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1">Printer</p>
+                                <p className="text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1">Printer</p>
 
                                 {status.transport ? (
                                     <div className="flex items-center justify-between gap-3">
@@ -206,7 +206,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                             />
                                             <span className="truncate text-sm font-semibold text-brand-text">{status.label}</span>
                                             {status.batteryPercent !== null && (
-                                                <span className={`shrink-0 text-[11px] font-bold ${lowBattery ? 'text-danger' : 'text-brand-text-muted'}`}>
+                                                <span className={`shrink-0 text-xs font-bold ${lowBattery ? 'text-danger' : 'text-brand-text-muted'}`}>
                                                     {status.batteryPercent}%
                                                 </span>
                                             )}
@@ -230,13 +230,13 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                 )}
 
                                 {status.needsReconnect && (
-                                    <p className="mt-2 rounded-md bg-amber-50 dark:bg-amber-400/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-100">
+                                    <p className="mt-2 rounded-md bg-amber-50 dark:bg-amber-400/10 px-2 py-1.5 text-xs text-amber-800 dark:text-amber-100">
                                         Saved, but this browser needs one tap to open the link again after a
                                         refresh. Tap <strong>Reconnect</strong> before the first sale.
                                     </p>
                                 )}
                                 {lowBattery && (
-                                    <p className="mt-2 rounded-md bg-danger-muted px-2 py-1.5 text-[11px] text-danger">
+                                    <p className="mt-2 rounded-md bg-danger-muted px-2 py-1.5 text-xs text-danger">
                                         Battery is low. A pocket printer drops the connection mid-receipt when
                                         it runs flat — charge it before the shift.
                                     </p>
@@ -262,7 +262,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                         </button>
                                     )}
                                 </div>
-                                <p className="mt-2 text-[11px] text-brand-text-muted">
+                                <p className="mt-2 text-xs text-brand-text-muted">
                                     Pocket and mobile printers connect over Bluetooth — switch the printer on,
                                     then pick it by name. Counter printers on a cable are usually USB; choose
                                     serial if the printer shows up as a COM port instead.
@@ -270,7 +270,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                             </div>
 
                             <div>
-                                <p className="text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1.5">Paper width</p>
+                                <p className="text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1.5">Paper width</p>
                                 <div className="flex gap-2">
                                     {([58, 80] as PaperWidth[]).map(w => (
                                         <button key={w} type="button" onClick={() => setPaper(w)}
@@ -279,7 +279,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                         </button>
                                     ))}
                                 </div>
-                                <p className="mt-1.5 text-[11px] text-brand-text-muted">
+                                <p className="mt-1.5 text-xs text-brand-text-muted">
                                     Set this to the roll actually loaded — pocket printers are almost always
                                     58&nbsp;mm. An 80&nbsp;mm layout on a 58&nbsp;mm roll loses the right-hand
                                     column, which is where the prices are.
@@ -290,7 +290,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                 <input type="checkbox" checked={drawer} onChange={e => setDrawer(e.target.checked)} className="mt-0.5" />
                                 <span className="text-sm text-brand-text">
                                     Open the cash drawer on each receipt
-                                    <span className="block text-[11px] text-brand-text-muted">
+                                    <span className="block text-xs text-brand-text-muted">
                                         Only works for a drawer wired to the printer&rsquo;s RJ11 port.
                                     </span>
                                 </span>
@@ -302,7 +302,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                         or a browser that cannot drive one — is exactly the till that
                         wants to stop being shown the receipt after every sale. */}
                     <div className="rounded-lg border border-brand-border p-3">
-                        <p className="text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1.5">After each sale</p>
+                        <p className="text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1.5">After each sale</p>
                         <div className="space-y-1.5">
                             {([
                                 { v: 'ask' as const, label: 'Offer the receipt', hint: 'The sale-complete notice has a Receipt button to print or share it. The till does not wait.' },
@@ -319,7 +319,7 @@ const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onC
                                     />
                                     <span className="text-sm text-brand-text">
                                         {opt.label}
-                                        <span className="block text-[11px] text-brand-text-muted">{opt.hint}</span>
+                                        <span className="block text-xs text-brand-text-muted">{opt.hint}</span>
                                     </span>
                                 </label>
                             ))}

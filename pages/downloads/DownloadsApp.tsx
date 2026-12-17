@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SubNav } from '../../components/standalone/SubNav';
 import { useNavigate } from 'react-router-dom';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import { useToast } from '../../contexts/ToastContext';
@@ -122,19 +123,13 @@ const DownloadsApp: React.FC = () => {
                     </header>
 
                     {availablePlatforms.length > 1 && (
-                        <div className="downloads-tabs" role="tablist" aria-label="Choose your operating system">
-                            {availablePlatforms.map(p => (
-                                <button
-                                    key={p}
-                                    role="tab"
-                                    aria-selected={platform === p}
-                                    className={`downloads-tab${platform === p ? ' is-active' : ''}`}
-                                    onClick={() => setPlatform(p)}
-                                >
-                                    {PLATFORM_LABEL[p]}
-                                </button>
-                            ))}
-                        </div>
+                        <SubNav
+                            items={availablePlatforms.map(p => ({ id: p, label: PLATFORM_LABEL[p] }))}
+                            value={platform}
+                            onChange={setPlatform}
+                            ariaLabel="Choose your operating system"
+                            sticky={false}
+                        />
                     )}
 
                     {loading ? (

@@ -26,7 +26,7 @@ export const KpiRow: React.FC<{ kpis: Kpi[] }> = ({ kpis }) => (
             return (
                 <div key={kpi.label} className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                     <div className="flex items-center justify-between mb-2">
-                        <span className={`text-[11px] font-semibold uppercase tracking-widest ${kpi.accent}`}>{kpi.label}</span>
+                        <span className={`text-xs font-semibold uppercase tracking-widest ${kpi.accent}`}>{kpi.label}</span>
                         <Icon className={`w-5 h-5 ${kpi.accent} opacity-70`} />
                     </div>
                     <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{kpi.value}</div>

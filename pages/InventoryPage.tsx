@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Product, Category, Supplier, StoreSettings, User, Account, PurchaseOrder } from '../types';
 
 import ProductList from '../components/ProductList';
@@ -182,10 +182,21 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      * once, because picking a second product from the palette while already on
      * this page changes the URL without remounting.
      */
-    const { search } = useLocation();
+    const { search, state: locationState } = useLocation();
+    const navigate = useNavigate();
+    // The product the URL last opened. When the URL loses it — the phone's
+    // back gesture, the browser's Back button — the detail closes with it,
+    // instead of Back throwing the user out of Inventory altogether.
+    const urlProductRef = useRef<string | null>(null);
     useEffect(() => {
         const id = new URLSearchParams(search).get('product');
-        if (id) setSelectedProductId(id);
+        if (id) {
+            urlProductRef.current = id;
+            setSelectedProductId(id);
+        } else if (urlProductRef.current) {
+            urlProductRef.current = null;
+            setSelectedProductId(null);
+        }
     }, [search]);
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [detailIsLoading, setDetailIsLoading] = useState(false);
@@ -541,6 +552,13 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         setSelectedProductId(product.id);
         setIsEditingProduct(false);
         setEditingProduct(null);
+        // Give the detail its own history entry so Back returns to the list.
+        // Switching between products (desktop split view) replaces it instead
+        // of stacking one entry per product.
+        const params = new URLSearchParams(search);
+        const hadProduct = params.has('product');
+        params.set('product', product.id);
+        navigate({ search: `?${params}` }, { replace: hadProduct, state: { fromList: true } });
     };
 
     const handleSelectCategory = (categoryId: string) => {
@@ -548,6 +566,17 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     };
 
     const handleBackToList = () => {
+        const params = new URLSearchParams(search);
+        if (params.has('product')) {
+            urlProductRef.current = null;
+            if ((locationState as { fromList?: boolean } | null)?.fromList) {
+                navigate(-1); // pop the entry the list pushed, so Forward/Back stay sane
+            } else {
+                params.delete('product');
+                const rest = params.toString();
+                navigate({ search: rest ? `?${rest}` : '' }, { replace: true });
+            }
+        }
         setSelectedProductId(null);
         setSelectedCategoryId(null);
         setSearchTerm('');
@@ -829,7 +858,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     );
 
     return (
-        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col overflow-hidden relative selection:bg-primary/30`}>
+        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col max-md:overflow-clip md:overflow-hidden relative selection:bg-primary/30`}>
             {/* Skip to content link for accessibility */}
             <a
                 href="#inventory-content"
@@ -991,7 +1020,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
 
 
-            <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 overflow-hidden w-full relative z-10`} id="inventory-content">
+            <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 max-md:overflow-clip md:overflow-hidden w-full relative z-10`} id="inventory-content">
                 {/* Left Panel: List View — a narrow column beside an open product on
                     wide screens; otherwise hidden while a product/category is open
                     (the back button returns here). */}
@@ -1054,10 +1083,10 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                 {/* Detail View — full screen whenever a product/category is open;
                     fully hidden otherwise (the list owns the whole width). */}
                 <div
-                    className={`flex-col bg-surface h-full relative z-20 overflow-hidden transition-all duration-500 ease-out ${!selectedItem ? 'hidden' : 'flex flex-1 w-full'}`}
+                    className={`flex-col bg-surface h-full relative z-20 max-md:overflow-clip md:overflow-hidden transition-all duration-500 ease-out ${!selectedItem ? 'hidden' : 'flex flex-1 w-full'}`}
                 >
                     {selectedItem ? (
-                        <div className="h-full overflow-y-auto scroll-smooth">
+                        <div className="h-full md:overflow-y-auto scroll-smooth">
                             {activeTab === 'products' ? (
                                 <div className="h-full">
                                     {(isEditingProduct && editingProduct) ? (

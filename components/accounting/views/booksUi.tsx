@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SubNav } from '../../standalone/SubNav';
 import { PERIOD_PRESETS, PeriodPreset, presetDates } from '../booksApi';
 
 /** Shared bits for the Books report screens. */
@@ -67,20 +68,8 @@ export const Row: React.FC<{ label: React.ReactNode; value: React.ReactNode; str
     </div>
 );
 
-export const Segmented = <T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) => (
-    <div role="tablist" className="inline-flex flex-wrap gap-1 p-1 rounded-xl m3-bg-surface-container">
-        {options.map(o => (
-            <button
-                key={o.id}
-                role="tab"
-                aria-selected={value === o.id}
-                onClick={() => onChange(o.id)}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors ${value === o.id ? 'm3-bg-surface-lowest m3-text-primary shadow-sm' : 'm3-text-on-surface-variant hover:m3-text-on-surface'}`}
-            >
-                {o.label}
-            </button>
-        ))}
-    </div>
+export const Segmented = <T extends string>({ value, options, onChange, ariaLabel = 'Views' }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; ariaLabel?: string }) => (
+    <SubNav items={options} value={value} onChange={onChange} ariaLabel={ariaLabel} className="sp-subnav--flush" />
 );
 
 export const ExportButton: React.FC<{ onClick: () => void; disabled?: boolean }> = ({ onClick, disabled }) => (

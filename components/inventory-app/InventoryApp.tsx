@@ -37,10 +37,10 @@ const ProductCapBanner: React.FC<{ count: number; planId?: string | null }> = ({
         <div style={{ margin: '0 16px 12px', padding: '14px 16px', borderRadius: 16, border: '1px solid var(--c-outline-variant)', background: reached ? 'var(--c-error-container, #fde7e7)' : 'var(--c-surface-container, #f6f3ee)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--c-on-surface)' }}>
+                    <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface)' }}>
                         {reached ? "You've reached your product limit" : 'Approaching your product limit'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--c-on-surface-variant)' }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>
                         {count} of {cap} products used{reached ? ' — move to a larger plan to add more.' : '.'}
                     </div>
                 </div>

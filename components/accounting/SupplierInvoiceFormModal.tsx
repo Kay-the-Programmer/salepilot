@@ -21,7 +21,7 @@ interface SupplierInvoiceFormModalProps {
 
 // One field language for the whole form (shared with the expense modal).
 const FIELD = 'w-full px-4 py-3 rounded-xl text-sm font-semibold bg-surface-variant text-brand-text border border-brand-border focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all';
-const LABEL = 'block text-[11px] font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
+const LABEL = 'block text-xs font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
 
 const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (props) => (
     <div className="relative">

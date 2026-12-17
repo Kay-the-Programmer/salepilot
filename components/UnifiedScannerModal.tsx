@@ -482,7 +482,7 @@ const UnifiedScannerModal: React.FC<UnifiedScannerModalProps> = ({
                     <div className="flex items-center gap-2 min-w-0">
                         <h3 className="text-sm font-bold text-brand-text truncate">{title}</h3>
                         {continuous && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-success uppercase tracking-wider flex-shrink-0">
+                            <span className="inline-flex items-center gap-1 text-2xs font-bold text-success uppercase tracking-wider flex-shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />Live
                             </span>
                         )}

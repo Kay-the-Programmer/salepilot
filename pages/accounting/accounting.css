@@ -16,7 +16,7 @@
   padding: 8px 18px;
   border-radius: 9999px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   color: var(--m3-on-surface-variant);
   transition: background-color 0.2s ease, color 0.2s ease;
 }

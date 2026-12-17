@@ -79,7 +79,7 @@ const OrderDetailContent: React.FC<OrderDetailContentProps> = ({ order, storeSet
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-bold text-brand-text truncate mb-0.5">{item.name}</p>
-                                        <p className="text-[10px] text-brand-text-muted font-medium">
+                                        <p className="text-2xs text-brand-text-muted font-medium">
                                             {formatCurrency(Number(item.price), storeSettings)} each
                                         </p>
                                     </div>
@@ -140,7 +140,7 @@ const OrderDetailContent: React.FC<OrderDetailContentProps> = ({ order, storeSet
                             <div className="pt-4 border-t border-brand-border">
                                 <div className="flex items-center gap-2 mb-2">
                                     <HiOutlineMapPin className="w-3.5 h-3.5 text-brand-text-muted" />
-                                    <h4 className="text-[10px] uppercase font-bold tracking-wider text-brand-text-muted">Address</h4>
+                                    <h4 className="text-2xs uppercase font-bold tracking-wider text-brand-text-muted">Address</h4>
                                 </div>
                                 <p className="text-xs text-brand-text leading-relaxed bg-surface-variant p-3 rounded-lg border border-brand-border">
                                     {order.customerDetails.address}
@@ -157,14 +157,14 @@ const OrderDetailContent: React.FC<OrderDetailContentProps> = ({ order, storeSet
                             <div>
                                 <div className="flex items-center gap-2 mb-2">
                                     <HiOutlineCreditCard className="w-4 h-4 text-white/60" />
-                                    <h4 className="text-[10px] uppercase font-bold tracking-widest text-white/60">Payment Progress</h4>
+                                    <h4 className="text-2xs uppercase font-bold tracking-widest text-white/60">Payment Progress</h4>
                                 </div>
                                 <div className="flex items-baseline gap-1.5">
                                     <span className="text-2xl font-bold tnum">{formatCurrency(order.amountPaid || 0, storeSettings)}</span>
                                     <span className="text-xs text-white/60 tnum">/ {formatCurrency(order.total, storeSettings)}</span>
                                 </div>
                             </div>
-                            <div className={`px-3 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wide border ${order.paymentStatus === 'paid'
+                            <div className={`px-3 py-1 rounded-lg text-2xs font-semibold uppercase tracking-wide border ${order.paymentStatus === 'paid'
                                 ? 'bg-success/20 text-success-muted border-success/30'
                                 : 'bg-sp-orange/20 text-sp-orange-light border-sp-orange/30'}`}>
                                 {formatStatusString(order.paymentStatus)}

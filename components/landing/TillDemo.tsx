@@ -185,9 +185,9 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
             {/* Top bar — what the real till shows: who is on, and the line */}
             <div className="flex items-center gap-2 px-3 h-10 border-b border-brand-border bg-surface-variant/60">
                 <span className="w-2 h-2 rounded-full bg-sp-orange shrink-0" />
-                <span className="text-[11px] font-bold text-brand-text">Till · Shop</span>
+                <span className="text-xs font-bold text-brand-text">Till · Shop</span>
                 <span
-                    className={`ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors duration-500 ${shown.online
+                    className={`ml-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-bold transition-colors duration-500 ${shown.online
                         ? 'bg-success/15 text-success'
                         : 'bg-warning/20 text-warning'
                         }`}
@@ -201,7 +201,7 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                 {/* Products — hidden on the narrowest phones, where the ticket is the point */}
                 <div className="hidden min-[420px]:block col-span-2 border-r border-brand-border p-2.5 bg-background">
                     <div className="h-7 rounded-md border border-brand-border bg-surface flex items-center px-2 mb-2">
-                        <span className="text-[10px] text-brand-text-muted">Search or scan…</span>
+                        <span className="text-2xs text-brand-text-muted">Search or scan…</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                         {CATALOGUE.map(p => {
@@ -214,8 +214,8 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                                         : 'border-brand-border bg-surface'
                                         }`}
                                 >
-                                    <p className="text-[9px] font-semibold leading-tight text-brand-text truncate">{p.short}</p>
-                                    <p className="text-[9px] font-bold text-brand-text-muted mt-0.5 tnum">{money(p.price)}</p>
+                                    <p className="text-2xs font-semibold leading-tight text-brand-text truncate">{p.short}</p>
+                                    <p className="text-2xs font-bold text-brand-text-muted mt-0.5 tnum">{money(p.price)}</p>
                                 </div>
                             );
                         })}
@@ -231,26 +231,26 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                                     <span className="text-success text-base font-bold">✓</span>
                                 </div>
                                 <p className="mt-2 text-sm font-extrabold text-brand-text tnum">{money(total)} paid</p>
-                                <p className="text-[10px] text-brand-text-muted mt-0.5">
+                                <p className="text-2xs text-brand-text-muted mt-0.5">
                                     {TENDERS.find(t => t.id === shown.tender)?.label} · Sale #{shown.sale}
                                 </p>
-                                <p className={`mt-2 text-[10px] font-semibold ${shown.online ? 'text-success' : 'text-warning'}`}>
+                                <p className={`mt-2 text-2xs font-semibold ${shown.online ? 'text-success' : 'text-warning'}`}>
                                     {shown.online ? 'Receipt sent' : 'Saved here — syncs when the line returns'}
                                 </p>
                             </div>
                         ) : shown.lines.length === 0 ? (
-                            <p className="text-[10px] text-brand-text-muted py-6 text-center">Nothing on the ticket yet</p>
+                            <p className="text-2xs text-brand-text-muted py-6 text-center">Nothing on the ticket yet</p>
                         ) : (
                             shown.lines.map(l => (
                                 <div
                                     key={l.id}
                                     className="flex items-center gap-2 rounded-lg bg-surface-variant/50 px-2 py-1.5 animate-[tdIn_260ms_ease-out]"
                                 >
-                                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-[9px] font-bold grid place-items-center shrink-0 tnum">
+                                    <span className="w-4 h-4 rounded bg-primary/15 text-primary text-2xs font-bold grid place-items-center shrink-0 tnum">
                                         {l.qty}
                                     </span>
-                                    <span className="text-[10px] font-semibold text-brand-text truncate flex-1 min-w-0">{l.name}</span>
-                                    <span className="text-[10px] font-bold text-brand-text tnum">{money(l.price * l.qty)}</span>
+                                    <span className="text-2xs font-semibold text-brand-text truncate flex-1 min-w-0">{l.name}</span>
+                                    <span className="text-2xs font-bold text-brand-text tnum">{money(l.price * l.qty)}</span>
                                 </div>
                             ))
                         )}
@@ -261,7 +261,7 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                         {shown.phase === 'paid' ? (
                             // The sale is closed; offering Pay again under it
                             // would be nonsense.
-                            <div className="h-9 rounded-lg border border-brand-border grid place-items-center text-[10px] font-bold text-brand-text-muted">
+                            <div className="h-9 rounded-lg border border-brand-border grid place-items-center text-2xs font-bold text-brand-text-muted">
                                 New sale
                             </div>
                         ) : shown.phase === 'tender' ? (
@@ -269,7 +269,7 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                                 {TENDERS.map(t => (
                                     <div
                                         key={t.id}
-                                        className={`h-9 rounded-lg border grid place-items-center text-[10px] font-bold transition-colors duration-200 ${shown.tender === t.id
+                                        className={`h-9 rounded-lg border grid place-items-center text-2xs font-bold transition-colors duration-200 ${shown.tender === t.id
                                             ? 'border-sp-orange bg-sp-orange text-white'
                                             : 'border-brand-border bg-surface text-brand-text'
                                             }`}
@@ -281,7 +281,7 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                         ) : (
                             <>
                                 <div className="flex items-baseline justify-between mb-2">
-                                    <span className="text-[10px] text-brand-text-muted">
+                                    <span className="text-2xs text-brand-text-muted">
                                         {count} item{count === 1 ? '' : 's'}
                                     </span>
                                     <span className="text-lg font-extrabold text-brand-text tnum tabular-nums">{money(total)}</span>
@@ -320,8 +320,8 @@ const TillDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                                 ›
                             </span>
                         )}
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-brand-text-muted">{c.label}</p>
-                        <p className={`font-extrabold tnum leading-tight ${c.lead ? 'text-sm sm:text-base' : 'text-xs sm:text-[13px]'
+                        <p className="text-2xs font-bold uppercase tracking-wider text-brand-text-muted">{c.label}</p>
+                        <p className={`font-extrabold tnum leading-tight ${c.lead ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
                             } ${settled && c.lead ? 'text-success' : settled ? 'text-brand-text' : 'text-brand-text-muted'}`}>
                             {c.value}
                         </p>

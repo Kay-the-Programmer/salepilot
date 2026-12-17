@@ -18,7 +18,7 @@ interface AccountVerificationSectionProps {
 type PhoneStep = 'idle' | 'enter_phone' | 'enter_otp' | 'loading' | 'done';
 
 const Badge: React.FC<{ verified: boolean }> = ({ verified }) => (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide ${verified ? 'm3-bg-primary-container m3-text-on-primary-container' : 'm3-bg-secondary-fixed m3-text-secondary'}`}>
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${verified ? 'm3-bg-primary-container m3-text-on-primary-container' : 'm3-bg-secondary-fixed m3-text-secondary'}`}>
         <span className={`w-1.5 h-1.5 rounded-full ${verified ? 'm3-bg-primary' : 'm3-bg-secondary'}`} />
         {verified ? 'Verified' : 'Not verified'}
     </span>

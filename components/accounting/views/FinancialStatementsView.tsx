@@ -225,8 +225,9 @@ const FinancialStatementsView: React.FC<Props> = ({ storeSettings }) => {
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <Segmented value={tab} options={TABS} onChange={setTab} />
+            {/* The report switcher sits on its own row so it can stick while you read. */}
+            <Segmented value={tab} options={TABS} onChange={setTab} ariaLabel="Report" />
+            <div className="flex flex-wrap items-center justify-end gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                     {tab === 'balance' || tab === 'trial'
                         ? <DateField label="As of" value={asOf} max={today()} onChange={v => v && setAsOf(v)} />

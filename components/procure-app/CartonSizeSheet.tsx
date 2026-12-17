@@ -80,12 +80,12 @@ export const CartonSizeSheet: React.FC<{
             <Field label="Price of one carton" hint="What the supplier charges you for a full carton.">
                 <MoneyInput value={price} onChange={setPrice} ariaLabel="Carton price" />
             </Field>
-            <p className="ak-hint" style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--c-on-surface-variant)' }}>
+            <p className="ak-hint" style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface-variant)' }}>
                 {valid
                     ? <>That's <b>{formatMoney(unitCost, storeSettings)}</b> a unit — saved as this product's cost price.</>
                     : 'Enter both to see the cost of one unit.'}
             </p>
-            {error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--c-error)' }}>{error}</p>}
+            {error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--c-error)' }}>{error}</p>}
         </Sheet>
     );
 };

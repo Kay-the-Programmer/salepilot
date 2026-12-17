@@ -178,7 +178,7 @@ export const ProcureOrderDetail: React.FC<ProcureOrderDetailProps> = ({ po, stor
                     <div className="crm-col-7">
                         <div className="crm-panel crm-panel__pad">
                             <h3 className="crm-panel__title" style={{ marginBottom: 8 }}>Notes</h3>
-                            <p style={{ fontSize: 14, color: 'var(--c-on-surface-variant)', margin: 0, whiteSpace: 'pre-wrap' }}>{po.notes}</p>
+                            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface-variant)', margin: 0, whiteSpace: 'pre-wrap' }}>{po.notes}</p>
                         </div>
                     </div>
                 )}

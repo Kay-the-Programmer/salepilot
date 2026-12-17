@@ -17,6 +17,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../services/apiErrorMessages';
 import SidebarBrand from './SidebarBrand';
 import StandaloneTopBar from './StandaloneTopBar';
+import { SectionTabs, useRoomyChrome } from './GlobalNav';
 
 interface MultiStoreAppProps {
     user: User;
@@ -72,6 +73,7 @@ const DeltaBadge: React.FC<{ cur: number; prev: number }> = ({ cur, prev }) => {
 export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, onStoreSwitched }) => {
     const { showToast } = useToast();
     const navigate = useNavigate();
+    useRoomyChrome('businesses'); // bars slide away while reading, compact once scrolled
     const [section, setSection] = useState<BizSection>('overview');
 
     // Portfolio summary (Overview)
@@ -269,9 +271,9 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2">
                                             <h3 className="font-extrabold text-brand-text truncate">{s.name}</h3>
-                                            {s.isCurrent && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sp-amber text-white shrink-0"><Check className="w-3 h-3" /> Active</span>}
+                                            {s.isCurrent && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-sp-amber text-white shrink-0"><Check className="w-3 h-3" /> Active</span>}
                                         </div>
-                                        <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPill(s.subscriptionStatus)}`}>{s.subscriptionStatus || s.status}</span>
+                                        <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold ${statusPill(s.subscriptionStatus)}`}>{s.subscriptionStatus || s.status}</span>
                                     </div>
                                 </div>
                                 <DeltaBadge cur={s.revenue} prev={s.prevRevenue} />
@@ -290,16 +292,16 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                             <div className="mt-3 pt-3 border-t border-brand-border grid grid-cols-3 gap-2 text-center">
                                 <div>
                                     <div className={`text-sm font-extrabold tnum ${s.lowStockCount > 0 ? 'text-sp-amber' : 'text-brand-text'}`}>{s.lowStockCount}</div>
-                                    <div className="text-[11px] text-brand-text-muted">Low stock</div>
+                                    <div className="text-xs text-brand-text-muted">Low stock</div>
                                 </div>
                                 <div>
                                     <div className="text-sm font-extrabold text-brand-text tnum">{money(s.inventoryValue)}</div>
-                                    <div className="text-[11px] text-brand-text-muted">Stock at cost</div>
-                                    <div className="text-[11px] text-brand-text-muted tnum">{money(s.inventoryRetailValue)} expected</div>
+                                    <div className="text-xs text-brand-text-muted">Stock at cost</div>
+                                    <div className="text-xs text-brand-text-muted tnum">{money(s.inventoryRetailValue)} expected</div>
                                 </div>
                                 <div>
                                     <div className="text-sm font-extrabold text-brand-text tnum">{s.customersCount}</div>
-                                    <div className="text-[11px] text-brand-text-muted">Customers</div>
+                                    <div className="text-xs text-brand-text-muted">Customers</div>
                                 </div>
                             </div>
 
@@ -331,7 +333,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h2 className="text-base font-extrabold text-brand-text truncate">{current.name}</h2>
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sp-amber text-white"><Check className="w-3 h-3" /> Active</span>
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-sp-amber text-white"><Check className="w-3 h-3" /> Active</span>
                                 </div>
                                 <div className="flex items-center gap-2 mt-1 text-xs text-brand-text-muted">
                                     <span className={`px-2 py-0.5 rounded-full font-bold ${statusPill(current.subscriptionStatus)}`}>{current.subscriptionStatus || current.status}</span>
@@ -357,7 +359,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                                 <div className="w-10 h-10 rounded-xl bg-surface-variant text-brand-text-muted flex items-center justify-center shrink-0"><Store className="w-5 h-5" /></div>
                                 <div className="min-w-0">
                                     <p className="font-bold text-brand-text truncate">{s.name}</p>
-                                    <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${statusPill(s.subscriptionStatus)}`}>{s.subscriptionStatus || s.status}</span>
+                                    <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold ${statusPill(s.subscriptionStatus)}`}>{s.subscriptionStatus || s.status}</span>
                                 </div>
                             </div>
                             <button className={btnGhost} disabled={switching === s.id} onClick={() => doSwitch(s)}>
@@ -461,6 +463,14 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                     onExit={() => navigate('/')}
                     onLogout={onLogout}
                 />
+
+                {/* Phones: the rail's sections as a tab row (desktop has the rail). */}
+                <div className="contents md:hidden">
+                    <SectionTabs
+                        label="Business Manager sections"
+                        tabs={NAV.map(n => ({ key: n.id, icon: n.icon, label: n.label, active: section === n.id, onClick: () => setSection(n.id) }))}
+                    />
+                </div>
 
                 <main className="flex-1 overflow-y-auto bg-background">
                     {section === 'overview' ? renderOverview() : renderBusinesses()}
