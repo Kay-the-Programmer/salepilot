@@ -151,7 +151,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({ isOpen, onClose, 
                                     key={key}
                                     type="button"
                                     onClick={() => setActiveSection(key)}
-                                    className={`shrink-0 px-4 py-2 font-semibold text-sm rounded-lg transition-all active:scale-95 ${activeSection === key ? 'bg-primary text-white' : 'bg-surface-variant text-brand-text-muted'}`}
+                                    className={`shrink-0 px-4 py-2 font-semibold text-sm rounded-lg transition-all active:scale-95 ${activeSection === key ? 'bg-primary text-on-primary' : 'bg-surface-variant text-brand-text-muted'}`}
                                 >
                                     {label}
                                 </button>

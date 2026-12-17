@@ -65,6 +65,12 @@ export const whatsappService = {
     send: (payload: { to: string; message: string; customerId?: string }) =>
         api.post<WhatsAppSendResponse>('/whatsapp/send', payload, { skipQueue: true }),
 
+    /**
+     * Ask the server to check the saved credentials against Meta. Answers what
+     * Meta says — connected as who, on which number, or why not.
+     */
+    test: () => api.get<{ ok: boolean; message: string; number?: string | null; name?: string | null; quality?: string | null; code?: number | null }>('/whatsapp/test'),
+
     /** Conversations for the current store, most-recent first. */
     getConversations: () => api.get<WhatsAppConversation[]>('/whatsapp/conversations'),
 

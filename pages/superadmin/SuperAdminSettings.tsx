@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { Sk } from '../../components/ui/Skeleton';
 import { ChatBubbleLeftRightIcon } from '../../components/icons';
 import { INPUT_CLASS } from '../../utils/ui';
 
@@ -66,7 +66,7 @@ const SuperAdminSettings: React.FC = () => {
     };
 
     if (isLoading) {
-        return <LoadingSpinner />;
+        return <div className="p-4 md:p-6 space-y-4" role="status" aria-busy="true"><span className="sr-only">Loading settings</span><Sk w={220} h={26} />{[0, 1, 2, 3].map(i => <div key={i} className="space-y-2"><Sk w={140} h={11} /><Sk h={44} style={{ borderRadius: 12 }} /></div>)}</div>;
     }
 
     const inputClass = `${INPUT_CLASS} shadow-sm`;

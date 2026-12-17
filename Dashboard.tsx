@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react
 import { Product, Category, StockTakeSession, Sale, Return, Customer, Supplier, PurchaseOrder, User, StoreSettings, Account, JournalEntry, AuditLog, Payment, SupplierInvoice, SupplierPayment, Expense, RecurringExpense } from './types';
 import { lazy, Suspense } from 'react';
 
-import { hasModule, MODULES, MARKETING_ENABLED } from './utils/entitlements';
-import { STORE_LOGO_UPDATED_EVENT } from './utils/pdfDocument';
+import { STORE_LOGO_UPDATED_EVENT } from './utils/storeEvents';
 import { isHospitality, isLodgeEnabled, rememberBusinessMode } from './utils/hospitality';
 import { useConfirm } from './components/ui/useConfirm';
 import { ROLE_PAGES } from './utils/rbac';
@@ -13,7 +12,6 @@ const InventoryPage = lazy(() => import('@/pages/InventoryPage'));
 const StandaloneShell = lazy(() => import('@/components/standalone/StandaloneShell'));
 const PosShell = lazy(() => import('@/components/pos/PosShell'));
 const CrmApp = lazy(() => import('@/components/crm/CrmApp'));
-const MarketingApp = lazy(() => import('@/components/marketing/MarketingApp'));
 const MultiStoreApp = lazy(() => import('@/components/standalone/MultiStoreApp'));
 const DashboardApp = lazy(() => import('@/components/dash-app/DashboardApp'));
 const InventoryApp = lazy(() => import('@/components/inventory-app/InventoryApp'));
@@ -21,8 +19,6 @@ const TeamApp = lazy(() => import('@/components/team-app/TeamApp'));
 const ProcureApp = lazy(() => import('@/components/procure-app/ProcureApp'));
 const MenuApp = lazy(() => import('@/components/menu-app/MenuApp'));
 const LodgeApp = lazy(() => import('@/components/lodge-app/LodgeApp'));
-const AssistantApp = lazy(() => import('@/pages/assistant/AssistantApp'));
-const AuditApp = lazy(() => import('@/pages/audit/AuditApp'));
 const NotificationsApp = lazy(() => import('@/pages/notifications/NotificationsApp'));
 const ProfileApp = lazy(() => import('@/pages/profile/ProfileApp'));
 const AccountingApp = lazy(() => import('@/pages/accounting/AccountingApp'));
@@ -33,7 +29,6 @@ const SalesPage = lazy(() => import('@/pages/SalesPage'));
 const StockTakePage = lazy(() => import('@/pages/StockTakePage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
 const StoreRegistrationPage = lazy(() => import('@/pages/StoreRegistrationPage'));
-const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
 // The Super Admin platform pages now live inside a single standalone app shell
 // (its own navigation + brand chrome), opened from the app switcher like the other apps.
 const SuperAdminApp = lazy(() => import('@/components/superadmin-app/SuperAdminApp'));
@@ -43,7 +38,6 @@ const SupportPage = lazy(() => import('@/pages/SupportPage'));
 import { useToast } from './contexts/ToastContext';
 import VerifyEmailOtpModal from './components/VerifyEmailOtpModal';
 import { useLogoutModal } from './contexts/LogoutModalContext';
-import { useAppSwitcher } from './contexts/AppSwitcherContext';
 import { getCurrentUser, logout, getUsers, saveUser, deleteUser, verifySession, changePassword } from './services/authService';
 import { api, getOnlineStatus, syncOfflineMutations, getPendingMutationCount } from './services/api';
 import { isNetworkError } from './services/apiErrorMessages';
@@ -51,7 +45,7 @@ import { dbService } from './services/dbService';
 import {
     BuildingStorefrontIcon
 } from './components/icons';
-import LoadingSpinner from './components/LoadingSpinner';
+import RouteSkeleton, { AuthSkeleton, ContentSkeleton, layoutForPath } from './components/ui/Skeleton';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import PriorityNotificationModal from './components/PriorityNotificationModal';
 import { OnboardingProvider } from './contexts/OnboardingContext';
@@ -219,7 +213,6 @@ export default function Dashboard() {
 
     const navigate = useNavigate();
     const location = useLocation();
-    const { openAppSwitcher } = useAppSwitcher();
 
 
     const hasAccess = (page: string, role: User['role']) => {
@@ -1177,7 +1170,7 @@ export default function Dashboard() {
         try { localStorage.setItem(getSuperModeKey(currentUser.id), mode); } catch { }
         const effectiveRole: User['role'] = (currentUser.role === 'superadmin' && mode === 'store') ? 'admin' : currentUser.role;
         const allowed = (currentUser.role === 'superadmin' && mode === 'superadmin')
-            ? ['superadmin', 'superadmin/stores', 'superadmin/notifications', 'superadmin/subscriptions', 'superadmin/catalog', 'superadmin/campaigns', 'superadmin/feedback', 'superadmin/settings', 'whatsapp/conversations', 'whatsapp/settings', 'profile']
+            ? ['superadmin', 'superadmin/stores', 'superadmin/notifications', 'superadmin/subscriptions', 'superadmin/catalog', 'superadmin/feedback', 'superadmin/settings', 'whatsapp/conversations', 'whatsapp/settings', 'profile']
             : PERMISSIONS[effectiveRole];
         const page = location.pathname.split('/')[1] || DEFAULT_PAGES[effectiveRole];
         if (!allowed.includes(page)) {
@@ -1203,7 +1196,7 @@ export default function Dashboard() {
     };
 
     if (isAuthLoading) {
-        return <LoadingSpinner />;
+        return location.pathname === '/login' ? <AuthSkeleton /> : <RouteSkeleton pathname={location.pathname} />;
     }
 
     if (!currentUser) {
@@ -1211,7 +1204,7 @@ export default function Dashboard() {
         // (account creation + store setup) at /register. Every other path → login.
         if (location.pathname === '/register') {
             return (
-                <Suspense fallback={<LoadingSpinner />}>
+                <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                     <StoreRegistrationPage requireAccount onCompleted={finishRegistration} />
                 </Suspense>
             );
@@ -1234,7 +1227,7 @@ export default function Dashboard() {
             return <Navigate to="/register" replace />;
         }
         return (
-            <Suspense fallback={<LoadingSpinner />}>
+            <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                 <StoreRegistrationPage onCompleted={finishRegistration} />
             </Suspense>
         );
@@ -1254,7 +1247,7 @@ export default function Dashboard() {
     const isStoreScoped = !isStoreAgnosticRoute && ((currentUser.role !== 'superadmin' && currentUser.role !== 'customer') || (currentUser.role === 'superadmin' && superMode === 'store'));
     if (isStoreScoped) {
         if (!storeSettings && isLoading) {
-            return <LoadingSpinner text="Loading store settings..." />;
+            return <RouteSkeleton pathname={location.pathname} label="Loading store settings" />;
         }
 
         if (!storeSettings && !isLoading) {
@@ -1374,46 +1367,7 @@ export default function Dashboard() {
         </>
     );
 
-    const suspenseFallback = <div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>;
-
-    // ── Insights (/assistant, /assistant/chat) ──
-    // The DETERMINISTIC agent, as its own focused app from the app switcher:
-    // the 31 catalogued actions, their findings and the question box over
-    // them. Every answer is SQL and arithmetic — it calls /api/agent and no
-    // model, so the same question always comes back the same way. (The older
-    // comment here claimed it streams from /ai/chat; it never has.)
-    //
-    // The model surface is SalePilot AI, which is a separate section and does
-    // not live here. See salepilot/AI_AGENT_PLAN.md.
-    // Gated by `quick-view`, which every role with AI access already holds.
-    const assistantParts = location.pathname.split('/');
-    if (assistantParts[1] === 'assistant' && currentUser) {
-        const aiAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
-        if (!aiAllowedPages.includes('quick-view')) {
-            return <Navigate to="/" replace />;
-        }
-        const aiSection = assistantParts[2] === 'chat' ? 'chat' : 'dashboard';
-        return (
-            <OnboardingProvider user={currentUser}>
-                <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                        <AssistantApp
-                            section={aiSection}
-                            user={currentUser}
-                            locked={currentUser.role !== 'superadmin' && !hasModule(storeSettings, MODULES.AI_ASSISTANT)}
-                            products={products}
-                            sales={sales}
-                            customers={customers}
-                            storeSettings={storeSettings}
-                            onNavigate={(s) => navigate(s === 'dashboard' ? '/assistant' : `/assistant/${s}`)}
-                            onExit={() => navigate('/')}
-                            onLogout={handleLogout}
-                        />
-                    </Suspense>
-                </NotificationProvider>
-            </OnboardingProvider>
-        );
-    }
+    const suspenseFallback = <RouteSkeleton pathname={location.pathname} />;
 
     // ── Customer quotations & invoices (/quotes) ──
     // Documents only: the sale a document becomes is what posts to the books,
@@ -1425,7 +1379,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <SalesDocsApp
                             user={currentUser}
                             storeSettings={storeSettings}
@@ -1450,7 +1404,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <ExpensesApp
                             user={currentUser}
                             storeSettings={storeSettings}
@@ -1471,7 +1425,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <AccountingApp
                             accounts={accounts}
                             journalEntries={journalEntries}
@@ -1514,7 +1468,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <SettingsApp settings={storeSettings!} user={currentUser} onSave={handleSaveSettings} onSettingsSaved={setStoreSettings} />
                     </Suspense>
                 </NotificationProvider>
@@ -1522,35 +1476,9 @@ export default function Dashboard() {
         );
     }
 
-    // ── Legacy /hustle → the one till (/pos) ──
-    // Hustle was a second checkout: its own keypad, its own cart, its own
-    // printing path. It is gone rather than hidden behind a flag, because a
-    // till that nobody opens is a till nobody keeps right on tax, manager
-    // overrides or offline replay. Someone who types /hustle wants to sell.
-    if (location.pathname.split('/')[1] === 'hustle') {
-        return <Navigate to="/pos" replace />;
-    }
-
-    // ── Legacy /po → merged into the Purchase Orders hub (/procure/lists) ──
-    const poParts = location.pathname.split('/');
-    if (poParts[1] === 'po' && currentUser) {
-        return <Navigate to="/procure/lists" replace />;
-    }
-
-    // ── Standalone Audit Trail app (/audit) ──
-    const auditParts = location.pathname.split('/');
-    if (auditParts[1] === 'audit' && currentUser) {
-        const allowed = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
-        if (!allowed.includes('audit-trail')) return <Navigate to="/" replace />;
-        return (
-            <OnboardingProvider user={currentUser}>
-                <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                        <AuditApp logs={auditLogs} users={users} />
-                    </Suspense>
-                </NotificationProvider>
-            </OnboardingProvider>
-        );
+    // Activity log lives in Staff now: who did what, next to who can do what.
+    if (location.pathname.split('/')[1] === 'audit' && currentUser) {
+        return <Navigate to="/team/activity" replace />;
     }
 
     // ── Standalone Notifications app (/notify) ──
@@ -1559,7 +1487,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <NotificationsApp />
                     </Suspense>
                 </NotificationProvider>
@@ -1573,7 +1501,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <ProfileApp
                             user={currentUser}
                             storeSettings={storeSettings}
@@ -1603,7 +1531,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <DashboardApp
                             section={dashSection}
                             user={currentUser}
@@ -1617,7 +1545,7 @@ export default function Dashboard() {
                             onLogout={handleLogout}
                             onNewSale={() => navigate('/pos')}
                             onInventory={() => navigate('/inv/items')}
-                            onOrders={() => navigate('/orders')}
+                            onOrders={() => navigate('/pos/orders?tab=online')}
                         />
                     </Suspense>
                 </NotificationProvider>
@@ -1636,14 +1564,12 @@ export default function Dashboard() {
         }
         const crmSection = crmParts[2] === 'customers' ? 'customers'
             : crmParts[2] === 'whatsapp' ? 'whatsapp'
-                : crmParts[2] === 'loyalty' ? 'loyalty'
-                    : crmParts[2] === 'scan' ? 'scan'
-                    : crmParts[2] === 'insights' ? 'insights'
+                : (crmParts[2] === 'loyalty' || crmParts[2] === 'scan') ? 'loyalty'
                         : 'dashboard';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <CrmApp
                             section={crmSection}
                             user={currentUser}
@@ -1665,31 +1591,8 @@ export default function Dashboard() {
         );
     }
 
-    // ── Standalone Marketing Suite (/marketing) — Facebook Pages management ──
-    const marketingParts = location.pathname.split('/');
-    if (marketingParts[1] === 'marketing' && currentUser) {
-        // Withheld from launch — see MARKETING_ENABLED.
-        if (!MARKETING_ENABLED) return <Navigate to="/" replace />;
-        const mktAllowedPages = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
-        if (!mktAllowedPages.includes('marketing')) {
-            return <Navigate to="/" replace />;
-        }
-        return (
-            <OnboardingProvider user={currentUser}>
-                <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                        <MarketingApp
-                            user={currentUser}
-                            storeSettings={storeSettings}
-                            onUpgrade={() => navigate('/subscription')}
-                            onExit={() => navigate('/')}
-                            onLogout={handleLogout}
-                        />
-                    </Suspense>
-                </NotificationProvider>
-            </OnboardingProvider>
-        );
-    }
+    // The Facebook Marketing Suite was removed 2026-12-17 (no shop used it).
+    if (location.pathname.split('/')[1] === 'marketing') return <Navigate to="/" replace />;
 
     // ── Standalone Multi-Store Manager (/businesses) — register & switch businesses ──
     const bizParts = location.pathname.split('/');
@@ -1701,7 +1604,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <MultiStoreApp
                             user={currentUser}
                             storeSettings={storeSettings}
@@ -1732,7 +1635,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <ProcureApp
                             section={procSection}
                             user={currentUser}
@@ -1774,7 +1677,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <MenuApp
                             section={menuSection}
                             user={currentUser}
@@ -1830,7 +1733,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <LodgeApp
                             section={lodgeSection}
                             user={currentUser}
@@ -1861,11 +1764,12 @@ export default function Dashboard() {
         if (!teamAllowedPages.includes('users')) {
             return <Navigate to="/" replace />;
         }
-        const teamSection = (teamParts[2] === 'roles' ? 'roles' : 'members') as 'members' | 'roles';
+        const canAudit = teamAllowedPages.includes('audit-trail');
+        const teamSection = (teamParts[2] === 'roles' ? 'roles' : (teamParts[2] === 'activity' && canAudit) ? 'activity' : 'members') as 'members' | 'roles' | 'activity';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <TeamApp
                             section={teamSection}
                             user={currentUser}
@@ -1876,6 +1780,7 @@ export default function Dashboard() {
                             onLogout={handleLogout}
                             onSaveUser={async (data, id) => { await saveUser(data, id); setUsers(await getUsers()); }}
                             onDeleteUser={async (id) => { await deleteUser(id); setUsers(await getUsers()); }}
+                            auditLogs={canAudit ? auditLogs : null}
                         />
                     </Suspense>
                 </NotificationProvider>
@@ -1893,14 +1798,18 @@ export default function Dashboard() {
             return <Navigate to="/" replace />;
         }
         const invSection = (invParts[2] === 'items' ? 'items'
-            : invParts[2] === 'alerts' ? 'alerts'
+            : invParts[2] === 'autopilot' ? 'autopilot'
                 : invParts[2] === 'stock-takes' ? 'stock-takes'
                     : invParts[2] === 'closing-report' ? 'closing-report'
-                        : 'dashboard') as 'dashboard' | 'items' | 'alerts' | 'stock-takes' | 'closing-report';
+                        : invParts[2] === 'expiry' ? 'expiry'
+                        : invParts[2] === 'transfers' ? 'transfers'
+                        : invParts[2] === 'sizes' ? 'sizes'
+                        : invParts[2] === 'categories' ? 'categories'
+                        : 'dashboard') as import('./components/inventory-app/InventoryShell').InvSection;
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <InventoryApp
                             section={invSection}
                             user={currentUser}
@@ -1909,13 +1818,13 @@ export default function Dashboard() {
                             sales={sales}
                             purchaseOrders={purchaseOrders}
                             storeSettings={storeSettings}
-                            renderItems={() => (
-                                <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
-                                    <InventoryPage products={stockProducts} categories={categories} suppliers={suppliers} accounts={accounts} purchaseOrders={purchaseOrders} onSaveProduct={handleSaveProduct} onDeleteProduct={handleDeleteProduct} onArchiveProduct={handleArchiveProduct} onStockChange={handleStockChange} onAdjustStock={handleStockAdjustment} onReceivePOItems={handleReceivePOItems} onSavePurchaseOrder={handleSavePurchaseOrder} onSaveCategory={handleSaveCategory} onDeleteCategory={handleDeleteCategory} isLoading={isLoading} error={error} storeSettings={storeSettings!} currentUser={currentUser} onOpenSidebar={() => { }} embedded onRefreshCatalog={refreshCatalog} onRefreshData={fetchData} />
+                            renderItems={(view) => (
+                                <Suspense fallback={<ContentSkeleton layout="list" />}>
+                                    <InventoryPage view={view === 'items' ? 'products' : view} onViewChange={(v) => navigate(v === 'products' ? '/inv/items' : `/inv/${v}`)} products={stockProducts} categories={categories} suppliers={suppliers} accounts={accounts} purchaseOrders={purchaseOrders} onSaveProduct={handleSaveProduct} onDeleteProduct={handleDeleteProduct} onArchiveProduct={handleArchiveProduct} onStockChange={handleStockChange} onAdjustStock={handleStockAdjustment} onReceivePOItems={handleReceivePOItems} onSavePurchaseOrder={handleSavePurchaseOrder} onSaveCategory={handleSaveCategory} onDeleteCategory={handleDeleteCategory} isLoading={isLoading} error={error} storeSettings={storeSettings!} currentUser={currentUser} onOpenSidebar={() => { }} embedded onRefreshCatalog={refreshCatalog} onRefreshData={fetchData} />
                                 </Suspense>
                             )}
                             renderStockTakes={() => (
-                                <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                                <Suspense fallback={<ContentSkeleton layout="list" />}>
                                     <StockTakePage session={stockTakeSession} products={stockProducts} onStart={handleStartStockTake} onUpdateItem={handleUpdateStockTakeItem} onCancel={handleCancelStockTake} onFinalize={handleFinalizeStockTake} />
                                 </Suspense>
                             )}
@@ -1924,6 +1833,8 @@ export default function Dashboard() {
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
                             onGeneratePO={() => navigate('/procure/orders?buy=1')}
+                            onDataChanged={() => { refreshCatalog?.(); fetchData(); }}
+                            onUpgrade={() => navigate('/subscription')}
                         />
                     </Suspense>
                 </NotificationProvider>
@@ -1956,13 +1867,13 @@ export default function Dashboard() {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : 'sell'} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
         );
 
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <PosShell
                             active={posSection}
                             user={currentUser}
@@ -1972,7 +1883,7 @@ export default function Dashboard() {
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
                         >
-                            <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                            <Suspense fallback={<ContentSkeleton layout={layoutForPath(location.pathname)} />}>
                                 {posContent}
                             </Suspense>
                         </PosShell>
@@ -1991,7 +1902,7 @@ export default function Dashboard() {
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
-                    <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <SuperAdminApp
                             user={currentUser}
                             subPath={superParts[2]}
@@ -2022,21 +1933,8 @@ export default function Dashboard() {
     }
 
     // ── Standalone Orders app (/orders) — online order management ──
-    if (seg === 'orders') {
-        if (!allowedPages.includes('orders')) return <Navigate to="/" replace />;
-        return (
-            <OnboardingProvider user={currentUser}>
-                <NotificationProvider user={currentUser}>
-                    <Suspense fallback={suspenseFallback}>
-                        <StandaloneShell title="Orders" onBack={() => navigate('/')}>
-                            <OrdersPage storeSettings={storeSettings!} onOpenSidebar={openAppSwitcher} onDataRefresh={fetchData} />
-                        </StandaloneShell>
-                    </Suspense>
-                    {accountOverlays}
-                </NotificationProvider>
-            </OnboardingProvider>
-        );
-    }
+    // Online orders live in the till's Orders screen now (one inbox).
+    if (seg === 'orders') return <Navigate to="/pos/orders?tab=online" replace />;
 
     // ── The user guide (/user-guide) ──
     // A standalone app rather than a page in the generic shell: it is a book

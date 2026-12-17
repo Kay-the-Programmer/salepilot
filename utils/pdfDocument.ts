@@ -89,7 +89,8 @@ export const loadPdfStoreSettings = async (): Promise<PdfSettings> => {
  * of the app (Dashboard holds the `storeSettings` every screen is handed) so the
  * new logo shows up without a page reload.
  */
-export const STORE_LOGO_UPDATED_EVENT = 'salepilot:logo-updated';
+import { STORE_LOGO_UPDATED_EVENT } from './storeEvents';
+export { STORE_LOGO_UPDATED_EVENT };
 
 export const announceLogoUpdate = (logoUrl: string) => {
     cachedSettings = undefined;

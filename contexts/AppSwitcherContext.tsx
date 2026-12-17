@@ -1,4 +1,5 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { sendAppOpen } from '../components/standalone/usageBeacon';
 import { useLocation } from 'react-router-dom';
 import AppSwitcherOverlay from '../components/standalone/AppSwitcherOverlay';
 import { getCurrentUser } from '../services/authService';
@@ -21,6 +22,9 @@ export const AppSwitcherProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const location = useLocation();
     // Highlight the app the user is currently in (first path segment, e.g. 'crm').
     const currentRoute = location.pathname.split('/')[1] || undefined;
+
+    // Count app openings for the Super Admin usage report — signed-in only.
+    useEffect(() => { if (getCurrentUser()) sendAppOpen(currentRoute); }, [currentRoute]);
 
     const openAppSwitcher = useCallback(() => setOpen(true), []);
     const close = useCallback(() => setOpen(false), []);

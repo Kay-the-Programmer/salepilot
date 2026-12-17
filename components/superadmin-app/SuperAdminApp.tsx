@@ -12,6 +12,7 @@ import SuperAdminSubscriptions from '../../pages/superadmin/SuperAdminSubscripti
 import SuperAdminCatalog from '../../pages/superadmin/SuperAdminCatalog';
 import SuperAdminEmails from '../../pages/superadmin/SuperAdminEmails';
 import SuperAdminFeedback from '../../pages/superadmin/SuperAdminFeedback';
+import SuperAdminAppUsage from '../../pages/superadmin/SuperAdminAppUsage';
 import SuperAdminSettings from '../../pages/superadmin/SuperAdminSettings';
 import SuperAdminDownloads from '../../pages/superadmin/SuperAdminDownloads';
 import WhatsAppConversationsPage from '../../pages/WhatsAppConversationsPage';
@@ -20,7 +21,7 @@ import '../crm/crm.css';
 import SidebarBrand from '../standalone/SidebarBrand';
 import StandaloneTopBar from '../standalone/StandaloneTopBar';
 
-export type SuperSection = 'overview' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'settings';
+export type SuperSection = 'overview' | 'usage' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'settings';
 
 interface SuperAdminAppProps {
     user: User;
@@ -38,6 +39,7 @@ interface SuperAdminAppProps {
 const NAV: { id: SuperSection; label: string; icon: string; route: string }[] = [
     { id: 'overview',   label: 'Overview',   icon: 'space_dashboard', route: '/superadmin' },
     { id: 'stores',     label: 'Stores',     icon: 'storefront',      route: '/superadmin/stores' },
+    { id: 'usage',      label: 'App usage',  icon: 'insights',        route: '/superadmin/usage' },
     { id: 'broadcasts', label: 'Broadcasts', icon: 'campaign',        route: '/superadmin/notifications' },
     { id: 'billing',    label: 'Billing',    icon: 'payments',        route: '/superadmin/subscriptions' },
     { id: 'catalog',    label: 'Plans & Pricing', icon: 'sell',       route: '/superadmin/catalog' },
@@ -52,6 +54,7 @@ const NAV: { id: SuperSection; label: string; icon: string; route: string }[] = 
 const sectionForSub = (subPath?: string): SuperSection => {
     switch (subPath) {
         case 'stores': return 'stores';
+        case 'usage': return 'usage';
         case 'notifications': return 'broadcasts';
         case 'subscriptions': return 'billing';
         case 'catalog': return 'catalog';
@@ -83,6 +86,9 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
     switch (active) {
         case 'stores':
             content = storeId ? <SuperAdminStoreDetails storeId={storeId} /> : <SuperAdminStores />;
+            break;
+        case 'usage':
+            content = <SuperAdminAppUsage />;
             break;
         case 'broadcasts':
             content = <SuperAdminNotifications />;

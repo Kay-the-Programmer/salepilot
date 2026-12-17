@@ -1,3 +1,4 @@
+import { dayShiftMs, startOfTradingDay } from '../../utils/businessDay';
 import { Product, Sale, Customer, StoreSettings } from '../../types';
 import { saleNetOfRefunds } from '../../utils/revenue';
 import { num, parseApiDate } from '../crm/crmModel';
@@ -20,7 +21,9 @@ export const presetRange = (preset: DashPeriod): DashRange => ({ kind: 'preset',
 
 const DAY = 86400000;
 
-const startOfDay = (t: number): number => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+// Days are TRADING days (utils/businessDay): a bar's 01:30 sale belongs to
+// the night before. With a 0 start hour this is the plain local midnight.
+const startOfDay = (t: number): number => startOfTradingDay(t);
 
 export interface DashWindow {
     /** Inclusive start / exclusive end of the selected period. */
@@ -48,7 +51,31 @@ export interface DashWindow {
  * now compares days 1–3 against days 1–3 of last month; it used to compare them
  * against the last three days of last month, which made the arrow meaningless.
  */
+/**
+ * Calendar-day windows computed on a clock running `dayStartHour` behind, then
+ * shifted forward again: "Today" at 02:00 in a bar that starts its day at
+ * 06:00 is still last night's shift, and a month starts at 06:00 on the 1st.
+ * Custom ranges arrive as local midnights from the picker and get the same shift.
+ */
 const rangeWindow = (range: DashRange, now: number): DashWindow => {
+    const shift = dayShiftMs();
+    if (!shift) return calendarWindow(range, now);
+    if (range.kind === 'custom') {
+        return calendarWindow({ kind: 'custom', start: range.start + shift, end: range.end + shift }, now);
+    }
+    const w = calendarWindow(range, now - shift);
+    const fwd = (t: number) => t + shift;
+    // An open-ended window runs to the real `now`, not the shifted one.
+    const end = w.end === now - shift ? now : fwd(w.end);
+    return {
+        start: fwd(w.start), end,
+        prevStart: fwd(w.prevStart), prevEnd: fwd(w.prevEnd),
+        comparable: w.comparable,
+    };
+};
+
+const calendarWindow = (range: DashRange, now: number): DashWindow => {
+    const startOfDay = (t: number): number => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
     if (range.kind === 'custom') {
         const span = Math.max(DAY, range.end - range.start);
         return { start: range.start, end: range.end, prevStart: range.start - span, prevEnd: range.start, comparable: true };
@@ -395,7 +422,7 @@ export const PERIOD_LABEL: Record<DashPeriod, string> = {
  * report an extra empty day.
  */
 const isoDay = (t: number): string => {
-    const d = new Date(t);
+    const d = new Date(t - dayShiftMs());
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 

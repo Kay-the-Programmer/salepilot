@@ -5,6 +5,7 @@ import { formatCurrency, isCashMethod as isCashTender, isMobileMoneyMethod, paym
 import TourGuide, { hasSeenPosTour } from '../components/TourGuide';
 import ReceiptModal from '../components/sales/ReceiptModal';
 import PrinterSettingsModal from '../components/sales/PrinterSettingsModal';
+import ScannerSettingsModal from '../components/sales/ScannerSettingsModal';
 import ReceiptSetupWizard, { markReceiptSetupDone, shouldOfferReceiptSetup } from '../components/receipts/ReceiptSetupWizard';
 import CashDrawerModal from '../components/sales/CashDrawerModal';
 import { getCurrentSession } from '../services/cashSession';
@@ -40,7 +41,7 @@ import {
 import { buildReceiptBytes } from '../utils/receiptEscPos';
 import { buildBillBytes } from '../utils/billEscPos';
 import { isHospitality, billNounFor } from '../utils/hospitality';
-import { can } from '../utils/rbac';
+import { can, canAccessPage } from '../utils/rbac';
 import { sortSections } from '../components/menu-app/menuModel';
 import OpenTabsView from '../components/sales/OpenTabsView';
 import TableOrdersView from '../components/sales/TableOrdersView';
@@ -57,21 +58,20 @@ import {
     voidTab,
 } from '../services/tabs';
 import {
-    acceptOrder,
-    fulfillOrder,
-    getSettings as getQrSettings,
-    listOrders as listQrOrders,
     lookupReward,
-    qrErrorMessage,
     redeemReward,
-    rejectOrder,
-    releaseOrder,
 } from '../services/qrOrdering';
+// Every button that moves a QR order along lives in this one hook — see
+// hooks/useOrderQueue.ts for the pipeline it owns.
+import { useOrderQueue } from '../hooks/useOrderQueue';
+import { MEMBER_SCAN_PREFIX } from '../utils/memberCardImage';
 import { useToast } from '../contexts/ToastContext';
 import { restoreAt } from '../utils/listRestore';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) is fetched only when the
 // scanner is actually opened, keeping it out of the POS page's initial load.
 const UnifiedScannerModal = lazy(() => import('../components/UnifiedScannerModal'));
+// Online-shop orders: the second tab of the till's one Orders screen (was /orders).
+const OnlineOrdersView = lazy(() => import('./OrdersPage'));
 import Logo from '../assets/logo.png';
 import AppSwitcher from '../components/standalone/AppSwitcher';
 import { useNavigate } from 'react-router-dom';
@@ -123,6 +123,8 @@ interface SalesPageProps {
     onSaleChanged?: () => void;
     /** Open on a specific view — /pos/history deep-links Sales History & Refunds. */
     initialView?: 'sell' | 'history' | 'orders';
+    /** Which Orders tab to open on (/pos/orders?tab=online). */
+    initialOrdersTab?: 'table' | 'online';
     /** Receipt setup writes store settings; this keeps the app's copy in step
      *  so the next receipt prints the header that was just configured. */
     onSettingsSaved?: (settings: StoreSettings) => void;
@@ -146,6 +148,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     onSaleChanged,
     onLogout,
     initialView,
+    initialOrdersTab,
     onSettingsSaved,
     onCreateCustomer,
 }) => {
@@ -180,6 +183,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // Reachable before any sale is made. Pairing a printer used to mean
     // ringing something up first, just to get at the cog on the receipt.
     const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+    const [showScannerSettings, setShowScannerSettings] = useState(false);
     const [showReceiptSetup, setShowReceiptSetup] = useState(false);
     const [showCashDrawer, setShowCashDrawer] = useState(false);
     const [showSwitchCashier, setShowSwitchCashier] = useState(false);
@@ -284,27 +288,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
         }
 
         // Orders rung up straight from the queue are marked sold against this
-        // sale. The bill path does not come through here: closing the bill
-        // stamps its orders server-side, in the same transaction.
-        if (cartOrderIds.length > 0) {
-            const sold = newSale.transactionId;
-            const ids = cartOrderIds;
-            setCartOrderIds([]);
-            for (const id of ids) {
-                try {
-                    await fulfillOrder(id, sold);
-                } catch {
-                    // The money is taken and the sale is recorded; this only
-                    // decides what the customer’s phone says. Named so it can
-                    // be finished by hand rather than guessed at.
-                    showToast(
-                        `Paid, but a table order is still showing as open. Mark it sold against ${sold}.`,
-                        'warning',
-                    );
-                }
-            }
-            refreshQrOrders();
-        }
+        // sale, by the hook that took them. The bill path does not come through
+        // here: closing the bill stamps its orders server-side, in the same
+        // transaction.
+        await queue.markSold(newSale.transactionId);
 
         // The reward is spent HERE, against the sale that honoured it, and
         // never before: a code checked at the counter and then abandoned must
@@ -439,6 +426,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
     // POS top-level view + menu (Sell, Open bills, Sales History & Refunds)
     const [posView, setPosView] = useState<'sell' | 'history' | 'tabs' | 'orders'>(initialView || 'sell');
+    // One Orders screen, two kinds: table (QR) orders and online-shop orders.
+    const [ordersTab, setOrdersTab] = useState<'table' | 'online'>(
+        initialOrdersTab ?? 'table');
+    const canSeeOnline = canAccessPage(user?.role, 'orders');
     // Keep the view in sync when the route flips between /pos and /pos/history
     // (same component instance, different prop).
     useEffect(() => { setPosView(initialView || 'sell'); }, [initialView]);
@@ -479,103 +470,32 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // the menu button is honest.
     useEffect(() => { refreshTabs(); }, [refreshTabs]);
 
+    /**
+     * Let the till forget the orders it was ringing up, without deciding
+     * anything about them on the server. A ref so `resetSale` stays stable.
+     */
+    const dropOrdersRef = useRef<() => void>(() => { });
+
     // --- Table orders (QR codes) -----------------------------------------
     //
     // Orders customers send from their phones. Like bills, they are SHARED
     // state that lives on the server, so they are polled rather than cached:
     // a queue showing what was true five minutes ago is a table nobody served.
-    const [qrOrders, setQrOrders] = useState<CustomerOrder[]>([]);
-    const [qrLoading, setQrLoading] = useState(false);
-    const [qrError, setQrError] = useState<string | null>(null);
-    const [qrEnabled, setQrEnabled] = useState(false);
-    /**
-     * Orders taken straight into the cart (the no-bills path), so the sale
-     * that follows can mark them sold. Without this the customer is left
-     * being told their order is still being made after they have paid for it.
-     */
-    const [cartOrderIds, setCartOrderIds] = useState<string[]>([]);
-
-    const refreshQrOrders = useCallback(async () => {
-        setQrLoading(true);
-        try {
-            setQrOrders(await listQrOrders('live'));
-            setQrError(null);
-        } catch (err: any) {
-            // Table orders are deliberately online-only, for the same reason
-            // bills are — see services/qrOrdering.ts.
-            setQrError(qrErrorMessage(err, 'Could not load the table orders.'));
-        } finally {
-            setQrLoading(false);
-        }
-    }, []);
-
-    // Is this shop taking table orders at all? Drives whether the queue is
-    // offered in the menu, so a shop that has never heard of QR codes sees
-    // nothing new.
-    useEffect(() => {
-        let cancelled = false;
-        getQrSettings()
-            .then(res => { if (!cancelled) setQrEnabled(res.settings?.enabled === true); })
-            .catch(() => { /* an older server, or no permission: leave it hidden */ });
-        return () => { cancelled = true; };
-    }, [storeSettings?.storeId]);
-
-    /**
-     * Poll while the shop is taking orders: every 20 seconds in the
-     * background for the badge, every 10 while the queue is on screen.
-     *
-     * A waiter standing in front of this screen is waiting for it to change,
-     * and a till in the corner of a bar is not.
-     */
-    useEffect(() => {
-        if (!qrEnabled && posView !== 'orders') return;
-        refreshQrOrders();
-        // Ten seconds either way. The old twenty was for a badge nobody was
-        // watching; now an order arriving rings a bell and puts a bar across
-        // the till, so the wait between placing it and being heard is the
-        // thing to keep short.
-        const every = 10000;
-        const timer = window.setInterval(refreshQrOrders, every);
-        return () => window.clearInterval(timer);
-    }, [qrEnabled, posView, refreshQrOrders]);
-
-    /**
-     * What is actually waiting for somebody.
-     *
-     * Kept as the orders themselves, not a number: the alarm above the till
-     * names the table and how long they have sat there, and a count cannot.
-     */
-    const waitingOrders = useMemo(
-        () => qrOrders.filter(o => o.status === 'pending'),
-        [qrOrders],
-    );
-    const pendingOrderCount = waitingOrders.length;
-
-    /**
-     * Take an order.
-     *
-     * A venue running bills puts it on the table’s bill, where a waiter’s own
-     * keying would have put it — and where a second round from the same phone
-     * joins it rather than splitting the table in half. A shop without bills
-     * takes it into the cart to ring up now, and the sale marks it sold.
-     */
-    const takeOrder = async (order: CustomerOrder) => {
-        const ontoBill = hospitality;
-        try {
-            const res = await acceptOrder(order.id, ontoBill);
-            await refreshQrOrders();
-            if (ontoBill) {
-                await refreshTabs();
-                showToast(`On ${order.tableLabel}’s bill.`, 'success');
-                setPosView('tabs');
-                return;
-            }
-            loadOrderIntoCart(res.order);
-        } catch (err: any) {
-            showToast(qrErrorMessage(err, 'Could not take that order.'), 'error');
-            refreshQrOrders();
-        }
-    };
+    //
+    // The queue, and every action that moves an order along, belong to one
+    // hook. The till page only says what "take it into the cart" means here;
+    // what Accept, Decline and Hand back DO is decided in one place, so the
+    // alarm, the queue screen and the sale cannot drift apart.
+    const queue = useOrderQueue({
+        ontoBill: hospitality,
+        refreshTabs,
+        loadIntoCart: order => loadOrderIntoCart(order),
+        showBills: () => setPosView('tabs'),
+        storeId: storeSettings?.storeId,
+        onScreen: posView === 'orders',
+        showToast,
+    });
+    dropOrdersRef.current = queue.dropFromCart;
 
     /**
      * Put an accepted order into the cart, with the member attached and their
@@ -586,10 +506,11 @@ const SalesPage: React.FC<SalesPageProps> = ({
      * Prices come off the ORDER, not the catalog — they were frozen when the
      * customer tapped send, and that is the figure they agreed to.
      */
-    const loadOrderIntoCart = (order: CustomerOrder) => {
+    const loadOrderIntoCart = (order: CustomerOrder): boolean => {
         if (cart.length > 0) {
+            // The order stays taken: Hand back, on the queue, is the way out.
             showToast('Finish or clear the current sale first.', 'warning');
-            return;
+            return false;
         }
         setCart(order.items.map(line => {
             const product = products.find(pr => pr.id === line.productId);
@@ -609,10 +530,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
         }));
         attachMember(order.customerId, order.customerName, order.customerPhone);
         applyOfferDiscount(order.offerDiscountPercent, order.offerLabel);
-        setCartOrderIds([order.id]);
         setPosView('sell');
         setCartView('cart');
         showToast(`${order.tableLabel} is on the till.`, 'success');
+        return true;
     };
 
     /**
@@ -693,25 +614,6 @@ const SalesPage: React.FC<SalesPageProps> = ({
         showToast(label || `${pct}% off applied.`, 'info');
     };
 
-    const declineOrder = async (order: CustomerOrder, reason: string) => {
-        try {
-            await rejectOrder(order.id, reason);
-            await refreshQrOrders();
-            showToast(`${order.tableLabel} declined.`, 'info');
-        } catch (err: any) {
-            showToast(qrErrorMessage(err, 'Could not decline that order.'), 'error');
-        }
-    };
-
-    const handBackOrder = async (order: CustomerOrder) => {
-        try {
-            await releaseOrder(order.id);
-            setCartOrderIds(prev => prev.filter(id => id !== order.id));
-            await refreshQrOrders();
-        } catch (err: any) {
-            showToast(qrErrorMessage(err, 'Could not hand that order back.'), 'error');
-        }
-    };
     useEffect(() => { if (posView === 'tabs') refreshTabs(); }, [posView, refreshTabs]);
 
     /**
@@ -721,13 +623,17 @@ const SalesPage: React.FC<SalesPageProps> = ({
      * it (once — "Not now" holds until tomorrow), and the top bar says when
      * it is closed.
      */
+    // First-visit popups take turns: tour → receipt setup → open the till.
+    // Shown together they stacked three dialogs on a brand-new shop.
+    const firstRunBusy = !tourSeen || showReceiptSetup || shouldOfferReceiptSetup(storeSettings);
     useEffect(() => {
         if (posView !== 'sell') return;
         let cancelled = false;
         getCurrentSession().then(current => {
             if (cancelled) return;
             setTillOpen(!!current);
-            if (current) return;
+            // Still the tour's or the receipt wizard's turn: ask once they are done.
+            if (current || firstRunBusy) return;
             const key = `salepilot.till.notNow.${storeSettings?.storeId || 'store'}`;
             const today = new Date().toDateString();
             let dismissed = false;
@@ -739,7 +645,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         }).catch(() => { /* offline — say nothing rather than nag */ });
         return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [posView, storeSettings?.storeId]);
+    }, [posView, storeSettings?.storeId, firstRunBusy]);
 
     const closeCashDrawer = () => {
         if (tillStartOfDay && !tillOpen && !tillJustOpenedRef.current) {
@@ -986,8 +892,9 @@ const SalesPage: React.FC<SalesPageProps> = ({
         setMobileMoneyTxnId('');
         setActiveTab(null);
         // The orders stay accepted on the server: a cleared till is not a
-        // decision about them, and the queue offers "Hand back" for that.
-        setCartOrderIds([]);
+        // decision about them, and the queue offers "Hand back" for that. Read
+        // through a ref because the queue is declared further down the file.
+        dropOrdersRef.current();
     }, []);
 
     // --- Open bills ------------------------------------------------------
@@ -1222,6 +1129,34 @@ const SalesPage: React.FC<SalesPageProps> = ({
 
     const handleContinuousScan = useCallback(async (decodedText: string) => {
         const trimmed = decodedText.trim();
+
+        /*
+         * A membership card, not a bottle of beer.
+         *
+         * The card a member downloads from the table menu carries a prefixed
+         * payload so the till can tell the two apart on sight, before it goes
+         * looking for a product that was never going to be there. All it holds
+         * is the number the till already matches people on — scanning it is
+         * the same as a cashier typing it, only right first time.
+         */
+        if (trimmed.startsWith(MEMBER_SCAN_PREFIX)) {
+            const digits = trimmed.slice(MEMBER_SCAN_PREFIX.length).replace(/\D/g, '');
+            if (digits.length < 7) {
+                showToast('That card could not be read. Key the number in instead.', 'warning');
+                return;
+            }
+            // By the last nine digits, exactly as the server matches: a number
+            // saved as 0977… and one saved as +260977… are one person.
+            const tail = digits.slice(-9);
+            const known = customers.find(c => (c.phone || '').replace(/\D/g, '').slice(-9) === tail);
+            attachMember(known?.id ?? null, known?.name ?? null, known?.phone || digits);
+            showToast(
+                known ? `${known.name} is on this sale.` : 'Member added to this sale.',
+                'success',
+            );
+            return;
+        }
+
         const product = products.find(p =>
             p.status === 'active' &&
             (p.barcode === trimmed || p.sku === trimmed)
@@ -1265,7 +1200,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 }
             }
         }
-    }, [products, addToCart, showToast]);
+    }, [products, addToCart, showToast, customers]);
 
     // Keep ref current so stableScanCallback always delegates to latest handleContinuousScan
     useEffect(() => {
@@ -1572,7 +1507,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 <AppSwitcher user={user} currentRoute="pos" triggerClassName="sale__menu" />
                 <div className="sale__brand">
                     <img src={Logo} alt="SalePilot" className="sale__brand-logo" />
-                    <h1 className="sale__title">{posView === 'history' ? 'Sales History' : 'Point of Sale'}</h1>
+                    <h1 className="sale__title">{posView === 'history' ? 'Sales History' : 'Till'}</h1>
                 </div>
 
                 <div className="sale__topactions">
@@ -1623,7 +1558,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         onClick={() => { setPosView('sell'); setPosMenuOpen(false); }}
                                     >
                                         <PosIcon name="point_of_sale" size={20} fill={posView === 'sell' ? 1 : 0} />
-                                        Point of Sale
+                                        Till
                                         {posView === 'sell' && <PosIcon name="check" size={18} className="sale__menu-check" />}
                                     </button>
                                     {/* The bills on the floor — the screen a waiter
@@ -1648,17 +1583,17 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         Offered whenever the shop is taking them,
                                         bills or no bills — a counter code in a
                                         takeaway is the same job as a table tent. */}
-                                    {(qrEnabled || pendingOrderCount > 0) && (
+                                    {(queue.enabled || queue.pendingCount > 0 || canSeeOnline) && (
                                         <button
                                             type="button"
                                             role="menuitem"
                                             className={`sale__menu-item${posView === 'orders' ? ' sale__menu-item--active' : ''}`}
-                                            onClick={() => { setPosView('orders'); setMobileCartOpen(false); setPosMenuOpen(false); }}
+                                            onClick={() => { if (!queue.enabled && queue.pendingCount === 0) setOrdersTab('online'); setPosView('orders'); setMobileCartOpen(false); setPosMenuOpen(false); }}
                                         >
-                                            <PosIcon name="qr_code_2" size={20} fill={posView === 'orders' ? 1 : 0} />
-                                            Table orders
-                                            {pendingOrderCount > 0 && (
-                                                <span className="sale__menu-badge">{pendingOrderCount}</span>
+                                            <PosIcon name="receipt" size={20} fill={posView === 'orders' ? 1 : 0} />
+                                            Orders
+                                            {queue.pendingCount > 0 && (
+                                                <span className="sale__menu-badge">{queue.pendingCount}</span>
                                             )}
                                             {posView === 'orders' && <PosIcon name="check" size={18} className="sale__menu-check" />}
                                         </button>
@@ -1690,7 +1625,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         onClick={() => { setRunTour(true); setPosMenuOpen(false); }}
                                     >
                                         <PosIcon name="help" size={20} />
-                                        Help Guide
+                                        Till tour
                                     </button>
                                     <button
                                         type="button"
@@ -1709,6 +1644,15 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                     >
                                         <PosIcon name="print" size={20} />
                                         Receipt Printer
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        className="sale__menu-item"
+                                        onClick={() => { setShowScannerSettings(true); setPosMenuOpen(false); }}
+                                    >
+                                        <PosIcon name="barcode_scanner" size={20} />
+                                        Barcode Scanner
                                     </button>
                                     {/* The way back to a receipt when this till is set to print
                                         silently or skip the dialog — so the quiet modes never
@@ -1741,16 +1685,6 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                     >
                                         <PosIcon name="switch_account" size={20} />
                                         Switch cashier
-                                    </button>
-                                    <div className="sale__menu-sep" />
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { navigate('/inv/items'); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="inventory_2" size={20} />
-                                        Inventory
                                     </button>
                                     <div className="sale__menu-sep" />
 
@@ -1814,7 +1748,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                 where it would be shouting about what is already on screen. */}
             {posView !== 'orders' && (
                 <NewOrderAlert
-                    waiting={waitingOrders}
+                    waiting={queue.waiting}
                     storeSettings={storeSettings}
                     onOpen={() => { setPosView('orders'); setMobileCartOpen(false); }}
                 />
@@ -1830,19 +1764,46 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     onSaleChanged={onSaleChanged}
                 />
             ) : posView === 'orders' ? (
-                <TableOrdersView
-                    orders={qrOrders}
-                    loading={qrLoading}
-                    error={qrError}
-                    storeSettings={storeSettings}
-                    enabled={qrEnabled}
-                    ontoBill={hospitality}
-                    onRefresh={refreshQrOrders}
-                    onAccept={takeOrder}
-                    onReject={declineOrder}
-                    onRelease={handBackOrder}
-                    onStartSelling={() => setPosView('sell')}
-                />
+                <div className="flex flex-col h-full min-h-0">
+                    {canSeeOnline && (
+                        <div className="flex gap-2 px-4 pt-3 pb-2" role="tablist" aria-label="Order type">
+                            {([['table', 'Table orders', queue.pendingCount], ['online', 'Online orders', 0]] as const).map(([id, label, n]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={ordersTab === id}
+                                    onClick={() => setOrdersTab(id)}
+                                    className={`px-4 py-2 rounded-full text-sm font-semibold border transition ${ordersTab === id ? 'bg-primary text-on-primary border-transparent' : 'bg-surface text-brand-text border-brand-border'}`}
+                                >
+                                    {label}{n > 0 ? ` (${n})` : ''}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <div className="flex-1 min-h-0 overflow-auto">
+                        {ordersTab === 'online' && canSeeOnline ? (
+                            <Suspense fallback={<div className="p-6 text-brand-text-muted">Loading online orders…</div>}>
+                                <OnlineOrdersView storeSettings={storeSettings} onDataRefresh={onSaleChanged} embedded />
+                            </Suspense>
+                        ) : (
+                            <TableOrdersView
+                                orders={queue.orders}
+                                loading={queue.loading}
+                                error={queue.error}
+                                storeSettings={storeSettings}
+                                enabled={queue.enabled}
+                                ontoBill={hospitality}
+                                busyId={queue.busyId}
+                                onRefresh={queue.refresh}
+                                onAccept={queue.accept}
+                                onReject={queue.decline}
+                                onRelease={queue.handBack}
+                                onStartSelling={() => setPosView('sell')}
+                            />
+                        )}
+                    </div>
+                </div>
             ) : posView === 'tabs' ? (
                 <OpenTabsView
                     tabs={openTabs}
@@ -2237,6 +2198,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
             <PrinterSettingsModal
                 isOpen={showPrinterSettings}
                 onClose={() => setShowPrinterSettings(false)}
+            />
+            <ScannerSettingsModal
+                isOpen={showScannerSettings}
+                onClose={() => setShowScannerSettings(false)}
             />
 
             <ReceiptSetupWizard

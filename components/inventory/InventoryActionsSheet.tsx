@@ -35,7 +35,7 @@ const Row: React.FC<{ action: InventoryAction; onDone: () => void }> = ({ action
         }`}
     >
         <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
-            action.active ? 'bg-primary text-white' : 'bg-surface-variant text-brand-text-muted'
+            action.active ? 'bg-primary text-on-primary' : 'bg-surface-variant text-brand-text-muted'
         }`}>
             {action.icon}
         </span>
@@ -53,7 +53,7 @@ export const InventoryActionsSheet: React.FC<{
     onClose: () => void;
     actions: InventoryAction[];
 }> = ({ open, onClose, actions }) => (
-    <Modal open={open} onClose={onClose} size="lg" sheet title="Inventory actions">
+    <Modal open={open} onClose={onClose} size="lg" sheet title="Stock actions">
         <div className="p-3 pb-6 space-y-1">
             {actions.map(action => (
                 <Row key={action.id} action={action} onDone={onClose} />

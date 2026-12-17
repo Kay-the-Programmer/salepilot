@@ -3,7 +3,7 @@ import { api } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../services/apiErrorMessages';
 import { formatDate } from '../../utils/date';
-import { Icon } from './CrmBits';
+import { Icon, CrmMain } from './CrmBits';
 
 /**
  * Scan & rewards — what a customer reads when they scan a code, and what they
@@ -83,7 +83,7 @@ const STATUS_WORD: Record<Reward['status'], string> = {
     void: 'Withdrawn',
 };
 
-const CrmScanRewards: React.FC = () => {
+const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
     const { showToast } = useToast();
     const [settings, setSettings] = useState<ScanSettings>(BLANK);
     const [saved, setSaved] = useState<ScanSettings>(BLANK);
@@ -136,11 +136,13 @@ const CrmScanRewards: React.FC = () => {
     }
 
     return (
-        <main className="crm-main crm-section-fade">
-            <div className="crm-pagehead">
+        <CrmMain embedded={embedded} label="Scan and welcome offer">
+            <div className={`crm-pagehead${embedded ? ' crm-pagehead--section' : ''}`}>
                 <div>
-                    <p className="crm-pagehead__eyebrow">Customers</p>
-                    <h1 className="crm-pagehead__title">Scan &amp; rewards</h1>
+                    {!embedded && <p className="crm-pagehead__eyebrow">Customers</p>}
+                    {embedded
+                        ? <h2 className="crm-pagehead__title">Welcome offer &amp; scans</h2>
+                        : <h1 className="crm-pagehead__title">Scan &amp; rewards</h1>}
                     <p className="crm-pagehead__sub">
                         What a customer reads when they scan one of your codes, and what they get for joining.
                     </p>
@@ -336,7 +338,7 @@ const CrmScanRewards: React.FC = () => {
                     </div>
                 )}
             </section>
-        </main>
+        </CrmMain>
     );
 };
 

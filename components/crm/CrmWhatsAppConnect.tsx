@@ -64,6 +64,14 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
      * is already checking against.
      */
     const [serverKnown, setServerKnown] = useState(false);
+    /**
+     * The answer Meta gave the last time we asked. "I filled everything in"
+     * and "it can send" are different claims: a token expires, a phone number
+     * id can belong to a different app, and nothing on this form can tell the
+     * two apart. This asks the Graph API and prints what it says.
+     */
+    const [probe, setProbe] = useState<{ ok: boolean; message: string } | null>(null);
+    const [testing, setTesting] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -140,6 +148,20 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
         }
     };
 
+    const test = async () => {
+        setTesting(true);
+        setProbe(null);
+        try {
+            const r = await whatsappService.test();
+            setProbe({ ok: !!r?.ok, message: r?.message || 'No answer from Meta.' });
+            if (r?.ok) onSaved?.();
+        } catch (e: any) {
+            setProbe({ ok: false, message: e?.message || 'Could not reach the server.' });
+        } finally {
+            setTesting(false);
+        }
+    };
+
     if (loading) {
         return <div className="crm-card crm-card--pad"><div className="crm-inbox__hint">Loading connection…</div></div>;
     }
@@ -175,6 +197,21 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 >
                     <span className="crm-switch__dot" />
                 </button>
+            </div>
+
+            {/* Ask Meta, rather than guess from a form that looks complete. */}
+            <div className="crm-wa-conn-test">
+                <button type="button" className="crm-btn crm-btn--ghost" onClick={test} disabled={testing || !status?.configured}>
+                    <Icon name={testing ? 'hourglass_top' : 'network_check'} size={18} />
+                    {testing ? 'Checking with Meta…' : 'Test connection'}
+                </button>
+                {!status?.configured && <span className="crm-wa-conn-testhint">Save your credentials first.</span>}
+                {probe && (
+                    <span className={`crm-wa-conn-result crm-wa-conn-result--${probe.ok ? 'ok' : 'bad'}`}>
+                        <Icon name={probe.ok ? 'check_circle' : 'error'} size={16} fill={1} />
+                        {probe.message}
+                    </span>
+                )}
             </div>
 
             {connected && !serverKnown && (

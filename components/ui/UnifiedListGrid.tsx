@@ -1,5 +1,6 @@
 import React from 'react';
-import LoadingSpinner from '../LoadingSpinner';
+import { ListSkeleton, TilesSkeleton } from './Skeleton';
+
 
 interface UnifiedListGridProps<T> {
     /** Array of items to display */
@@ -79,11 +80,9 @@ function UnifiedListGrid<T>({
     // Loading state
     if (isLoading) {
         return (
-            <LoadingSpinner
-                fullScreen={false}
-                text="Loading..."
-                className="py-12"
-            />
+            viewMode === 'grid'
+                ? <div role="status" aria-busy="true" className="p-1"><span className="sr-only">Loading</span><TilesSkeleton count={12} /></div>
+                : <ListSkeleton rows={8} />
         );
     }
 
@@ -121,7 +120,7 @@ function UnifiedListGrid<T>({
                     <button
                         type="button"
                         onClick={emptyAction.onClick}
-                        className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary-container transition-all active:scale-95"
+                        className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-primary text-on-primary text-sm font-bold rounded-lg shadow-sm hover:bg-primary-container transition-all active:scale-95"
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />

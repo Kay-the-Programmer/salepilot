@@ -217,7 +217,7 @@ export default [
                     { p: "Orders customers send in from their tables arrive in one list, oldest first, with the table, who sent it, what they asked for and any reward they have been promised." },
                     {
                         steps: [
-                            "Open **Table orders** from the till menu. Keep it open during service — the count beside it is how many tables are waiting.",
+                            "Open **Orders** from the till menu and stay on the **Table orders** tab. Online-shop orders are on the **Online orders** tab beside it. Keep it open during service — the count beside it is how many tables are waiting.",
                             "Read the order and choose **Accept onto Table 4**. Its lines go on that table's bill, joining a bill already open for that table rather than starting a second one.",
                             "When they ask to pay, recall the bill as usual and settle it. The member and their reward are already on the sale.",
                         ],

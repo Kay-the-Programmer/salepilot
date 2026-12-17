@@ -318,39 +318,43 @@ export const CrmApp: React.FC<CrmAppProps> = ({
             />
         );
     } else if (section === 'loyalty') {
+        // One Rewards screen: points and tiers, then what a scanned code
+        // offers (welcome reward). Scan & rewards used to be its own section.
         content = (
-            <CrmLoyalty
-                overview={overview}
-                ledger={ledger}
-                storeSettings={storeSettings}
-                onConfigure={openRewardsSettings}
-                onOpenCustomer={openCustomer}
-            />
-        );
-    } else if (section === 'scan') {
-        // What a scanned code says, and the welcome offer behind it. Its own
-        // section because it is a relationship with a customer, not a setting
-        // on a till — see CrmScanRewards.
-        content = <CrmScanRewards />;
-    } else if (section === 'insights') {
-        content = (
-            <CrmInsights
-                overview={overview}
-                storeSettings={storeSettings}
-                onReengage={handleReengage}
-            />
+            <>
+                <CrmLoyalty
+                    overview={overview}
+                    ledger={ledger}
+                    storeSettings={storeSettings}
+                    onConfigure={openRewardsSettings}
+                    onOpenCustomer={openCustomer}
+                />
+                <CrmScanRewards embedded />
+            </>
         );
     } else {
+        // Insights (growth, segments, churn) sits under the dashboard rather
+        // than in a section of its own.
         content = (
-            <CrmDashboard
-                overview={overview}
-                storeSettings={storeSettings}
-                onAddCustomer={openAdd}
-                onOpenCustomer={openCustomer}
-                onViewAll={() => goSection('customers')}
-                onViewInsights={() => goSection('insights')}
-                onManageRewards={openRewardsSettings}
-            />
+            <>
+                <CrmDashboard
+                    overview={overview}
+                    storeSettings={storeSettings}
+                    onAddCustomer={openAdd}
+                    onOpenCustomer={openCustomer}
+                    onViewAll={() => goSection('customers')}
+                    onViewInsights={() => document.getElementById('crm-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    onManageRewards={openRewardsSettings}
+                />
+                <div id="crm-insights">
+                    <CrmInsights
+                        overview={overview}
+                        storeSettings={storeSettings}
+                        onReengage={handleReengage}
+                        embedded
+                    />
+                </div>
+            </>
         );
     }
 

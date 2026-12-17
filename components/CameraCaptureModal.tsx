@@ -109,7 +109,7 @@ const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({ isOpen, onClose
                         onClick={handleCapture}
                         disabled={!!error}
                         aria-label="Capture"
-                        className="w-14 h-14 rounded-full bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary-dark active:scale-95 transition disabled:opacity-40 disabled:active:scale-100"
+                        className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md hover:bg-primary-dark active:scale-95 transition disabled:opacity-40 disabled:active:scale-100"
                     >
                         <CameraIcon className="w-7 h-7" />
                     </button>

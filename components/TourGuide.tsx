@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import Joyride, { CallBackProps, STATUS, Step } from 'react-joyride';
+import Joyride, { ACTIONS, CallBackProps, STATUS, Step } from 'react-joyride';
 import { User } from '../types';
 
 /**
@@ -56,9 +56,12 @@ export default function TourGuide({ user, run: forceRun, onTourEnd }: TourGuideP
     }, [user.id, forceRun]);
 
     const handleJoyrideCallback = (data: CallBackProps) => {
-        const { status } = data;
+        const { status, action } = data;
         const finishedStatuses: string[] = [STATUS.FINISHED, STATUS.SKIPPED];
-        if (finishedStatuses.includes(status)) {
+        // The ✕ counts as "done with the tour" too: otherwise everything that
+        // waits its turn behind the tour (receipt setup, opening the till)
+        // would wait forever for a tour the user already dismissed.
+        if (finishedStatuses.includes(status) || action === ACTIONS.CLOSE) {
             setRun(false);
             localStorage.setItem(TOUR_KEY(user.id), 'true');
             if (onTourEnd) onTourEnd();
@@ -71,7 +74,7 @@ export default function TourGuide({ user, run: forceRun, onTourEnd }: TourGuideP
             content: (
                 <div>
                     <h3 className="font-extrabold text-lg mb-2">Point of Sale Tour 🛒</h3>
-                    <p>Welcome to the POS terminal — where you build orders and take payments. This takes under a minute.</p>
+                    <p>Welcome to the till — where you build orders and take payments. This takes under a minute.</p>
                 </div>
             ),
             placement: 'center',
@@ -111,7 +114,7 @@ export default function TourGuide({ user, run: forceRun, onTourEnd }: TourGuideP
             target: '#pos-menu-btn',
             content: (
                 <div>
-                    <h3 className="font-extrabold text-lg mb-2">POS Menu</h3>
+                    <h3 className="font-extrabold text-lg mb-2">Till menu</h3>
                     <p>Open the menu to view <strong>Sales History</strong>, process refunds, recall <strong>Held Sales</strong>, or replay this guide.</p>
                 </div>
             ),

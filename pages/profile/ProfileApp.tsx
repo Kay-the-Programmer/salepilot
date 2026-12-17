@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../../services/api';
+import AccountVerificationSection from '../../components/settings/AccountVerificationSection';
+import ReferralSection from '../../components/settings/sections/ReferralSection';
 import { useNavigate } from 'react-router-dom';
 import type { User, StoreSettings } from '../../types';
 import StandaloneShell from '../../components/standalone/StandaloneShell';
@@ -40,6 +43,14 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  // Your own email/phone checks and your referral link are about you, not
+  // the shop, so they live here (they were Settings sections).
+  const [verification, setVerification] = useState<any>(null);
+  const loadVerification = async () => {
+    try { setVerification(await api.get<any>('/verification/status')); }
+    catch (e) { console.error('Failed to fetch verification status', e); }
+  };
+  useEffect(() => { loadVerification(); }, []);
 
   const initial = (user?.name?.trim()?.[0] || 'S').toUpperCase();
   const planLabel = user.subscriptionPlan
@@ -72,6 +83,15 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
           </div>
         </div>
 
+        {/* Verification of this account (email, phone) */}
+        <div className="mb-4">
+          <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 px-1">Verification</p>
+          <AccountVerificationSection
+            status={verification ? { isEmailVerified: verification.isEmailVerified ?? false, isPhoneVerified: verification.isPhoneVerified ?? false, phoneNumber: verification.phoneNumber } : null}
+            onRefresh={loadVerification}
+          />
+        </div>
+
         {/* Store & plan */}
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div className="m3-bg-surface-low rounded-2xl border m3-border-outline-variant p-4">
@@ -94,6 +114,13 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
           {installPrompt && <ActionRow icon="install_mobile" label="Install app" onClick={() => onInstall?.()} />}
           <ActionRow icon="help" label="Help & guide" onClick={() => navigate('/user-guide')} />
         </div>
+
+        {user.role === 'admin' && (
+          <div className="mb-4">
+            <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 px-1">Refer a shop</p>
+            <ReferralSection user={user} />
+          </div>
+        )}
 
         <div className="m3-bg-surface-lowest rounded-2xl border m3-border-outline-variant shadow-sm p-1.5">
           <ActionRow icon="logout" label="Log out" onClick={onLogout} danger chevron={false} />

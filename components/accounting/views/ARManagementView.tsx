@@ -137,7 +137,7 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
                     type="button"
                     onClick={() => setReceiveOpen(true)}
                     disabled={owingCustomers.length === 0}
-                    className="px-4 py-2.5 rounded-lg text-sm font-bold bg-primary text-white disabled:opacity-50 whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-lg text-sm font-bold bg-primary text-on-primary disabled:opacity-50 whitespace-nowrap"
                     title="A customer pays toward what they owe; the oldest invoices are settled first"
                 >
                     Receive payment

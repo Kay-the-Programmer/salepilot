@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ListSkeleton } from './ui/Skeleton';
 import { Category, Product } from '../types';
 import { useConfirm } from './ui/useConfirm';
 import {
@@ -161,11 +162,8 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
 
     if (isLoading) {
         return (
-            <div className="px-4 py-12 sm:px-6">
-                <div className="text-center">
-                    <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-2 border-sp-navy"></div>
-                    <p className="mt-3 text-sm font-medium text-brand-text-muted">Loading categories…</p>
-                </div>
+            <div className="px-4 py-4 sm:px-6">
+                <ListSkeleton rows={6} label="Loading categories" />
             </div>
         );
     }
@@ -207,7 +205,7 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
                         <button
                             type="button"
                             onClick={onAddCategory}
-                            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-primary text-white text-sm font-bold rounded-lg shadow-sm hover:bg-primary-container transition-all active:scale-95"
+                            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] bg-primary text-on-primary text-sm font-bold rounded-lg shadow-sm hover:bg-primary-container transition-all active:scale-95"
                         >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />

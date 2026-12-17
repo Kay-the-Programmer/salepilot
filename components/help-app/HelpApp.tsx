@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { User } from '../../types';
 import { Icon } from '../crm/CrmBits';
@@ -136,6 +137,7 @@ export const HelpApp: React.FC<HelpAppProps> = ({ user, onExit, onLogout }) => {
     const [query, setQuery] = useState('');
     const [openId, setOpenId] = useState<string | null>(null);
     const scroller = useRef<HTMLDivElement>(null);
+    const navigate = useNavigate();
 
     const section: GuideSection | undefined = useMemo(
         () => GUIDE_SECTIONS.find(s => s.id === sectionId),
@@ -227,6 +229,20 @@ export const HelpApp: React.FC<HelpAppProps> = ({ user, onExit, onLogout }) => {
                     ariaLabel="Search the user guide"
                     className="help-search"
                 />
+
+                {/* Where people go when the guide doesn't answer it: tell us,
+                    or get the till that works without internet. These used to
+                    be launcher tiles of their own. */}
+                {!q && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 16px' }}>
+                        <button type="button" className="ak-btn-ghost" onClick={() => navigate('/feedback')}>
+                            <span className="material-symbols-rounded" style={{ fontSize: 18 }}>chat</span> Report a problem or send an idea
+                        </button>
+                        <button type="button" className="ak-btn-ghost" onClick={() => navigate('/downloads')}>
+                            <span className="material-symbols-rounded" style={{ fontSize: 18 }}>download</span> Install the till on Windows
+                        </button>
+                    </div>
+                )}
 
                 {q ? (
                     hits.length === 0 ? (

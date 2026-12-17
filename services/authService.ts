@@ -14,7 +14,6 @@
  */
 import { User } from '../types';
 import { api, API_BASE_URL, cookieSessionWorks, getCsrfHeader } from './api';
-import { firebaseSignOut } from './firebase/auth';
 import { forgetBusinessMode } from '../utils/hospitality';
 import { setErrorUser } from './errorReporting';
 
@@ -176,7 +175,9 @@ export const logout = (): void => {
     // local session is already gone either way.
     clearServerSession();
     // Fire-and-forget: sign out of Firebase too so the Google session is cleared
-    firebaseSignOut().catch(() => { });
+    // Imported on demand: Firebase is ~250 KB and only Google sign-in needs it,
+    // so it must not ride along in the first paint of every page.
+    import('./firebase/auth').then(m => m.firebaseSignOut()).catch(() => { });
 };
 
 /**

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import InventoryViewTabs, { InventoryView, ViewsInUse } from './InventoryViewTabs';
 import { useNavigate } from 'react-router-dom';
 import { Product, Category, StoreSettings, User } from '../../types';
 import { formatCurrency } from '../../utils/currency';
@@ -18,6 +19,13 @@ interface InventoryMobileShellProps {
     setCategoryFilter: (id: string) => void;
     /** Which half of the app the phone is looking at. */
     activeTab: 'products' | 'categories';
+    /** Which optional views (Sizes, Expiry) this shop uses. */
+    viewsInUse?: ViewsInUse;
+    /** The section's four views; sizes and expiry arrive ready-made in depthSlot. */
+    view?: InventoryView;
+    onViewChange?: (v: InventoryView) => void;
+    depthSlot?: React.ReactNode;
+    topSlot?: React.ReactNode;
     setActiveTab: (tab: 'products' | 'categories') => void;
     /**
      * The categories list, rendered when that tab is on.
@@ -112,6 +120,67 @@ const ProductCard: React.FC<{
     );
 };
 
+/**
+ * Everything that is not search, scan or Add: the same list on a phone and on
+ * desktop, behind one More button, so the toolbar holds three things.
+ */
+export function buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, canManage }: {
+    onManualLookup: () => void; showArchived: boolean; setShowArchived: (v: boolean) => void;
+    onExportLowStock: () => void; onExportCsv: () => void; onImportCsv?: () => void; onAddCategory?: () => void; canManage: boolean;
+}): InventoryAction[] {
+const actions: InventoryAction[] = [
+    {
+        id: 'lookup',
+        label: 'Look up a barcode',
+        hint: 'Type a barcode to find the product',
+        icon: <Glyph d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5ZM13.5 13.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75Z" />,
+        onClick: onManualLookup,
+    },
+    {
+        id: 'archived',
+        label: showArchived ? 'Hide archived products' : 'Show archived products',
+        icon: <Glyph d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />,
+        onClick: () => setShowArchived(!showArchived),
+        active: showArchived,
+    },
+    {
+        id: 'low-stock',
+        label: 'Low-stock report',
+        hint: 'A PDF of everything running out',
+        icon: <Glyph d="M12 10v6m0 0-3-3m3 3 3-3m2 8H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" />,
+        onClick: onExportLowStock,
+    },
+    {
+        id: 'export-csv',
+        label: 'Export to CSV',
+        hint: 'These products, as a spreadsheet',
+        icon: <Glyph d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />,
+        onClick: onExportCsv,
+    },
+];
+
+if (canManage && onImportCsv) {
+    actions.push({
+        id: 'import-csv',
+        label: 'Import from CSV',
+        hint: 'Add or update products in bulk',
+        icon: <Glyph d="M12 16.5V9.75m0 0-3 3m3-3 3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />,
+        onClick: onImportCsv,
+    });
+}
+
+if (canManage && onAddCategory) {
+    actions.push({
+        id: 'new-category',
+        label: 'New category',
+        icon: <Glyph d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />,
+        onClick: onAddCategory,
+    });
+}
+
+    return actions;
+}
+
 export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     products,
     categories,
@@ -141,6 +210,11 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     onExportLowStock,
     onAddCategory,
     embedded = false,
+    view,
+    viewsInUse,
+    onViewChange,
+    depthSlot,
+    topSlot,
 }) => {
     const navigate = useNavigate();
     const [actionsOpen, setActionsOpen] = useState(false);
@@ -154,60 +228,15 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     // Everything the desktop toolbar offers that will not fit on a phone's
     // top row. The view-mode toggle is deliberately absent: the phone has one
     // view, cards, so there is nothing to toggle between.
-    const actions: InventoryAction[] = [
-        {
-            id: 'lookup',
-            label: 'Look up a barcode',
-            hint: 'Type a barcode to find the product',
-            icon: <Glyph d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5ZM13.5 13.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75Z" />,
-            onClick: onManualLookup,
-        },
-        {
-            id: 'archived',
-            label: showArchived ? 'Hide archived products' : 'Show archived products',
-            icon: <Glyph d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />,
-            onClick: () => setShowArchived(!showArchived),
-            active: showArchived,
-        },
-        {
-            id: 'low-stock',
-            label: 'Low-stock report',
-            hint: 'A PDF of everything running out',
-            icon: <Glyph d="M12 10v6m0 0-3-3m3 3 3-3m2 8H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z" />,
-            onClick: onExportLowStock,
-        },
-        {
-            id: 'export-csv',
-            label: 'Export to CSV',
-            hint: 'These products, as a spreadsheet',
-            icon: <Glyph d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />,
-            onClick: onExportCsv,
-        },
-    ];
-
-    if (canManage && onImportCsv) {
-        actions.push({
-            id: 'import-csv',
-            label: 'Import from CSV',
-            hint: 'Add or update products in bulk',
-            icon: <Glyph d="M12 16.5V9.75m0 0-3 3m3-3 3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />,
-            onClick: onImportCsv,
-        });
-    }
-
-    if (canManage && onAddCategory) {
-        actions.push({
-            id: 'new-category',
-            label: 'New category',
-            icon: <Glyph d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />,
-            onClick: onAddCategory,
-        });
-    }
+    const actions = buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, canManage });
 
     return (
-        <div className="md:hidden flex flex-col flex-1 min-h-0 bg-background">
-            {/* Header */}
-            <header className="sticky top-0 z-40 bg-surface border-b border-brand-border px-4 py-3 flex flex-col gap-3">
+        // ONE scroller for the whole view. The tabs and category chips scroll
+        // away with the list and only the search row stays pinned, so a short
+        // phone gives the products the room, not three stacked header rows.
+        <div className="md:hidden flex-1 min-h-0 overflow-y-auto bg-background">
+            {!embedded && (
+            <header className="bg-surface px-4 py-3">
                 {!embedded && (
                     <div className="flex items-center justify-between">
                         <img src={Logo} alt="SalePilot" className="h-8 w-auto object-contain" />
@@ -225,26 +254,19 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                         </div>
                     </div>
                 )}
+            </header>
+            )}
 
-                {/* Products / Categories — the desktop's segmented control. Without
-                    it the categories half of the app was unreachable on a phone. */}
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-variant" role="tablist" aria-label="Inventory section">
-                    {(['products', 'categories'] as const).map(tab => (
-                        <button
-                            key={tab}
-                            role="tab"
-                            aria-selected={activeTab === tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`flex-1 h-9 rounded-md text-sm font-bold capitalize transition-colors ${activeTab === tab
-                                ? 'bg-surface text-primary shadow-sm'
-                                : 'text-brand-text-muted'}`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
+            {/* The section's views — Products, Categories, Sizes, Expiry. */}
+            <div className="bg-surface px-4 border-b border-brand-border">
+                <InventoryViewTabs inUse={viewsInUse} value={view ?? activeTab} onChange={v => (onViewChange ? onViewChange(v) : (v === 'products' || v === 'categories') && setActiveTab(v))} />
+            </div>
 
-                {/* Search (with inline scan) + Add — mirrors the desktop toolbar */}
+            {depthSlot ? <div className="pb-32">{depthSlot}</div> : <>
+            {topSlot && <div className="[&>*]:!my-0 px-3 pt-3">{topSlot}</div>}
+            <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-brand-border px-4 py-2 flex flex-col gap-2">
+
+                {/* Search (with inline scan) + Add */}
                 <div className="flex items-center gap-2">
                     <div className="flex-1 flex items-center h-11 px-3 rounded-lg bg-surface-variant border-2 border-transparent transition-colors focus-within:bg-surface focus-within:border-secondary">
                     <svg className="w-4 h-4 text-brand-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -300,7 +322,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                     {canManage && (
                         <button
                             onClick={onProducts ? onAddProduct : (onAddCategory ?? onAddProduct)}
-                            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-lg bg-primary text-white active:scale-95 transition-transform"
+                            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-lg bg-primary text-on-primary active:scale-95 transition-transform"
                             aria-label={onProducts ? 'Add product' : 'Add category'}
                         >
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
@@ -308,11 +330,11 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                     )}
                 </div>
 
-                {/* Category filter. The state existed and was already applied to
-                    the product list, but nothing ever rendered the chips, so the
-                    filter could not be reached from a phone at all. */}
+            </div>
+
+                {/* Category filter — scrolls away with the list. */}
                 {onProducts && categories.length > 0 && (
-                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-0.5">
+                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 pt-3">
                         {[{ id: 'all', name: 'All' }, ...categories].map(c => (
                             <button
                                 key={c.id}
@@ -320,7 +342,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                                 onClick={() => setCategoryFilter(c.id)}
                                 aria-pressed={categoryFilter === c.id}
                                 className={`shrink-0 h-8 px-3 rounded-full text-xs font-bold whitespace-nowrap border transition active:scale-95 ${categoryFilter === c.id
-                                    ? 'bg-primary text-white border-primary'
+                                    ? 'bg-primary text-on-primary border-primary'
                                     : 'bg-surface text-brand-text-muted border-brand-border'}`}
                             >
                                 {c.name}
@@ -328,28 +350,26 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                         ))}
                     </div>
                 )}
-            </header>
 
             {/* Categories — the very same list the desktop renders, handed in
                 by the page rather than rebuilt here. */}
             {!onProducts && (
-                <main className="flex-1 overflow-y-auto p-3 pb-32">
+                <main className="p-3 pb-32">
                     {categoriesSlot}
                 </main>
             )}
 
             {/* Products */}
             {onProducts && (
-            <main className="flex-1 overflow-y-auto p-4 space-y-3 pb-32">
+            <main className="p-4 space-y-3 pb-32">
                 <div className="flex justify-between items-center">
                     <h2 className="text-xs font-semibold text-brand-text-muted uppercase tracking-wider">{products.length} {products.length === 1 ? 'item' : 'items'}</h2>
                     <button
                         onClick={onToggleSort}
-                        className="p-1.5 text-brand-text-muted bg-surface border border-brand-border rounded-lg active:scale-95 transition-transform"
-                        aria-label={`Sort ${sortOrder === 'asc' ? 'descending' : 'ascending'}`}
-                        title={`Sorted ${sortOrder === 'asc' ? 'A–Z' : 'Z–A'}`}
+                        className="h-7 px-2 -mr-2 text-xs font-bold text-brand-text-muted rounded-md active:bg-surface-variant"
+                        aria-label={`Sort ${sortOrder === 'asc' ? 'Z to A' : 'A to Z'}`}
                     >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={sortOrder === 'desc' ? 'rotate-180' : ''}><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></svg>
+                        {sortOrder === 'asc' ? 'A–Z' : 'Z–A'} ⇅
                     </button>
                 </div>
 
@@ -378,6 +398,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                 )}
             </main>
             )}
+            </>}
 
             <InventoryActionsSheet
                 open={actionsOpen}

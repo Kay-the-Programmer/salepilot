@@ -1,0 +1,134 @@
+/*
+ * Skeletons: the shape of the screen that is about to arrive, instead of a
+ * spinner in the middle of an empty page. Built on the app-wide tokens
+ * (--color-*) so they follow light/dark without needing a .crm/.ak scope.
+ *
+ * Geometry mirrors the real shells so nothing jumps when content lands:
+ *   - standalone apps (.crm): 256px rail >= 768px, 64px top bar below it
+ *   - the till (.posshell):   248px rail >  860px
+ */
+.sk {
+    display: block;
+    border-radius: 8px;
+    background: linear-gradient(
+        90deg,
+        rgb(var(--color-surface-variant) / 0.8) 25%,
+        rgb(var(--color-surface-variant)) 37%,
+        rgb(var(--color-surface-variant) / 0.8) 63%
+    );
+    background-size: 400% 100%;
+    animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+.sk--circle { border-radius: 9999px; }
+.sk--pill { border-radius: 9999px; }
+
+@keyframes sk-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sk { animation: none; background: rgb(var(--color-surface-variant) / 0.75); }
+}
+
+/* ---------- shells ---------- */
+.sk-shell {
+    display: flex;
+    min-height: 100dvh;
+    height: 100dvh;
+    background: rgb(var(--color-background));
+    overflow: hidden;
+}
+.sk-rail {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+    width: 256px;
+    padding: 20px 14px;
+    background: rgb(var(--color-surface-variant) / 0.35);
+    border-right: 1px solid rgb(var(--color-surface-variant));
+}
+.sk-shell--pos .sk-rail { width: 248px; }
+.sk-rail__brand { height: 32px; width: 132px; margin: 0 6px 18px; }
+.sk-rail__item { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; }
+.sk-rail__foot { margin-top: auto; padding-top: 16px; border-top: 1px solid rgb(var(--color-surface-variant)); display: flex; flex-direction: column; gap: 6px; }
+
+.sk-body { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.sk-bar {
+    height: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 16px;
+    background: rgb(var(--color-surface));
+    border-bottom: 1px solid rgb(var(--color-surface-variant));
+}
+.sk-main { flex: 1; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+
+@media (min-width: 768px) {
+    .sk-shell--app .sk-rail { display: flex; }
+    .sk-shell--app .sk-bar { display: none; }
+    .sk-main { padding: 28px 28px 40px; }
+}
+@media (min-width: 861px) {
+    .sk-shell--pos .sk-rail { display: flex; }
+    .sk-shell--pos .sk-bar { display: none; }
+}
+
+/* ---------- building blocks ---------- */
+.sk-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.sk-head__text { display: flex; flex-direction: column; gap: 8px; }
+.sk-card {
+    background: rgb(var(--color-surface));
+    border: 1px solid rgb(var(--color-surface-variant) / 0.8);
+    border-radius: 16px;
+    overflow: hidden;
+}
+.sk-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (min-width: 1024px) { .sk-stats { grid-template-columns: repeat(4, 1fr); } }
+.sk-stat { padding: 18px; display: flex; flex-direction: column; gap: 22px; }
+
+.sk-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 16px; border-top: 1px solid rgb(var(--color-surface-variant) / 0.8); }
+.sk-row:first-child { border-top: none; }
+.sk-row__main { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+
+.sk-toolbar { display: flex; gap: 10px; align-items: center; }
+
+.sk-split { display: grid; gap: 16px; }
+@media (min-width: 1024px) { .sk-split { grid-template-columns: 7fr 5fr; } }
+
+.sk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sk-tile { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+
+/* the till: product grid + cart */
+.sk-pos { flex: 1; display: flex; min-height: 0; }
+.sk-pos__grid { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.sk-pos__cart {
+    display: none;
+    width: 380px;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: rgb(var(--color-surface));
+    border-left: 1px solid rgb(var(--color-surface-variant));
+}
+@media (min-width: 1024px) { .sk-pos__cart { display: flex; } }
+
+.sk-form { display: flex; flex-direction: column; gap: 18px; padding: 20px; }
+.sk-field { display: flex; flex-direction: column; gap: 8px; }
+
+/* centered auth card (login / reset / verify) */
+.sk-auth { min-height: 100dvh; display: flex; flex-direction: column; background: rgb(var(--color-background)); }
+.sk-auth__bar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+.sk-auth__main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+.sk-auth__card { width: 100%; max-width: 400px; padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+
+/* marketing page */
+.sk-landing { min-height: 100dvh; background: rgb(var(--color-background)); }
+.sk-landing__hero { max-width: 1100px; margin: 0 auto; padding: 72px 20px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+
+.sk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

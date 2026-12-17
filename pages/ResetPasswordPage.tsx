@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
                 </div>
 
                 <div className="liquid-glass-card rounded-[2rem] rounded-[2.5rem] -slate-200/50 p-8 pt-10 border border-white/50 backdrop-blur-sm">
-                    <h2 className="text-xl font-bold text-slate-900 mb-6 text-center">Reset Password</h2>
+                    <h2 className="text-xl font-bold text-brand-text mb-6 text-center">Reset Password</h2>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
                         {message && (
@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     required
-                                    className="block w-full pl-12 pr-12 py-4 bg-slate-50 border-0 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm font-bold"
+                                    className="block w-full pl-12 pr-12 py-4 bg-background border-0 rounded-2xl text-brand-text placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:bg-surface transition-all text-sm font-bold"
                                     placeholder="New Password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -94,7 +94,7 @@ export default function ResetPasswordPage() {
                                 />
                                 <button
                                     type="button"
-                                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-brand-text-muted transition-colors"
                                     onClick={() => setShowPassword(!showPassword)}
                                 >
                                     {showPassword ? <HiOutlineEyeSlash className="h-5 w-5" /> : <HiOutlineEye className="h-5 w-5" />}
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     required
-                                    className="block w-full pl-12 pr-4 py-4 bg-slate-50 border-0 rounded-2xl text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all text-sm font-bold"
+                                    className="block w-full pl-12 pr-4 py-4 bg-background border-0 rounded-2xl text-brand-text placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:bg-surface transition-all text-sm font-bold"
                                     placeholder="Confirm Password"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Sk, StatsSkeleton, ListSkeleton } from '../../components/ui/Skeleton';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { formatMoney } from '../../utils/currency';
@@ -52,15 +53,15 @@ const StatCard: React.FC<{
 }> = ({ label, value, icon, tone, sub }) => {
     const t = TONE[tone];
     return (
-        <div className="group bg-surface border border-brand-border rounded-2xl p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+        <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
             <div className="flex items-start justify-between">
-                <span className={`material-symbols-rounded ${t.chip} w-11 h-11 rounded-xl flex items-center justify-center text-[22px]`}>
+                <span className={`material-symbols-rounded ${t.chip} w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-[16px] sm:text-[20px]`}>
                     {icon}
                 </span>
                 {sub}
             </div>
-            <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">{label}</p>
-            <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{value}</p>
+            <p className="mt-2 text-xs font-semibold text-brand-text-muted">{label}</p>
+            <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{value}</p>
         </div>
     );
 };
@@ -277,11 +278,12 @@ const SuperAdminDashboard: React.FC<{ currentUser: User }> = ({ currentUser }) =
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-background flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3 text-brand-text-muted">
-                    <span className="material-symbols-rounded text-4xl text-sp-green animate-spin">progress_activity</span>
-                    <p className="text-sm font-semibold">Loading platform overview…</p>
-                </div>
+            <div className="min-h-screen bg-background p-4 md:p-6 space-y-4" role="status" aria-busy="true">
+                <span className="sr-only">Loading platform overview</span>
+                <Sk w={260} h={28} />
+                <StatsSkeleton count={4} />
+                <Sk h={260} style={{ borderRadius: 16 }} />
+                <ListSkeleton rows={5} />
             </div>
         );
     }
@@ -307,7 +309,7 @@ const SuperAdminDashboard: React.FC<{ currentUser: User }> = ({ currentUser }) =
                 </header>
 
                 {/* KPI cards */}
-                <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                <section className="sp-statgrid sp-statgrid--4">
                     <StatCard
                         label="Monthly recurring (MRR)"
                         value={formatCurrency(revSummary?.mrr || 0)}

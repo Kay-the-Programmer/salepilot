@@ -1,11 +1,13 @@
 import React from 'react';
 import { User } from '../../types';
-import { Icon, Avatar } from '../crm/CrmBits';
 import AssistantLauncher from '../../pages/assistant/AssistantLauncher';
-import SidebarBrand from './SidebarBrand';
 import StandaloneTopBar from './StandaloneTopBar';
 import RailThemeButton from './RailThemeButton';
-import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
+import NotificationsButton from './NotificationsButton';
+import { useNavigate } from 'react-router-dom';
+import { STANDALONE_APPS } from './standaloneApps';
+import { useLauncherApps } from './useLauncherApps';
+import { PlaceRail, BottomTabs, SectionTabs, SectionTab } from './GlobalNav';
 import '../crm/crm.css';
 import '../../pages/assistant/assistant.css';
 
@@ -70,77 +72,53 @@ export function AppShell<Id extends string = string>({
     onNavigate, onExit, onLogout,
     actions = [], assistant = true, contentClassName, children,
 }: AppShellProps<Id>) {
-    const { openAppSwitcher } = useAppSwitcher();
+    const navigateTo = useNavigate();
+    // On a phone the sidebar is gone, so the parts of this place (Buy stock
+    // under Stock…) and the way back to a parent ride in the section tabs.
+    const launcher = useLauncherApps(user);
+    const linked = React.useMemo(() => {
+        const self = STANDALONE_APPS.find(a => a.route === route);
+        const kids = (launcher.inside.get(route) || [])
+            .map(a => ({ key: `go-${a.route}`, icon: a.iconName, label: a.shortName || a.name, onClick: () => navigateTo(`/${a.route}`), phoneOnly: true }));
+        const parent = self?.place === 'inside' && self.parent ? launcher.all.find(a => a.route === self.parent) : undefined;
+        if (parent) kids.unshift({ key: `go-${parent.route}`, icon: 'arrow_back', label: parent.name, onClick: () => navigateTo(`/${parent.route}`), phoneOnly: true });
+        return kids;
+    }, [launcher, route, navigateTo]);
 
-    // One list drives the desktop rail and the mobile menu, so the two cannot
-    // drift apart — which is how an app ends up with a section you can only
-    // reach on a phone.
-    const menuItems = [
-        ...nav.map(n => ({ icon: n.icon, label: n.label, active: active === n.id, onClick: () => onNavigate(n.id) })),
-        ...actions.map(a => ({ icon: a.icon, label: a.label, onClick: a.onClick })),
+    const tabs: SectionTab[] = [
+        ...nav.map(n => ({ key: n.id, icon: n.icon, label: n.label, active: active === n.id, onClick: () => onNavigate(n.id) })),
+        ...actions.map(a => ({ key: `act-${a.label}`, icon: a.icon, label: a.label, onClick: a.onClick })),
     ];
+    // Phone-only links only count once there is a real section row to add them to.
+    const allTabs = tabs.length + linked.length >= 2 ? [...tabs, ...linked] : tabs;
 
     return (
         <div className="crm">
-            {/* Desktop navigation rail */}
+            {/* Desktop: the same places on every screen. */}
             <aside className="crm-rail" aria-label={navLabel}>
-                <SidebarBrand label={brandLabel} />
-
-                <nav className="crm-rail__nav">
-                    {nav.map(item => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            className={`crm-rail__item${active === item.id ? ' is-active' : ''}`}
-                            aria-current={active === item.id ? 'page' : undefined}
-                            onClick={() => onNavigate(item.id)}
-                        >
-                            <Icon name={item.icon} size={22} fill={active === item.id ? 1 : 0} />
-                            {item.label}
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="crm-rail__foot">
-                    {actions.map(a => (
-                        <button key={a.label} type="button" className="crm-rail__item" onClick={a.onClick}>
-                            <Icon name={a.icon} size={22} /> {a.label}
-                        </button>
-                    ))}
-                    <button type="button" className="crm-rail__item" onClick={openAppSwitcher}>
-                        <Icon name="apps" size={22} /> Menu
-                    </button>
-                    <RailThemeButton />
-                    <button type="button" className="crm-rail__item crm-rail__item--logout" onClick={onLogout}>
-                        <Icon name="logout" size={22} /> Logout
-                    </button>
-                    <div className="crm-rail__user">
-                        <Avatar name={user?.name} src={user?.profilePicture} size={36} />
-                        <div className="crm-rail__user-info">
-                            <span className="crm-rail__user-name">{user?.name}</span>
-                            <span className="crm-rail__user-role">{user?.role}</span>
-                        </div>
-                    </div>
-                </div>
+                <PlaceRail user={user} route={route} onLogout={onLogout} foot={<><NotificationsButton variant="rail" /><RailThemeButton /></>} />
             </aside>
 
             {/* Content column (with mobile top bar) */}
-            <div className="crm-body">
+            <div className="crm-body crm-body--tabs">
                 <StandaloneTopBar
                     className="crm-bar crm-bar--mobile"
                     iconClassName="crm-iconbtn"
                     label={brandLabel}
                     user={user}
                     currentRoute={route}
-                    navItems={menuItems}
                     onExit={onExit}
                     onLogout={onLogout}
                 />
+
+                <SectionTabs tabs={allTabs} label={`${brandLabel} sections`} />
 
                 {contentClassName
                     ? <div className={contentClassName} style={{ minHeight: '100%' }}>{children}</div>
                     : children}
             </div>
+
+            <BottomTabs user={user} route={route} />
 
             {assistant && <AssistantLauncher userName={user?.name} />}
         </div>

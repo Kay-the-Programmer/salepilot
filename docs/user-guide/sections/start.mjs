@@ -27,6 +27,26 @@ export default [
                 ],
             },
             {
+                id: 'find-your-way',
+                title: 'Find your way around',
+                summary: 'A few places for everyday work, one Owner section for the rest, and more that appears as your shop grows.',
+                apps: ['web', 'desktop', 'android'],
+                keywords: ['menu', 'launcher', 'apps', 'navigation', 'where', 'find', 'owner', 'settings', 'hidden', 'missing'],
+                blocks: [
+                    { p: "Tap **Menu** to see where you can go. The list is short on purpose: the places a shop works in every day, then an **Owner** section for everything you set up once." },
+                    {
+                        bullets: [
+                            "**Till** — sell and take payment. **Quotes & invoices** live here too.",
+                            "**Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.",
+                            "**Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
+                            "**Customers** and **Books** — these appear when your shop needs them (see below).",
+                            "**Owner** — settings, staff, your plan, your shops, the activity log, help and feedback.",
+                        ],
+                    },
+                    { p: "**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot." },
+                ],
+            },
+            {
                 id: 'create-account',
                 title: 'Create your account and your shop',
                 summary: 'Sign up, confirm your email, then name your shop.',
@@ -116,7 +136,6 @@ export default [
                             "**Quotes & Invoices** — price offers and bills for customers.",
                             "**Staff** — who can sign in and what they may do.",
                             "**Settings** — shop details, till and receipts.",
-                            "**Plan & Billing** — your plan and your payments.",
                         ],
                     },
                     { tip: "Each app keeps its own side rail of sections. You rarely need to go back to the launcher while you are working inside one." },
@@ -176,7 +195,7 @@ export default [
                 keywords: ['trial', 'plan', 'subscription', 'pay', 'expired'],
                 blocks: [
                     { p: "A new shop starts on a free trial with every feature switched on, so you can see the whole thing before deciding what you need. Nothing is charged and no card is held." },
-                    { p: "As the trial nears its end you will see a banner at the top of the screen counting the days left. Open **Plan & Billing** to see your plan, the price, and how long you have.", only: ['web'] },
+                    { p: "As the trial nears its end you will see a banner at the top of the screen counting the days left. Tap the banner (or open **Settings** → **Plan & billing**) to see your plan, the price, and how long you have.", only: ['web'] },
                     { p: "As the trial nears its end you will see a banner at the top of the screen counting the days left, and the owner can choose a plan in the web app or on Android.", only: ['desktop'] },
                     { p: "As the trial nears its end you will see a banner at the top of the screen counting the days left. Open **Manage Subscription** from your Profile to see your plan and the days remaining.", only: ['android'] },
                     { p: "When the trial ends you pay for one of three plans. There is also a short grace period after a payment is due, so a till never dies in the middle of a trading day over a payment that has not cleared yet." },
@@ -191,7 +210,7 @@ export default [
                 keywords: ['install', 'download', 'windows', 'desktop', 'android', 'apk', 'pwa'],
                 blocks: [
                     { p: "The web app works in a browser and needs nothing installed. But a counter till is better off as a proper installed app: it opens faster, it fills the screen, and it is better at carrying on when the internet drops." },
-                    { p: "**On a Windows counter.** Open **Desktop App** from the launcher and download the installer, then run it on the till machine. Sign in with the same email and password you use here." },
+                    { p: "**On a Windows counter.** Open **Settings** → **POS & checkout** → **Till on Windows** (also in **Help & Guide**) and download the installer, then run it on the till machine. Sign in with the same email and password you use here." },
                     { p: "**On a phone or tablet.** Open **My Account** and choose **Install app** if you see it; your browser adds SalePilot to the home screen. On Android you can also install the Android app from the same **Desktop App** screen." },
                     { note: "Installing does not create a second shop or a second set of data. It is the same shop seen from another device." },
                 ],

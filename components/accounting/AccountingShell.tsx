@@ -26,6 +26,14 @@ export const ACCT_NAV: AppShellNavItem<AcctSection>[] = [
   { id: 'journal', label: 'Journal', icon: 'list_alt' },
 ];
 
+/** Bookkeeper tools: most shop owners never need them, so the menu shows one
+ *  "Advanced" entry that opens out into both once you are inside. */
+const ADVANCED: AcctSection[] = ['chart_of_accounts', 'journal'];
+export const navFor = (active: AcctSection): AppShellNavItem<AcctSection>[] =>
+  ADVANCED.includes(active)
+    ? ACCT_NAV
+    : [...ACCT_NAV.filter(n => !ADVANCED.includes(n.id)), { id: 'chart_of_accounts', label: 'Advanced', icon: 'tune' }];
+
 /**
  * Standalone Accounting Hub frame. The scrolling content is wrapped in a
  * `.sp-assistant` scope so the views' `m3-*` utilities resolve.
@@ -36,7 +44,7 @@ export const AccountingShell: React.FC<AccountingShellProps> = ({ active, user, 
     route="books"
     navLabel="Accounting navigation"
     brandLabel="Accounting Hub"
-    nav={ACCT_NAV}
+    nav={navFor(active)}
     active={active}
     onNavigate={onNavigate}
     onExit={onExit}

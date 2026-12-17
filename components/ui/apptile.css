@@ -1,0 +1,36 @@
+/*
+ * App tiles in the Velocity palette: navy #002B6B and orange #FF7F27 lead,
+ * with the palette's own blue, green, amber, red and slate as supporting
+ * tints. Each tint is a top→bottom gradient (--t1 → --t2).
+ *
+ * Dark mode lifts every tint a step: a #002B6B tile on #111418 charcoal
+ * would vanish, so dark navy becomes #1C448C→#395CA5 and so on, and the
+ * shadow turns into a faint rim instead of a drop shadow.
+ */
+.apptile {
+    background: linear-gradient(180deg, var(--t1) 0%, var(--t2) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 2px rgba(0, 0, 0, .12), 0 2px 6px color-mix(in srgb, var(--t2) 30%, transparent);
+    color: #fff;
+}
+.dark .apptile {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+
+.apptile--navy   { --t1: #1A428A; --t2: #002B6B; }
+.apptile--blue   { --t1: #5578C2; --t2: #395CA5; }
+.apptile--orange { --t1: #FF9A52; --t2: #FF7F27; }
+.apptile--amber  { --t1: #FBBF24; --t2: #F59E0B; }
+.apptile--green  { --t1: #22C55E; --t2: #16A34A; }
+.apptile--red    { --t1: #D9342B; --t2: #BA1A1A; }
+.apptile--slate  { --t1: #6B7280; --t2: #434651; }
+
+.dark .apptile--navy   { --t1: #395CA5; --t2: #1C448C; }
+.dark .apptile--blue   { --t1: #7D9EE6; --t2: #5578C2; }
+.dark .apptile--orange { --t1: #FFA66B; --t2: #FF944D; }
+.dark .apptile--amber  { --t1: #FCD34D; --t2: #E0A410; }
+.dark .apptile--green  { --t1: #4ADE80; --t2: #1FA855; }
+.dark .apptile--red    { --t1: #FF6A60; --t2: #D9342B; }
+.dark .apptile--slate  { --t1: #7C818E; --t2: #5A5F6B; }
+
+/* amber is the one tint too light for a white glyph */
+.apptile--amber { color: #10233F; }

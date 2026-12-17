@@ -101,10 +101,10 @@ export default function Header({
                                 {searchTerm && (
                                     <button
                                         onClick={handleClear}
-                                        className="shrink-0 p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                        className="shrink-0 p-1 rounded-full hover:bg-surface-variant dark:hover:bg-slate-700 transition-colors"
                                         aria-label="Clear search"
                                     >
-                                        <XMarkIcon className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" />
+                                        <XMarkIcon className="w-3.5 h-3.5 text-slate-400 hover:text-brand-text-muted dark:hover:text-slate-200" />
                                     </button>
                                 )}
                             </div>
@@ -149,7 +149,7 @@ export default function Header({
                         {onMenuClick && (
                             <button
                                 onClick={onMenuClick}
-                                className="mr-3 -ml-1 p-2 rounded-md text-gray-500 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary md:hidden"
+                                className="mr-3 -ml-1 p-2 rounded-md text-gray-500 hover:text-brand-text focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary md:hidden"
                             >
                                 <span className="sr-only">Open menu</span>
                                 <Bars3Icon className="h-6 w-6" aria-hidden="true" />
@@ -172,7 +172,7 @@ export default function Header({
                                 type="checkbox"
                                 checked={showArchived}
                                 onChange={(e) => setShowArchived(e.target.checked)}
-                                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                className="h-4 w-4 rounded border-brand-border text-primary focus:ring-primary"
                             />
                             <label htmlFor="show-archived" className="ml-2 text-sm text-gray-700 dark:text-gray-300">
                                 Archived
@@ -207,9 +207,9 @@ export default function Header({
                                                 />
                                                 <button
                                                     onClick={() => { setIsSearchActive(false); handleClear(); }}
-                                                    className="p-1 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                                    className="p-1 rounded-full hover:bg-surface-variant dark:hover:bg-slate-800 transition-colors"
                                                 >
-                                                    <XMarkIcon className="w-4 h-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" />
+                                                    <XMarkIcon className="w-4 h-4 text-slate-400 hover:text-brand-text-muted dark:hover:text-slate-200" />
                                                 </button>
                                             </div>
                                         ) : (

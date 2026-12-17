@@ -462,3 +462,20 @@
 /* The code-kind picker sits beside the label box and stays narrow: it is a
    choice between two things, not a field anyone types in. */
 .menu-input--kind { flex: 0 0 auto; width: auto; min-width: 150px; }
+
+
+/* A standing note on the menu screen: what customers are actually being
+   offered, when that is not the list on this screen. */
+.menu-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--brand-border, #e2e8f0);
+    background: var(--surface, #fff);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--brand-text-muted, #434651);
+}

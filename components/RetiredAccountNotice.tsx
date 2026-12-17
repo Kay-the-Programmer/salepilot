@@ -19,7 +19,7 @@ export default function RetiredAccountNotice({ onSignOut }: RetiredAccountNotice
                 <button
                     type="button"
                     onClick={onSignOut}
-                    className="mt-6 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white"
+                    className="mt-6 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
                 >
                     Sign out
                 </button>

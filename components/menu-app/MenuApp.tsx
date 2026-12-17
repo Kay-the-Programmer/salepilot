@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Category, Product, StoreSettings, User } from '../../types';
 import { MenuShell, MenuSection } from './MenuShell';
 import MenuImport from './MenuImport';
 import TableCodes from './TableCodes';
 import { buildMenu, makeSkuMinter, menuSections } from './menuModel';
 import { api } from '../../services/api';
+import { getSettings as getQrSettings } from '../../services/qrOrdering';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import { Icon } from '../crm/CrmBits';
@@ -81,6 +82,23 @@ export const MenuApp: React.FC<MenuAppProps> = ({
 
     /** Finding a dish on a long menu. */
     const [search, setSearch] = useState('');
+
+    /*
+     * Is this shop serving its built menu, or its whole shelf?
+     *
+     * The screen has to know, because the sentence "your menu is its own list,
+     * so nothing is on it until you add it" is a LIE to a bar that chose
+     * "Everything in stock" — there, the customer is already being offered two
+     * hundred lines while this screen says the menu is empty.
+     */
+    const [servesStock, setServesStock] = useState(false);
+    useEffect(() => {
+        let cancelled = false;
+        getQrSettings()
+            .then(res => { if (!cancelled) setServesStock(res.settings?.menuSource === 'stock'); })
+            .catch(() => { /* an older server, or no permission: assume the built menu */ });
+        return () => { cancelled = true; };
+    }, []);
 
     /**
      * Which sections are SHUT, rather than which are open.
@@ -604,11 +622,25 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                     </Toolbar>
                 )}
 
+                {/* A shop serving its shelf is told so HERE as well, because
+                    this screen otherwise reads as the list customers see. */}
+                {servesStock && menu.length > 0 && (
+                    <p className="menu-note">
+                        <Icon name="inventory_2" size={16} />
+                        Customers see everything in stock, not just these sections. Change that under
+                        Table codes, or hide a section to keep it off.
+                    </p>
+                )}
+
                 {menu.length === 0 && (
                     <EmptyState
                         icon="restaurant_menu"
-                        title="No menu yet"
-                        body={'Your menu is its own list, so the categories you file stock under are not on '
+                        title={servesStock ? 'Customers see your whole shelf' : 'No menu yet'}
+                        body={servesStock
+                            ? 'Your codes are set to show everything in stock, so customers can already '
+                            + 'order it — you do not have to build anything here. Add sections only if you '
+                            + 'want a shorter, deliberate menu instead, or hide a section to keep it off.'
+                            : 'Your menu is its own list, so the categories you file stock under are not on '
                             + 'it until you add them. Name a section, add one you already have, or upload '
                             + 'the menu you already have as a spreadsheet.'}
                         action={(

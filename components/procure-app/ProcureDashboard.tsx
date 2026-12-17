@@ -138,7 +138,7 @@ export const ProcureDashboard: React.FC<ProcureDashboardProps> = ({ overview, st
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         <div className="proc-alert proc-alert--receive">
                             <div className="proc-alert__left">
-                                <span className="proc-alert__icon" style={{ background: 'var(--c-primary)', color: '#fff' }}><Icon name="auto_awesome" size={22} fill={1} /></span>
+                                <span className="proc-alert__icon" style={{ background: 'var(--c-primary)', color: 'var(--c-on-primary, #fff)' }}><Icon name="auto_awesome" size={22} fill={1} /></span>
                                 <div>
                                     <p className="proc-alert__title">Smart Reorder</p>
                                     <p className="proc-alert__text">

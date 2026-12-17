@@ -3,7 +3,7 @@ import { User, StoreSettings } from '../../types';
 import { api } from '../../services/api';
 import { formatCurrency, paymentMethodsOf } from '../../utils/currency';
 import { useToast } from '../../contexts/ToastContext';
-import LoadingSpinner from '../LoadingSpinner';
+import { ListSkeleton } from '../ui/Skeleton';
 import '../crm/crm.css';
 // Defines the `.sp-assistant` scope carrying the --m3-* variables and m3-*
 // utilities used below (same import AccountingShell makes).
@@ -199,7 +199,7 @@ export const ExpensesApp: React.FC<ExpensesAppProps> = ({ user, storeSettings, o
                         </div>
 
                         {loading ? (
-                            <div className="flex justify-center py-16"><LoadingSpinner /></div>
+                            <ListSkeleton rows={6} label="Loading expenses" />
                         ) : (
                             <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
                                 <section className="lg:col-span-2">

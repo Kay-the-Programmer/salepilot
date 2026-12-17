@@ -222,26 +222,26 @@ const SuperAdminStores: React.FC = () => {
                 </div>
 
                 {/* Stats Summary */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Total Stores</div>
-                        <div className="text-2xl font-extrabold text-brand-text mt-1 tnum">{stores.length}</div>
+                <div className="sp-statgrid sp-statgrid--4">
+                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
+                        <div className="text-xs font-semibold text-brand-text-muted">Total Stores</div>
+                        <div className="sp-statcard__value font-extrabold text-brand-text mt-1">{stores.length}</div>
                     </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Active</div>
-                        <div className="text-2xl font-extrabold text-success mt-1 tnum">
+                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
+                        <div className="text-xs font-semibold text-brand-text-muted">Active</div>
+                        <div className="sp-statcard__value font-extrabold text-success mt-1">
                             {stores.filter(s => s.status === 'active').length}
                         </div>
                     </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">On Trial</div>
-                        <div className="text-2xl font-extrabold text-sp-amber mt-1 tnum">
+                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
+                        <div className="text-xs font-semibold text-brand-text-muted">On Trial</div>
+                        <div className="sp-statcard__value font-extrabold text-sp-amber mt-1">
                             {stores.filter(s => s.subscriptionStatus === 'trial').length}
                         </div>
                     </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Suspended</div>
-                        <div className="text-2xl font-extrabold text-danger mt-1 tnum">
+                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
+                        <div className="text-xs font-semibold text-brand-text-muted">Suspended</div>
+                        <div className="sp-statcard__value font-extrabold text-danger mt-1">
                             {stores.filter(s => s.status === 'suspended').length}
                         </div>
                     </div>
@@ -514,7 +514,7 @@ const SuperAdminStores: React.FC = () => {
                     {/* Pagination */}
                     {totalPages > 1 && (
                         <div className="px-6 py-4 border-t border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="text-sm text-brand-text-muted">
+                            <div className="text-xs font-semibold text-brand-text-muted">
                                 Showing <span className="font-semibold text-brand-text">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
                                 <span className="font-semibold text-brand-text">{Math.min(currentPage * itemsPerPage, filteredStores.length)}</span> of{' '}
                                 <span className="font-semibold text-brand-text">{filteredStores.length}</span> stores

@@ -5,30 +5,41 @@
  * stranger loads, on their own phone, often on a bad connection in a dark room.
  * It therefore declares its own tokens rather than leaning on the dashboard's,
  * so it cannot be broken by a change made for a screen it has nothing to do
- * with — and it follows DESIGN.md: navy for structure, orange only where
- * something happens, flat surfaces with a 1px border instead of shadows.
+ * with.
  *
- * Touch targets are 48px. Everything is one column: a phone held in one hand
- * while the other holds a drink.
+ * It is a BOARD, not a page of the app: dark, lit from the venue's own photos,
+ * the way a drinks board behind a bar is dark. That is a deliberate break from
+ * the dashboard's light surfaces, and it is not a theme the phone chooses —
+ * a menu that turns white at breakfast is a different menu, and a venue that
+ * printed a sticker for it should know what its customers will see. Orange
+ * stays the one colour that means "something happens here", so the only gold
+ * on the board is on a thing you can tap.
+ *
+ * Touch targets are 48px. On a phone it is one or two columns in one hand; it
+ * widens to four on a tablet propped on a table, and no further.
  */
 
 .mord {
-    --m-navy: #002b6b;
-    --m-orange: #ff7f27;
-    --m-ink: #181c1e;
-    --m-muted: #434651;
-    --m-bg: #f7fafc;
-    --m-surface: #ffffff;
-    --m-border: #e2e8f0;
-    --m-good: #16a34a;
-    --m-good-bg: #dcfce7;
-    --m-bad: #ba1a1a;
-    --m-bad-bg: #ffdad6;
-    --m-wait-bg: #d9e2ff;
+    --m-navy: #7fa6ff;
+    --m-orange: #ff9b3d;
+    --m-ink: #f6f8fa;
+    --m-muted: #a6adbb;
+    /* Not black: a pure #000 board shows every compression artefact in a
+       venue's photographs. */
+    --m-bg: #0c0e12;
+    --m-surface: #171a20;
+    --m-surface-2: #1f232b;
+    --m-border: #2b303a;
+    --m-good: #4ade80;
+    --m-good-bg: #052e16;
+    --m-bad: #ff8a80;
+    --m-bad-bg: #4a1512;
+    --m-wait-bg: #1f2f4e;
 
     min-height: 100dvh;
     background: var(--m-bg);
     color: var(--m-ink);
+    color-scheme: dark;
     font-family: 'Hanken Grotesk', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     max-width: 560px;
@@ -39,18 +50,9 @@
 
 .mord *, .mord *::before, .mord *::after { box-sizing: border-box; }
 
-@media (prefers-color-scheme: dark) {
-    .mord {
-        --m-navy: #b0c6ff;
-        --m-ink: #eef1f3;
-        --m-muted: #c4c6d2;
-        --m-bg: #111418;
-        --m-surface: #1c2024;
-        --m-border: #434651;
-        --m-good-bg: #052e16;
-        --m-bad-bg: #93000a;
-        --m-wait-bg: #1f2f4e;
-    }
+/* A tablet propped on the bar, or a laptop: more columns, not wider cards. */
+@media (min-width: 700px) {
+    .mord { max-width: 1120px; padding: 24px 24px 124px; }
 }
 
 .mord--center {
@@ -67,98 +69,176 @@
 /*
  * The hero.
  *
- * Navy, because the first thing a stranger's eye needs to settle on is the
- * venue — scanning a sticker on a table and landing on a white form is the
- * moment a customer wonders whether they have been phished. The table number
- * sits in it as a pill, since that is the other thing they check.
+ * The venue's own board-head: its logo as large as it can honestly be drawn,
+ * its name, and the line it sells itself with. A customer who has just scanned
+ * a sticker on a table has to know in one glance that they are looking at THIS
+ * place and not a form — so this is the venue's panel, and nothing of ours is
+ * in it.
+ *
+ * Under it, the details that answer "am I in the right place and who do I
+ * shout at": the table, the venue's phone, where it is. They come from the
+ * shop's own settings, so a venue that filled them in gets them here with
+ * nothing to do.
  */
 .mord-hero {
-    background: var(--m-navy);
-    color: #fff;
-    border-radius: 18px;
-    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
     margin-bottom: 14px;
+    padding: 18px 16px 0;
+    color: var(--m-ink);
+    background:
+        radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--m-orange) 22%, transparent), transparent 60%),
+        linear-gradient(170deg, var(--m-surface-2), var(--m-surface) 65%);
+    border: 1px solid var(--m-border);
     display: grid;
-    gap: 12px;
+    gap: 14px;
 }
 
+/*
+ * Logo, name, and who they are. It WRAPS rather than squeezes: on a narrow
+ * phone a long venue name beside a wide logo crushed both, and a name on its
+ * own line is better than two things neither of which can be read.
+ */
 .mord-hero__row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
+    flex-wrap: wrap;
     min-width: 0;
 }
 
 .mord-hero__who { min-width: 0; flex: 1 1 auto; }
 
-.mord-hero .mord-h1 { color: #fff; }
+.mord-hero .mord-h1 { color: var(--m-ink); }
 
 .mord-hero__tag {
-    margin: 2px 0 0;
+    margin: 3px 0 0;
     font-size: 13px;
     font-weight: 500;
     line-height: 1.35;
-    color: color-mix(in srgb, #fff 78%, var(--m-navy));
+    color: var(--m-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+/*
+ * The details strip, ruled off at the foot of the panel like the bar's own
+ * sign. It scrolls sideways rather than wrapping into a paragraph: on a 320px
+ * phone an address wraps to three lines and pushes the menu off the screen.
+ */
 .mord-hero__foot {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+    border-top: 1px solid var(--m-border);
+    background: color-mix(in srgb, #000 22%, transparent);
 }
 
-.mord-hero__pill {
+.mord-hero__foot::-webkit-scrollbar { display: none; }
+
+/* Each fact in its own cell, hairline-separated, as on the reference board. */
+.mord-hero__fact {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     flex: none;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    color: #2b1200;
-    background: var(--m-orange);
-    border-radius: 9999px;
-    padding: 5px 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--m-muted);
+    white-space: nowrap;
+    border-left: 1px solid var(--m-border);
 }
+
+.mord-hero__fact:first-child { border-left: 0; padding-left: 0; }
+
+/* The table is the one fact they check twice, so it is the one in colour. */
+.mord-hero__fact--table { color: var(--m-orange); font-weight: 800; }
+
+.mord-hero__fact .material-symbols-rounded { font-size: 18px; }
+
+/* A phone number on a phone is a phone call. */
+a.mord-hero__fact { text-decoration: none; }
 
 .mord-hero__hint {
     font-size: 12px;
     font-weight: 600;
-    color: color-mix(in srgb, #fff 72%, var(--m-navy));
+    color: var(--m-muted);
 }
 
-@media (prefers-color-scheme: dark) {
-    /* The navy token inverts to a light blue in the dark scheme, so the hero
-       takes the surface instead and keeps its own ink. */
-    .mord-hero { background: var(--m-surface); color: var(--m-ink); border: 1px solid var(--m-border); }
-    .mord-hero .mord-h1 { color: var(--m-ink); }
-    .mord-hero__tag, .mord-hero__hint { color: var(--m-muted); }
-}
-
+/*
+ * The venue's logo, WHOLE.
+ *
+ * It was cropped into a square, which is right for the few logos that are
+ * square and wrong for every other kind: a wide wordmark lost both its ends
+ * and a tall one lost its name. A shop's logo is the one thing on this page
+ * it did not get to design, so it is never cut.
+ *
+ * A fixed HEIGHT and a free width, capped. A square logo draws a square, a
+ * wordmark draws a wordmark, neither is stretched, and `contain` fits the
+ * whole picture inside whatever box it ends up with.
+ */
 .mord-logo {
-    width: 46px;
-    height: 46px;
-    border-radius: 10px;
-    object-fit: cover;
-    flex: none;
+    flex: 0 1 auto;
+    /*
+     * Both sizes free, both capped. The picture keeps its own proportions and
+     * the plate takes the shape it ends up with — a wide wordmark gets a wide,
+     * short plate rather than sitting in a tall square with dead white above
+     * and below it.
+     */
+    width: auto;
+    height: auto;
+    max-height: 56px;
+    /* Never more than half the row: a very wide logo must not push the venue's
+       own name off a 320px phone. */
+    max-width: min(46%, 220px);
+    object-fit: contain;
+    border-radius: 12px;
+    /*
+     * On a light plate, always. Most logos are dark ink drawn for white paper
+     * and would disappear into this board; the few drawn for dark sit on the
+     * plate perfectly well, where the alternative is a logo nobody can see.
+     */
+    background: #ffffff;
     border: 1px solid var(--m-border);
-    background: var(--m-surface);
+    padding: 6px 8px;
 }
 
+/* A little more of it where there is room for it. */
+@media (min-width: 560px) { .mord-logo { max-height: 64px; max-width: min(40%, 260px); } }
+@media (min-width: 860px) { .mord-logo { max-height: 76px; border-radius: 14px; } }
+
+/*
+ * No logo uploaded: the initial, drawn as a mark rather than left as a gap.
+ * Square on purpose — a monogram, not a picture — so it sets its own width
+ * instead of inheriting the free one above.
+ */
 .mord-logo--text {
+    flex: none;
     display: grid;
     place-items: center;
-    background: color-mix(in srgb, #fff 16%, transparent);
-    color: #fff;
-    font-size: 20px;
+    width: 56px;
+    max-width: 56px;
+    height: 56px;
+    max-height: 56px;
+    padding: 0;
+    background: linear-gradient(160deg, var(--m-orange), color-mix(in srgb, var(--m-orange) 55%, #000));
+    color: #2b1200;
+    font-size: 26px;
     font-weight: 800;
-    border-color: color-mix(in srgb, #fff 28%, transparent);
+    border-color: transparent;
+    text-transform: uppercase;
 }
 
-@media (prefers-color-scheme: dark) {
-    .mord-logo--text { background: var(--m-navy); color: #001944; border-color: transparent; }
-}
+@media (min-width: 560px) { .mord-logo--text { width: 64px; max-width: 64px; height: 64px; max-height: 64px; font-size: 30px; } }
+@media (min-width: 860px) { .mord-logo--text { width: 76px; max-width: 76px; height: 76px; max-height: 76px; font-size: 34px; } }
 
 .mord-h1 {
     margin: 0;
@@ -187,18 +267,16 @@
 
 .mord-who__name { font-size: 13px; font-weight: 700; }
 
-.mord-hero .mord-who__name { color: #fff; }
+.mord-hero .mord-who__name { color: var(--m-ink); }
 
-@media (prefers-color-scheme: dark) {
-    .mord-hero .mord-who__name { color: var(--m-ink); }
-}
-
+/* Their points. Warm, not blue: the board has one accent and a second one
+   here read as a notification from somewhere else. */
 .mord-who__points {
     font-size: 12px;
     font-weight: 800;
-    color: var(--m-navy);
-    background: var(--m-surface);
-    border: 1px solid var(--m-border);
+    color: var(--m-orange);
+    background: color-mix(in srgb, var(--m-orange) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--m-orange) 35%, transparent);
     border-radius: 9999px;
     padding: 2px 10px;
 }
@@ -220,8 +298,9 @@
 .mord-offers { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 
 .mord-offer {
-    display: grid;
-    gap: 2px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     padding: 12px 14px;
     border-radius: 10px;
     border: 1px solid var(--m-border);
@@ -230,7 +309,32 @@
     color: var(--m-muted);
 }
 
+/* Shrinkable, so a long offer wraps instead of squeezing the way in. */
+.mord-offer__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+
 .mord-offer strong { color: var(--m-ink); font-size: 14px; }
+
+/*
+ * The way into the offer, on the offer.
+ *
+ * Solid orange and never ghosted: this is the one thing on the board we are
+ * asking a stranger to do, and it is read at arm's length in a dark room.
+ */
+.mord-offer__join {
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--m-orange);
+    /* Dark ink on orange, as every other orange button on this page: white on
+       this orange is barely 3:1 and this one is read in a dark room. */
+    color: #2b1200;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
 
 /* The birthday reward is the one offer that changes what this order costs, so
    it is the one offer allowed to use the conversion colour. */
@@ -297,7 +401,10 @@
 
 .mord-chip {
     flex: none;
-    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
     padding: 0 14px;
     border-radius: 9999px;
     border: 1px solid var(--m-border);
@@ -310,14 +417,17 @@
     cursor: pointer;
 }
 
-.mord-chip.is-on {
-    background: var(--m-navy);
-    border-color: transparent;
-    color: #fff;
-}
+/* The glyph is read off the section's own name — see sectionIcon(). It is
+   there to be found at a glance in a dark room, so it is never alone: the
+   word stays beside it. */
+.mord-chip .material-symbols-rounded { font-size: 19px; }
 
-@media (prefers-color-scheme: dark) {
-    .mord-chip.is-on { color: #001944; }
+/* The section you are reading, lit. The only chip in colour, so the strip
+   reads as "you are here" rather than as six buttons. */
+.mord-chip.is-on {
+    background: var(--m-orange);
+    border-color: transparent;
+    color: #2b1200;
 }
 
 /* --- a section of the menu ----------------------------------------------- */
@@ -333,7 +443,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    /* A hairline under the heading: on a long menu the sections ran into one
+       another, and a reader scrolling fast could not tell where Starters
+       ended and Mains began. */
+    border-bottom: 1px solid var(--m-border);
 }
 
 .mord-section__count {
@@ -343,7 +458,14 @@
     color: var(--m-muted);
 }
 
-/* --- a dish -------------------------------------------------------------- */
+/* --- a dish --------------------------------------------------------------
+ *
+ * A board of cards, not a list of rows: a drink is chosen by looking at it,
+ * and a photograph 88px wide on the end of a line is a thumbnail, not a
+ * photograph. Two across in one hand, four on a tablet propped on the table —
+ * the cards keep their size and the board gets more of them, because a card
+ * stretched to 300px wide is a poster for one beer.
+ */
 
 .mord-dishes {
     list-style: none;
@@ -351,61 +473,99 @@
     padding: 0;
     display: grid;
     gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Three up on a big phone held sideways or a small tablet, four beyond it. */
+@media (min-width: 560px) { .mord-dishes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+@media (min-width: 860px) { .mord-dishes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+
+/*
+ * A very narrow phone (320px, which here is a real phone and not a test case)
+ * keeps BOTH columns and shortens the photograph instead. One column there
+ * gave a square picture the full width, which meant one drink per screen and
+ * a customer scrolling past twelve of them to reach the beer.
+ */
+@media (max-width: 359px) {
+    .mord-dishes { gap: 8px; }
+    .mord-dish__pic { aspect-ratio: 4 / 3; }
+    .mord-dish__body { padding: 8px 7px 10px; }
+    .mord-dish__add { font-size: 12.5px; padding: 0 6px; }
 }
 
 .mord-dish {
     display: flex;
-    gap: 12px;
-    padding: 12px;
+    flex-direction: column;
+    overflow: hidden;
     background: var(--m-surface);
     border: 1px solid var(--m-border);
-    border-radius: 14px;
+    border-radius: 16px;
+    /* Lifted off the board. The dashboard is flat by rule; this page is read
+       at arm's length in bad light, where a hairline border alone leaves the
+       cards swimming in the background. */
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
-/* Something in the order says so on the row, so a customer scrolling back up
+/* Something in the order says so on the card, so a customer scrolling back up
    can see what they have already chosen without opening the basket. */
-.mord-dish.is-in { border-color: var(--m-orange); }
+.mord-dish.is-in {
+    border-color: var(--m-orange);
+    box-shadow: 0 0 0 1px var(--m-orange), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
 
+/*
+ * The picture, square and full width at the top of the card.
+ *
+ * A fixed ratio rather than a height: every card in a row then has its name on
+ * the same line, which is what stops a board of twelve drinks looking like a
+ * pile of receipts.
+ */
 .mord-dish__pic {
-    flex: none;
-    width: 72px;
-    height: 72px;
-    border-radius: 11px;
+    width: 100%;
+    aspect-ratio: 1 / 1;
     object-fit: cover;
     background: var(--m-bg);
+    border-bottom: 1px solid var(--m-border);
 }
 
 .mord-dish__pic--none {
     display: grid;
     place-items: center;
-    font-size: 26px;
+    font-size: 34px;
     font-weight: 800;
-    color: color-mix(in srgb, var(--m-navy) 45%, var(--m-bg));
-    background: color-mix(in srgb, var(--m-navy) 8%, var(--m-bg));
+    color: color-mix(in srgb, var(--m-orange) 60%, var(--m-bg));
+    background: linear-gradient(160deg, var(--m-surface-2), var(--m-bg));
     text-transform: uppercase;
 }
 
 .mord-dish__body {
     flex: 1 1 auto;
     min-width: 0;
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: 3px;
+    padding: 10px 10px 12px;
+    text-align: center;
 }
 
 .mord-dish__name {
     margin: 0;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.25;
+    /* Two lines, then clipped: a card whose name runs to four lines drags the
+       whole row of cards down with it. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
-/* Two lines, wrapped, not one line with the end cut off: the description is
-   how a dish is sold, and "Grilled tilapia with rice and…" sells nothing. */
+/* One line on a card. The basket and the sheet have room for the rest. */
 .mord-dish__desc {
     margin: 0;
-    font-size: 12.5px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.35;
     color: var(--m-muted);
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -413,27 +573,37 @@
     overflow: hidden;
 }
 
+/* The price, then the one thing to do. `margin-top: auto` pins the button to
+   the bottom of every card however long the name above it ran. */
 .mord-dish__foot {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
-    min-height: 36px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
 }
 
-.mord-dish__price { font-size: 15px; font-weight: 800; }
+/* The price reads as the price, not as another line of grey text. */
+.mord-dish__price {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--m-ink);
+}
 
 .mord-dish__add {
-    flex: none;
-    min-height: 36px;
-    padding: 0 18px;
+    /* Full width of the card and 44px tall: the size a thumb hits without
+       looking, which is what adding a second beer in a dark bar actually is. */
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
     border-radius: 9999px;
     border: 0;
     background: var(--m-orange);
     color: #2b1200;
     font: inherit;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
     cursor: pointer;
 }
@@ -441,15 +611,14 @@
 .mord-dish__add:active { transform: scale(0.97); }
 
 .mord-dish__out {
-    flex: none;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--m-bad);
     background: var(--m-bad-bg);
     border-radius: 9999px;
-    padding: 4px 10px;
+    padding: 6px 10px;
 }
 
 .mord-dish.is-out .mord-dish__pic,
@@ -471,8 +640,8 @@
 }
 
 .mord-step button {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     border: 0;
@@ -501,9 +670,12 @@
     font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 360px) {
-    .mord-dish__pic { width: 60px; height: 60px; }
-    .mord-dish__add { padding: 0 14px; }
+/* The counter fills the foot of a card, where the Add button was: the thing
+   you tap to change your mind must be where the thing you tapped to choose
+   was, and not a third the width of it. */
+.mord-dish__foot .mord-step {
+    width: 100%;
+    justify-content: space-between;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -543,9 +715,12 @@
     right: 0;
     bottom: 0;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--m-bg) 86%, transparent);
-    backdrop-filter: blur(8px);
+    /* Opaque. A translucent bar over a dark board full of photographs turned
+       into a smear, and the one button that finishes the order was the thing
+       being smeared. */
+    background: var(--m-bg);
     border-top: 1px solid var(--m-border);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
     z-index: 40;
 }
 
@@ -554,33 +729,35 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    max-width: 528px;
+    max-width: 560px;
     margin: 0 auto;
-    min-height: 52px;
-    padding: 0 16px;
+    min-height: 60px;
+    padding: 0 8px 0 18px;
     border: 0;
-    border-radius: 12px;
-    background: var(--m-navy);
-    color: #fff;
+    border-radius: 9999px;
+    background: var(--m-surface-2);
+    border: 1px solid var(--m-border);
+    color: var(--m-ink);
     font: inherit;
     font-size: 15px;
     font-weight: 700;
     cursor: pointer;
 }
 
-@media (prefers-color-scheme: dark) {
-    .mord-bar__btn { color: #001944; }
-}
-
 .mord-bar__total { margin-left: auto; font-weight: 800; }
 
+/* The way on, and the only solid colour down here. */
 .mord-bar__go {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     background: var(--m-orange);
     color: #2b1200;
-    border-radius: 8px;
-    padding: 6px 12px;
+    border-radius: 9999px;
+    padding: 0 20px;
     font-size: 14px;
     font-weight: 800;
+    white-space: nowrap;
 }
 
 /* --- sheets --- */
@@ -727,7 +904,185 @@
 
 .mord-card--msg { display: grid; gap: 12px; justify-items: start; }
 
-.mord-foot { margin: 24px 0 0; text-align: center; font-size: 12px; color: var(--m-muted); }
+/*
+ * The offer of their own card.
+ *
+ * A row on a phone held in one hand, a line with the button beside it on
+ * anything wider — and the button never shrinks below the thumb that has to
+ * hit it.
+ */
+.mord-mcard {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding: 16px;
+    background:
+        radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--m-orange) 16%, transparent), transparent 62%),
+        var(--m-surface);
+}
+
+.mord-mcard__text { display: grid; gap: 4px; min-width: 0; }
+.mord-mcard__text strong { font-size: 15px; font-weight: 800; color: var(--m-ink); }
+.mord-mcard__text span { font-size: 13px; line-height: 1.45; color: var(--m-muted); }
+
+.mord-mcard .mord-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+}
+
+@media (min-width: 560px) {
+    .mord-mcard { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
+}
+
+/*
+ * The sign-off, and SalePilot's shop window.
+ *
+ * A stranger has just ordered a drink with this page; the footer is where they
+ * find out what made that work. It is kept firmly apart from the venue's own
+ * details by a ruled line, because the menu above belongs to the restaurant and
+ * this does not — read as one block they would both be diminished. Below the
+ * line it is one quiet card: the shop is paying for this screen, so the advert
+ * is an offer at the end, never a banner competing with their menu.
+ */
+.mord-foot { margin: 36px 0 0; text-align: center; font-size: 12px; color: var(--m-muted); }
+
+/* The venue's last word, set like the line at the foot of a printed menu:
+   ruled on both sides, spaced, and nothing to tap. */
+.mord-thanks {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 16px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--m-muted);
+}
+
+.mord-thanks::before,
+.mord-thanks::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--m-border), transparent);
+}
+
+/* The venue's last word, with room to breathe before the line. */
+.mord-foot__venue { margin: 0 0 20px; font-size: 13px; }
+
+/*
+ * "Powered by" as the divider itself, rather than a sentence underneath it.
+ * One line does the separating and the saying, which is less furniture on a
+ * screen somebody is holding in one hand.
+ */
+.mord-rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+}
+
+.mord-rule::before,
+.mord-rule::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--m-border);
+}
+
+.mord-rule span {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--m-muted);
+}
+
+.mord-pb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--m-border);
+    background: var(--m-surface);
+}
+
+/* The whole block is the link: a thumb on a phone is wider than a wordmark. */
+.mord-pb__brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+/*
+ * The wordmark is navy ink drawn for white paper. On a dark phone it would
+ * disappear, so it always sits on its own light plate — the same treatment it
+ * gets on a printed receipt.
+ */
+.mord-pb__plate {
+    display: inline-flex;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.mord-pb__logo { display: block; height: 30px; width: auto; }
+
+/* What it IS, for somebody who has only ever seen the name on a receipt. */
+.mord-pb__pitch {
+    max-width: 300px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--m-muted);
+    overflow-wrap: anywhere;
+}
+
+/*
+ * Orange, because something happens when it is tapped — and the only orange
+ * down here, so it reads as the one offer on the page rather than a second
+ * till button.
+ */
+.mord-pb__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 9999px;
+    border: 1px solid var(--m-orange);
+    color: var(--m-orange);
+    background: transparent;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.mord-pb__social { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+
+.mord-pb__social a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    border: 1px solid var(--m-border);
+    color: var(--m-navy);
+    text-decoration: none;
+}
+
+.mord-pb__social .material-symbols-rounded { font-size: 20px; }
 
 .mord-spinner {
     width: 32px;
@@ -1165,3 +1520,47 @@
     text-underline-offset: 3px;
     cursor: pointer;
 }
+
+
+/* --- a question worth asking, folded away --------------------------------- */
+
+/*
+ * The birthday on the "that was me" sheet.
+ *
+ * Two fields is what a stranger will fill in; a third makes the sheet look
+ * like a form and costs the venue the first two. So it is offered, closed,
+ * and says what it is worth — anyone who wants the birthday discount opens it.
+ */
+.mord-more {
+    margin: 0 0 12px;
+    border: 1px solid var(--m-border);
+    border-radius: 14px;
+    background: var(--m-surface);
+    overflow: hidden;
+}
+
+.mord-more > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--m-navy);
+}
+
+.mord-more > summary::-webkit-details-marker { display: none; }
+
+.mord-more > summary::after {
+    content: '+';
+    margin-left: auto;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--m-muted);
+}
+
+.mord-more[open] > summary::after { content: '\2212'; }
+
+.mord-more .mord-birthday { padding: 0 14px 14px; }

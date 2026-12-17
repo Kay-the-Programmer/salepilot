@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../../services/api';
 import { WhatsAppMessage } from '../../types';
-import LoadingSpinner from '../LoadingSpinner';
+import { Sk } from '../ui/Skeleton';
 import { ArrowLeftIcon } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -68,14 +68,14 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
     };
 
     return (
-        <div className="h-full flex flex-col bg-gray-50">
+        <div className="h-full flex flex-col bg-background">
             {/* Header */}
-            <div className="p-4 bg-white border-b border-gray-200 flex items-center gap-3">
+            <div className="p-4 bg-surface border-b border-brand-border flex items-center gap-3">
                 <button onClick={onBack} className="md:hidden p-2 text-gray-500">
                     <ArrowLeftIcon className="w-5 h-5" />
                 </button>
                 <div className="flex-1">
-                    <h2 className="font-bold text-gray-800">Support Chat</h2>
+                    <h2 className="font-bold text-brand-text">Support Chat</h2>
                     <p className="text-xs text-gray-500">WhatsApp Business</p>
                 </div>
             </div>
@@ -83,7 +83,7 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
             {/* Messages Area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {isLoading ? (
-                    <LoadingSpinner />
+                    <div role="status" aria-busy="true" className="space-y-4"><span className="sr-only">Loading messages</span>{[60, 42, 70, 38, 55].map((w, i) => (<div key={i} className={`flex ${i % 2 ? 'justify-end' : 'justify-start'}`}><Sk w={`${w}%`} h={i % 3 === 0 ? 56 : 38} style={{ borderRadius: 16, maxWidth: 420 }} /></div>))}</div>
                 ) : (
                     messages.map((msg) => (
                         <div
@@ -93,7 +93,7 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
                             <div
                                 className={`max-w-[75%] p-3 rounded-2xl shadow-sm text-sm ${msg.direction === 'outbound'
                                     ? 'bg-blue-600 text-white rounded-br-none'
-                                    : 'bg-white text-gray-800 rounded-bl-none'
+                                    : 'bg-surface text-brand-text rounded-bl-none'
                                     }`}
                             >
                                 <p>{msg.content}</p>
@@ -110,14 +110,14 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
             </div>
 
             {/* Input Area */}
-            <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-gray-200">
+            <form onSubmit={handleSendMessage} className="p-4 bg-surface border-t border-brand-border">
                 <div className="flex gap-2">
                     <input
                         type="text"
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         placeholder="Type a message..."
-                        className="flex-1 border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+                        className="flex-1 border-brand-border rounded-lg focus:ring-blue-500 focus:border-blue-500"
                         disabled={isSending}
                     />
                     <button

@@ -385,11 +385,11 @@ const UnifiedScannerModal: React.FC<UnifiedScannerModalProps> = ({
                     )}
 
                     {error ? (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center z-10 bg-slate-50">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center z-10 bg-background">
                             <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-2">
                                 <FiX className="w-5 h-5" />
                             </div>
-                            <h4 className="font-bold text-slate-900 text-sm mb-1">Camera Error</h4>
+                            <h4 className="font-bold text-brand-text text-sm mb-1">Camera Error</h4>
                             <p className="text-slate-500 text-xs leading-relaxed mb-3 break-words max-w-full px-2">{error}</p>
                             <button
                                 onClick={onClose}
@@ -516,7 +516,7 @@ const UnifiedScannerModal: React.FC<UnifiedScannerModalProps> = ({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="px-4 py-2 bg-primary text-white rounded-lg font-semibold text-xs active:scale-95 transition"
+                                className="px-4 py-2 bg-primary text-on-primary rounded-lg font-semibold text-xs active:scale-95 transition"
                             >
                                 Dismiss
                             </button>

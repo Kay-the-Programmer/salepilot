@@ -40,7 +40,7 @@ export default function VerifyEmailPage() {
                 {status === 'verifying' && (
                     <div className="py-8">
                         <div className="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mx-auto mb-4" />
-                        <h2 className="text-lg font-bold text-slate-900">Verifying Email...</h2>
+                        <h2 className="text-lg font-bold text-brand-text">Verifying Email...</h2>
                         <p className="text-slate-500 text-sm mt-2">Please wait while we verify your account.</p>
                     </div>
                 )}
@@ -48,7 +48,7 @@ export default function VerifyEmailPage() {
                 {status === 'success' && (
                     <div className="py-8 animate-in fade-in zoom-in">
                         <HiCheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-                        <h2 className="text-xl font-bold text-slate-900">Email Verified!</h2>
+                        <h2 className="text-xl font-bold text-brand-text">Email Verified!</h2>
                         <p className="text-slate-500 text-sm mt-2">Your account has been successfully verified.</p>
                         <p className="text-xs text-slate-400 mt-4">Redirecting to login...</p>
                         <button onClick={() => navigate('/login')} className="mt-6 text-blue-600 font-bold hover:underline text-sm">
@@ -60,7 +60,7 @@ export default function VerifyEmailPage() {
                 {status === 'error' && (
                     <div className="py-8 animate-in fade-in zoom-in">
                         <HiXCircle className="w-16 h-16 text-rose-500 mx-auto mb-4" />
-                        <h2 className="text-xl font-bold text-slate-900">Verification Failed</h2>
+                        <h2 className="text-xl font-bold text-brand-text">Verification Failed</h2>
                         <p className="text-rose-600 text-sm mt-2 bg-rose-50 p-3 rounded-lg">{errorMsg}</p>
                         <button onClick={() => navigate('/login')} className="mt-8 w-full py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-colors active:scale-95 transition-all duration-300">
                             Back to Login

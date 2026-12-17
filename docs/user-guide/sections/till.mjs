@@ -57,7 +57,7 @@ export default [
                 keywords: ['barcode', 'scan', 'scanner', 'camera'],
                 blocks: [
                     { p: "A barcode scanner is the fastest way to build a sale, and SalePilot works with the ordinary cheap kind." },
-                    { p: "**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale." },
+                    { p: "**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale. To test it or change how it behaves, open the till menu and choose **Barcode Scanner**." },
                     { p: "**The camera.** Tap the scan button (the barcode icon) beside the search box, allow the app to use the camera the first time it asks, and hold the code in the frame.", only: ['web', 'android'] },
                     { p: "If a code matches nothing, SalePilot tells you instead of quietly doing nothing, and offers to add that product there and then — the barcode is carried over, so you do not type it twice." },
                     { tip: "A barcode belongs to the product, not the sale. Put it on the product once (in **Stock**) and every till in the shop knows it.", only: ['web'] },

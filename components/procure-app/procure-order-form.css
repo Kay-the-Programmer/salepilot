@@ -202,3 +202,13 @@
 .pof-export-choice button.is-on { border: 2px solid var(--c-primary); padding: 13px; background: rgba(0, 43, 107, 0.05); }
 .pof-export-choice button.is-on .msr { color: var(--c-primary); }
 @media (max-width: 480px) { .pof-export-choice { grid-template-columns: 1fr; } }
+
+/* ── Buying by the carton ── */
+.pof-cost__per { font-size: 11px; color: var(--c-on-surface-variant); margin-left: 2px; white-space: nowrap; }
+.pof-line__carton { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; font-size: 12px; color: var(--c-on-surface-variant); }
+.pof-unitswitch { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--c-surface-container, rgba(0,0,0,.06)); }
+.pof-unitswitch button { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--c-on-surface-variant); padding: 4px 12px; min-height: 28px; border-radius: 999px; cursor: pointer; }
+.pof-unitswitch button.is-on { background: var(--c-primary); color: var(--c-on-primary, #fff); }
+.pof-carton-edit { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--c-primary); cursor: pointer; padding: 4px 0; text-decoration: underline; text-underline-offset: 2px; }
+.pof-carton-edit--add { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 6px 10px; border-radius: 999px; border: 1px dashed var(--c-outline-variant, rgba(0,0,0,.2)); }
+.pof-carton-edit--add:hover { background: var(--c-surface-low, rgba(0,0,0,.04)); }

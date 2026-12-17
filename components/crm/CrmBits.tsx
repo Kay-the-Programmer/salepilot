@@ -45,3 +45,14 @@ export const TierBadge: React.FC<{ status: CustomerMetrics['statusBadge']; label
         {label}
     </span>
 );
+
+/**
+ * A CRM screen's body. Standalone it is the page's <main>; embedded under
+ * another screen (Insights under the dashboard, Scan under Rewards) it is a
+ * <section> with a quieter heading, so one page never carries two <main>s
+ * or two page titles.
+ */
+export const CrmMain: React.FC<{ embedded?: boolean; label?: string; children: React.ReactNode }> = ({ embedded, label, children }) =>
+    embedded
+        ? <section className="crm-main crm-main--embedded" aria-label={label}>{children}</section>
+        : <main className="crm-main crm-section-fade">{children}</main>;

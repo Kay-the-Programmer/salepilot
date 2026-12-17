@@ -198,32 +198,32 @@ const SuperAdminFeedback: React.FC = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
-                        <span className="w-11 h-11 rounded-xl bg-sp-green-soft text-sp-green-dark flex items-center justify-center"><ChatBubbleLeftRightIcon className="w-6 h-6" /></span>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Total feedback</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{stats?.total ?? '—'}</p>
+                <div className="sp-statgrid sp-statgrid--4">
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
+                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-sp-green-soft text-sp-green-dark flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><ChatBubbleLeftRightIcon className="w-6 h-6" /></span>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Total feedback</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.total ?? '—'}</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.last7 ?? 0} in last 7 days</p>
                     </div>
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
-                        <span className="w-11 h-11 rounded-xl bg-sp-amber-soft text-sp-amber flex items-center justify-center"><ExclamationTriangleIcon className="w-6 h-6" /></span>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Open items</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{stats?.openCount ?? '—'}</p>
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
+                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-sp-amber-soft text-sp-amber flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><ExclamationTriangleIcon className="w-6 h-6" /></span>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Open items</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.openCount ?? '—'}</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.newCount ?? 0} brand new</p>
                     </div>
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
-                        <span className="w-11 h-11 rounded-xl bg-success-muted text-success flex items-center justify-center"><SparklesIcon className="w-6 h-6" /></span>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Avg rating</p>
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
+                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-success-muted text-success flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><SparklesIcon className="w-6 h-6" /></span>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Avg rating</p>
                         <p className="mt-1 text-3xl font-extrabold tracking-tight text-success tnum">
                             {stats?.avgRating ? stats.avgRating.toFixed(1) : '—'}
                             <span className="text-base text-brand-text-muted font-bold"> / 5</span>
                         </p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.ratedCount ?? 0} rated</p>
                     </div>
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
-                        <span className="w-11 h-11 rounded-xl bg-info-muted text-info flex items-center justify-center"><CheckCircleIcon className="w-6 h-6" /></span>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Resolved</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{stats?.byStatus?.resolved ?? 0}</p>
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
+                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-info-muted text-info flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><CheckCircleIcon className="w-6 h-6" /></span>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Resolved</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.byStatus?.resolved ?? 0}</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.byStatus?.dismissed ?? 0} dismissed</p>
                     </div>
                 </div>

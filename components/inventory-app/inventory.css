@@ -260,3 +260,29 @@
   }
 }
 
+
+/* ── Autopilot (Velocity brand: navy #002B6B, orange #FF7F27; dark mode via the same tokens) ── */
+.ap-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.ap-tab { border: 1px solid var(--c-outline-variant); background: transparent; color: var(--c-on-surface-variant); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: var(--c-radius-pill); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.ap-tab:hover { border-color: rgb(var(--color-primary)); color: rgb(var(--color-primary)); }
+.ap-tab.is-active { background: rgb(var(--color-primary)); border-color: rgb(var(--color-primary)); color: rgb(var(--color-on-primary, 255 255 255)); }
+.ap-tab__count { display: inline-block; margin-left: 6px; min-width: 20px; padding: 0 6px; border-radius: var(--c-radius-pill); background: rgb(var(--color-accent)); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.ap-stat--alert .crm-stat__value { color: rgb(var(--color-accent)); }
+.ap-sev { flex-shrink: 0; }
+.ap-sev--high { color: var(--c-error); }
+.ap-sev--medium { color: rgb(var(--color-accent)); }
+.ap-sev--low { color: var(--c-on-surface-variant); }
+.ap-check { width: 18px; height: 18px; flex-shrink: 0; accent-color: rgb(var(--color-primary)); cursor: pointer; }
+.ap-change { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; padding: 4px 12px; border-radius: var(--c-radius-pill); background: rgb(var(--color-primary) / 0.08); color: var(--c-on-surface-variant); }
+.ap-change__to { color: rgb(var(--color-primary)); font-size: 13px; }
+.ap-change__arrow { color: rgb(var(--color-accent)); }
+.ap-cta { background: rgb(var(--color-accent)) !important; color: #fff !important; border-color: transparent !important; }
+.ap-cta:disabled { opacity: .5; cursor: not-allowed; }
+.ap-fix { border-color: rgb(var(--color-primary)) !important; color: rgb(var(--color-primary)) !important; }
+
+/* Dark mode: the pills/chips above hard-code light-theme ink and fills. */
+.dark .closing-pill--in { background: rgba(74, 222, 128, 0.16); color: #86efac; }
+.dark .closing-pill--negative { background: #93000a; color: #ffdad6; }
+.dark .closing-missing-chip { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+.dark .inv-insight__btn:hover { background: var(--c-surface-container-highest, #2d3133); color: var(--c-on-surface, #eef1f3); }
+.dark .inv-metric--alert { background: rgba(147, 0, 10, 0.28); border-color: rgba(255, 84, 73, 0.25); }

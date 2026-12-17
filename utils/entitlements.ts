@@ -92,17 +92,6 @@ export const CORE_MODULES: readonly string[] = [
  */
 export const WHATSAPP_FREE = (import.meta.env?.VITE_WHATSAPP_FREE ?? 'true') !== 'false';
 
-/**
- * Apps withheld from the launch. Their tiles are already commented out of
- * `standaloneApps.ts`, but the router's catch-all sends any unmatched path to
- * `Dashboard`, which dispatches on the path — so without this flag `/marketing`
- * still opened the full app for anyone who typed the URL. That is a half-launch:
- * unadvertised, unsupported and untested surface area.
- *
- * Set `VITE_MARKETING_ENABLED=true` to bring it back (tile line in
- * `standaloneApps.ts` must be uncommented too).
- */
-export const MARKETING_ENABLED = (import.meta.env?.VITE_MARKETING_ENABLED ?? 'false') !== 'false';
 
 /* Hustle POS is gone, not flagged off. It was a second till — its own keypad,
    cart and printing path — and the "Quick mode" it was folded into has since

@@ -101,7 +101,7 @@ export default [
                 apps: ['web', 'android'],
                 keywords: ['audit', 'activity', 'log', 'history', 'who', 'changed'],
                 blocks: [
-                    { p: "Open **Activity Log** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes.", only: ['web'] },
+                    { p: "Open **Staff** → **Activity** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes.", only: ['web'] },
                     { p: "Open **Audit Trail** from your Profile for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes.", only: ['android'] },
                     { p: "Each line says who, what and when. You cannot edit it and neither can anybody else, which is what makes it worth having." },
                     { p: "Read it when a number does not look right. Nearly every mystery in a shop — stock that has gone, a price nobody remembers changing, a refund that was not discussed — is a line in this log." },
@@ -212,7 +212,7 @@ export default [
                 keywords: ['notifications', 'alerts', 'push', 'low stock', 'email'],
                 blocks: [
                     { p: "Under **Notifications** you choose what you are told about — stock running low, a big sale, a payment received — and whether it comes as a push notification, an email, or only inside the app." },
-                    { p: "The **Notifications** app holds everything that has been sent, so nothing is lost if you miss an alert." },
+                    { p: "The bell at the top of every screen opens **Notifications**, which holds everything that has been sent, so nothing is lost if you miss an alert." },
                     { tip: "Turn off anything you have learned to ignore. A notification you dismiss without reading is training you to dismiss the one that mattered." },
                 ],
             },
@@ -231,7 +231,7 @@ export default [
                 apps: ['web', 'android'],
                 keywords: ['plan', 'pricing', 'till', 'shop', 'branches', 'upgrade', 'features'],
                 blocks: [
-                    { p: "There are three plans, priced per shop per month. The current prices are on the **Plan & Billing** screen.", only: ['web'] },
+                    { p: "There are three plans, priced per shop per month. The current prices are in **Settings** → **Plan & billing**.", only: ['web'] },
                     { p: "There are three plans, priced per shop per month. The current prices are on the **Manage Subscription** screen.", only: ['android'] },
                     { p: "Everything needed to ring up a sale and know what it was worth is in the cheapest plan: the till, selling offline, stock of any size, true margin, the sales dashboard, cash-up, suppliers and purchase orders, customers and loyalty, the WhatsApp inbox, mobile money at the counter, restaurant mode and the tax engine. You never lose the ability to trade by being on the smallest plan." },
                     {
@@ -253,7 +253,7 @@ export default [
                 blocks: [
                     {
                         steps: [
-                            "Open **Plan & Billing**.",
+                            "Open **Settings** → **Plan & billing** (or tap the trial banner).",
                             "Choose the plan you want and whether to pay monthly or yearly.",
                             "Choose **Pay** and follow the checkout — mobile money or card.",
                             "Once the payment clears, everything in that plan unlocks straight away.",

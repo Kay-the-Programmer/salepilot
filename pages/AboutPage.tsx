@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import salepilot from '../assets/salepilot.png';
 import { useReducedMotion } from '../components/landing/motion';
@@ -17,15 +17,28 @@ import {
  * plays itself.
  *
  * It exists to be SCREEN-RECORDED and talked over — shown across a table at a
- * first meeting, or posted with a voice-over — so it is built as a video would
- * be rather than as a web page:
+ * first meeting, or posted to WhatsApp Status — so it is composed as a VIDEO,
+ * not as a web page. Four rules do most of that work:
  *
- *  - One scene on screen at a time, each holding long enough to say a sentence
- *    or two over it, advancing on its own. There is nothing to scroll, because
- *    a recording of someone scrolling is a recording of someone scrolling.
- *  - The chrome (controls, chapter rail, narration) fades out while the
- *    pointer is still and hides entirely with one key, so the capture is the
- *    product and nothing else. Nothing in the recorded frame says "demo".
+ *  1. A FIXED FRAME. The picture is a 9:16 stage matted in black, not a page
+ *     that reflows to the window. Whatever size the browser is, the shot is
+ *     the same shot, so a recording is a crop and never a re-composition.
+ *  2. EVERYTHING SIZED TO THE FRAME. `--u` is one percent of the stage's own
+ *     height (see `index.css`). Type, spacing and margins are multiples of it,
+ *     so the composition at 405px tall in a dev window is the composition at
+ *     1920px tall in the capture. Nothing is in px or rem.
+ *  3. SUBTITLE DISCIPLINE. On-screen text is caption-length — a short line at
+ *     a time, held for as long as it takes to read it, never more than two
+ *     lines. The full sentence lives in the voice-over (`say`), which is where
+ *     a sentence belongs. Burned-in paragraphs are the mark of a slide deck
+ *     being filmed.
+ *  4. OVERLAY-SAFE MARGINS. The top 11% and bottom 16% of the frame carry
+ *     nothing. That is where WhatsApp Status puts its progress bar and sender
+ *     name, and where Reels and TikTok put the caption and the buttons. Text
+ *     that lives there is text nobody reads.
+ *
+ * It also plays in two cuts: the full tour for a meeting, and a ~70s cut of
+ * the strongest scenes for social, where attention is measured in seconds.
  *
  * What is in it is the product as it stands today. Every figure, account name,
  * role and step comes from the running system — see the header of
@@ -35,7 +48,7 @@ import {
  * cannot have on Monday is the one mistake this page cannot recover from.
  *
  * `prefers-reduced-motion` gets the whole thing as a still, navigable deck:
- * no autoplay, no rotation, every visual showing its finished frame.
+ * no autoplay, no rotation, every caption shown at once.
  */
 
 type Scene = {
@@ -45,18 +58,33 @@ type Scene = {
     head: string;
     /** The part of the headline that carries the promise. */
     accent?: string;
-    body?: string;
-    points?: string[];
+    /**
+     * The caption lines, in order. Subtitle length — about 45 characters, and
+     * never past 70, which is two lines in this frame. Anything longer than
+     * that cannot be read in the time it is up, so it goes in `say` instead.
+     */
+    cap: string[];
     /** A function, so the visual is mounted only while its scene is on stage. */
     visual?: () => React.ReactNode;
     kind?: 'title' | 'split' | 'close';
-    /** How long this scene holds, in milliseconds. */
+    /** How long this scene holds in the full cut, in milliseconds. */
     ms: number;
+    /** In the short cut, and for how long. Omitted = cut from it. */
+    shortMs?: number;
     /** What to say over it. Shown only when the narration panel is open. */
     say: string;
 };
 
 const TRIAL_DAYS = 14;
+
+/**
+ * The end card has to carry readable contact details, because a button does
+ * nothing in a recording. Set this to the number you want people to message
+ * and it appears under the domain; left empty, the card shows the domain only.
+ * Deliberately not guessed at.
+ */
+const WHATSAPP = '';
+const DOMAIN = 'salepilot.space';
 
 const SCENES: Scene[] = [
     {
@@ -65,8 +93,9 @@ const SCENES: Scene[] = [
         chapter: 'SalePilot',
         head: 'Know your profit',
         accent: 'before you lock up.',
-        body: 'A till, a stock book and an accounts book in one — for shops, bars, restaurants and guesthouses.',
+        cap: ['A till, a stock book and an accounts book — in one.'],
         ms: 8000,
+        shortMs: 6000,
         say:
             'This is SalePilot. It is a till, a stock book and an accounts book in one — '
             + 'built for shops, bars, restaurants and guesthouses here in Zambia. In the next '
@@ -77,14 +106,14 @@ const SCENES: Scene[] = [
         chapter: 'Selling',
         head: 'Two taps,',
         accent: 'and the sale is done.',
-        body: 'Tap the items, tap Pay, tap how they paid. Cash, Airtel Money, MTN MoMo or card — and the receipt prints or goes to their phone.',
-        points: [
-            'Scan a barcode or search by name',
-            'Split a payment, hold a sale, give money back',
-            'The profit on that basket, worked out as it rings',
+        cap: [
+            'Tap the items. Tap Pay. Done.',
+            'Cash, Airtel Money, MTN MoMo or card.',
+            'It shows your profit, not just your takings.',
         ],
         visual: () => <TillDemo className="w-full" />,
         ms: 16000,
+        shortMs: 13000,
         say:
             'Start at the till. Tap the items — or scan them. Tap Pay, tap how the customer '
             + 'paid, and the sale is closed. Watch the bottom of the screen: it is not just '
@@ -94,16 +123,16 @@ const SCENES: Scene[] = [
     {
         id: 'offline',
         chapter: 'No network',
-        head: 'The queue does not stop',
-        accent: 'because the internet did.',
-        body: 'Sales, refunds and receipts keep working with no signal. Everything goes up the moment the line returns.',
-        points: [
-            'Nothing is lost and nothing is charged twice',
-            'The phone and the counter PC catch each other up',
-            'No waiting for a connection to serve a customer',
+        head: 'Sell when',
+        accent: 'the line goes down.',
+        cap: [
+            'No network? The till keeps working.',
+            'Sales go up the moment the signal is back.',
+            'Nothing lost. Nothing charged twice.',
         ],
         visual: () => <SyncDemo tone="card" className="w-full" />,
         ms: 14000,
+        shortMs: 12000,
         say:
             'Now the part most shop software gets wrong. When the network goes down, SalePilot '
             + 'keeps selling. The sales wait on the device, and the moment the line comes back '
@@ -114,14 +143,14 @@ const SCENES: Scene[] = [
         chapter: 'Stock',
         head: 'The shelf',
         accent: 'counts itself.',
-        body: 'Every sale takes the item off the count, and SalePilot tells you what is running out before a customer does.',
-        points: [
-            'Unlimited products, imported from a spreadsheet',
-            'Barcodes, categories, stock takes and write-offs',
-            'What your stock is worth, right now',
+        cap: [
+            'Every sale takes the item off the count.',
+            'It warns you before the fast movers run out.',
+            'Barcodes, stock takes, import from a spreadsheet.',
         ],
         visual: () => <StockDemo className="w-full" />,
         ms: 14000,
+        shortMs: 11000,
         say:
             'Every sale takes the item off the shelf count. So you are never guessing. And when '
             + 'something drops below the level you set, SalePilot raises it — before the customer '
@@ -130,13 +159,12 @@ const SCENES: Scene[] = [
     {
         id: 'buy',
         chapter: 'Buying',
-        head: 'It tells you what to buy,',
-        accent: 'then checks the delivery.',
-        body: 'Place the order with your supplier, receive the goods against that order, and match the bill to what actually arrived.',
-        points: [
-            'Suppliers, orders and what each one charges you over time',
-            'Short deliveries caught at the door, not at the bank',
-            'What you owe, and what you have paid',
+        head: 'It tells you',
+        accent: 'what to buy.',
+        cap: [
+            'Order from your supplier in a few taps.',
+            'Twenty ordered, eighteen came? Stock says eighteen.',
+            'You pay for what arrived.',
         ],
         visual: () => <BuyStockVisual />,
         ms: 15000,
@@ -151,14 +179,14 @@ const SCENES: Scene[] = [
         chapter: 'The books',
         head: 'The sale writes',
         accent: 'its own entry.',
-        body: 'Money in, revenue, stock off the shelf and the cost of it — posted the moment the sale is saved, into real double-entry accounts.',
-        points: [
-            'Profit and loss, cash flow and a balance sheet',
-            'Expenses, supplier bills and your VAT return',
-            'Close a month so it cannot be changed',
+        cap: [
+            'Real double-entry books. Balanced.',
+            'Nobody types a thing.',
+            'Your profit and loss is already written.',
         ],
         visual: () => <BooksVisual />,
         ms: 15000,
+        shortMs: 12000,
         say:
             'And here is what that sale did in your books. Money into mobile money, revenue '
             + 'recognised, the stock taken off your inventory and its cost recorded — real '
@@ -170,11 +198,10 @@ const SCENES: Scene[] = [
         chapter: 'Cashing up',
         head: 'Count the drawer.',
         accent: 'Then find out.',
-        body: 'The cashier enters what is in the drawer before the till says what should be there — so the figure is a count, not a copy.',
-        points: [
-            'Opening float, cash sales, refunds, pay-ins and pay-outs',
-            'The shortfall, against the shift and the person',
-            'An X read during the day, a Z report at close',
+        cap: [
+            'The cashier counts before the till tells.',
+            'Short by K18 — against that shift, that person.',
+            'You know tonight, not in three months.',
         ],
         visual: () => <CashUpVisual />,
         ms: 15000,
@@ -189,11 +216,10 @@ const SCENES: Scene[] = [
         chapter: 'Control',
         head: 'Nothing happens',
         accent: 'without a name on it.',
-        body: 'Staff see only the screens their job needs. Discounts, refunds and pay-outs can be set to need a manager, and every approval is recorded.',
-        points: [
-            'Three roles, each with its own reach',
-            'A PIN to switch cashier at the till',
-            'An activity log of who did what, and when',
+        cap: [
+            'Staff see only what their job needs.',
+            'Big discounts and refunds need a manager’s PIN.',
+            'Every approval is recorded.',
         ],
         visual: () => <ControlVisual />,
         ms: 15000,
@@ -206,13 +232,12 @@ const SCENES: Scene[] = [
     {
         id: 'customers',
         chapter: 'Customers',
-        head: 'The list in somebody’s phone,',
-        accent: 'in your shop instead.',
-        body: 'Who buys what, who owes you, a loyalty scheme that runs itself, and your shop WhatsApp answered from the same screen.',
-        points: [
-            'Points earned automatically on every attributed sale',
-            'Customer accounts, credit limits and statements',
-            'Receipts and messages on WhatsApp or SMS',
+        head: 'Your customer list,',
+        accent: 'in your shop.',
+        cap: [
+            'What they buy. What they owe you.',
+            'Loyalty points, earned automatically.',
+            'Send the receipt on WhatsApp.',
         ],
         visual: () => <CustomersVisual />,
         ms: 15000,
@@ -227,11 +252,9 @@ const SCENES: Scene[] = [
         chapter: 'Quotes',
         head: 'Quote it, bill it,',
         accent: 'chase it.',
-        body: 'A price offer becomes an invoice without retyping, and what is still owed shows on the customer’s statement.',
-        points: [
-            'Quotes for the jobs you are bidding for',
-            'Invoices for the customers who pay later',
-            'Payments taken against an invoice or an account',
+        cap: [
+            'A quote becomes an invoice. Nothing retyped.',
+            'What is owed sits on their statement.',
         ],
         visual: () => <DocsVisual />,
         ms: 13000,
@@ -244,12 +267,11 @@ const SCENES: Scene[] = [
         id: 'hospitality',
         chapter: 'Bars & kitchens',
         head: 'Switch it to',
-        accent: 'a restaurant or a bar.',
-        body: 'The same till, with a menu, open tabs on tables, and customers who can order from their own phone.',
-        points: [
-            'Your menu, its sections, and anything sold out',
-            'Open a tab, add rounds to it, settle at the end',
-            'A QR code on the table — the order rings at the till',
+        accent: 'a bar or restaurant.',
+        cap: [
+            'Your menu. Open tabs on every table.',
+            'A QR code on the table takes the order.',
+            'It rings at the till.',
         ],
         visual: () => <HospitalityVisual />,
         ms: 15000,
@@ -264,11 +286,10 @@ const SCENES: Scene[] = [
         chapter: 'Rooms',
         head: 'Rooms, bookings,',
         accent: 'and what they earned.',
-        body: 'For lodges and guesthouses: who is in which room tonight, and the stay charged at check-in.',
-        points: [
-            'Rates per room and availability across dates',
-            'A room can never be let twice for the same night',
-            'Room takings in the same books as the bar',
+        cap: [
+            'Who is in which room tonight.',
+            'Charged at check-in, not at the door.',
+            'Never let the same room twice.',
         ],
         visual: () => <RoomsVisual />,
         ms: 13000,
@@ -282,11 +303,10 @@ const SCENES: Scene[] = [
         chapter: 'Reports',
         head: 'The answer,',
         accent: 'before you ask.',
-        body: 'What you took, what it cost and what you made — by day, by item, by cashier. And you can ask in your own words.',
-        points: [
-            'Your best sellers and your best margins — not the same list',
-            'Dead stock sitting on the shelf, by value',
-            'Each cashier’s own scorecard',
+        cap: [
+            'By day, by item, by cashier.',
+            'Your best seller is not your best margin.',
+            'Ask a question in your own words.',
         ],
         visual: () => <ReportsVisual />,
         ms: 15000,
@@ -299,13 +319,12 @@ const SCENES: Scene[] = [
     {
         id: 'devices',
         chapter: 'Devices',
-        head: 'The counter, the phone,',
-        accent: 'the tablet by the door.',
-        body: 'SalePilot runs in a browser, as a Windows app and as an Android app. One subscription covers the shop.',
-        points: [
-            'Not per till and not per computer',
-            'Sign in anywhere — same shop, same stock, same figures',
-            'A sale at the counter is on the owner’s phone',
+        head: 'Counter, phone,',
+        accent: 'tablet.',
+        cap: [
+            'Browser, Windows app, Android app.',
+            'One price covers the whole shop.',
+            'Not per till. Not per computer.',
         ],
         visual: () => <DevicesVisual />,
         ms: 13000,
@@ -318,15 +337,15 @@ const SCENES: Scene[] = [
         id: 'plans',
         chapter: 'Price',
         head: 'One price per shop.',
-        accent: 'Every device included.',
-        body: 'Three plans. Each one sells, counts stock and keeps the books — they differ in how much of the business they run.',
-        points: [
-            `${TRIAL_DAYS} days free, no card and no deposit`,
-            'Pay by mobile money when the trial ends',
-            'Each shop you run is its own subscription',
+        accent: 'Every device.',
+        cap: [
+            'Three plans. All of them sell and keep books.',
+            `${TRIAL_DAYS} days free. No card, no deposit.`,
+            'Pay by mobile money.',
         ],
         visual: () => <PlansVisual />,
         ms: 14000,
+        shortMs: 10000,
         say:
             'There are three plans, and this is today’s price — read live from our own system, '
             + 'so it is the price you would actually pay. Every one of them sells, counts stock '
@@ -336,10 +355,11 @@ const SCENES: Scene[] = [
         id: 'close',
         kind: 'close',
         chapter: 'Start',
-        head: 'Try it on',
-        accent: 'tomorrow’s trading.',
-        body: `${TRIAL_DAYS} days, the whole product, nothing to pay up front. If it has not earned its keep by then, walk away.`,
+        head: 'Start tomorrow',
+        accent: 'morning.',
+        cap: [`${TRIAL_DAYS} days free. Nothing to pay up front.`],
         ms: 10000,
+        shortMs: 8000,
         say:
             'You can have all of that running in your shop today. Fourteen days, the whole '
             + 'product, nothing to pay up front — and if it has not earned its keep by then, '
@@ -347,500 +367,589 @@ const SCENES: Scene[] = [
     },
 ];
 
-const TOTAL_MS = SCENES.reduce((n, s) => n + s.ms, 0);
+/**
+ * The two shapes this records in.
+ *
+ * 9:16 is WhatsApp Status, Reels and TikTok. 16:9 is YouTube, a laptop turned
+ * round at a meeting, a projector. The page picks by the shape of the window
+ * it is actually being watched in — a visitor on a phone gets the portrait
+ * cut, a visitor on a desktop gets the wide one — and `?format=16x9` or
+ * `?format=9x16` forces it, so both can be recorded from the same machine.
+ *
+ * They are not the same layout. The product screens are nearly square, so in
+ * a wide frame a centred picture can only ever fill about a third of the
+ * width; landscape therefore puts the picture and the caption column side by
+ * side, which is how it earns the whole frame.
+ */
+type Format = '9x16' | '16x9';
+const FORMATS: Record<Format, { w: number; h: number; label: string }> = {
+    '9x16': { w: 9, h: 16, label: '9:16' },
+    '16x9': { w: 16, h: 9, label: '16:9' },
+};
+const formatFor = (w: number, h: number): Format => (w >= h ? '16x9' : '9x16');
 
-const mmss = (ms: number) => {
-    const s = Math.round(ms / 1000);
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+/** The dip between scenes. Short enough to read as a cut, long enough to see. */
+const DIP_MS = 200;
+
+const fmtClock = (ms: number) => {
+    const t = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
+
+/* ───────────────────────────── captions ─────────────────────────────── */
+
+type Beat = { kind: 'head' | 'line'; text: string; accent?: string };
+
+const beatsOf = (s: Scene, short: boolean): Beat[] => {
+    const head: Beat = { kind: 'head', text: s.head, accent: s.accent };
+    const lines = short ? s.cap.slice(0, 1) : s.cap;
+    return [head, ...lines.map((text): Beat => ({ kind: 'line', text }))];
 };
 
 /**
- * Hand focus back to the page after a control is clicked.
+ * How long a caption is held, as a share of its scene.
  *
- * The keyboard shortcuts deliberately stand aside for a focused button, so
- * without this the first Space after any click would re-press that button
- * instead of pausing — which is exactly what a presenter does: click Next,
- * then reach for Space.
+ * Subtitling sizes a card by how long it takes to READ, not by what kind of
+ * card it is: roughly 17 characters a second for an adult, which this rounds
+ * down to a slower, sales-pitch pace. The headline gets a flat bonus on top,
+ * because it is the line the scene is about and wants to sit for a moment
+ * after it has been read.
  */
-const blurAfter = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.blur();
+const weightOf = (b: Beat) => {
+    const chars = b.text.length + (b.accent ? b.accent.length + 1 : 0);
+    const read = Math.max(1, chars / 24);
+    return b.kind === 'head' ? read * 1.2 + 0.7 : read;
+};
 
-/* ───────────────────────── The caption track ──────────────────────────── */
-
-/**
- * A scene's words, one line at a time, under the picture.
- *
- * The tour is watched, not read: a wall of copy beside a small screenshot is
- * something a visitor skims and a narrator has to fight. So the picture takes
- * the whole frame and the writing arrives the way a subtitle does — the
- * promise first, then what it means, then the detail — each line replacing the
- * last on a clock derived from the scene's own length. Whoever is talking over
- * it has one line on screen at a time to say, which is the only arrangement
- * that keeps a voice-over and a picture in step.
- *
- * The weights below are reading time, not importance: a headline is short but
- * wants a beat to land, a detail line is read and gone.
- */
-type Beat = { kind: 'head' | 'body' | 'point'; text: string; accent?: string };
-
-const BEAT_WEIGHT: Record<Beat['kind'], number> = { head: 1.6, body: 1.5, point: 1.1 };
-
-const beatsOf = (s: Scene): Beat[] => [
-    { kind: 'head', text: s.head, accent: s.accent },
-    ...(s.body ? [{ kind: 'body' as const, text: s.body }] : []),
-    ...(s.points || []).map(text => ({ kind: 'point' as const, text })),
-];
-
-const BeatLine: React.FC<{ beat: Beat; reduced: boolean; dim?: boolean }> = ({ beat, reduced, dim }) => {
+const BeatLine: React.FC<{ beat: Beat; dim?: boolean }> = ({ beat, dim }) => {
     if (beat.kind === 'head') {
         return (
-            <p
-                className={`text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] ${dim ? 'text-white/45' : ''}`}
-                style={reduced ? undefined : { animation: 'abRise 520ms ease-out both' }}
-            >
+            <p className={`v-head text-[#F3F5F9] ${dim ? '' : 'v-rise'}`}>
                 {beat.text}{' '}
-                <span className={dim ? 'text-sp-orange/50' : 'text-sp-orange'}>{beat.accent}</span>
-            </p>
-        );
-    }
-    if (beat.kind === 'body') {
-        return (
-            <p
-                className={`text-xl sm:text-2xl lg:text-3xl leading-snug ${dim ? 'text-white/40' : 'text-white/85'}`}
-                style={reduced ? undefined : { animation: 'abRise 520ms ease-out both' }}
-            >
-                {beat.text}
+                {beat.accent && <span className="text-sp-orange">{beat.accent}</span>}
             </p>
         );
     }
     return (
-        <p
-            className={`flex gap-4 text-xl sm:text-2xl lg:text-3xl leading-snug ${dim ? 'text-white/40' : 'text-white/85'}`}
-            style={reduced ? undefined : { animation: 'abRise 520ms ease-out both' }}
-        >
-            <span aria-hidden="true" className="mt-[0.62em] w-2.5 h-2.5 rounded-full bg-sp-orange shrink-0" />
-            <span>{beat.text}</span>
-        </p>
+        <p className={`v-line text-[#D7DEEA] ${dim ? '' : 'v-rise'}`}>{beat.text}</p>
     );
 };
 
+/**
+ * The caption track. One line at a time, bottom-aligned so a two-line caption
+ * grows upward instead of shoving the picture — a caption that moves the shot
+ * every time it changes length is a caption you notice.
+ */
 const Captions: React.FC<{
     scene: Scene;
+    short: boolean;
     running: boolean;
     reduced: boolean;
-    /** Whether the control bar is on screen; it needs the space below. */
-    chrome: boolean;
-}> = ({ scene, running, reduced, chrome }) => {
-    const beats = useMemo(() => beatsOf(scene), [scene]);
-    /** Each line's share of the scene, so the last one lands as the scene ends. */
+    /** build = the lines stack and stay; replace = one at a time, subtitle
+        style. A card people screenshot builds; a scene with a picture replaces. */
+    mode: 'build' | 'replace';
+    align: 'left' | 'center';
+    vAlign: 'center' | 'end';
+}> = ({ scene, short, running, reduced, mode, align, vAlign }) => {
+    const beats = useMemo(() => beatsOf(scene, short), [scene, short]);
     const holds = useMemo(() => {
-        const w = beats.map(b => BEAT_WEIGHT[b.kind]);
-        const total = w.reduce((a, b) => a + b, 0) || 1;
-        return w.map(x => Math.round((scene.ms * x) / total));
-    }, [beats, scene.ms]);
-
+        const total = beats.reduce((n, b) => n + weightOf(b), 0) || 1;
+        const span = (short ? scene.shortMs ?? scene.ms : scene.ms) - DIP_MS;
+        return beats.map(b => (span * weightOf(b)) / total);
+    }, [beats, scene, short]);
     const [n, setN] = useState(0);
 
+    useEffect(() => { setN(0); }, [scene.id, short]);
+
     useEffect(() => {
-        if (reduced || !running || n >= beats.length - 1) return;
+        if (!running || reduced) return;
+        if (n >= beats.length - 1) return;
         const t = window.setTimeout(() => setN(v => v + 1), holds[n]);
         return () => window.clearTimeout(t);
-    }, [n, running, reduced, beats.length, holds]);
+    }, [n, running, reduced, holds, beats.length]);
+
+    const box = [
+        align === 'center' ? 'items-center text-center' : 'items-start text-left',
+        vAlign === 'center' ? 'justify-center' : 'justify-end',
+    ].join(' ');
+
+    if (reduced) {
+        return (
+            <div className={`flex flex-col ${box}`} style={{ gap: 'calc(var(--u) * 1.1)' }}>
+                {beats.map((b, i) => <BeatLine key={i} beat={b} dim />)}
+            </div>
+        );
+    }
+
+    /* A title or end card BUILDS: the lines arrive one after another and all
+       stay, because that frame is the one people screenshot and the one a
+       scroller sees first, so it has to hold the whole thought at once. A
+       scene in the middle REPLACES, like a subtitle, because the picture is
+       the thing being watched and stacked text would bury it. */
+    if (mode === 'build') {
+        return (
+            <div className={`flex flex-col ${box}`} style={{ gap: 'calc(var(--u) * 1.6)' }}>
+                {beats.slice(0, n + 1).map((b, idx) => <BeatLine key={idx} beat={b} />)}
+            </div>
+        );
+    }
 
     return (
-        <div
-            className={`relative shrink-0 px-5 sm:px-10 transition-[padding] duration-500 motion-reduce:transition-none ${
-                chrome ? 'pb-24' : 'pb-10'
-            }`}
-        >
-            {/* The picture runs to the bottom of the frame, so the words need
-                their own ground to sit on rather than whatever happens to be
-                behind them. */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 -top-16 bottom-0 bg-gradient-to-t from-sp-navy via-sp-navy/95 to-transparent"
-            />
-            <div className="relative max-w-5xl mx-auto min-h-[140px] sm:min-h-[172px] flex flex-col justify-end">
-                <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.24em] text-sp-orange mb-3">
-                    {scene.chapter}
-                </p>
-
-                {reduced ? (
-                    // Nobody is going to watch a line disappear before they have
-                    // finished reading it: held still, the scene says everything.
-                    <div className="space-y-3">
-                        {beats.map(b => <BeatLine key={b.text} beat={b} reduced />)}
-                    </div>
-                ) : (
-                    <BeatLine key={`${scene.id}-${n}`} beat={beats[n]} reduced={false} />
-                )}
+        <div className={`h-full flex flex-col ${box}`}>
+            {/* Keyed on the beat so each one re-mounts and plays its entrance. */}
+            <div key={`${scene.id}-${n}`}>
+                <BeatLine beat={beats[n]} />
             </div>
         </div>
     );
 };
 
-/* ─────────────────────────── The page ─────────────────────────────────── */
+/* ────────────────────────────── the page ────────────────────────────── */
 
 const AboutPage: React.FC = () => {
     const navigate = useNavigate();
     const reduced = useReducedMotion();
     const visible = usePageVisible();
 
+    const [short, setShort] = useState(() =>
+        new URLSearchParams(window.location.search).get('cut') === 'short');
+    const scenes = useMemo(
+        () => (short ? SCENES.filter(s => s.shortMs != null) : SCENES), [short]);
+
+    const [forcedFormat, setForcedFormat] = useState<Format | null>(() => {
+        const q = new URLSearchParams(window.location.search).get('format');
+        return q === '16x9' || q === '9x16' ? q : null;
+    });
+    const [autoFormat, setAutoFormat] = useState<Format>(
+        () => formatFor(window.innerWidth, window.innerHeight));
+    useEffect(() => {
+        const on = () => setAutoFormat(formatFor(window.innerWidth, window.innerHeight));
+        on();
+        window.addEventListener('resize', on);
+        return () => window.removeEventListener('resize', on);
+    }, []);
+    const format = forcedFormat ?? autoFormat;
+    const shape = FORMATS[format];
+
     const [i, setI] = useState(0);
     const [playing, setPlaying] = useState(true);
-    const [chromeOn, setChromeOn] = useState(true);
+    const [done, setDone] = useState(false);
+    const [dip, setDip] = useState(false);
+    const [showChrome, setShowChrome] = useState(true);
     const [idle, setIdle] = useState(false);
     const [script, setScript] = useState(false);
-    const [done, setDone] = useState(false);
 
+    const scene = scenes[Math.min(i, scenes.length - 1)];
+    const msOf = useCallback(
+        (s: Scene) => (short ? s.shortMs ?? s.ms : s.ms), [short]);
+    const runtime = useMemo(
+        () => scenes.reduce((n, s) => n + msOf(s), 0), [scenes, msOf]);
+    const elapsed = useMemo(
+        () => scenes.slice(0, i).reduce((n, s) => n + msOf(s), 0), [scenes, i, msOf]);
+
+    const running = playing && visible && !reduced && !done && !dip;
+
+    /* The stage measures itself, and everything inside it is a multiple of
+       one percent of that height. See the note at the top of the file. */
     const stageRef = useRef<HTMLDivElement | null>(null);
-    const idleTimer = useRef(0);
-
-    const scene = SCENES[i];
-    const last = i === SCENES.length - 1;
-    const running = playing && visible && !reduced && !done;
-
-    const go = useCallback((n: number) => {
-        setDone(false);
-        setI(Math.max(0, Math.min(SCENES.length - 1, n)));
+    const [u, setU] = useState(0);
+    useLayoutEffect(() => {
+        const el = stageRef.current;
+        if (!el) return;
+        const measure = () => setU(el.clientHeight / 100);
+        measure();
+        if (typeof ResizeObserver !== 'function') return;
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
     }, []);
 
-    const next = useCallback(() => {
-        setI(n => {
-            if (n >= SCENES.length - 1) { setDone(true); return n; }
-            return n + 1;
-        });
+    /* Scene changes dip through the background rather than hard-cutting, which
+       is the difference between a video and a slideshow. */
+    const dipRef = useRef<number | null>(null);
+    useEffect(() => () => { if (dipRef.current) window.clearTimeout(dipRef.current); }, []);
+
+    /* Where we are HEADING, which is not where we are during a dip. Stepping
+       through scenes quickly has to accumulate — if each press only restarted
+       the fade, five presses would advance one scene and the thing would feel
+       broken. So the target moves at once and the frame lands on it. */
+    const targetRef = useRef(0);
+
+    const jump = useCallback((to: (n: number) => number) => {
+        const want = to(targetRef.current);
+        if (want >= scenes.length) { setDone(true); return; }
+        const landing = Math.max(0, want);
+        targetRef.current = landing;
+        const land = () => {
+            setI(landing);
+            setDone(false);
+            setDip(false);
+            dipRef.current = null;
+        };
+        if (reduced) { land(); return; }
+        if (dipRef.current) window.clearTimeout(dipRef.current);
+        setDip(true);
+        dipRef.current = window.setTimeout(land, DIP_MS);
+    }, [reduced, scenes.length]);
+
+    const next = useCallback(() => jump(n => n + 1), [jump]);
+    const prev = useCallback(() => jump(n => n - 1), [jump]);
+    const restart = useCallback(() => {
+        if (dipRef.current) window.clearTimeout(dipRef.current);
+        dipRef.current = null;
+        targetRef.current = 0;
+        setDip(false); setI(0); setDone(false); setPlaying(true);
     }, []);
 
-    /** The timeline. One timer, restarted whenever the scene or the run state changes. */
+    /* Auto-advance. The scene's own length minus the dip, so adding the
+       transition does not stretch the runtime the script is written to. */
     useEffect(() => {
         if (!running) return;
-        const t = window.setTimeout(next, scene.ms);
+        const t = window.setTimeout(next, Math.max(400, msOf(scene) - DIP_MS));
         return () => window.clearTimeout(t);
-    }, [running, i, scene.ms, next]);
+    }, [running, scene, msOf, next]);
 
-    /**
-     * Let the chrome get out of the way.
-     *
-     * Whoever is recording this wants the product in the frame and not a set of
-     * player buttons, so the controls fade once the pointer has been still for
-     * a moment — and `H` takes them away altogether.
-     */
-    useEffect(() => {
-        const wake = () => {
-            setIdle(false);
-            window.clearTimeout(idleTimer.current);
-            idleTimer.current = window.setTimeout(() => setIdle(true), 2600);
-        };
-        wake();
-        window.addEventListener('pointermove', wake);
-        window.addEventListener('pointerdown', wake);
-        return () => {
-            window.clearTimeout(idleTimer.current);
-            window.removeEventListener('pointermove', wake);
-            window.removeEventListener('pointerdown', wake);
-        };
+    const setFmt = useCallback((f: Format | null) => {
+        setForcedFormat(f);
+        const url = new URL(window.location.href);
+        if (f) url.searchParams.set('format', f);
+        else url.searchParams.delete('format');
+        window.history.replaceState(null, '', url.toString());
     }, []);
 
-    /**
-     * Keys a presenter can reach without looking.
-     *
-     * A control that still has focus keeps its own meaning — Space on a focused
-     * button presses THAT button, which is what every other page does and what
-     * a keyboard user expects. Without this the shortcut and the button both
-     * fired, so Space from the Pause button toggled twice and did nothing. The
-     * controls blur themselves after a click (see `blurAfter`), so a presenter
-     * who used the mouse still gets Space back on the next press.
-     */
+    /* Switching cut mid-play would land on a scene that is not in the new cut. */
+    const setCut = useCallback((wantShort: boolean) => {
+        setShort(wantShort);
+        if (dipRef.current) { window.clearTimeout(dipRef.current); dipRef.current = null; }
+        targetRef.current = 0;
+        setI(0); setDone(false); setPlaying(true); setDip(false);
+        const url = new URL(window.location.href);
+        if (wantShort) url.searchParams.set('cut', 'short');
+        else url.searchParams.delete('cut');
+        window.history.replaceState(null, '', url.toString());
+    }, []);
+
+    /* The chrome fades while the pointer is still, so a recording that starts
+       mid-session is not a recording of a toolbar. */
+    useEffect(() => {
+        if (!showChrome) return;
+        let t = window.setTimeout(() => setIdle(true), 2600);
+        const wake = () => {
+            setIdle(false);
+            window.clearTimeout(t);
+            t = window.setTimeout(() => setIdle(true), 2600);
+        };
+        window.addEventListener('pointermove', wake);
+        window.addEventListener('keydown', wake);
+        return () => {
+            window.clearTimeout(t);
+            window.removeEventListener('pointermove', wake);
+            window.removeEventListener('keydown', wake);
+        };
+    }, [showChrome]);
+
+    const fullscreen = useCallback(() => {
+        const el = document.documentElement;
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void el.requestFullscreen?.();
+    }, []);
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            const el = e.target as HTMLElement | null;
-            if (el && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(el.tagName)) return;
-            switch (e.key) {
-                case ' ': case 'k': e.preventDefault(); setPlaying(p => !p); setDone(false); break;
-                case 'ArrowRight': case 'n': e.preventDefault(); next(); break;
-                case 'ArrowLeft': case 'p': e.preventDefault(); go(i - 1); break;
-                case 'Home': case 'r': e.preventDefault(); go(0); setPlaying(true); break;
-                case 'h': setChromeOn(c => !c); break;
-                case 's': setScript(s => !s); break;
-                case 'f': {
-                    const host = stageRef.current;
-                    if (!host) break;
-                    if (document.fullscreenElement) void document.exitFullscreen();
-                    else void host.requestFullscreen?.();
-                    break;
-                }
-                default: break;
-            }
+            const tag = (e.target as HTMLElement | null)?.tagName || '';
+            if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(tag)) return;
+            const k = e.key.toLowerCase();
+            if (e.key === ' ' || k === 'k') { e.preventDefault(); setPlaying(p => !p); }
+            else if (e.key === 'ArrowRight' || k === 'n') { e.preventDefault(); next(); }
+            else if (e.key === 'ArrowLeft' || k === 'p') { e.preventDefault(); prev(); }
+            else if (e.key === 'Home' || k === 'r') { e.preventDefault(); restart(); }
+            else if (k === 'h') { e.preventDefault(); setShowChrome(c => !c); }
+            else if (k === 's') { e.preventDefault(); setScript(s => !s); }
+            else if (k === 'f') { e.preventDefault(); fullscreen(); }
+            else if (k === 'escape') navigate('/');
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [i, go, next]);
+    }, [next, prev, restart, fullscreen, navigate]);
 
-    const elapsed = useMemo(
-        () => SCENES.slice(0, i).reduce((n, s) => n + s.ms, 0),
-        [i],
-    );
+    const blurAfter = (e: React.MouseEvent<HTMLElement>) => e.currentTarget.blur();
+    const chromeOn = showChrome && !idle;
 
-    const showChrome = chromeOn && (!idle || !playing);
-    const visual = scene.visual?.();
+    /* Frame geometry, in percent of the stage height. The empty bands top and
+       bottom are the overlay-safe margins described at the top of the file. */
+    const centred = scene.kind === 'title' || scene.kind === 'close';
+    const wide = format === '16x9';
+    /* Percent of frame height. The empty bands are the overlay-safe margins:
+       the Status progress bar and the Reels buttons in portrait, YouTube's own
+       title and control bars in landscape. */
+    const rows = wide
+        ? '8% 10% 72% 10%'
+        : (centred ? '10% 7% 69% 14%' : '10% 7% 50% 3% 16% 14%');
+
+    /* Portrait reads fine at the base ratios. Landscape has to push the words
+       up: beside a picture they want the weight of a column, and on a title
+       card they have the whole width to fill. */
+    const textScale = !wide ? 1 : centred ? 1.9 : 1.35;
+
+    const frameH = Math.round(u * 100);
+    const frameW = Math.round((u * 100 * shape.w) / shape.h);
 
     return (
         <TourRunning value={running}>
-        <div
-            ref={stageRef}
-            className="relative h-[100dvh] bg-sp-navy text-white overflow-hidden flex flex-col"
-        >
-            {/* The same warm bloom the hero carries, so the tour is recognisably
-                the same product and not a separate microsite. */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-32 -right-32 w-[40rem] h-[40rem] rounded-full bg-sp-orange/20 blur-3xl"
-            />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-40 -left-32 w-[36rem] h-[36rem] rounded-full bg-primary/10 blur-3xl"
-            />
+            <div className="fixed inset-0 bg-black grid place-items-center overflow-hidden">
+                {/* ── the frame ─────────────────────────────────────────── */}
+                <div
+                    ref={stageRef}
+                    className="v-frame relative bg-sp-navy overflow-hidden"
+                    style={{
+                        ['--u' as string]: `${u}px`,
+                        width: `min(100dvw, calc(100dvh * ${shape.w} / ${shape.h}))`,
+                        height: `min(100dvh, calc(100dvw * ${shape.h} / ${shape.w}))`,
+                    }}
+                >
+                    {/* A wash, so the navy is not a flat fill once it is compressed. */}
+                    <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                            background:
+                                'radial-gradient(120% 70% at 50% 8%, rgba(255,127,39,0.16), transparent 62%),'
+                                + 'radial-gradient(100% 60% at 50% 100%, rgba(0,43,107,0.9), transparent 70%)',
+                        }}
+                    />
 
-            {/* ── Chapter rail ─────────────────────────────────────────── */}
-            <div
-                className={`absolute top-0 inset-x-0 z-30 px-4 sm:px-8 pt-4 transition-opacity duration-500 ${
-                    showChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-            >
-                <div className="max-w-6xl mx-auto flex items-center gap-4">
-                    <Link to="/" aria-label="SalePilot home" className="shrink-0">
-                        <img src={salepilot} alt="SalePilot" className="w-28 h-auto brightness-0 invert" />
-                    </Link>
-                    <div className="flex-1 flex gap-1">
-                        {SCENES.map((s, n) => (
-                            <button
-                                key={s.id}
-                                onClick={e => { go(n); blurAfter(e); }}
-                                title={s.chapter}
-                                aria-label={`Go to ${s.chapter}`}
-                                className="group flex-1 h-6 flex items-center"
-                            >
-                                <span aria-hidden="true" className="w-full h-1 rounded-full bg-white/15 overflow-hidden group-hover:bg-white/30 transition-colors">
-                                    {/*
-                                      * Keyed on the scene we are ON, not on its own, so moving
-                                      * between scenes remounts the fill and the animation starts
-                                      * again. Without that, stepping back to a chapter left its
-                                      * bar sitting full from the first time through.
-                                      *
-                                      * Pausing freezes the fill where it is rather than swapping
-                                      * it for a width, so the bar always says how far into the
-                                      * scene we are — which is what a presenter reads it for.
-                                      */}
-                                    <span
-                                        key={`${s.id}-${i}`}
-                                        className="block h-full rounded-full bg-sp-orange"
-                                        style={
-                                            n < i
-                                                ? { width: '100%' }
-                                                : n > i
-                                                    ? { width: '0%' }
-                                                    : reduced
-                                                        ? { width: '100%' }
-                                                        : {
-                                                            animation: `abFill ${s.ms}ms linear forwards`,
-                                                            animationPlayState: running ? 'running' : 'paused',
-                                                        }
-                                        }
+                    <div
+                        className={`relative h-full w-full grid transition-opacity duration-200 ease-out motion-reduce:transition-none ${dip ? 'opacity-0' : 'opacity-100'}`}
+                        style={{ gridTemplateRows: rows, ['--k' as string]: String(textScale) }}
+                    >
+                        {/* top overlay-safe band — deliberately empty */}
+                        <div />
+
+                        {/* the station bug: brand mark + chapter, always in frame */}
+                        <div className="flex items-center justify-between" style={{ paddingInline: '6%' }}>
+                            <img
+                                src={salepilot}
+                                alt=""
+                                className="w-auto object-contain brightness-0 invert opacity-80"
+                                style={{ height: 'calc(var(--u) * 3.1)' }}
+                            />
+                            <span key={`ch-${scene.id}`} className="v-eyebrow v-in text-sp-orange">
+                                {scene.chapter}
+                            </span>
+                        </div>
+
+                        {centred ? (
+                            <>
+                                {/* title and close cards: one centred block */}
+                                <div className="min-h-0 flex flex-col justify-center" style={{ paddingInline: wide ? '14%' : '6%' }}>
+                                    <Captions
+                                        key={`cap-${scene.id}-${String(short)}`}
+                                        scene={scene} short={short}
+                                        running={running} reduced={reduced}
+                                        mode="build" align="center" vAlign="center"
                                     />
-                                </span>
-                            </button>
+                                    {scene.kind === 'close' && (
+                                        <div className="text-center" style={{ marginTop: 'calc(var(--u) * 3.4 * var(--k, 1))' }}>
+                                            <p className="v-url text-white">{DOMAIN}</p>
+                                            {WHATSAPP && (
+                                                <p className="v-small text-[#D7DEEA]" style={{ marginTop: 'calc(var(--u) * 0.8)' }}>
+                                                    WhatsApp {WHATSAPP}
+                                                </p>
+                                            )}
+                                            <Link
+                                                to="/register"
+                                                onClick={blurAfter}
+                                                className="inline-block rounded-full bg-sp-orange font-bold text-sp-navy hover:brightness-110 transition"
+                                                style={{
+                                                    marginTop: 'calc(var(--u) * 2.2 * var(--k, 1))',
+                                                    paddingInline: 'calc(var(--u) * 2.6 * var(--k, 1))',
+                                                    paddingBlock: 'calc(var(--u) * 1 * var(--k, 1))',
+                                                    fontSize: 'calc(var(--u) * 1.8 * var(--k, 1))',
+                                                }}
+                                            >
+                                                Start the {TRIAL_DAYS} days
+                                            </Link>
+                                        </div>
+                                    )}
+                                </div>
+                                <div />
+                            </>
+                        ) : wide ? (
+                            <>
+                                {/* Landscape: picture and caption column side by
+                                    side. A near-square screen centred in a 16:9
+                                    frame fills barely a third of its width, and
+                                    the rest reads as dead air. */}
+                                <div
+                                    className="min-h-0 flex items-stretch"
+                                    style={{ paddingInline: '4%', gap: '4%' }}
+                                >
+                                    <div className="min-w-0" style={{ flex: '0 0 56%' }}>
+                                        <Fit base={420} max={6}>
+                                            <div key={`vis-${scene.id}`} className="v-in">
+                                                {scene.visual?.()}
+                                            </div>
+                                        </Fit>
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <Captions
+                                            key={`cap-${scene.id}-${String(short)}`}
+                                            scene={scene} short={short}
+                                            running={running} reduced={reduced}
+                                            mode="replace" align="left" vAlign="center"
+                                        />
+                                    </div>
+                                </div>
+                                {/* bottom overlay-safe band — deliberately empty */}
+                                <div />
+                            </>
+                        ) : (
+                            <>
+                                {/* Portrait: picture above, caption beneath it and
+                                    bottom-aligned, the way a burned-in subtitle sits. */}
+                                <div className="min-h-0" style={{ paddingInline: '4%' }}>
+                                    <Fit base={420} max={6}>
+                                        <div key={`vis-${scene.id}`} className="v-in">
+                                            {scene.visual?.()}
+                                        </div>
+                                    </Fit>
+                                </div>
+                                <div />
+                                <div className="min-h-0" style={{ paddingInline: '6%' }}>
+                                    <Captions
+                                        key={`cap-${scene.id}-${String(short)}`}
+                                        scene={scene} short={short}
+                                        running={running} reduced={reduced}
+                                        mode="replace" align="left" vAlign="end"
+                                    />
+                                </div>
+                                {/* bottom overlay-safe band — deliberately empty */}
+                                <div />
+                            </>
+                        )}
+                    </div>
+
+                    {/* The chapter rail rides the top band, which carries no text.
+                        It is chrome: it fades with everything else. */}
+                    <div
+                        className={`absolute top-0 inset-x-0 z-20 flex transition-opacity duration-500 ${chromeOn ? 'opacity-100' : 'opacity-0'}`}
+                        style={{
+                            gap: '0.4%',
+                            paddingTop: 'calc(var(--u) * 2.6)',
+                            paddingInline: wide ? '4%' : '6%',
+                        }}
+                    >
+                        {scenes.map((s, idx) => (
+                            <div
+                                key={s.id}
+                                className="flex-1 rounded-full bg-white/20 overflow-hidden"
+                                style={{ height: 'calc(var(--u) * 0.42)' }}
+                            >
+                                <span
+                                    key={`${s.id}-${idx}-${String(short)}`}
+                                    className="block h-full rounded-full bg-sp-orange"
+                                    style={
+                                        i < idx ? { width: '0%' }
+                                            : i > idx || done ? { width: '100%' }
+                                                : reduced ? { width: '100%' }
+                                                    : {
+                                                        animation: `abFill ${msOf(s)}ms linear forwards`,
+                                                        animationPlayState: running ? 'running' : 'paused',
+                                                    }
+                                    }
+                                />
+                            </div>
                         ))}
                     </div>
-                    <span className="shrink-0 text-[11px] font-bold tnum text-white/50 tabular-nums">
-                        {mmss(elapsed)} / {mmss(TOTAL_MS)}
-                    </span>
-                </div>
-            </div>
-
-            {/* ── Stage ────────────────────────────────────────────────── */}
-            <main
-                className={`relative z-10 flex-1 min-h-0 flex flex-col transition-[padding] duration-500 motion-reduce:transition-none ${
-                    showChrome ? 'pt-14 sm:pt-16' : 'pt-6'
-                }`}
-            >
-                {(scene.kind === 'title' || scene.kind === 'close') ? (
-                    <div key={scene.id} className="flex-1 min-h-0 grid place-items-center px-6">
-                        <div className="text-center max-w-4xl">
-                            <p
-                                className="text-xs sm:text-sm font-bold uppercase tracking-[0.24em] text-sp-orange"
-                                style={reduced ? undefined : { animation: 'abRise 600ms ease-out both' }}
-                            >
-                                {scene.kind === 'title' ? 'What it is' : `Free for ${TRIAL_DAYS} days`}
-                            </p>
-                            <h1
-                                className="mt-6 text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-tight leading-[1.02]"
-                                style={reduced ? undefined : { animation: 'abRise 700ms ease-out 120ms both' }}
-                            >
-                                {scene.head}{' '}
-                                <span className="text-sp-orange">{scene.accent}</span>
-                            </h1>
-                            {scene.body && (
-                                <p
-                                    className="mt-7 text-xl sm:text-2xl text-white/75 leading-relaxed max-w-3xl mx-auto"
-                                    style={reduced ? undefined : { animation: 'abRise 700ms ease-out 280ms both' }}
-                                >
-                                    {scene.body}
-                                </p>
-                            )}
-                            {scene.kind === 'close' && (
-                                <div
-                                    className="mt-12 flex flex-col sm:flex-row gap-3 justify-center"
-                                    style={reduced ? undefined : { animation: 'abRise 700ms ease-out 440ms both' }}
-                                >
-                                    <button
-                                        onClick={() => navigate('/register')}
-                                        className="min-h-[60px] px-10 rounded-xl bg-sp-orange text-white text-lg font-semibold hover:brightness-95 transition-all"
-                                    >
-                                        Start your free trial
-                                    </button>
-                                    <Link
-                                        to="/pricing"
-                                        className="min-h-[60px] px-10 rounded-xl border border-white/30 text-white text-lg font-semibold hover:bg-white/10 transition-colors grid place-items-center"
-                                    >
-                                        See the prices
-                                    </Link>
-                                </div>
-                            )}
-                            {scene.kind === 'title' && (
-                                <p
-                                    className="mt-12 text-sm sm:text-base text-white/40"
-                                    style={reduced ? undefined : { animation: 'abRise 700ms ease-out 560ms both' }}
-                                >
-                                    {reduced
-                                        ? 'Use the arrows to move through the tour.'
-                                        : `${mmss(TOTAL_MS)} · plays by itself`}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {/*
-                          * The picture, as big as the frame will take it. It is
-                          * the thing being sold, so it gets the room — the words
-                          * are captions under it, not a column beside it.
-                          */}
-                        <div key={scene.id} className="flex-1 min-h-0 px-4 sm:px-10 pt-2">
-                            <Fit base={420}>{visual}</Fit>
-                        </div>
-                        <Captions
-                            key={`cap-${scene.id}`}
-                            scene={scene}
-                            running={running}
-                            reduced={reduced}
-                            chrome={showChrome}
-                        />
-                    </>
-                )}
-            </main>
-
-            {/* ── Narration, for whoever is talking over it ────────────── */}
-            {script && (
-                <div className="absolute bottom-[86px] inset-x-0 z-30 px-4 sm:px-8">
-                    <div className="max-w-6xl mx-auto rounded-xl border border-white/15 bg-black/40 backdrop-blur px-4 py-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sp-orange mb-1.5">
-                            Say over this scene — press S to hide
-                        </p>
-                        <p className="text-sm text-white/80 leading-relaxed">{scene.say}</p>
-                    </div>
-                </div>
-            )}
-
-            {/* ── Controls ─────────────────────────────────────────────── */}
-            <div
-                className={`absolute bottom-0 inset-x-0 z-30 px-4 sm:px-8 pb-4 transition-opacity duration-500 ${
-                    showChrome ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-            >
-                <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-2">
-                    <button
-                        onClick={e => { go(i - 1); blurAfter(e); }}
-                        disabled={i === 0}
-                        aria-label="Previous scene"
-                        className="min-h-[40px] px-3 rounded-lg border border-white/20 text-white/80 text-sm font-semibold hover:bg-white/10 disabled:opacity-30 transition-colors"
-                    >
-                        ‹ Back
-                    </button>
-                    <button
-                        onClick={e => { setPlaying(p => !p); setDone(false); blurAfter(e); }}
-                        className="min-h-[40px] px-5 rounded-lg bg-sp-orange text-white text-sm font-bold hover:brightness-95 transition-all"
-                    >
-                        {done ? 'Play again' : playing ? 'Pause' : 'Play'}
-                    </button>
-                    <button
-                        onClick={e => { next(); blurAfter(e); }}
-                        disabled={last}
-                        aria-label="Next scene"
-                        className="min-h-[40px] px-3 rounded-lg border border-white/20 text-white/80 text-sm font-semibold hover:bg-white/10 disabled:opacity-30 transition-colors"
-                    >
-                        Next ›
-                    </button>
-
-                    <span className="ml-1 text-xs font-semibold text-white/50 tnum">
-                        {i + 1} / {SCENES.length} · {scene.chapter}
-                    </span>
-
-                    <div className="ml-auto flex items-center gap-2">
-                        <button
-                            onClick={e => { setScript(v => !v); blurAfter(e); }}
-                            className="min-h-[40px] px-3 rounded-lg border border-white/20 text-white/70 text-xs font-semibold hover:bg-white/10 transition-colors"
-                        >
-                            {script ? 'Hide script' : 'Script'}
-                        </button>
-                        <button
-                            onClick={e => {
-                                blurAfter(e);
-                                const host = stageRef.current;
-                                if (!host) return;
-                                if (document.fullscreenElement) void document.exitFullscreen();
-                                else void host.requestFullscreen?.();
-                            }}
-                            className="min-h-[40px] px-3 rounded-lg border border-white/20 text-white/70 text-xs font-semibold hover:bg-white/10 transition-colors"
-                        >
-                            Full screen
-                        </button>
-                        <button
-                            onClick={() => setChromeOn(false)}
-                            className="min-h-[40px] px-3 rounded-lg border border-white/20 text-white/70 text-xs font-semibold hover:bg-white/10 transition-colors"
-                        >
-                            Hide controls
-                        </button>
-                        <button
-                            onClick={() => navigate('/register')}
-                            className="min-h-[40px] px-4 rounded-lg bg-white text-sp-navy text-xs font-bold hover:bg-white/90 transition-colors"
-                        >
-                            Start free
-                        </button>
-                    </div>
                 </div>
 
-                <p className="max-w-6xl mx-auto mt-2 text-[11px] text-white/35">
-                    Space play · ← → move · H controls · S script · F full screen · R restart
-                </p>
-            </div>
-
-            {/* With the chrome hidden there has to be one way back, or the page
-                is a trap for anyone who pressed H and meant something else.
-                It shows itself only while the pointer is moving, so a still
-                frame — which is every frame of a recording — has nothing in
-                the corner. */}
-            {!chromeOn && (
-                <button
-                    onClick={() => setChromeOn(true)}
-                    className={`fixed bottom-3 right-3 z-30 w-9 h-9 rounded-full bg-white/10 text-white/40 text-xs font-bold hover:bg-white/20 transition-opacity duration-500 ${
-                        idle ? 'opacity-0 pointer-events-none' : 'opacity-100'
-                    }`}
-                    aria-label="Show controls"
+                {/* ── chrome, which is never part of the frame you crop ──── */}
+                <div
+                    className={`fixed bottom-0 inset-x-0 z-30 px-4 pb-4 transition-opacity duration-500 ${chromeOn ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 >
-                    ⌃
-                </button>
-            )}
-        </div>
+                    <div className="mx-auto max-w-2xl rounded-2xl bg-black/70 backdrop-blur border border-white/10 px-3 py-2 flex items-center gap-2 text-white">
+                        <button
+                            onClick={e => { blurAfter(e); setPlaying(p => !p); }}
+                            className="rounded-full bg-sp-orange text-sp-navy font-bold text-xs px-3 py-1.5 hover:brightness-110"
+                        >
+                            {done ? 'Done' : playing ? 'Pause' : 'Play'}
+                        </button>
+                        <button onClick={e => { blurAfter(e); prev(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Prev</button>
+                        <button onClick={e => { blurAfter(e); next(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Next</button>
+                        <button onClick={e => { blurAfter(e); restart(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Restart</button>
+
+                        <span className="tnum text-[11px] text-white/60 ml-1">
+                            {fmtClock(elapsed)} / {fmtClock(runtime)}
+                        </span>
+
+                        <div className="ml-auto flex items-center gap-1">
+                            <div className="flex rounded-full bg-white/10 p-0.5 mr-1">
+                                {([['Full', false], ['Short', true]] as const).map(([label, want]) => (
+                                    <button
+                                        key={label}
+                                        onClick={e => { blurAfter(e); setCut(want); }}
+                                        className={`text-[11px] px-2 py-1 rounded-full transition ${short === want ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex rounded-full bg-white/10 p-0.5 mr-1">
+                                <button
+                                    onClick={e => { blurAfter(e); setFmt(null); }}
+                                    className={`text-[11px] px-2 py-1 rounded-full transition ${forcedFormat === null ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:text-white'}`}
+                                    title="Match the shape to whoever is watching"
+                                >
+                                    Auto
+                                </button>
+                                {(Object.keys(FORMATS) as Format[]).map(f => (
+                                    <button
+                                        key={f}
+                                        onClick={e => { blurAfter(e); setFmt(f); }}
+                                        className={`text-[11px] px-2 py-1 rounded-full transition ${forcedFormat === f ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
+                                    >
+                                        {FORMATS[f].label}
+                                    </button>
+                                ))}
+                            </div>
+                            <button onClick={e => { blurAfter(e); setScript(s => !s); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Script</button>
+                            <button onClick={e => { blurAfter(e); setShowChrome(false); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Hide</button>
+                            <button onClick={e => { blurAfter(e); fullscreen(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Full screen</button>
+                        </div>
+                    </div>
+                    <p className="mx-auto max-w-2xl mt-1.5 text-center text-[10px] text-white/35 tnum">
+                        {shape.label} · frame {frameW}×{frameH}{forcedFormat ? '' : ' · auto'} · space play · ←→ scenes · h hide · s script · f full screen
+                    </p>
+                </div>
+
+                {/* the voice-over, for whoever is reading it aloud */}
+                {script && (
+                    <div className="fixed bottom-[92px] inset-x-0 z-30 px-4">
+                        <div className="mx-auto max-w-2xl rounded-2xl bg-black/80 backdrop-blur border border-white/10 p-4 text-white">
+                            <p className="text-[10px] uppercase tracking-[0.2em] text-sp-orange font-bold mb-1.5">
+                                {scene.chapter} · say
+                            </p>
+                            <p className="text-sm leading-relaxed text-white/85">{scene.say}</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* the way back, and the way to bring the chrome back */}
+                {!showChrome && (
+                    <button
+                        onClick={e => { blurAfter(e); setShowChrome(true); }}
+                        className="fixed top-3 right-3 z-30 text-[10px] text-white/40 hover:text-white px-2 py-1 rounded"
+                    >
+                        controls
+                    </button>
+                )}
+                <Link
+                    to="/"
+                    onClick={blurAfter}
+                    className={`fixed top-3 left-3 z-30 text-[10px] text-white/40 hover:text-white px-2 py-1 rounded transition-opacity duration-500 ${chromeOn ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                >
+                    ← salepilot.space
+                </Link>
+            </div>
         </TourRunning>
     );
 };

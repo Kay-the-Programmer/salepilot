@@ -17,6 +17,7 @@
  */
 
 import type { StoreSettings } from '../types';
+import { rememberDayStartHour, forgetDayStartHour } from './businessDay';
 
 export type BusinessMode = 'retail' | 'hospitality';
 
@@ -60,6 +61,8 @@ const readCache = (): CachedMode | null => {
 
 /** Called when store settings load or are saved. */
 export const rememberBusinessMode = (settings?: Partial<StoreSettings> | null, storeId?: string): void => {
+    // The trading-day hour rides along: it is read wherever a period is cut.
+    rememberDayStartHour(settings);
     if (!settings || settings.businessMode === undefined) return;
     try {
         localStorage.setItem(MODE_KEY, JSON.stringify({
@@ -72,6 +75,7 @@ export const rememberBusinessMode = (settings?: Partial<StoreSettings> | null, s
 
 /** Forget the cached mode — on sign-out, so the next user starts clean. */
 export const forgetBusinessMode = (): void => {
+    forgetDayStartHour();
     try { localStorage.removeItem(MODE_KEY); } catch { /* see readCache */ }
 };
 

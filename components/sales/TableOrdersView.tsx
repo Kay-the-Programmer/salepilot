@@ -16,6 +16,12 @@ interface TableOrdersViewProps {
      * bills). False means it goes straight into the cart to ring up now.
      */
     ontoBill: boolean;
+    /**
+     * The order an action is already running on. Its buttons go quiet, so a
+     * waiter who taps Accept twice sends one accept and not two — the second
+     * used to come back "another till has already taken this order".
+     */
+    busyId?: string | null;
     onRefresh: () => void;
     onAccept: (order: CustomerOrder) => void;
     onReject: (order: CustomerOrder, reason: string) => void;
@@ -52,7 +58,7 @@ const QUICK_REASONS = ['Out of stock', 'Kitchen closed', 'Too busy right now', '
  * answering is the same one.
  */
 export const TableOrdersView: React.FC<TableOrdersViewProps> = ({
-    orders, loading, error, storeSettings, enabled, ontoBill,
+    orders, loading, error, storeSettings, enabled, ontoBill, busyId,
     onRefresh, onAccept, onReject, onRelease, onStartSelling,
 }) => {
     const [rejecting, setRejecting] = useState<CustomerOrder | null>(null);
@@ -116,6 +122,11 @@ export const TableOrdersView: React.FC<TableOrdersViewProps> = ({
             <ul className="tabs-view__list">
                 {[...waiting, ...taken].map(order => {
                     const held = order.status === 'accepted';
+                    const busy = busyId === order.id;
+                    // One action at a time across the whole queue: the till is
+                    // doing one thing, and two at once is how an order ends up
+                    // taken and declined in the same breath.
+                    const blocked = !!busyId;
                     return (
                         <li key={order.id} className={`ordercard${held ? ' ordercard--held' : ''}`}>
                             <div className="ordercard__head">
@@ -159,9 +170,10 @@ export const TableOrdersView: React.FC<TableOrdersViewProps> = ({
                                             type="button"
                                             className="v2-btn"
                                             style={{ minHeight: 44 }}
+                                            disabled={blocked}
                                             onClick={() => onRelease(order)}
                                         >
-                                            Hand back
+                                            {busy ? 'Handing back…' : 'Hand back'}
                                         </button>
                                     )}
                                 </div>
@@ -170,15 +182,19 @@ export const TableOrdersView: React.FC<TableOrdersViewProps> = ({
                                     <button
                                         type="button"
                                         className="v2-btn v2-btn--primary ordercard__accept"
+                                        disabled={blocked}
                                         onClick={() => onAccept(order)}
                                     >
-                                        <PosIcon name="check" size={20} />
-                                        {ontoBill ? `Accept onto ${order.tableLabel}` : 'Accept and ring up'}
+                                        <PosIcon name={busy ? 'hourglass_top' : 'check'} size={20} />
+                                        {busy
+                                            ? 'Taking it…'
+                                            : ontoBill ? `Accept onto ${order.tableLabel}` : 'Accept and ring up'}
                                     </button>
                                     <button
                                         type="button"
                                         className="v2-btn"
                                         style={{ minHeight: 48 }}
+                                        disabled={blocked}
                                         onClick={() => { setRejecting(order); setReason(''); }}
                                     >
                                         Decline

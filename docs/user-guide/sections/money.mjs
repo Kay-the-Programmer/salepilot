@@ -125,8 +125,7 @@ export default [
                             "**Bills to pay** — everybody you owe, with due dates.",
                             "**Expenses** — what you spend, including recurring costs.",
                             "**Tax (VAT)** — the figures for your return.",
-                            "**Accounts** — the list of categories money is filed under. Set up for you; change it only if you know why.",
-                            "**Journal** — every entry the system has made. A record, not somewhere you normally type.",
+                            "**Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**.",
                         ],
                     },
                     { note: "Books is part of the Shop plan and above." },
@@ -185,7 +184,7 @@ export default [
                 apps: ['web'],
                 keywords: ['ai', 'assistant', 'ask', 'questions', 'help', 'insight'],
                 blocks: [
-                    { p: "**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way." },
+                    { p: "The assistant button (bottom corner of every app) lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way." },
                     { p: "It reads your shop's data to answer, so the answers are about your shop and not general advice. Every plan includes a monthly allowance of questions; the bigger plans include more." },
                     { note: "It can also write a product description for you, which saves time when you are loading a lot of new lines." },
                     { warn: "Check anything you are going to act on against the report it came from. It is a quick way to find a number, not a replacement for your books." },

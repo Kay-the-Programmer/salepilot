@@ -1,6 +1,5 @@
 import { api } from './api';
-import { messagingPromise } from '../firebase/firebase';
-import { getToken, deleteToken } from 'firebase/messaging';
+import { loadMessaging } from '../firebase/lazyMessaging';
 
 class NotificationService {
     async subscribeUser(userId?: string) {
@@ -14,14 +13,13 @@ class NotificationService {
             return null;
         }
 
-        if (!messagingPromise) {
-            console.log('Firebase Messaging is not supported or initialized');
-            return null;
-        }
-
         try {
-            const messaging = await messagingPromise;
-            if (!messaging) return null;
+            const loaded = await loadMessaging();
+            if (!loaded) {
+                console.log('Firebase Messaging is not supported or initialized');
+                return null;
+            }
+            const { messaging, api: { getToken } } = loaded;
 
             console.log('Push subscription: checking service worker...');
             const registration = await navigator.serviceWorker.ready;
@@ -65,11 +63,10 @@ class NotificationService {
     }
 
     async unsubscribeUser() {
-        if (!messagingPromise) return;
-
         try {
-            const messaging = await messagingPromise;
-            if (!messaging) return;
+            const loaded = await loadMessaging();
+            if (!loaded) return;
+            const { messaging, api: { deleteToken } } = loaded;
 
             const hasDeleted = await deleteToken(messaging);
 
@@ -102,7 +99,7 @@ class NotificationService {
     }
 
     async getSubscriptionStatus() {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !messagingPromise) {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
             return false;
         }
 

@@ -396,7 +396,7 @@ const SuperAdminEmails: React.FC = () => {
                                 type="button"
                                 onClick={save}
                                 disabled={!dirty || saving}
-                                className="px-5 py-2.5 rounded-lg bg-primary text-white text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
+                                className="px-5 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
                             >
                                 {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
                             </button>

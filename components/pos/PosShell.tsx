@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { PlaceRail } from '../standalone/GlobalNav';
 import { User } from '../../types';
 import PosIcon from '../sales/PosIcon';
 import AssistantLauncher from '../../pages/assistant/AssistantLauncher';
-import AppSwitcherOverlay from '../standalone/AppSwitcherOverlay';
 import { recordAppUse } from '../standalone/appUsage';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
-import SidebarBrand from '../standalone/SidebarBrand';
 import '../../pages/sale-v2.css';
 import './pos-shell.css';
 
@@ -25,10 +24,6 @@ interface PosShellProps {
     children: React.ReactNode;
 }
 
-const NAV: { id: PosSection; icon: string; label: string }[] = [
-    { id: 'pos', icon: 'point_of_sale', label: 'Point of Sale' },
-    { id: 'inventory', icon: 'inventory_2', label: 'Inventory Manager' },
-];
 
 /**
  * Standalone POS frame. Reuses existing page components as children; this only
@@ -39,55 +34,28 @@ export const PosShell: React.FC<PosShellProps> = ({
     user,
     drawerOpen,
     onCloseDrawer,
-    onNavigate,
     onLogout,
     children,
 }) => {
-    const [appsOpen, setAppsOpen] = useState(false);
     const { preference, cycleTheme } = useTheme();
     useEffect(() => { recordAppUse('pos'); }, []);
+    // The same places sidebar as every other screen; the till's old
+    // "Point of Sale / Inventory Manager" pair is now just Till and Stock.
+    const themeButton = (
+        <button type="button" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-brand-text-muted hover:bg-surface-variant hover:text-brand-text transition" onClick={cycleTheme}>
+            <PosIcon name={THEME_PREFERENCE_ICON[preference]} size={22} />
+            {THEME_PREFERENCE_LABEL[preference]}
+        </button>
+    );
     const renderNav = (inDrawer: boolean) => (
         <>
-            <SidebarBrand label="POS Terminal">
-                {inDrawer && (
-                    <button type="button" className="v2-iconbtn sp-brand__slot" aria-label="Close menu" onClick={onCloseDrawer}>
-                        <PosIcon name="close" size={20} />
-                    </button>
-                )}
-            </SidebarBrand>
-
-            <nav className="posshell__nav">
-                {NAV.map(item => (
-                    <button
-                        key={item.id}
-                        type="button"
-                        className={`posshell__navitem${active === item.id ? ' posshell__navitem--active' : ''}`}
-                        aria-current={active === item.id ? 'page' : undefined}
-                        onClick={() => { onNavigate(item.id); onCloseDrawer(); }}
-                    >
-                        <PosIcon name={item.icon} size={22} fill={active === item.id ? 1 : 0} />
-                        {item.label}
-                    </button>
-                ))}
-            </nav>
-
-            <div className="posshell__foot">
-                <button
-                    type="button"
-                    className="posshell__navitem"
-                    onClick={() => { setAppsOpen(true); onCloseDrawer(); }}
-                >
-                    <PosIcon name="apps" size={22} />
-                    Menu
+            {inDrawer && (
+                <button type="button" className="v2-iconbtn self-end" aria-label="Close menu" onClick={onCloseDrawer}>
+                    <PosIcon name="close" size={20} />
                 </button>
-                <button type="button" className="posshell__navitem" onClick={cycleTheme}>
-                    <PosIcon name={THEME_PREFERENCE_ICON[preference]} size={22} />
-                    {THEME_PREFERENCE_LABEL[preference]}
-                </button>
-                <button type="button" className="posshell__navitem posshell__navitem--logout" onClick={() => { onLogout(); onCloseDrawer(); }}>
-                    <PosIcon name="logout" size={22} />
-                    Logout
-                </button>
+            )}
+            <div className="flex-1 min-h-0" onClick={inDrawer ? (e => { if ((e.target as HTMLElement).closest('button')) onCloseDrawer(); }) : undefined}>
+                <PlaceRail user={user} route={active === 'inventory' ? 'inv' : 'pos'} onLogout={onLogout} foot={themeButton} />
             </div>
         </>
     );
@@ -115,8 +83,6 @@ export const PosShell: React.FC<PosShellProps> = ({
             {/* Embedded AI assistant — hidden on the sale terminal so it doesn't
                 distract during checkout; still available on dashboard / discover. */}
             {active !== 'pos' && <AssistantLauncher userName={user?.name} />}
-
-            <AppSwitcherOverlay open={appsOpen} onClose={() => setAppsOpen(false)} user={user} currentRoute="pos" />
         </div>
     );
 };

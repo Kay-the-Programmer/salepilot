@@ -15,8 +15,8 @@ export default function WhatsAppConversationsPage({ currentUser, superMode }: Wh
 
 
     return (
-        <div className="h-full flex overflow-hidden bg-white">
-            <div className={`w-full md:w-80 border-r border-gray-200 flex flex-col ${selectedConversationId ? 'hidden md:flex' : 'flex'}`}>
+        <div className="h-full flex overflow-hidden bg-surface">
+            <div className={`w-full md:w-80 border-r border-brand-border flex flex-col ${selectedConversationId ? 'hidden md:flex' : 'flex'}`}>
                 <ConversationList
                     onSelectConversation={setSelectedConversationId}
                     selectedId={selectedConversationId}
@@ -32,7 +32,7 @@ export default function WhatsAppConversationsPage({ currentUser, superMode }: Wh
                         isSystem={isSystem}
                     />
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400 bg-gray-50">
+                    <div className="flex-1 flex flex-col items-center justify-center text-gray-400 bg-background">
                         <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mb-4">
                             <span className="text-2xl">💬</span>
                         </div>

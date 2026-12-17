@@ -8,6 +8,7 @@ const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 import { useProductForm } from '../../hooks/useProductForm';
 import { formatCurrency } from '@/utils/currency';
 import { useToast } from '../../contexts/ToastContext';
+import { automationApi, PriceForCost } from '../../services/automation';
 import {
     ArrowLeftIcon,
     ArrowUpTrayIcon,
@@ -94,10 +95,37 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
         }
     }, [productToEdit]);
 
+    // New product: a starting price from the shop's usual margin, and a warning
+    // when the barcode already belongs to one of its products. Both are fixed
+    // rules on the server (services/automation.ts); failures are silent.
+    const [priceHint, setPriceHint] = useState<PriceForCost | null>(null);
+    const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
+    const hintCost = Number(product.costPrice) || 0;
+    useEffect(() => {
+        if (!isNew || !(hintCost > 0)) { setPriceHint(null); return; }
+        let live = true;
+        const t = setTimeout(() => {
+            automationApi.priceForCost(hintCost, product.categoryId || undefined)
+                .then(h => { if (live) setPriceHint(h); }).catch(() => { if (live) setPriceHint(null); });
+        }, 400);
+        return () => { live = false; clearTimeout(t); };
+    }, [isNew, hintCost, product.categoryId]);
+    const hintBarcode = (product.barcode || '').trim();
+    useEffect(() => {
+        if (!isNew || hintBarcode.length < 4) { setDuplicateOf(null); return; }
+        let live = true;
+        const t = setTimeout(() => {
+            automationApi.barcode(hintBarcode)
+                .then(r => { if (live) setDuplicateOf(r.found && r.product ? r.product.name : null); })
+                .catch(() => { if (live) setDuplicateOf(null); });
+        }, 400);
+        return () => { live = false; clearTimeout(t); };
+    }, [isNew, hintBarcode]);
+
     // Shared field styling (Confident Clarity, mobile-first)
     const labelCls = 'block text-[13px] font-semibold text-brand-text-muted mb-1.5';
     const fieldCls = 'w-full bg-surface border border-brand-border rounded-lg text-sm py-2.5 px-3.5 text-brand-text placeholder:text-brand-text-muted/60 focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors';
-    const cardCls = 'bg-surface p-5 rounded-lg border border-brand-border';
+    const cardCls = 'bg-surface p-4 sm:p-5 rounded-lg border border-brand-border';
     const sectionTitleCls = 'text-sm font-bold text-brand-text mb-4';
     const Chevron = () => (
         <svg className="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -198,11 +226,23 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
     const heroImage = images[0] ? (images[0].startsWith('data:') ? images[0] : buildAssetUrl(images[0])) : null;
     const sym = storeSettings.currency?.symbol || '';
 
+    /** One tap from Cost Price to the carton fields, which live in the folded "More details". */
+    const goToCartonPrice = () => {
+        setShowMore(true);
+        if (!cartonMode) toggleCartonMode(true);
+        // After the fold opens and the carton panel expands.
+        setTimeout(() => {
+            const el = document.getElementById('cartonPrice') as HTMLInputElement | null;
+            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el?.focus({ preventScroll: true });
+        }, 320);
+    };
+
     return (
         <>
             <div className="flex flex-col h-full bg-background overflow-hidden">
                 {/* ── Top app bar ── */}
-                <header className="flex-none flex items-center justify-between px-4 sm:px-6 h-16 bg-surface border-b border-brand-border sticky top-0 z-20">
+                <header className="flex-none flex items-center justify-between px-3 sm:px-6 h-14 bg-surface border-b border-brand-border sticky top-0 z-20">
                     <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
@@ -213,32 +253,21 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                             <ArrowLeftIcon className="w-5 h-5" />
                         </button>
                         <div className="min-w-0">
-                            <h1 className="text-lg sm:text-xl font-bold text-primary tracking-tight truncate">
-                                {productToEdit.id ? 'Edit Product' : 'Add New Product'}
+                            <h1 className="text-base sm:text-xl font-bold text-primary tracking-tight truncate">
+                                {productToEdit.id ? 'Edit product' : 'New product'}
                             </h1>
                             {productToEdit.id && (
                                 <p className="text-[11px] font-medium text-brand-text-muted truncate hidden sm:block">{productToEdit.name}</p>
                             )}
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isSaving}
-                        className="p-2 rounded-full text-primary hover:bg-success-muted dark:hover:bg-primary/15 transition-colors active:scale-90 disabled:opacity-50"
-                        aria-label="Save product"
-                    >
-                        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                        </svg>
-                    </button>
                 </header>
 
                 {/* noValidate: validate() is the gate. Native checks would also stop
                     on fields folded inside "More details", where the browser cannot
                     show the message and the save just silently does nothing. */}
                 <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-hidden flex flex-col">
-                    <div className="flex-1 overflow-y-auto scroll-smooth px-4 sm:px-6 py-5 space-y-4 max-w-4xl mx-auto w-full">
+                    <div className="flex-1 overflow-y-auto scroll-smooth px-3 sm:px-6 pt-4 pb-28 sm:py-5 space-y-3 sm:space-y-4 max-w-4xl mx-auto w-full">
 
                         {error && (
                             <div className="p-4 bg-danger-muted/60 border border-danger/20 rounded-2xl">
@@ -250,17 +279,17 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {/* Image */}
                             <div className="md:col-span-1">
-                                <label className={labelCls}>Product Image</label>
+                                <label className={`${labelCls} hidden md:block`}>Photo</label>
                                 <div
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="relative aspect-square rounded-lg bg-surface-variant border-2 border-dashed border-brand-border hover:border-secondary flex flex-col items-center justify-center text-brand-text-muted cursor-pointer group overflow-hidden transition-colors"
+                                    className="relative h-20 md:h-auto md:aspect-square rounded-lg bg-surface-variant border-2 border-dashed border-brand-border hover:border-secondary flex flex-col items-center justify-center text-brand-text-muted cursor-pointer group overflow-hidden transition-colors"
                                 >
                                     {heroImage ? (
-                                        <img src={heroImage} alt={product.name || 'Product'} className="absolute inset-0 w-full h-full object-cover" />
+                                        <img src={heroImage} alt={product.name || 'Product'} className="absolute inset-0 w-full h-full object-contain md:object-cover" />
                                     ) : (
                                         <>
-                                            <ArrowUpTrayIcon className="w-8 h-8 mb-2 group-hover:scale-110 transition-transform" />
-                                            <span className="text-xs px-4 text-center font-medium">Tap to upload</span>
+                                            <ArrowUpTrayIcon className="w-6 h-6 md:w-8 md:h-8 mb-1 md:mb-2 group-hover:scale-110 transition-transform" />
+                                            <span className="text-xs px-4 text-center font-medium">Add a photo <span className="text-brand-text-muted/70">(optional)</span></span>
                                         </>
                                     )}
                                     <button
@@ -302,11 +331,11 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         </div>
                                     </div>
                                     <div>
-                                        <label htmlFor="unitOfMeasure" className={labelCls}>Unit of Measure</label>
+                                        <label htmlFor="unitOfMeasure" className={labelCls}>Sold by</label>
                                         <div className="relative">
                                             <select name="unitOfMeasure" id="unitOfMeasure" value={product.unitOfMeasure || 'unit'} onChange={handleChange} className={`${fieldCls} appearance-none pr-10`}>
-                                                <option value="unit">Unit</option>
-                                                <option value="kg">Kilogram (kg)</option>
+                                                <option value="unit">Each (piece, bottle, pack)</option>
+                                                <option value="kg">Weight (kg)</option>
                                             </select>
                                             <Chevron />
                                         </div>
@@ -334,7 +363,17 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                                 className={`w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border outline-none transition-colors ${cartonMode ? 'border-brand-border bg-surface-variant text-brand-text-muted cursor-not-allowed' : 'border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20'}`} />
                                             {cartonMode && <div className="absolute inset-0 z-10 cursor-not-allowed" title="Disable Carton Mode to edit manually" />}
                                         </div>
-                                        <p className="text-[11px] text-brand-text-muted mt-1.5">What you paid for this item.</p>
+                                        {product.unitOfMeasure !== 'kg' ? (
+                                            <button type="button" onClick={goToCartonPrice}
+                                                className="mt-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline underline-offset-2">
+                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                                {cartonMode && parseFloat(cartonPrice) > 0 && parseInt(unitsPerCarton, 10) > 0
+                                                    ? `From ${formatCurrency(parseFloat(cartonPrice), storeSettings)} a carton of ${parseInt(unitsPerCarton, 10)} · change`
+                                                    : 'Bought by the carton? Enter the carton price'}
+                                            </button>
+                                        ) : (
+                                            <p className="text-[11px] text-brand-text-muted mt-1.5">What you paid for this item.</p>
+                                        )}
                                     </div>
                                     <div>
                                         <label htmlFor="price" className={labelCls}>Selling Price {product.unitOfMeasure === 'kg' ? '(per kg)' : ''}</label>
@@ -343,6 +382,13 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             <input type="number" name="price" id="price" value={product.price} onChange={handleChange} min="0" step="0.01" placeholder="0.00"
                                                 className="w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border border-brand-border bg-surface text-primary focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
                                         </div>
+                                        {isNew && priceHint && Number(product.price) !== priceHint.price && (
+                                            <button type="button"
+                                                onClick={() => setProduct(prev => ({ ...prev, price: priceHint.price }))}
+                                                className="mt-2 w-full text-left text-[12px] font-semibold px-3 py-2 rounded-lg border border-accent/50 bg-accent/10 text-brand-text hover:bg-accent/20 transition-colors">
+                                                Use {formatCurrency(priceHint.price, storeSettings)} — {Math.round(priceHint.margin * 100)}% margin, {priceHint.source === 'category' ? 'usual for this category' : priceHint.source === 'store' ? 'usual for your shop' : 'a standard starting margin'}
+                                            </button>
+                                        )}
                                         {!(product.price > 0) && (
                                             <p className="text-[11px] text-brand-text-muted mt-1.5">
                                                 Leave blank to record the product now and price it later — it stays off the register until it has a price.
@@ -476,6 +522,11 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             </svg>
                                         </button>
                                     </div>
+                                    {duplicateOf && (
+                                        <p role="alert" className="text-[12px] font-semibold text-danger mt-1.5">
+                                            This barcode is already on “{duplicateOf}”. Add stock to that item instead of creating a second one.
+                                        </p>
+                                    )}
                                     <div className="flex gap-2 mt-2">
                                         <button type="button" onClick={handleGenerateBarcode} className="flex-1 py-2.5 rounded-lg border border-brand-border bg-surface hover:bg-surface-variant text-sm font-semibold text-brand-text active:scale-95 transition-colors">
                                             Generate from SKU
@@ -607,7 +658,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
 
                         {/* ── Inventory ── */}
                         <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Inventory</h2>
+                            <h2 className={sectionTitleCls}>Stock</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label htmlFor="reorderPoint" className={labelCls}>Reorder Point</label>
@@ -660,10 +711,10 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                     </div>
 
                     {/* ── Bottom action bar ── */}
-                    <div className="flex-none border-t border-brand-border bg-surface px-4 sm:px-6 py-3 safe-area-bottom">
+                    <div className="sp-formfoot flex-none border-t border-brand-border bg-surface px-4 sm:px-6 py-3 safe-area-bottom">
                         <div className="max-w-4xl mx-auto flex gap-3">
                             {isNew ? (
-                                <button type="button" onClick={(e) => handleSubmit(e, true)} disabled={isSaving} className="flex-1 py-3.5 rounded-lg border border-primary/40 text-primary font-bold text-sm hover:bg-primary/5 active:scale-95 transition-colors disabled:opacity-50">
+                                <button type="button" onClick={(e) => handleSubmit(e, true)} disabled={isSaving} className="flex-1 py-3 sm:py-3.5 rounded-lg border border-primary/40 text-primary font-bold text-sm hover:bg-primary/5 active:scale-95 transition-colors disabled:opacity-50">
                                     Save &amp; add another
                                 </button>
                             ) : (
@@ -671,7 +722,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                     Cancel
                                 </button>
                             )}
-                            <button type="submit" disabled={isSaving} className="flex-[2] py-3.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-sm active:scale-95 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                            <button type="submit" disabled={isSaving} className="flex-[2] py-3 sm:py-3.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm active:scale-95 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                                 {isSaving ? 'Saving…' : (productToEdit.id ? 'Save Changes' : 'Save Product')}
                             </button>
                         </div>

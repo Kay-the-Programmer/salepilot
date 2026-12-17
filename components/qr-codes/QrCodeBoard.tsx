@@ -5,6 +5,9 @@ import { createCodes, listCodes, qrErrorMessage, updateCode } from '../../servic
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import { printHtml } from '../../utils/printHtml';
+import { downloadDataUrl, fileSafe, renderScanCard } from '../../utils/scanCardImage';
+import { bytesOfDataUrl, downloadBlob, makeZip } from '../../utils/zipFile';
+import { buildAssetUrl } from '../../services/api';
 import { Icon } from '../crm/CrmBits';
 import '../standalone/appkit.css';
 import '../menu-app/menu.css';
@@ -35,6 +38,10 @@ interface Copy {
     emptyHint: string;
     /** The one line of instruction printed under the square. */
     poster: string;
+    /** The loudest line on the printed card. */
+    headline: string;
+    /** The quiet line under the square on the card. */
+    cardNote: string;
     printTitle: string;
 }
 
@@ -46,6 +53,8 @@ const COPY: Record<CodeKind, Copy> = {
         emptyTitle: 'No table codes yet',
         emptyHint: 'Add one per table, or ten in a tap, then print and stand them up.',
         poster: 'Scan to see the menu and order from your table. Join to collect points and birthday treats.',
+        headline: 'Scan to order',
+        cardNote: 'Point your camera at the code to see the menu and order from your table.',
         printTitle: 'table codes',
     },
     rooms: {
@@ -55,6 +64,8 @@ const COPY: Record<CodeKind, Copy> = {
         emptyTitle: 'No rooms code yet',
         emptyHint: 'One for the front desk is usually enough. Print it, or share the link anywhere.',
         poster: 'Scan to see our rooms and book your stay. Join for a welcome treat on your next visit.',
+        headline: 'Scan to book',
+        cardNote: 'Point your camera at the code to see our rooms and book your stay.',
         printTitle: 'rooms codes',
     },
 };
@@ -72,10 +83,22 @@ interface QrCodeBoardProps {
     onSettings?: (settings: QrOrderSettings) => void;
     /** Offer "+ 10 tables"? Only a room full of tables wants it. */
     allowBatch?: boolean;
+    /**
+     * The shop's logo, as stored (`store_settings.logo_url`). It heads every
+     * printed card, so a customer can see whose table they are sitting at.
+     */
+    logoUrl?: string | null;
 }
 
+/**
+ * A card is the picture of one code AS LABELLED. Keying the drawn cards by the
+ * label as well as the id is what makes a rename redraw the poster instead of
+ * printing the old table number over the new name.
+ */
+const cardKey = (code: QrOrderCode) => `${code.id}:${code.label}`;
+
 export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
-    kind, venueName, canManage, onSettings, allowBatch = kind === 'table',
+    kind, venueName, canManage, onSettings, allowBatch = kind === 'table', logoUrl,
 }) => {
     const { showToast } = useToast();
     const { confirm } = useConfirm();
@@ -87,6 +110,8 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
     const [newLabel, setNewLabel] = useState('');
     const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
     const [qr, setQr] = useState<Record<string, string>>({});
+    /** The finished printable card for each code, as a PNG data URL. */
+    const [cards, setCards] = useState<Record<string, string>>({});
     const [showing, setShowing] = useState<QrOrderCode | null>(null);
 
     const fail = (err: any, fallback: string) => showToast(qrErrorMessage(err, fallback), 'error');
@@ -123,6 +148,38 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
         })();
         return () => { cancelled = true; };
     }, [codes, qr]);
+
+    /**
+     * Draw the printable card for each code, once its QR exists.
+     *
+     * The card is what the owner prints, downloads and sends to a print shop,
+     * so it is drawn here rather than in the print window: one picture, and the
+     * grid below shows exactly what will come out of the printer.
+     */
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const resolvedLogo = logoUrl ? buildAssetUrl(logoUrl) : null;
+            for (const code of codes) {
+                const key = cardKey(code);
+                if (!qr[code.id] || cards[key]) continue;
+                try {
+                    const card = await renderScanCard({
+                        venueName,
+                        label: code.label,
+                        url: code.url,
+                        qrDataUrl: qr[code.id],
+                        headline: copy.headline,
+                        note: copy.cardNote,
+                        logoUrl: resolvedLogo,
+                    });
+                    if (cancelled) return;
+                    setCards(prev => ({ ...prev, [key]: card }));
+                } catch { /* the plain square below still prints */ }
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [codes, qr, cards, venueName, logoUrl, copy.headline, copy.cardNote]);
 
     const liveCodes = useMemo(() => codes.filter(c => c.active), [codes]);
     const retired = useMemo(() => codes.filter(c => !c.active), [codes]);
@@ -222,9 +279,9 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
      * customer to book a room. One code per page, so each can be cut out.
      */
     const print = (list: QrOrderCode[]) => {
-        const ready = list.filter(c => qr[c.id]);
+        const ready = list.filter(c => cards[cardKey(c)]);
         if (ready.length === 0) {
-            showToast('The codes are still being drawn — try again in a second.', 'warning');
+            showToast('The cards are still being drawn — try again in a second.', 'warning');
             return;
         }
         printHtml({
@@ -232,27 +289,51 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                 ? `${venueName} — ${ready[0].label}`
                 : `${venueName} — ${copy.printTitle}`,
             styles: `
-                @page { margin: 14mm; }
-                body { font-family: 'Hanken Grotesk', Arial, sans-serif; margin: 0; color: #181c1e; }
-                .tent { page-break-after: always; text-align: center; padding: 24mm 0; }
-                .tent:last-child { page-break-after: auto; }
-                .venue { font-size: 22pt; font-weight: 800; margin: 0 0 2mm; }
-                .label { font-size: 15pt; font-weight: 700; margin: 0 0 8mm; color: #434651; }
-                img { width: 72mm; height: 72mm; }
-                .how { font-size: 12pt; margin: 8mm auto 0; max-width: 110mm; line-height: 1.5; }
-                .link { font-size: 9pt; color: #434651; margin-top: 4mm; word-break: break-all; }
+                @page { margin: 10mm; }
+                body { margin: 0; }
+                .card { page-break-after: always; text-align: center; }
+                .card:last-child { page-break-after: auto; }
+                img { width: 120mm; height: auto; }
             `,
             body: ready.map(code => `
-                <div class="tent">
-                    <p class="venue">${venueName}</p>
-                    <p class="label">${code.label}</p>
-                    <img src="${qr[code.id]}" alt="" />
-                    <p class="how">${copy.poster}</p>
-                    <p class="link">${code.url}</p>
-                </div>
+                <div class="card"><img src="${cards[cardKey(code)]}" alt="${code.label}" /></div>
             `).join(''),
             onBlocked: message => showToast(message, 'error'),
         });
+    };
+
+    /**
+     * Save the cards as pictures — in ONE tap, whatever the number.
+     *
+     * One card saves as a PNG. Several save as a single zip of PNGs: firing
+     * twenty downloads in a row means twenty prompts, and browsers drop most
+     * of a burst anyway, so the owner ended up with four of their twenty
+     * tables and no way to tell which were missing.
+     */
+    const download = (list: QrOrderCode[]) => {
+        const ready = list.filter(c => cards[cardKey(c)]);
+        if (ready.length === 0) {
+            showToast('The cards are still being drawn — try again in a second.', 'warning');
+            return;
+        }
+        if (ready.length === 1) {
+            downloadDataUrl(
+                cards[cardKey(ready[0])],
+                `${fileSafe(venueName)}-${fileSafe(ready[0].label)}.png`,
+            );
+            showToast('Card saved as a picture.', 'success');
+            return;
+        }
+        try {
+            const zip = makeZip(ready.map(code => ({
+                name: `${fileSafe(code.label)}.png`,
+                bytes: bytesOfDataUrl(cards[cardKey(code)]),
+            })));
+            downloadBlob(zip, `${fileSafe(venueName)}-${fileSafe(copy.printTitle)}.zip`);
+            showToast(`${ready.length} cards saved in one file.`, 'success');
+        } catch {
+            showToast('Could not package the cards. Try saving one at a time.', 'error');
+        }
     };
 
     if (loading) {
@@ -266,9 +347,14 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                     {liveCodes.length} {liveCodes.length === 1 ? copy.noun : copy.nounPlural} in use
                 </h2>
                 {liveCodes.length > 0 && (
-                    <button type="button" className="ak-btn-ghost" onClick={() => print(liveCodes)}>
-                        <Icon name="print" size={18} /> Print them all
-                    </button>
+                    <div className="flex gap-2">
+                        <button type="button" className="ak-btn-ghost" onClick={() => download(liveCodes)}>
+                            <Icon name="download" size={18} /> Save all (one file)
+                        </button>
+                        <button type="button" className="ak-btn-ghost" onClick={() => print(liveCodes)}>
+                            <Icon name="print" size={18} /> Print them all
+                        </button>
+                    </div>
                 )}
             </div>
 
@@ -342,14 +428,26 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                                 onClick={() => setShowing(code)}
                                 aria-label={`Show the code for ${code.label} large`}
                             >
-                                {qr[code.id]
-                                    ? <img src={qr[code.id]} alt="" className="w-full max-w-[180px] mx-auto rounded-lg border border-brand-border bg-white p-2" />
-                                    : <span className="block h-[180px] rounded-lg border border-dashed border-brand-border" />}
+                                {cards[cardKey(code)] || qr[code.id]
+                                    ? <img
+                                        src={cards[cardKey(code)] || qr[code.id]}
+                                        alt={`The printed card for ${code.label}`}
+                                        className="w-full max-w-[200px] mx-auto rounded-lg border border-brand-border bg-white shadow-sm"
+                                    />
+                                    : <span className="block h-[260px] rounded-lg border border-dashed border-brand-border" />}
                             </button>
 
                             <div className="flex gap-2 mt-3">
                                 <button type="button" className="ak-btn-ghost flex-1" onClick={() => print([code])}>
                                     <Icon name="print" size={16} /> Print
+                                </button>
+                                <button
+                                    type="button"
+                                    className="ak-btn-ghost"
+                                    onClick={() => download([code])}
+                                    aria-label={`Save the card for ${code.label} as a picture`}
+                                >
+                                    <Icon name="download" size={16} />
                                 </button>
                                 <button type="button" className="ak-btn-ghost" onClick={() => copyLink(code)} aria-label={`Copy the link for ${code.label}`}>
                                     <Icon name="link" size={16} />
@@ -408,8 +506,10 @@ export const QrCodeBoard: React.FC<QrCodeBoardProps> = ({
                 >
                     <div className="bg-white rounded-2xl p-6 text-center max-w-sm w-full" onClick={e => e.stopPropagation()}>
                         <p className="text-lg font-extrabold text-slate-900">{showing.label}</p>
-                        {qr[showing.id] && <img src={qr[showing.id]} alt="" className="w-full mt-3" />}
-                        <p className="text-xs text-slate-500 mt-2 break-all">{showing.url}</p>
+                        {(cards[cardKey(showing)] || qr[showing.id]) && (
+                            <img src={cards[cardKey(showing)] || qr[showing.id]} alt="" className="w-full mt-3" />
+                        )}
+                        {!cards[cardKey(showing)] && <p className="text-xs text-slate-500 mt-2 break-all">{showing.url}</p>}
                         <button type="button" className="ak-btn mt-4 w-full justify-center" onClick={() => setShowing(null)}>
                             Done
                         </button>

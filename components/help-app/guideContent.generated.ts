@@ -74,6 +74,43 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 ]
             },
             {
+                "id": "find-your-way",
+                "title": "Find your way around",
+                "summary": "A few places for everyday work, one Owner section for the rest, and more that appears as your shop grows.",
+                "keywords": [
+                    "menu",
+                    "launcher",
+                    "apps",
+                    "navigation",
+                    "where",
+                    "find",
+                    "owner",
+                    "settings",
+                    "hidden",
+                    "missing"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "Tap **Menu** to see where you can go. The list is short on purpose: the places a shop works in every day, then an **Owner** section for everything you set up once."
+                    },
+                    {
+                        "type": "bullets",
+                        "items": [
+                            "**Till** — sell and take payment. **Quotes & invoices** live here too.",
+                            "**Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.",
+                            "**Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
+                            "**Customers** and **Books** — these appear when your shop needs them (see below).",
+                            "**Owner** — settings, staff, your plan, your shops, the activity log, help and feedback."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot."
+                    }
+                ]
+            },
+            {
                 "id": "create-account",
                 "title": "Create your account and your shop",
                 "summary": "Sign up, confirm your email, then name your shop.",
@@ -218,8 +255,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Expenses** — record what you spend for the shop.",
                             "**Quotes & Invoices** — price offers and bills for customers.",
                             "**Staff** — who can sign in and what they may do.",
-                            "**Settings** — shop details, till and receipts.",
-                            "**Plan & Billing** — your plan and your payments."
+                            "**Settings** — shop details, till and receipts."
                         ]
                     },
                     {
@@ -246,7 +282,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "As the trial nears its end you will see a banner at the top of the screen counting the days left. Open **Plan & Billing** to see your plan, the price, and how long you have."
+                        "text": "As the trial nears its end you will see a banner at the top of the screen counting the days left. Tap the banner (or open **Settings** → **Plan & billing**) to see your plan, the price, and how long you have."
                     },
                     {
                         "type": "p",
@@ -278,7 +314,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "**On a Windows counter.** Open **Desktop App** from the launcher and download the installer, then run it on the till machine. Sign in with the same email and password you use here."
+                        "text": "**On a Windows counter.** Open **Settings** → **POS & checkout** → **Till on Windows** (also in **Help & Guide**) and download the installer, then run it on the till machine. Sign in with the same email and password you use here."
                     },
                     {
                         "type": "p",
@@ -352,7 +388,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale."
+                        "text": "**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale. To test it or change how it behaves, open the till menu and choose **Barcode Scanner**."
                     },
                     {
                         "type": "p",
@@ -1486,7 +1522,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "The **Insights** section of **Customers** reads your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back."
+                        "text": "The insights further down the **Customers** dashboard read your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back."
                     },
                     {
                         "type": "p",
@@ -1868,8 +1904,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Bills to pay** — everybody you owe, with due dates.",
                             "**Expenses** — what you spend, including recurring costs.",
                             "**Tax (VAT)** — the figures for your return.",
-                            "**Accounts** — the list of categories money is filed under. Set up for you; change it only if you know why.",
-                            "**Journal** — every entry the system has made. A record, not somewhere you normally type."
+                            "**Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**."
                         ]
                     },
                     {
@@ -1993,7 +2028,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way."
+                        "text": "The assistant button (bottom corner of every app) lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way."
                     },
                     {
                         "type": "p",
@@ -2339,7 +2374,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open **Table orders** from the till menu. Keep it open during service — the count beside it is how many tables are waiting.",
+                            "Open **Orders** from the till menu and stay on the **Table orders** tab. Online-shop orders are on the **Online orders** tab beside it. Keep it open during service — the count beside it is how many tables are waiting.",
                             "Read the order and choose **Accept onto Table 4**. Its lines go on that table's bill, joining a bill already open for that table rather than starting a second one.",
                             "When they ask to pay, recall the bill as usual and settle it. The member and their reward are already on the sale."
                         ]
@@ -2670,7 +2705,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "Open **Activity Log** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes."
+                        "text": "Open **Staff** → **Activity** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes."
                     },
                     {
                         "type": "p",
@@ -2860,7 +2895,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "The **Notifications** app holds everything that has been sent, so nothing is lost if you miss an alert."
+                        "text": "The bell at the top of every screen opens **Notifications**, which holds everything that has been sent, so nothing is lost if you miss an alert."
                     },
                     {
                         "type": "tip",
@@ -2892,7 +2927,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "There are three plans, priced per shop per month. The current prices are on the **Plan & Billing** screen."
+                        "text": "There are three plans, priced per shop per month. The current prices are in **Settings** → **Plan & billing**."
                     },
                     {
                         "type": "p",
@@ -2929,7 +2964,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open **Plan & Billing**.",
+                            "Open **Settings** → **Plan & billing** (or tap the trial banner).",
                             "Choose the plan you want and whether to pay monthly or yearly.",
                             "Choose **Pay** and follow the checkout — mobile money or card.",
                             "Once the payment clears, everything in that plan unlocks straight away."

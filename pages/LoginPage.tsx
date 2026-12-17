@@ -216,7 +216,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                             <button
                                 type="submit"
                                 disabled={anyLoading}
-                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-dark disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 {isLoading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : 'Log in'}
                             </button>

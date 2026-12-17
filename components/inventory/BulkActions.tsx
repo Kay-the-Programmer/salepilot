@@ -239,7 +239,7 @@ export const BulkPriceModal: React.FC<{
                     type="button"
                     disabled={!valid || busy}
                     onClick={() => onApply(change)}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-50"
                 >
                     {busy ? 'Updating…' : `Update ${products.length}`}
                 </button>
@@ -287,7 +287,7 @@ export const BulkCategoryModal: React.FC<{
                     type="button"
                     disabled={!categoryId || busy}
                     onClick={() => onApply(categoryId)}
-                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-50"
                 >
                     {busy ? 'Updating…' : `Move ${count}`}
                 </button>

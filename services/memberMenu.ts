@@ -151,6 +151,31 @@ export class MenuError extends Error {
 }
 
 const tokenKey = (code: string) => `sp_member_token_${code}`;
+const orderKey = (code: string) => `sp_order_ticket_${code}`;
+
+/**
+ * The ticket for the order this phone has just sent.
+ *
+ * Ordering no longer needs a name and a number, so there is no member token to
+ * say "that one is mine" when the page asks whether the bar has seen it. The
+ * server hands this out with the order; it is kept per code and replaced by
+ * the next order, because only the live one is ever asked about.
+ */
+export const savedOrderTicket = (code: string): { orderId: string; token: string } | null => {
+    try {
+        const raw = sessionStorage.getItem(orderKey(code));
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed?.orderId && parsed?.token ? parsed : null;
+    } catch { return null; }
+};
+
+export const saveOrderTicket = (code: string, orderId: string, token: string): void => {
+    try { sessionStorage.setItem(orderKey(code), JSON.stringify({ orderId, token })); } catch { /* private mode */ }
+};
+
+export const forgetOrderTicket = (code: string): void => {
+    try { sessionStorage.removeItem(orderKey(code)); } catch { /* nothing to forget */ }
+};
 
 export const savedMemberToken = (code: string): string | null => {
     try { return localStorage.getItem(tokenKey(code)); } catch { return null; }
@@ -168,12 +193,14 @@ const call = async <T>(
     path: string,
     init: RequestInit = {},
     memberToken?: string | null,
+    orderToken?: string | null,
 ): Promise<T> => {
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         ...(init.headers as Record<string, string> | undefined),
     };
     if (memberToken) headers['X-Member-Token'] = memberToken;
+    if (orderToken) headers['X-Order-Token'] = orderToken;
 
     let resp: Response;
     try {
@@ -228,26 +255,56 @@ export const join = (
 export const loadSelf = (code: string, memberToken: string): Promise<MemberPayload> =>
     call<MemberPayload>(`/order/${encodeURIComponent(code)}/me`, { method: 'GET' }, memberToken);
 
+/**
+ * Send the order. No membership needed — a customer at a table wants a drink,
+ * not an account. The ticket that comes back is what proves the order is this
+ * phone's afterwards.
+ */
 export const sendOrder = (
     code: string,
-    memberToken: string,
+    memberToken: string | null,
     items: { productId: string; quantity: number }[],
     note?: string,
-): Promise<{ order: CustomerOrder; points?: number | null }> =>
+): Promise<{ order: CustomerOrder; orderToken?: string; points?: number | null }> =>
     call(
         `/order/${encodeURIComponent(code)}/orders`,
         { method: 'POST', body: JSON.stringify({ items, note }) },
         memberToken,
     );
 
-export const orderStatus = (code: string, memberToken: string, orderId: string): Promise<{ order: CustomerOrder }> =>
-    call(`/order/${encodeURIComponent(code)}/orders/${encodeURIComponent(orderId)}`, { method: 'GET' }, memberToken);
+export const orderStatus = (
+    code: string, memberToken: string | null, orderId: string, orderToken?: string | null,
+): Promise<{ order: CustomerOrder }> =>
+    call(
+        `/order/${encodeURIComponent(code)}/orders/${encodeURIComponent(orderId)}`,
+        { method: 'GET' }, memberToken, orderToken,
+    );
 
-export const cancelOrder = (code: string, memberToken: string, orderId: string): Promise<{ order: CustomerOrder }> =>
+export const cancelOrder = (
+    code: string, memberToken: string | null, orderId: string, orderToken?: string | null,
+): Promise<{ order: CustomerOrder }> =>
     call(
         `/order/${encodeURIComponent(code)}/orders/${encodeURIComponent(orderId)}/cancel`,
-        { method: 'POST' },
-        memberToken,
+        { method: 'POST' }, memberToken, orderToken,
+    );
+
+/**
+ * "That was me" — the details, asked once, after the order has gone.
+ *
+ * Optional by design: an order that is never claimed is served just the same.
+ * Claiming puts the customer on the order and pays out its points.
+ */
+export const claimOrder = (
+    code: string,
+    orderId: string,
+    orderToken: string,
+    input: { name: string; phone: string; birthMonth?: number | null; birthDay?: number | null; optIn: boolean },
+    memberToken?: string | null,
+): Promise<MemberPayload & { memberToken: string; order: CustomerOrder }> =>
+    call(
+        `/order/${encodeURIComponent(code)}/orders/${encodeURIComponent(orderId)}/claim`,
+        { method: 'POST', body: JSON.stringify(input) },
+        memberToken, orderToken,
     );
 
 /** Book a room from a scanned rooms code. Check-out is exclusive. */

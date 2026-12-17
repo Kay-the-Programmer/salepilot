@@ -439,7 +439,7 @@ const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                         <button type="button" onClick={onClose} className="px-5 py-3 text-sm font-bold text-brand-text-muted hover:text-brand-text transition-colors">
                             Cancel
                         </button>
-                        <button type="submit" className="flex-1 py-3 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-xl shadow-sm active:scale-95 transition-all">
+                        <button type="submit" className="flex-1 py-3 bg-primary hover:bg-primary-dark text-on-primary text-sm font-bold rounded-xl shadow-sm active:scale-95 transition-all">
                             {submitLabel}
                         </button>
                     </div>

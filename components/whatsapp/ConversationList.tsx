@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../services/api';
 import { WhatsAppConversation } from '../../types';
-import LoadingSpinner from '../LoadingSpinner';
+import { SkeletonRows } from '../ui/Skeleton';
 import { MagnifyingGlassIcon } from '../icons';
 
 interface ConversationListProps {
@@ -40,14 +40,14 @@ export default function ConversationList({ onSelectConversation, selectedId, isS
 
     return (
         <div className="h-full flex flex-col">
-            <div className="p-4 border-b border-gray-100">
-                <h2 className="text-lg font-bold text-gray-800 mb-3">Messages</h2>
+            <div className="p-4 border-b border-brand-border">
+                <h2 className="text-lg font-bold text-brand-text mb-3">Messages</h2>
                 <div className="relative">
                     <MagnifyingGlassIcon className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
                     <input
                         type="text"
                         placeholder="Search chats..."
-                        className="w-full pl-10 pr-4 py-2 bg-gray-100 border-transparent rounded-lg focus:bg-white focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
+                        className="w-full pl-10 pr-4 py-2 bg-surface-variant border-transparent rounded-lg focus:bg-surface focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm"
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                     />
@@ -56,7 +56,7 @@ export default function ConversationList({ onSelectConversation, selectedId, isS
 
             <div className="flex-1 overflow-y-auto custom-scrollbar">
                 {isLoading ? (
-                    <LoadingSpinner />
+                    <div role="status" aria-busy="true"><span className="sr-only">Loading conversations</span><SkeletonRows rows={8} /></div>
                 ) : filtered.length === 0 ? (
                     <div className="p-8 text-center text-gray-500 text-sm">
                         No recent conversations
@@ -67,10 +67,10 @@ export default function ConversationList({ onSelectConversation, selectedId, isS
                             <div
                                 key={conv.id}
                                 onClick={() => onSelectConversation(conv.id)}
-                                className={`p-4 hover:bg-gray-50 cursor-pointer transition-colors ${selectedId === conv.id ? 'bg-blue-50 hover:bg-blue-50' : ''}`}
+                                className={`p-4 hover:bg-background cursor-pointer transition-colors ${selectedId === conv.id ? 'bg-blue-50 hover:bg-blue-50' : ''}`}
                             >
                                 <div className="flex justify-between items-start mb-1">
-                                    <h3 className="font-semibold text-gray-900 truncate pr-2">
+                                    <h3 className="font-semibold text-brand-text truncate pr-2">
                                         {conv.customer_name || conv.customer_phone}
                                     </h3>
                                     <span className="text-xs text-gray-400 whitespace-nowrap">

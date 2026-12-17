@@ -75,10 +75,9 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
     const [ownerName, setOwnerName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
     const [referralCode, setReferralCode] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [showReferral, setShowReferral] = useState(false);
     const [isPendingOtp, setIsPendingOtp] = useState(false);
     const [emailOtp, setEmailOtp] = useState('');
 
@@ -100,14 +99,15 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
 
     const trimmedName = useMemo(() => name.replace(/\s+/g, ' ').trim(), [name]);
 
-    const isAccountValid = emailIsValid(email) && password.length >= 8 && password === confirmPassword;
+    const isAccountValid = emailIsValid(email) && password.length >= 8;
     // Optional, so an empty field is fine — but a half-typed one is not, and it
     // must not reach the server as something that cannot be called back.
     const phoneError = useMemo(() => phoneErrorFor(phone), [phone]);
 
     const isStoreValid = trimmedName.length >= MIN_LEN && !nameError && !isCheckingName && !phoneError;
     const isTypeValid = selectedTypes.length > 0;
-    const isLocationValid = address.trim().length > 0;
+    // Address is optional: it only prints on receipts and can be added in Settings later.
+    const isLocationValid = true;
 
     // Real-time store name availability
     useEffect(() => {
@@ -140,7 +140,6 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
         setError(null);
         if (!emailIsValid(email)) { setError('Please enter a valid email address.'); return; }
         if (password.length < 8) { setError('Password must be at least 8 characters.'); return; }
-        if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
         setIsLoading(true);
         try {
             const accountName = ownerName.trim() || email.trim().split('@')[0];
@@ -346,31 +345,11 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-sm font-medium text-brand-text mb-1.5">Confirm Password</label>
-                                <div className="relative">
-                                    <HiOutlineLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-muted" />
-                                    <input
-                                        type={showConfirmPassword ? 'text' : 'password'}
-                                        required
-                                        className="w-full pl-9 pr-10 py-2.5 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent"
-                                        placeholder="Confirm your password"
-                                        value={confirmPassword}
-                                        onChange={(e) => setConfirmPassword(e.target.value)}
-                                    />
-                                    <button
-                                        type="button"
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-text-muted hover:text-brand-text"
-                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                    >
-                                        {showConfirmPassword ? <HiOutlineEyeSlash className="w-4 h-4" /> : <HiOutlineEye className="w-4 h-4" />}
-                                    </button>
-                                </div>
-                                {confirmPassword && password !== confirmPassword && (
-                                    <p className="mt-1 text-xs text-danger">Passwords do not match.</p>
-                                )}
-                            </div>
-
+                            {!showReferral ? (
+                                <button type="button" className="text-xs text-primary hover:underline" onClick={() => setShowReferral(true)}>
+                                    Have a referral code?
+                                </button>
+                            ) : (
                             <div>
                                 <label className="block text-sm font-medium text-brand-text mb-1.5">
                                     Referral Code <span className="text-brand-text-muted font-normal">(optional)</span>
@@ -383,6 +362,7 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                     onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                                 />
                             </div>
+                            )}
                         </div>
                     )}
 
@@ -510,13 +490,12 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                         <div className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-brand-text mb-1.5">
-                                    Store Location <span className="text-danger">*</span>
+                                    Store Location <span className="text-brand-text-muted font-normal">(optional)</span>
                                 </label>
                                 <div className="relative">
                                     <HiOutlineMapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-text-muted" />
                                     <input
                                         type="text"
-                                        required
                                         autoFocus
                                         value={address}
                                         onChange={(e) => setAddress(e.target.value)}
@@ -524,7 +503,7 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                         placeholder="e.g. 123 Cairo Road, Lusaka"
                                     />
                                 </div>
-                                <p className="mt-1.5 text-xs text-brand-text-muted">Your store's physical address, shown on receipts.</p>
+                                <p className="mt-1.5 text-xs text-brand-text-muted">Shown on receipts. You can skip this and add it later in Settings.</p>
                             </div>
 
                             {/* Summary */}

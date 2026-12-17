@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { dayStartHourOf, hourLabel } from '../../utils/businessDay';
 import ManagerApprovalsCard from '../../components/settings/ManagerApprovalsCard';
 import { useNavigate } from 'react-router-dom';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
@@ -18,14 +19,10 @@ import ReceiptPaper from '../../components/receipts/ReceiptPaper';
 import { buildReceiptBytes } from '../../utils/receiptEscPos';
 import { getPaperWidth } from '../../services/thermalPrinter';
 import BusinessVerificationSection from '../../components/settings/BusinessVerificationSection';
-import AccountVerificationSection from '../../components/settings/AccountVerificationSection';
-import NotificationSettingsSection from '../../components/settings/sections/NotificationSettingsSection';
-import BarcodeScannerSection from '../../components/settings/sections/BarcodeScannerSection';
-import ReferralSection from '../../components/settings/sections/ReferralSection';
 import { useToast } from '../../contexts/ToastContext';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
 
-type Category = 'store' | 'apps' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'notifications' | 'verification' | 'referrals' | 'scanner' | 'billing';
+type Category = 'store' | 'apps' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'verification' | 'billing';
 
 interface SettingsAppProps {
   settings: StoreSettings;
@@ -41,13 +38,10 @@ const CATEGORIES: { id: Category; label: string; icon: string; group: 'Store' | 
   { id: 'apps', label: 'Apps & features', icon: 'apps', group: 'Store', editable: true },
   { id: 'receipts', label: 'Receipts', icon: 'receipt', group: 'Store' },
   { id: 'financial', label: 'Financials', icon: 'payments', group: 'Store', editable: true },
-  { id: 'pos', label: 'POS & checkout', icon: 'point_of_sale', group: 'Store', editable: true },
-  { id: 'inventory', label: 'Inventory', icon: 'inventory_2', group: 'Store', editable: true },
-  { id: 'notifications', label: 'Notifications', icon: 'notifications', group: 'System' },
-  { id: 'verification', label: 'Verification', icon: 'verified_user', group: 'System' },
+  { id: 'pos', label: 'Till & checkout', icon: 'point_of_sale', group: 'Store', editable: true },
+  { id: 'inventory', label: 'Stock', icon: 'inventory_2', group: 'Store', editable: true },
+  { id: 'verification', label: 'Business verification', icon: 'verified_user', group: 'System' },
   { id: 'billing', label: 'Plan & billing', icon: 'card_membership', group: 'System' },
-  { id: 'referrals', label: 'Referrals', icon: 'redeem', group: 'System' },
-  { id: 'scanner', label: 'Barcode scanner', icon: 'barcode_scanner', group: 'System' },
 ];
 
 const BANK_FIELD_PLACEHOLDER: Partial<Record<keyof BankAccount, string>> = {
@@ -70,20 +64,23 @@ const tileTone: Record<Category, string> = {
   financial: 'm3-bg-secondary m3-text-on-secondary',
   pos: 'm3-bg-tertiary m3-text-on-tertiary',
   inventory: 'm3-bg-primary-container m3-text-on-primary-container',
-  notifications: 'm3-bg-error-container m3-text-error',
   verification: 'm3-bg-primary m3-text-on-primary',
   billing: 'm3-bg-secondary m3-text-on-secondary',
-  referrals: 'm3-bg-tertiary m3-text-on-tertiary',
-  scanner: 'm3-bg-surface-highest m3-text-on-surface-variant',
 };
 
-const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSettingsSaved }) => {
+const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsSaved }) => {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { preference, cycleTheme } = useTheme();
   const { openAppSwitcher } = useAppSwitcher();
   const [currentSettings, setCurrentSettings] = useState<StoreSettings>(settings);
-  const [active, setActive] = useState<Category>('store');
+  // Deep link: /config/<section> opens that section (e.g. the bell's
+  // "Notification settings" goes straight to /config/notifications).
+  const linkedCategory = (() => {
+    const seg = window.location.pathname.split('/')[2];
+    return CATEGORIES.find(c => c.id === seg)?.id ?? null;
+  })();
+  const [active, setActive] = useState<Category>(linkedCategory ?? 'store');
 
   // Accepting mobile money is gated behind the paid "Accept Mobile Money" add-on;
   // stores connect their OWN Lenco account (money settles to them) but must unlock
@@ -120,13 +117,15 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
       },
     }));
   };
-  const [mobileDetail, setMobileDetail] = useState(false); // Apple-style master→detail push (mobile only)
-  const [editingFeature, setEditingFeature] = useState<string | null>(null);
-  const openCategory = (c: Category) => { setActive(c); setEditingFeature(null); setMobileDetail(true); };
+  const [mobileDetail, setMobileDetail] = useState(!!linkedCategory); // Apple-style master→detail push (mobile only)
+  const openCategory = (c: Category) => { setActive(c); setMobileDetail(true); };
   const [verificationStatus, setVerificationStatus] = useState<any>(null);
   const [pmName, setPmName] = useState('');
   const [spmName, setSpmName] = useState('');
   const [showReceiptSetup, setShowReceiptSetup] = useState(false);
+  // Rarely-touched fields (website, SMS sender ID, currency format, SKU prefix)
+  // stay folded away so a new owner sees only what most shops ever change.
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // The logo is stored by its own endpoint (multipart) and is deliberately kept
   // out of `currentSettings`: it saves the moment it's picked, so folding it in
@@ -237,7 +236,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
             <div key={grp} className="mb-2">
               <p className="text-[11px] font-bold uppercase tracking-wider m3-text-on-surface-variant px-3 py-2">{grp}</p>
               {CATEGORIES.filter((c) => c.group === grp).map((c) => (
-                <button key={c.id} onClick={() => { setActive(c.id); setEditingFeature(null); }} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${active === c.id ? 'm3-bg-primary-fixed m3-text-primary' : 'm3-text-on-surface-variant hover:m3-bg-surface-high'}`}>
+                <button key={c.id} onClick={() => setActive(c.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${active === c.id ? 'm3-bg-primary-fixed m3-text-primary' : 'm3-text-on-surface-variant hover:m3-bg-surface-high'}`}>
                   <span className="material-symbols-outlined" style={{ fontSize: 22, fontVariationSettings: active === c.id ? "'FILL' 1" : undefined }}>{c.icon}</span>{c.label}
                 </button>
               ))}
@@ -302,6 +301,13 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
           <div className="max-w-2xl mx-auto w-full pb-28">
             <h2 className="text-2xl md:text-[28px] font-bold m3-text-on-surface mb-1">{meta.label}</h2>
             <p className="text-sm m3-text-on-surface-variant mb-5">{descriptions[active]}</p>
+            {(active === 'store' || active === 'financial' || active === 'inventory') && (
+              <button type="button" onClick={() => setShowAdvanced(v => !v)}
+                className="mb-4 text-[13px] font-semibold m3-text-primary inline-flex items-center gap-1">
+                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>{showAdvanced ? 'expand_less' : 'tune'}</span>
+                {showAdvanced ? 'Hide advanced options' : 'Show advanced options'}
+              </button>
+            )}
 
             {active === 'store' && (
               <Card>
@@ -330,15 +336,15 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                 <Field label="Store name"><input className={inputCls} name="name" value={currentSettings.name || ''} onChange={handleChange} placeholder="My Store" /></Field>
                 <Field label="Contact email"><input className={inputCls} type="email" name="email" value={currentSettings.email || ''} onChange={handleChange} placeholder="store@email.com" /></Field>
                 <Field label="Phone number"><input className={inputCls} type="tel" name="phone" value={currentSettings.phone || ''} onChange={handleChange} placeholder="+260…" /></Field>
-                <Field label="Website"><input className={inputCls} name="website" value={currentSettings.website || ''} onChange={handleChange} placeholder="https://…" /></Field>
+                {showAdvanced && <Field label="Website"><input className={inputCls} name="website" value={currentSettings.website || ''} onChange={handleChange} placeholder="https://…" /></Field>}
                 <Field label="Address"><textarea className={`${inputCls} h-auto py-3`} rows={3} name="address" value={currentSettings.address || ''} onChange={handleChange} placeholder="123 Main Street, City" /></Field>
                 {/* Both print on receipts, delivery notes, quotations and invoices. */}
                 <Field label="TPIN">
                   <input className={inputCls} name="tpin" value={currentSettings.tpin || ''} onChange={handleChange} placeholder="e.g. 2001554857" />
                 </Field>
-                <Field label="Trading line">
+                {showAdvanced && <Field label="Trading line">
                   <input className={inputCls} name="businessTagline" value={currentSettings.businessTagline || ''} onChange={handleChange} placeholder="e.g. Office Furniture, Stationery & General Dealing" />
-                </Field>
+                </Field>}
                 {/*
                   Who a customer sees an SMS from. Every store on SalePilot shares
                   one SMS account, so without this a recipient has no way to tell
@@ -366,7 +372,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                     </p>
                   )}
                 </Field>
-                <Field label="Sender ID (optional)">
+                {showAdvanced && <Field label="Sender ID (optional)">
                   <input
                     className={inputCls}
                     name="smsSenderIdRequested"
@@ -389,7 +395,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                           ? 'That sender ID wasn’t approved. Register it with MTN, Airtel and Zamtel through Africa’s Talking first, then ask again.'
                           : 'Up to 11 letters and numbers, shown instead of a shortcode. You must register it with MTN, Airtel and Zamtel yourself (via Africa’s Talking) — we then verify and approve it, since an unregistered name is blocked by the networks.'}
                   </p>
-                </Field>
+                </Field>}
               </Card>
             )}
 
@@ -413,7 +419,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                       otherwise tax is added on top at the till.
                     </p>
                   </Field>
-                  <div className="grid grid-cols-3 gap-3">
+                  {showAdvanced && <div className="grid grid-cols-3 gap-3">
                     <Field label="Symbol"><input className={inputCls} name="currency.symbol" value={currentSettings.currency?.symbol || ''} onChange={handleChange} placeholder="K" /></Field>
                     <Field label="Code"><input className={inputCls} name="currency.code" value={currentSettings.currency?.code || ''} onChange={handleChange} placeholder="ZMW" /></Field>
                     <Field label="Position">
@@ -422,7 +428,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                         <option value="after">After (100K)</option>
                       </select>
                     </Field>
-                  </div>
+                  </div>}
                 </Card>
                 <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mt-4 mb-2 px-1">Bank accounts on invoices</p>
                 <Card>
@@ -476,6 +482,11 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                     </p>
                     <Field label="Lenco public key"><input className={inputCls} name="lencoPublicKey" value={currentSettings.lencoPublicKey || ''} onChange={handleChange} placeholder="pk_live_…" /></Field>
                     <Field label="Lenco secret key"><input className={inputCls} type="password" name="lencoSecretKey" value={currentSettings.lencoSecretKey || ''} onChange={handleChange} placeholder="sk_live_…" /></Field>
+                    <ol className="text-[12px] m3-text-on-surface-variant mt-1 px-1 list-decimal list-inside space-y-0.5">
+                      <li>Sign in to your Lenco account (or open one at lenco.co).</li>
+                      <li>Go to <strong>Settings → API keys</strong>.</li>
+                      <li>Copy the public key and the secret key into the two boxes above, then Save.</li>
+                    </ol>
                   </Card>
                 ) : (
                   <Card>
@@ -582,6 +593,41 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
 
             {active === 'pos' && (
               <>
+                {/* The Windows till is a till setting, not an app of its own: it
+                    keeps selling when the internet drops. */}
+                <Card>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold m3-text-on-surface">Till on Windows</p>
+                      <p className="text-xs m3-text-on-surface-variant">Install the desktop till — it keeps selling when the internet drops.</p>
+                    </div>
+                    <button type="button" onClick={() => navigate('/downloads')} className="px-3 py-2 rounded-lg m3-bg-surface-high m3-text-primary text-sm font-semibold whitespace-nowrap">Install</button>
+                  </div>
+                </Card>
+                {/* Bars trade past midnight: without this their 01:30 sales were
+                    counted with the next afternoon's shift on every day-end
+                    report. The server cuts its reports at the same hour. */}
+                <Card>
+                  <Field label="Trading day starts at">
+                    <select
+                      value={String(dayStartHourOf(currentSettings))}
+                      onChange={(e) => {
+                        const h = Number(e.target.value);
+                        setCurrentSettings((prev) => ({ ...prev, dayStartHour: h }));
+                      }}
+                      className="w-full rounded-xl m3-bg-surface-high px-3.5 py-3 text-sm font-semibold m3-text-on-surface"
+                    >
+                      {Array.from({ length: 12 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {h === 0 ? '00:00 — midnight (calendar day)' : `${hourLabel(h)} — sales before ${hourLabel(h)} count for the night before`}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <p className="mt-2 text-[12px] m3-text-on-surface-variant">
+                    For a bar or restaurant open past midnight, pick an hour after you close. Day-end reports, "Today" and the daily sales list then keep the whole night together.
+                  </p>
+                </Card>
                 <Card>
                   {/* The till's shape is one decision with the Menu app, so it
                       is made once, on Apps & features. Two screens offering the
@@ -595,7 +641,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                       </p>
                       <button
                         type="button"
-                        onClick={() => { setActive('apps'); setEditingFeature(null); }}
+                        onClick={() => setActive('apps')}
                         className="shrink-0 text-sm font-semibold m3-text-primary underline"
                       >
                         Change
@@ -628,7 +674,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
             {active === 'inventory' && (
               <Card>
                 <Field label="Low stock threshold"><input className={inputCls} type="number" name="lowStockThreshold" value={currentSettings.lowStockThreshold ?? 0} onChange={handleChange} placeholder="10" /></Field>
-                <Field label="SKU prefix"><input className={inputCls} name="skuPrefix" value={currentSettings.skuPrefix || ''} onChange={handleChange} placeholder="SP-" /></Field>
+                {showAdvanced && <Field label="SKU prefix"><input className={inputCls} name="skuPrefix" value={currentSettings.skuPrefix || ''} onChange={handleChange} placeholder="SP-" /></Field>}
               </Card>
             )}
 
@@ -643,25 +689,14 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
             )}
 
             {/* Reused feature sections (logic unchanged) */}
-            {active === 'notifications' && (
-              <div className="m3-feature">
-                <NotificationSettingsSection isEditing={editingFeature === 'notifications'} onEdit={() => setEditingFeature('notifications')} onSave={() => setEditingFeature(null)} onCancel={() => setEditingFeature(null)} />
-              </div>
-            )}
             {active === 'verification' && (
               <div className="m3-feature space-y-5">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant mb-2 px-1">Account verification</p>
-                  <AccountVerificationSection status={verificationStatus ? { isEmailVerified: verificationStatus.isEmailVerified ?? false, isPhoneVerified: verificationStatus.isPhoneVerified ?? false, phoneNumber: verificationStatus.phoneNumber } : null} onRefresh={fetchVerificationStatus} />
-                </div>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant mb-2 px-1">Business verification</p>
                   <BusinessVerificationSection isEditing={true} verificationStatus={verificationStatus} onUploadSuccess={fetchVerificationStatus} />
                 </div>
               </div>
             )}
-            {active === 'referrals' && <div className="m3-feature"><ReferralSection user={user} /></div>}
-            {active === 'scanner' && <div className="m3-feature"><BarcodeScannerSection /></div>}
           </div>
         </main>
 
@@ -694,11 +729,8 @@ const descriptions: Record<Category, string> = {
   financial: 'Tax rate, currency, bank accounts and mobile-money keys.',
   pos: 'Receipt message, store credit and payment methods.',
   inventory: 'Stock alerts and SKU formatting.',
-  notifications: 'Choose what alerts you receive.',
-  verification: 'Verify your account and business documents.',
+  verification: 'Upload your business documents for verification.',
   billing: 'Manage your subscription and invoices.',
-  referrals: 'Invite others and earn rewards.',
-  scanner: 'Configure barcode scanning.',
 };
 
 /**

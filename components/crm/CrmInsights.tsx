@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StoreSettings } from '../../types';
-import { Icon, Avatar } from './CrmBits';
+import { Icon, Avatar, CrmMain } from './CrmBits';
 import { CrmOverview, formatMoney } from './crmModel';
 
 interface CrmInsightsProps {
@@ -8,9 +8,11 @@ interface CrmInsightsProps {
     storeSettings?: StoreSettings | null;
     /** Opens the WhatsApp Broadcast tool with the at-risk cohort selected. */
     onReengage: () => void;
+    /** Shown under the Customers dashboard rather than as its own page. */
+    embedded?: boolean;
 }
 
-export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSettings, onReengage }) => {
+export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSettings, onReengage, embedded = false }) => {
     const { growth, segments, churnCount, avgLifetimeValue } = overview;
 
     const maxBar = useMemo(
@@ -33,10 +35,10 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
     const ltvShare = overview.maxSpend > 0 ? Math.round((overview.avgLifetimeValue / overview.maxSpend) * 100) : 0;
 
     return (
-        <main className="crm-main crm-section-fade">
-            <div className="crm-pagehead" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <CrmMain embedded={embedded} label="Insights">
+            <div className={`crm-pagehead${embedded ? ' crm-pagehead--section' : ''}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <div>
-                    <h2 className="crm-pagehead__title">CRM Insights</h2>
+                    <h2 className="crm-pagehead__title">{embedded ? 'Insights' : 'CRM Insights'}</h2>
                 </div>
                 <span className="crm-pagehead__sub" style={{ alignSelf: 'flex-end' }}>All-time figures</span>
             </div>
@@ -147,7 +149,7 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
                 </div>
                 <button className="crm-btn crm-btn--outline" type="button" onClick={onReengage}>Re-engage at-risk</button>
             </div>
-        </main>
+        </CrmMain>
     );
 };
 

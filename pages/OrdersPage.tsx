@@ -24,9 +24,11 @@ interface OrdersPageProps {
     onOpenSidebar?: () => void;
     storeSettings: StoreSettings;
     onDataRefresh?: () => void;
+    /** Rendered as the till's "Online orders" tab. */
+    embedded?: boolean;
 }
 
-export default function OrdersPage({ storeSettings, onDataRefresh }: OrdersPageProps) {
+export default function OrdersPage({ storeSettings, onDataRefresh, embedded = false }: OrdersPageProps) {
     const { showToast } = useToast();
     const [orders, setOrders] = useState<Sale[]>([]);
     const [loading, setLoading] = useState(true);
@@ -189,17 +191,18 @@ export default function OrdersPage({ storeSettings, onDataRefresh }: OrdersPageP
                 setSearchTerm={setSearchTerm}
                 filterStatus={filterStatus}
                 setFilterStatus={setFilterStatus}
+                embedded={embedded}
             />
 
             <main className="flex-1 overflow-hidden p-0 flex flex-col">
 
 
-                <OrdersFilterBar
+                {!embedded && <OrdersFilterBar
                     filterStatus={filterStatus}
                     setFilterStatus={setFilterStatus}
                     viewMode={viewMode}
                     setViewMode={setViewMode}
-                />
+                />}
 
                 <div className="flex-1 flex overflow-hidden p-0">
                     {/* Orders List Content */}

@@ -80,6 +80,7 @@ export const LodgeCodes: React.FC<LodgeCodesProps> = ({ storeSettings, canManage
             <QrCodeBoard
                 kind="rooms"
                 venueName={storeSettings?.name || 'Our rooms'}
+                logoUrl={storeSettings?.logoUrl}
                 canManage={canManage}
                 onSettings={setSettings}
             />

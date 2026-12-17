@@ -28,7 +28,7 @@ export const TeamMembers: React.FC<TeamMembersProps> = ({ overview, currentUser,
         <main className="crm-main crm-section-fade">
             <div className="crm-pagehead" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <div>
-                    <h2 className="crm-pagehead__title">Team &amp; Access</h2>
+                    <h2 className="crm-pagehead__title">Staff &amp; access</h2>
                     <p className="crm-pagehead__sub">Manage who can access your store and what they can do.</p>
                 </div>
                 <button
@@ -42,28 +42,13 @@ export const TeamMembers: React.FC<TeamMembersProps> = ({ overview, currentUser,
             </div>
 
             {/* Stat bento */}
-            <div className="crm-bento crm-bento--3" style={{ marginBottom: 20 }}>
-                <div className="crm-stat">
-                    <div className="crm-stat__top">
-                        <div className="crm-stat__icon crm-stat__icon--p"><Icon name="groups" size={28} fill={1} /></div>
-                    </div>
-                    <div><p className="crm-stat__label">Total Members</p><p className="crm-stat__value">{total}</p></div>
-                </div>
-                <div className="crm-stat">
-                    <div className="crm-stat__top">
-                        <div className="crm-stat__icon crm-stat__icon--t"><Icon name="shield_person" size={28} fill={1} /></div>
-                    </div>
-                    <div><p className="crm-stat__label">Admins</p><p className="crm-stat__value">{admins}</p></div>
-                </div>
-                <div className="crm-stat">
-                    <div className="crm-stat__top">
-                        <div className="crm-stat__icon crm-stat__icon--s"><Icon name="badge" size={28} fill={1} /></div>
-                    </div>
-                    <div><p className="crm-stat__label">Staff &amp; Managers</p><p className="crm-stat__value">{staff + managers}</p></div>
-                </div>
+            {/* Same compact strip as Activity, so the Staff tabs match on a phone. */}
+            <div className="team-mini-stats">
+                <div className="team-mini-stat"><p className="team-mini-stat__label">Members</p><p className="team-mini-stat__value">{total}</p></div>
+                <div className="team-mini-stat"><p className="team-mini-stat__label">Admins</p><p className="team-mini-stat__value">{admins}</p></div>
+                <div className="team-mini-stat"><p className="team-mini-stat__label">Staff &amp; managers</p><p className="team-mini-stat__value">{staff + managers}</p></div>
             </div>
 
-            {/* Seat capacity */}
             <div className={`team-seats ${canAdd ? 'team-seats--ok' : 'team-seats--locked'}`}>
                 <div className="team-seats__left">
                     <span className="team-seats__icon"><Icon name={unlimited ? 'workspace_premium' : 'event_seat'} size={24} fill={1} /></span>

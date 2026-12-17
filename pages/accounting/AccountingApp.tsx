@@ -1,4 +1,5 @@
 import { totalRevenue } from '../../utils/revenue';
+import { StatsSkeleton, ListSkeleton } from '../../components/ui/Skeleton';
 import { downloadCsv } from '../../utils/csv';
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import type {
@@ -245,9 +246,10 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   const renderContent = () => {
     if (isLoading) {
       return (
-        <div className="text-center py-20">
-          <div className="w-14 h-14 border-4 rounded-full animate-spin mx-auto mb-4" style={{ borderColor: 'var(--m3-outline-variant)', borderTopColor: 'var(--m3-primary)' }} />
-          <p className="m3-text-on-surface-variant text-sm">Loading accounting data…</p>
+        <div className="space-y-4" role="status" aria-busy="true">
+          <span className="sr-only">Loading accounting data</span>
+          <StatsSkeleton count={4} />
+          <ListSkeleton rows={6} avatar={false} />
         </div>
       );
     }
@@ -345,11 +347,11 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
         </div>
 
         {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="sp-statgrid sp-statgrid--4">
           <StatCard label="Sales" value={fmt(fin.period.revenue)} icon="trending_up" accent="m3-text-primary" sub="After discounts, without VAT" />
           <StatCard label="Gross profit" value={fmt(fin.period.grossProfit)} icon="savings" accent="m3-text-tertiary" sub="Sales − what the goods cost" />
           <StatCard label="Total costs" value={fmt(fin.period.expenses + fin.period.cogs)} icon="trending_down" accent="m3-text-error" sub="Goods sold + running costs" />
-          <div className="m3-bg-primary-container rounded-2xl p-4 shadow-sm">
+          <div className="m3-bg-primary-container sp-statcard rounded-2xl">
             <div className="flex items-center justify-between mb-2">
               <span className="material-symbols-outlined m3-text-on-primary-container" style={{ fontSize: 22 }}>account_balance_wallet</span>
               {margin !== null && (
@@ -357,7 +359,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
               )}
             </div>
             <p className="text-[11px] font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
-            <p className="text-2xl font-bold m3-text-on-primary-container tracking-tight mt-0.5">{fmt(fin.period.netIncome)}</p>
+            <p className="sp-statcard__value font-bold m3-text-on-primary-container tracking-tight mt-0.5">{fmt(fin.period.netIncome)}</p>
           </div>
         </div>
 
@@ -528,12 +530,12 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
 
 /* --------------------------------- pieces --------------------------------- */
 const StatCard: React.FC<{ icon: string; label: string; value: string; accent: string; sub?: string }> = ({ icon, label, value, accent, sub }) => (
-  <div className="m3-bg-surface-lowest rounded-2xl p-4 shadow-sm border m3-border-outline-variant">
+  <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
     <div className="flex items-center justify-between mb-2">
       <span className={`text-[11px] font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
       <span className={`material-symbols-outlined ${accent}`} style={{ fontSize: 20, opacity: 0.8 }}>{icon}</span>
     </div>
-    <p className="text-2xl font-bold m3-text-on-surface tracking-tight">{value}</p>
+    <p className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{value}</p>
     {sub && <p className="text-[11px] m3-text-on-surface-variant mt-1">{sub}</p>}
   </div>
 );

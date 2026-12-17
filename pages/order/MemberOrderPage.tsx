@@ -3,10 +3,14 @@ import { useParams } from 'react-router-dom';
 import {
     MenuError, MenuPayload, MemberMenuItem, MemberSelf,
     MemberRoom, MemberReward, MemberBooking, StayRange,
-    bookRoom, cancelOrder, forgetMemberToken, isoDay, join, loadMenu, loadSelf, money,
-    myBookings, orderStatus, readableDay, savedMemberToken, saveMemberToken, sendOrder,
+    bookRoom, cancelOrder, claimOrder, forgetMemberToken, forgetOrderTicket, isoDay, join,
+    loadMenu, loadSelf, money, myBookings, orderStatus, readableDay, savedMemberToken,
+    savedOrderTicket, saveMemberToken, saveOrderTicket, sendOrder,
 } from '../../services/memberMenu';
 import type { CustomerOrder, MemberOffer } from '../../types';
+import PoweredBy from './PoweredBy';
+import { memberNumber, renderMemberCard } from '../../utils/memberCardImage';
+import { downloadDataUrl, fileSafe } from '../../utils/scanCardImage';
 import './member-order.css';
 
 /**
@@ -15,13 +19,15 @@ import './member-order.css';
  * Written for a stranger holding a phone in a dark bar, which sets every
  * decision on it:
  *
- *   - a stranger is WELCOMED first: what this place is, what joining is worth,
- *     and the form. That is the point of the code — a venue prints it to learn
- *     who its customers are, and a page that quietly skips the ask collects
- *     nobody. It is one screen, three fields and a way past it ("see the menu
- *     first"), so nobody is trapped behind a form either;
- *   - whatever they were doing survives the form: tapping Book, or Send, and
- *     then joining, does the thing they tapped;
+ *   - a stranger sees the MENU, immediately. Nothing is asked before the
+ *     order: a form between a thirsty customer and the bar is a form that
+ *     loses the order, and a venue would far rather serve an anonymous table
+ *     than not serve it;
+ *   - the details are asked ONCE, afterwards, while they are waiting anyway
+ *     and have something to gain by answering — and may be declined. An order
+ *     nobody claims is served just the same;
+ *   - whatever they were doing survives the form: tapping Book and then
+ *     joining books the room they tapped;
  *   - one tap adds an item. No quantity steppers in the list, no modal per
  *     dish: tap again for a second beer, and the bar at the bottom shows what
  *     that has come to;
@@ -40,6 +46,32 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
 
 /** Days in a month, with no year to go on: February gets 29 so a leap-day birthday can be entered. */
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * A glyph for a section of the menu.
+ *
+ * Read off the venue's own section NAME rather than stored anywhere: a shop
+ * should not have to pick an icon for "Beers" to get a glass. Unknown words
+ * get the neutral one, which is the common case and must look deliberate
+ * rather than like a missing image.
+ */
+const SECTION_ICONS: Array<[RegExp, string]> = [
+    [/beer|lager|draught|draft|cider|pint/i, 'sports_bar'],
+    [/wine|champagne|bubbl|prosecco/i, 'wine_bar'],
+    [/spirit|whisk|gin|vodka|rum|brandy|tequila|shot/i, 'liquor'],
+    [/cocktail|mocktail|mixer/i, 'local_bar'],
+    [/soft|juice|water|soda|minerals|drink|beverage|smoothie/i, 'local_drink'],
+    [/coffee|tea|espresso|cappu|latte/i, 'local_cafe'],
+    [/snack|chips|nuts|bite|starter|platter/i, 'tapas'],
+    [/dessert|cake|ice ?cream|sweet|pudding/i, 'icecream'],
+    [/breakfast|brunch|egg/i, 'egg_alt'],
+    [/burger|grill|steak|chicken|meat|braai|nshima|main|lunch|dinner|food|kitchen/i, 'restaurant'],
+    [/pizza/i, 'local_pizza'],
+    [/room|suite|lodge|stay/i, 'bed'],
+];
+
+const sectionIcon = (name: string): string =>
+    SECTION_ICONS.find(([pattern]) => pattern.test(name))?.[1] ?? 'restaurant_menu';
 
 const STATUS_COPY: Record<CustomerOrder['status'], { title: string; body: string; tone: string }> = {
     pending: { title: 'Sent to the bar', tone: 'wait', body: 'Someone will pick it up in a moment.' },
@@ -60,23 +92,15 @@ const MemberOrderPage: React.FC = () => {
     const [loading, setLoading] = useState(true);
 
     const [memberToken, setMemberToken] = useState<string | null>(() => savedMemberToken(code));
+    /** The ticket for the order this phone sent, when it sent it as a guest. */
+    const [ticket, setTicket] = useState<{ orderId: string; token: string } | null>(() => savedOrderTicket(code));
+    /** The "that was me" step, offered after an order and never before it. */
+    const [claimOpen, setClaimOpen] = useState(false);
+    /** Declined once — do not ask about this order again. */
+    const [claimDeclined, setClaimDeclined] = useState(false);
     const [cart, setCart] = useState<Record<string, number>>({});
     const [cartOpen, setCartOpen] = useState(false);
     const [joinOpen, setJoinOpen] = useState(false);
-    /**
-     * Has this phone been past the welcome?
-     *
-     * Per code and per session: a guest who chose to look round first is not
-     * asked again every time the page reloads, and a different venue's code
-     * still gets to introduce itself. Members never see it at all.
-     */
-    const [pastWelcome, setPastWelcome] = useState<boolean>(() => {
-        try { return sessionStorage.getItem(`salepilot.order.welcomed.${code}`) === '1'; } catch { return false; }
-    });
-    const leaveWelcome = () => {
-        try { sessionStorage.setItem(`salepilot.order.welcomed.${code}`, '1'); } catch { /* private mode */ }
-        setPastWelcome(true);
-    };
     const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
     const [order, setOrder] = useState<CustomerOrder | null>(null);
@@ -181,16 +205,16 @@ const MemberOrderPage: React.FC = () => {
     const pollRef = useRef<number | null>(null);
     useEffect(() => {
         if (pollRef.current) { window.clearInterval(pollRef.current); pollRef.current = null; }
-        if (!order || !memberToken) return;
+        if (!order || !(memberToken || ticket)) return;
         if (order.status !== 'pending' && order.status !== 'accepted') return;
 
         pollRef.current = window.setInterval(() => {
-            orderStatus(code, memberToken, order.id)
+            orderStatus(code, memberToken, order.id, ticket?.token)
                 .then(res => setOrder(res.order))
                 .catch(() => { /* a dropped poll is not worth a message */ });
         }, 10000);
         return () => { if (pollRef.current) window.clearInterval(pollRef.current); };
-    }, [code, memberToken, order?.id, order?.status]);
+    }, [code, memberToken, ticket?.token, order?.id, order?.status]);
 
     /**
      * Follow the scroll.
@@ -252,10 +276,7 @@ const MemberOrderPage: React.FC = () => {
             document.removeEventListener('scroll', onScroll, true);
             window.removeEventListener('resize', onScroll);
         };
-        // `member` and `pastWelcome` are dependencies because the sections are
-        // not in the document while the welcome step is up: without them this
-        // measures nothing once and never looks again.
-    }, [data, member, pastWelcome]);
+    }, [data, member]);
 
     // Keep the chip for the section being read inside the strip, so the strip
     // is never showing Starters while the customer reads Desserts.
@@ -315,9 +336,15 @@ const MemberOrderPage: React.FC = () => {
 
     // --- sending ----------------------------------------------------------
 
+    /**
+     * Send the order — with or without a name on it.
+     *
+     * The ask comes after, once the order is away: that is the moment the
+     * customer is waiting anyway, has seen that the thing works, and has
+     * something to gain by saying who they are.
+     */
     const send = async (tokenOverride?: string) => {
         const token = tokenOverride || memberToken;
-        if (!token) { setJoinOpen(true); return; }
         if (cartCount === 0) return;
 
         setBusy(true);
@@ -331,15 +358,55 @@ const MemberOrderPage: React.FC = () => {
             setPoints(res.points ?? points);
             setCart({});
             setCartOpen(false);
+            if (res.orderToken) {
+                saveOrderTicket(code, res.order.id, res.orderToken);
+                setTicket({ orderId: res.order.id, token: res.orderToken });
+            }
+            // Nothing opens by itself. A guest who has just ordered is
+            // offered the points on a card under their order, and taps it if
+            // they want them: a sheet thrown up over a confirmed order is a
+            // form being imposed, which is the thing this page stopped doing.
         } catch (err: any) {
-            if (err instanceof MenuError && (err.code === 'MEMBER_REQUIRED' || err.code === 'MEMBER_UNKNOWN')) {
+            if (err instanceof MenuError && err.code === 'MEMBER_UNKNOWN') {
+                // A token this venue no longer knows. Drop it and send as a
+                // guest rather than stopping the customer to re-register.
                 forgetMemberToken(code);
                 setMemberToken(null);
-                setJoinOpen(true);
-                setNotice('Pop your details in again and we will send it.');
-            } else {
-                setNotice(err?.message || 'Could not send that. Try again.');
+                setNotice('Sending that again…');
+                await send(undefined);
+                return;
             }
+            setNotice(err?.message || 'Could not send that. Try again.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    /**
+     * "That was me." The optional step, after the order.
+     *
+     * It joins them, puts them on the order the bar is already making, and
+     * pays out that order's points — so the first thing a new member sees is
+     * a balance that moved.
+     */
+    const doClaim = async (input: { name: string; phone: string; birthMonth: number | null; birthDay: number | null; optIn: boolean }) => {
+        if (!ticket) { setClaimOpen(false); return; }
+        setBusy(true);
+        setNotice(null);
+        try {
+            const res = await claimOrder(code, ticket.orderId, ticket.token, input, memberToken);
+            saveMemberToken(code, res.memberToken);
+            setMemberToken(res.memberToken);
+            setMember(res.member);
+            setPoints(res.points ?? null);
+            if (res.offers?.length) setOffers(res.offers);
+            if (res.rewards) setRewards(res.rewards);
+            if (res.order) setOrder(res.order);
+            setData(prev => (prev ? { ...prev, birthdayOffer: res.birthdayOffer ?? null, member: res.member } : prev));
+            setClaimOpen(false);
+            if (res.welcomeReward && res.welcomeReward.status === 'issued') setEarned(res.welcomeReward);
+        } catch (err: any) {
+            setNotice(err?.message || 'Could not save your details. Check the number and try again.');
         } finally {
             setBusy(false);
         }
@@ -420,7 +487,7 @@ const MemberOrderPage: React.FC = () => {
     };
 
     const pullBack = async () => {
-        if (!order || !memberToken) return;
+        if (!order || !(memberToken || ticket)) return;
         setBusy(true);
         try {
             const res = await cancelOrder(code, memberToken, order.id);
@@ -431,6 +498,23 @@ const MemberOrderPage: React.FC = () => {
             setBusy(false);
         }
     };
+
+    /*
+     * Their card.
+     *
+     * Drawn on their own phone the moment they ask for it: there is no card to
+     * store, nothing to issue and nothing to revoke, and a member who joined a
+     * minute ago gets theirs without waiting on anybody. Saving it is the
+     * browser's own download, which on a phone lands in their photos.
+     *
+     * Declared HERE, with every other hook, and ABOVE the loading and error
+     * screens below. React counts the hooks a component calls and they must be
+     * the same every render; one declared past an early return is called only
+     * on the renders that get past it, which is the whole component crashing
+     * with "rendered more hooks than during the previous render" — and on this
+     * page, that is a customer who scanned a sticker seeing nothing at all.
+     */
+    const [cardBusy, setCardBusy] = useState(false);
 
     // --- screens ----------------------------------------------------------
 
@@ -460,6 +544,29 @@ const MemberOrderPage: React.FC = () => {
     const nights = data!.stay?.nights ?? 1;
     const spendable = rewards.filter(r => r.status === 'issued');
 
+    const saveCard = async () => {
+        if (!member || cardBusy) return;
+        setCardBusy(true);
+        try {
+            const png = await renderMemberCard({
+                venueName: venue.name,
+                logoUrl: venue.logoUrl || null,
+                tagline: venue.tagline || null,
+                memberName: member.name,
+                memberNo: memberNumber(member.id),
+                phone: member.phone || null,
+                memberSince: member.memberSince || null,
+                points: data!.showPoints ? points : null,
+            });
+            downloadDataUrl(png, `${fileSafe(venue.name)}-member-card.png`);
+            setNotice('Saved to your pictures. Show it at the till next time.');
+        } catch (err: any) {
+            setNotice(err?.message || 'Could not make your card just now.');
+        } finally {
+            setCardBusy(false);
+        }
+    };
+
     const joinSheet = joinOpen && (
         <JoinSheet
             venueName={venue.name}
@@ -471,63 +578,6 @@ const MemberOrderPage: React.FC = () => {
             onJoin={doJoin}
         />
     );
-
-    /**
-     * The first screen a stranger sees.
-     *
-     * Everything on it answers one of three questions — where am I, what do I
-     * get, what do you want from me — and then gets out of the way. The offer
-     * is shown BEFORE the form because it is the reason to fill the form in,
-     * and the way past it is in plain sight because a form with no exit is a
-     * page people close.
-     */
-    if (!member && !pastWelcome) {
-        return (
-            <div className="mord mord--center">
-                <div className="mord-welcome">
-                    {venue.logoUrl
-                        ? <img className="mord-welcome__logo" src={venue.logoUrl} alt="" />
-                        : <span className="mord-welcome__logo mord-welcome__logo--text" aria-hidden="true">{venue.name.slice(0, 1)}</span>}
-
-                    <h1 className="mord-welcome__name">{venue.name}</h1>
-                    {venue.tagline && <p className="mord-welcome__tag">{venue.tagline}</p>}
-                    {data!.welcomeMessage && <p className="mord-welcome__say">{data!.welcomeMessage}</p>}
-
-                    {data!.joinOffer && (
-                        <div className="mord-welcome__gift">
-                            <strong>{data!.joinOffer.percent}% off</strong>
-                            <span>{data!.joinOffer.message || 'your next visit, as a thank-you for joining'}</span>
-                        </div>
-                    )}
-
-                    <ul className="mord-welcome__perks">
-                        <li>Points every time you spend here</li>
-                        {data!.birthdayDiscountPercent > 0 && (
-                            <li>{data!.birthdayDiscountPercent}% off around your birthday</li>
-                        )}
-                        <li>First to hear about offers and specials</li>
-                    </ul>
-
-                    <button
-                        type="button"
-                        className="mord-btn mord-btn--primary mord-btn--wide"
-                        onClick={() => setJoinOpen(true)}
-                    >
-                        {data!.joinOffer ? `Join and get ${data!.joinOffer.percent}% off` : 'Join in twenty seconds'}
-                    </button>
-                    <button type="button" className="mord-welcome__skip" onClick={leaveWelcome}>
-                        {isRooms ? 'See the rooms first' : 'See the menu first'}
-                    </button>
-
-                    <p className="mord-fine">
-                        Your name, number and birthday. They stay with {venue.name}, and you choose whether
-                        they may text you.
-                    </p>
-                </div>
-                {joinSheet}
-            </div>
-        );
-    }
 
     return (
         <div className="mord">
@@ -552,29 +602,68 @@ const MemberOrderPage: React.FC = () => {
                         </div>
                     )}
                 </div>
+                {/*
+                  * The venue's own details, from its own settings: where they
+                  * are sitting, who to call, and where this place is. A venue
+                  * that filled its shop details in gets them here with nothing
+                  * to do, and one that did not is simply not shown an empty
+                  * row.
+                  */}
                 <div className="mord-hero__foot">
-                    <span className="mord-hero__pill">{data!.table.label}</span>
-                    <span className="mord-hero__hint">
-                        {isRooms ? 'Pick your nights, then your room' : 'Tap Add \u00b7 we bring it over'}
+                    <span className="mord-hero__fact mord-hero__fact--table">
+                        <span className="material-symbols-rounded" aria-hidden="true">table_restaurant</span>
+                        {data!.table.label}
+                    </span>
+                    {venue.phone && (
+                        <a className="mord-hero__fact" href={`tel:${venue.phone.replace(/[^+\d]/g, '')}`}>
+                            <span className="material-symbols-rounded" aria-hidden="true">call</span>
+                            {venue.phone}
+                        </a>
+                    )}
+                    {venue.address && (
+                        <span className="mord-hero__fact">
+                            <span className="material-symbols-rounded" aria-hidden="true">location_on</span>
+                            {venue.address}
+                        </span>
+                    )}
+                    <span className="mord-hero__fact">
+                        <span className="material-symbols-rounded" aria-hidden="true">
+                            {isRooms ? 'bed' : 'qr_code_2'}
+                        </span>
+                        {isRooms ? 'Pick your nights, then your room' : 'Scan \u00b7 Order \u00b7 Enjoy'}
                     </span>
                 </div>
             </header>
 
             {data!.welcomeMessage && <p className="mord-saying">{data!.welcomeMessage}</p>}
 
-            {/* The reason to fill the form in, said before the form. */}
-            {!member && data!.joinOffer && (
-                <button
-                    type="button"
-                    className="mord-join-pitch"
-                    onClick={() => setJoinOpen(true)}
-                >
-                    <span className="mord-join-pitch__badge">{data!.joinOffer.percent}% off</span>
-                    <span className="mord-join-pitch__text">
-                        <strong>{data!.joinOffer.message || 'Join us and save on your next visit'}</strong>
-                        <em>Name and number — that is all. Tap to join.</em>
-                    </span>
-                </button>
+            {/*
+              * Something to show for joining.
+              *
+              * Offered to members only, and after the venue's own welcome:
+              * a stranger reading the menu is not asked to download anything.
+              */}
+            {member && (
+                <section className="mord-card mord-mcard">
+                    <div className="mord-mcard__text">
+                        <strong>Your membership card</strong>
+                        <span>
+                            Save it to your pictures and show it at the till —
+                            we will know it is you, and your points keep adding up.
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        className="mord-btn mord-btn--primary"
+                        disabled={cardBusy}
+                        onClick={saveCard}
+                    >
+                        <span className="material-symbols-rounded" aria-hidden="true">
+                            {cardBusy ? 'hourglass_top' : 'download'}
+                        </span>
+                        {cardBusy ? 'Making it…' : 'Get my card'}
+                    </button>
+                </section>
             )}
 
             {/* Codes they are already holding. Shown where they will look for
@@ -593,13 +682,27 @@ const MemberOrderPage: React.FC = () => {
                 </ul>
             )}
 
-            {/* What this member can actually use, birthday reward first. */}
+            {/* What this member can actually use, birthday reward first.
+                Somebody who has not joined yet is READING an offer they cannot
+                have, so the way in sits on the offer itself rather than making
+                them go looking for it. */}
             {offers.length > 0 && (
                 <ul className="mord-offers">
                     {offers.map(offer => (
                         <li key={offer.id} className={`mord-offer${offer.birthday ? ' mord-offer--birthday' : ''}`}>
-                            <strong>{offer.title}</strong>
-                            {offer.body && <span>{offer.body}</span>}
+                            <span className="mord-offer__text">
+                                <strong>{offer.title}</strong>
+                                {offer.body && <span>{offer.body}</span>}
+                            </span>
+                            {!member && (
+                                <button
+                                    type="button"
+                                    className="mord-offer__join"
+                                    onClick={() => { pendingRoom.current = null; setJoinOpen(true); }}
+                                >
+                                    Join
+                                </button>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -622,11 +725,30 @@ const MemberOrderPage: React.FC = () => {
                         </button>
                     )}
                     {!live && (
-                        <button type="button" className="mord-btn mord-btn--ghost" onClick={() => setOrder(null)}>
+                        <button
+                            type="button"
+                            className="mord-btn mord-btn--ghost"
+                            onClick={() => { setOrder(null); forgetOrderTicket(code); setTicket(null); }}
+                        >
                             Order again
                         </button>
                     )}
                 </section>
+            )}
+
+            {/* Nothing is asked of a stranger BEFORE they order. The one
+                ask comes after, and only if they turned it down there — a
+                quiet line rather than a second interruption. */}
+            {!member && ticket && order && !claimDeclined && (
+                <button type="button" className="mord-join-pitch" onClick={() => setClaimOpen(true)}>
+                    <span className="mord-join-pitch__badge">
+                        {data!.joinOffer ? `${data!.joinOffer.percent}% off` : 'Points'}
+                    </span>
+                    <span className="mord-join-pitch__text">
+                        <strong>Collect points for this order</strong>
+                        <em>Only if you want to — name and number, nothing else.</em>
+                    </span>
+                </button>
             )}
 
             {notice && <p className="mord-notice" role="status">{notice}</p>}
@@ -753,6 +875,9 @@ const MemberOrderPage: React.FC = () => {
                                     aria-current={here === section.id ? 'true' : undefined}
                                     onClick={() => jumpTo(section.id)}
                                 >
+                                    <span className="material-symbols-rounded" aria-hidden="true">
+                                        {sectionIcon(section.name)}
+                                    </span>
                                     {section.name}
                                 </button>
                             ))}
@@ -843,9 +968,7 @@ const MemberOrderPage: React.FC = () => {
                 </>
             )}
 
-            <p className="mord-foot">
-                {venue.phone ? `${venue.phone} · ` : ''}Powered by SalePilot
-            </p>
+            <PoweredBy venuePhone={venue.phone} source={venue.name} />
 
             {/* One bar, always the same place: what you have, and the way on. */}
             {!isRooms && cartCount > 0 && (
@@ -882,6 +1005,17 @@ const MemberOrderPage: React.FC = () => {
                     memberName={member?.name || null}
                     onClose={() => setPicked(null)}
                     onBook={() => doBook(picked)}
+                />
+            )}
+
+            {claimOpen && ticket && (
+                <ClaimSheet
+                    venueName={venue.name}
+                    birthdayPercent={data!.birthdayDiscountPercent}
+                    joinOffer={data!.joinOffer || null}
+                    busy={busy}
+                    onSkip={() => { setClaimOpen(false); setClaimDeclined(true); }}
+                    onClaim={doClaim}
                 />
             )}
 
@@ -943,10 +1077,11 @@ const CartSheet: React.FC<{
             <p className="mord-fine">
                 An estimate. Your server confirms the bill at the till, where any tax and
                 service are worked out.
+                {memberName ? '' : ' No sign-up needed — we ask who you are afterwards, if you like.'}
             </p>
 
             <button type="button" className="mord-btn mord-btn--primary mord-btn--wide" disabled={busy} onClick={onSend}>
-                {busy ? 'Sending…' : memberName ? 'Send to the bar' : 'Join and send'}
+                {busy ? 'Sending…' : 'Send to the bar'}
             </button>
         </div>
     </div>
@@ -1059,6 +1194,126 @@ const JoinSheet: React.FC<{
                     })}
                 >
                     {busy ? 'One moment…' : forRoom ? `Join and book ${forRoom}` : 'Join and order'}
+                </button>
+                <p className="mord-fine">
+                    Your details stay with {venueName} so they know who to thank. Nothing else.
+                </p>
+            </div>
+        </div>
+    );
+};
+
+/**
+ * "That was me" — the one thing the venue asks, asked at the right moment.
+ *
+ * It comes up only AFTER the order is away, so nothing the customer wanted is
+ * behind it, and Skip is a real button of the same size as the other one, not
+ * a grey word in a corner. Two fields: a venue learns who its regulars are
+ * from a name and a number, and every extra box costs it answers.
+ *
+ * The birthday is offered as an afterthought, folded away, because it is worth
+ * something to the venue and nothing to a stranger standing at a bar.
+ */
+const ClaimSheet: React.FC<{
+    venueName: string;
+    birthdayPercent: number;
+    joinOffer: { percent: number; message?: string | null; validDays: number } | null;
+    busy: boolean;
+    onSkip: () => void;
+    onClaim: (input: { name: string; phone: string; birthMonth: number | null; birthDay: number | null; optIn: boolean }) => void;
+}> = ({ venueName, birthdayPercent, joinOffer, busy, onSkip, onClaim }) => {
+    const [name, setName] = useState('');
+    const [phone, setPhone] = useState('');
+    const [month, setMonth] = useState<string>('');
+    const [day, setDay] = useState<string>('');
+    const [optIn, setOptIn] = useState(true);
+
+    const ready = name.trim().length > 1 && phone.replace(/\D/g, '').length >= 7;
+    const days = DAYS_IN_MONTH[Math.max(0, Number(month) - 1)] || 31;
+
+    return (
+        <div className="mord-sheet" role="dialog" aria-modal="true" aria-label="Collect your points">
+            <div className="mord-sheet__scrim" onClick={onSkip} />
+            <div className="mord-sheet__panel">
+                <div className="mord-sheet__head">
+                    <h2 className="mord-h2">Order sent 🎉</h2>
+                    <button type="button" className="mord-x" onClick={onSkip} aria-label="No thanks">×</button>
+                </div>
+
+                <p className="mord-muted mord-muted--tight">
+                    It is with the bar. Want the points for it? Name and number, and {venueName} will
+                    know you next time.
+                </p>
+
+                {joinOffer && (
+                    <div className="mord-gift">
+                        <span className="mord-gift__badge">{joinOffer.percent}% off</span>
+                        <span>{joinOffer.message || 'Your welcome gift, for next time.'}</span>
+                    </div>
+                )}
+
+                <label className="mord-field">
+                    <span>Your name</span>
+                    <input
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                        autoComplete="name"
+                        placeholder="Chanda Mwale"
+                        autoFocus
+                    />
+                </label>
+
+                <label className="mord-field">
+                    <span>Phone number</span>
+                    <input
+                        value={phone}
+                        onChange={e => setPhone(e.target.value)}
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="0977 123 456"
+                    />
+                </label>
+
+                <details className="mord-more">
+                    <summary>
+                        Add your birthday
+                        {birthdayPercent > 0 ? ` for ${birthdayPercent}% off around it` : ''}
+                    </summary>
+                    <div className="mord-birthday">
+                        <select value={month} onChange={e => { setMonth(e.target.value); setDay(''); }} aria-label="Birth month">
+                            <option value="">Month</option>
+                            {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                        </select>
+                        <select value={day} onChange={e => setDay(e.target.value)} disabled={!month} aria-label="Birth day">
+                            <option value="">Day</option>
+                            {Array.from({ length: days }, (_, i) => i + 1).map(d => (
+                                <option key={d} value={d}>{d}</option>
+                            ))}
+                        </select>
+                    </div>
+                </details>
+
+                <label className="mord-check">
+                    <input type="checkbox" checked={optIn} onChange={e => setOptIn(e.target.checked)} />
+                    <span>Text me about offers and specials</span>
+                </label>
+
+                <button
+                    type="button"
+                    className="mord-btn mord-btn--primary mord-btn--wide"
+                    disabled={!ready || busy}
+                    onClick={() => onClaim({
+                        name: name.trim(),
+                        phone: phone.trim(),
+                        birthMonth: month ? Number(month) : null,
+                        birthDay: day ? Number(day) : null,
+                        optIn,
+                    })}
+                >
+                    {busy ? 'One moment…' : 'Collect my points'}
+                </button>
+                <button type="button" className="mord-btn mord-btn--ghost mord-btn--wide" onClick={onSkip}>
+                    No thanks
                 </button>
                 <p className="mord-fine">
                     Your details stay with {venueName} so they know who to thank. Nothing else.

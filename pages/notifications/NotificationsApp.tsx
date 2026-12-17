@@ -1,3 +1,4 @@
+import PushToggleRow from '../../components/notifications/PushToggleRow';
 import React, { useState } from 'react';
 import { formatTimeAgo } from '../../utils/date';
 import { useNavigate } from 'react-router-dom';
@@ -24,7 +25,10 @@ const NotificationsApp: React.FC = () => {
     if (link) navigate(link);
   };
 
-  const headerActions = unreadCount > 0 ? (
+  // What to be told about is set from the page where you are being told it.
+  const headerActions = (
+    <>
+      {unreadCount > 0 && (
     <button
       onClick={async () => { setBusy(true); try { await markAllAsRead(); } finally { setBusy(false); } }}
       disabled={busy}
@@ -34,11 +38,15 @@ const NotificationsApp: React.FC = () => {
       <span className="material-symbols-outlined" style={{ fontSize: 18 }}>done_all</span>
       Mark all read
     </button>
-  ) : undefined;
+      )}
+    </>
+  );
 
   return (
     <StandaloneShell title="Notifications" headerActions={headerActions}>
       <div className="px-4 md:px-8 py-5 max-w-2xl mx-auto w-full pb-24 md:pb-8">
+        <PushToggleRow />
+
         {/* Summary */}
         <div className="flex items-center justify-between mb-5">
           <div>

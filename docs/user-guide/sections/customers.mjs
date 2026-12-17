@@ -116,7 +116,7 @@ export default [
                 apps: ['web'],
                 keywords: ['insights', 'best customers', 'segments', 'analytics', 'repeat'],
                 blocks: [
-                    { p: "The **Insights** section of **Customers** reads your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back." },
+                    { p: "The insights further down the **Customers** dashboard read your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back." },
                     { p: "The most useful list is usually the regulars who have gone quiet. A short message to ten of those is worth more than an advert to a thousand strangers." },
                 ],
             },

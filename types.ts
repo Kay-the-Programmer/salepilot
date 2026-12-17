@@ -18,6 +18,12 @@ export interface ProductVariant {
 
 export interface Product {
     id: string;
+    /** Sizes/colours: siblings share a group id; see s-back init_inventory_depth.ts. */
+    variantGroupId?: string | null;
+    variantGroupName?: string | null;
+    variantOptions?: Record<string, string> | null;
+    /** Batches and expiry dates are kept for this product. */
+    tracksExpiry?: boolean;
     name: string;
     description: string;
     sku: string;
@@ -534,6 +540,11 @@ export interface StoreSettings {
      */
     businessMode?: 'retail' | 'hospitality';
     /**
+     * Hour (0-11) the trading day starts. null/undefined = not chosen: 06:00
+     * for hospitality, midnight for retail. Read via utils/businessDay.
+     */
+    dayStartHour?: number | null;
+    /**
      * Whether this shop runs the Rooms app (rooms, bookings, room revenue).
      *
      * A switch of its own rather than a third `businessMode` value, because a
@@ -767,6 +778,14 @@ export interface WhatsAppConversation {
     created_at: string;
     metadata?: any;
     unreadCount?: number; // UI helper
+    /** Preview line for the chat list: the newest message in the thread. */
+    last_message?: string | null;
+    last_direction?: 'inbound' | 'outbound' | null;
+    last_status?: 'sent' | 'delivered' | 'read' | 'failed' | null;
+    /** When the customer last wrote — the start of WhatsApp's 24h reply window. */
+    last_inbound_at?: string | null;
+    /** Inbound messages since our last reply. */
+    unread_count?: number;
 }
 
 export interface WhatsAppMessage {
@@ -781,6 +800,10 @@ export interface WhatsAppMessage {
     status: 'sent' | 'delivered' | 'read' | 'failed';
     is_ai_generated: boolean;
     created_at: string;
+    /** Meta's error code, when delivery failed. */
+    error_code?: number | null;
+    /** Why it failed, in words a shopkeeper can act on. */
+    error_message?: string | null;
 }
 
 
@@ -886,6 +909,14 @@ export interface QrOrderSettings {
     joinOfferPercent?: number;
     joinOfferMessage?: string | null;
     joinOfferValidDays?: number;
+    /**
+     * Where the customer's menu comes from.
+     *
+     * 'menu': the deliberate list built in the Menu app. 'stock': everything
+     * on the shelf that is actually in stock, which is what a bar wants —
+     * there the fridge IS the menu.
+     */
+    menuSource?: 'menu' | 'stock';
 }
 
 /**

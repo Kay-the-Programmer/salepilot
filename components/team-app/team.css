@@ -62,3 +62,10 @@
 /* Password strength */
 .team-pw { height: 6px; width: 100%; background: var(--c-surface-container); border-radius: var(--c-radius-pill); overflow: hidden; margin-top: 8px; }
 .team-pw__fill { height: 100%; border-radius: var(--c-radius-pill); transition: width 0.2s var(--c-ease), background-color 0.2s var(--c-ease); }
+
+/* Activity: compact figures strip (same on every size) */
+.team-mini-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+.team-mini-stat { background: var(--c-surface-lowest); border: 1px solid rgba(189, 201, 194, 0.25); border-radius: var(--c-radius-lg); padding: 12px 14px; }
+.team-mini-stat__label { font-size: 12px; color: var(--c-on-surface-variant); margin: 0 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-mini-stat__value { font-size: 22px; font-weight: 700; color: var(--c-on-bg); margin: 0; }
+@media (min-width: 768px) { .team-mini-stat { padding: 16px 20px; } .team-mini-stat__value { font-size: 28px; } }

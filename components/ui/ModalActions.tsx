@@ -52,7 +52,7 @@ export const ModalActions: React.FC<{
             type={onSubmit ? 'button' : 'submit'}
             onClick={onSubmit}
             disabled={busy}
-            className="w-full sm:w-auto px-6 py-2.5 text-sm font-black text-white bg-primary rounded-xl hover:shadow-lg transition-all duration-200 active:scale-95 disabled:opacity-60"
+            className="w-full sm:w-auto px-6 py-2.5 text-sm font-black text-on-primary bg-primary rounded-xl hover:shadow-lg transition-all duration-200 active:scale-95 disabled:opacity-60"
         >
             {busy ? busyLabel : submitLabel}
         </button>

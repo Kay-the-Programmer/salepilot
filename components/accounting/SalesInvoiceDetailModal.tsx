@@ -245,7 +245,7 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-5 py-3 text-sm font-bold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-sm transition-all active:scale-95"
+                        className="px-5 py-3 text-sm font-bold text-on-primary bg-primary hover:bg-primary-dark rounded-xl shadow-sm transition-all active:scale-95"
                     >
                         Close
                     </button>

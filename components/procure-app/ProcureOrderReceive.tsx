@@ -16,6 +16,9 @@ interface ProcureOrderReceiveProps {
 export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen, onClose, po, onReceive }) => {
     const [received, setReceived] = useState<{ [key: string]: string }>({});
     const [submitting, setSubmitting] = useState(false);
+    // Optional per line: a batch number and expiry date for stock that spoils.
+    // Hidden behind a link so a hardware delivery stays one tap.
+    const [batch, setBatch] = useState<{ [productId: string]: { open?: boolean; batchNo?: string; expiryDate?: string } }>({});
     // A ref, not just state: two taps inside one frame both see submitting=false.
     const submittingRef = useRef(false);
 
@@ -35,7 +38,7 @@ export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen
     // Opens already filled with everything still to come — a full delivery is
     // just Confirm; only a short one needs a number changed.
     useEffect(() => {
-        if (isOpen) { receiveAll(); submittingRef.current = false; setSubmitting(false); }
+        if (isOpen) { receiveAll(); setBatch({}); submittingRef.current = false; setSubmitting(false); }
         /* eslint-disable-next-line react-hooks/exhaustive-deps */
     }, [isOpen, po.id]);
     if (!isOpen) return null;
@@ -48,7 +51,12 @@ export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen
     const submit = async () => {
         if (submittingRef.current) return;
         const items = Object.entries(received)
-            .map(([productId, q]) => ({ productId, quantity: Math.round(parseFloat(q) * 100) / 100 }))
+            .map(([productId, q]) => ({
+                productId,
+                quantity: Math.round(parseFloat(q) * 100) / 100,
+                batchNo: batch[productId]?.batchNo?.trim() || undefined,
+                expiryDate: batch[productId]?.expiryDate || undefined,
+            }))
             .filter(it => !isNaN(it.quantity) && it.quantity > 0);
         if (items.length === 0) { onClose(); return; }
         submittingRef.current = true;
@@ -88,7 +96,8 @@ export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen
                             {itemsToReceive.map(it => {
                                 const remaining = remainingOf(it);
                                 return (
-                                    <div key={it.productId} className="po-item" style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <React.Fragment key={it.productId}>
+                                    <div className="po-item" style={{ flexDirection: 'row', alignItems: 'center' }}>
                                         <div className="po-item__id">
                                             <span className="po-item__thumb"><Icon name="inventory_2" size={22} /></span>
                                             <div style={{ minWidth: 0 }}>
@@ -106,6 +115,25 @@ export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen
                                             />
                                         </label>
                                     </div>
+                                    {batch[it.productId]?.open ? (
+                                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', padding: '0 4px 12px 52px' }}>
+                                            <label className="po-field">
+                                                <span>Expiry date</span>
+                                                <input type="date" value={batch[it.productId]?.expiryDate ?? ''}
+                                                    onChange={e => setBatch(b => ({ ...b, [it.productId]: { ...b[it.productId], expiryDate: e.target.value } }))} />
+                                            </label>
+                                            <label className="po-field">
+                                                <span>Batch / lot no.</span>
+                                                <input type="text" value={batch[it.productId]?.batchNo ?? ''}
+                                                    onChange={e => setBatch(b => ({ ...b, [it.productId]: { ...b[it.productId], batchNo: e.target.value } }))} />
+                                            </label>
+                                        </div>
+                                    ) : (
+                                        <div style={{ padding: '0 4px 10px 52px' }}>
+                                            <button type="button" className="crm-link" onClick={() => setBatch(b => ({ ...b, [it.productId]: { ...b[it.productId], open: true } }))}>+ Expiry date / batch</button>
+                                        </div>
+                                    )}
+                                    </React.Fragment>
                                 );
                             })}
                         </>

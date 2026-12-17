@@ -1615,3 +1615,99 @@ textarea {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: none; }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   /about — the video frame.
+
+   The tour is composed like a video, not a web page: a fixed 9:16 stage
+   matted in black, and EVERY size inside it expressed as a fraction of the
+   stage's own height. --u is one percent of that height, set from JS when
+   the stage is measured, so the composition is identical whether the frame
+   renders at 405px tall in a dev window or 1920px tall in a recording.
+   (A px or rem size would re-compose the shot at every window size, which
+   is exactly what makes a screen recording of a web page look like a screen
+   recording of a web page.)
+   ───────────────────────────────────────────────────────────────────────── */
+.v-frame { --u: 19.2px; }
+
+/* Type scale. Ratios are the broadcast-caption convention: a headline near
+   4% of frame height, body near 3%, an eyebrow near 1.5%.
+
+   --k scales the reading type for the layout it sits in. Sizing text as a
+   share of frame HEIGHT is right in portrait, where height is the long axis,
+   but the same ratio in a 16:9 frame leaves the words small against a wide
+   picture — so landscape sets --k above 1. It is a property of the layout,
+   never of the window, so it does not reintroduce the reflowing the fixed
+   frame exists to prevent. The eyebrow stays out of it: it is a label. */
+.v-eyebrow {
+  font-size: calc(var(--u) * 1.5);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.v-head {
+  font-size: calc(var(--u) * 4.5 * var(--k, 1));
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.v-line {
+  font-size: calc(var(--u) * 2.85 * var(--k, 1));
+  line-height: 1.26;
+  letter-spacing: -0.008em;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.v-url {
+  font-size: calc(var(--u) * 3.4 * var(--k, 1));
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+.v-small {
+  font-size: calc(var(--u) * 1.9 * var(--k, 1));
+  line-height: 1.35;
+}
+
+/* Entrances. Expo-out: fast off the mark, settles without a bounce — the
+   curve motion-graphics templates use for text arriving on screen. */
+@keyframes vRise {
+  from { opacity: 0; transform: translateY(calc(var(--u) * 1.5)); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes vIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.v-rise { animation: vRise 560ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.v-in   { animation: vIn 420ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-rise, .v-in { animation: none; opacity: 1; transform: none; }
+}
+
+/* ── Dark mode: native controls ─────────────────────────────────────────
+ * Without color-scheme the browser draws date/time pickers, <select> option
+ * lists, number spinners and scrollbars in its LIGHT chrome on the charcoal
+ * canvas. Autofill would also paint a pale yellow/blue slab under the text.
+ */
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+.dark select option,
+.dark select optgroup {
+  background-color: rgb(var(--color-surface));
+  color: rgb(var(--color-text));
+}
+.dark input::placeholder,
+.dark textarea::placeholder { color: rgb(var(--color-text-muted) / 0.7); }
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-text-fill-color: rgb(var(--color-text));
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--color-surface)) inset;
+  caret-color: rgb(var(--color-text));
+  transition: background-color 9999s ease-out 0s;
+}
+.dark ::selection { background: rgb(var(--color-primary) / 0.35); color: rgb(var(--color-text)); }

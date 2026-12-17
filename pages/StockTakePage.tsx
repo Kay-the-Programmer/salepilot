@@ -246,15 +246,15 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                     <div className="mx-auto h-16 w-16 rounded-lg bg-sp-navy-soft flex items-center justify-center mb-6">
                         <ClipboardDocumentListIcon className="h-8 w-8 text-sp-navy" />
                     </div>
-                    <h2 className="text-2xl font-bold text-brand-text tracking-tight">Stock Counts</h2>
-                    <p className="mt-3 text-brand-text-muted font-medium">Verify your inventory by starting a physical stock count.</p>
+                    <h2 className="text-2xl font-bold text-brand-text tracking-tight">Count your stock</h2>
+                    <p className="mt-3 text-brand-text-muted font-medium">Walk the shelves and type what you find. SalePilot fixes the differences and records why.</p>
                     <div className="mt-8">
                         <button
                             type="button"
                             onClick={onStart}
-                            className="w-full inline-flex items-center justify-center rounded-lg bg-sp-orange px-6 py-4 text-sm font-bold text-white shadow-sm hover:bg-sp-orange-light transition-all uppercase tracking-widest active:scale-95 duration-300"
+                            className="w-full inline-flex items-center justify-center rounded-lg bg-sp-orange px-6 py-4 text-sm font-bold text-white shadow-sm hover:bg-sp-orange-light transition-all active:scale-95 duration-300"
                         >
-                            Start New Stock Take
+                            Start a count
                         </button>
                     </div>
                 </div>
@@ -334,7 +334,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                         <button
                             onClick={() => { void handleFinalize(); }}
                             type="button"
-                            className="rounded-lg bg-sp-orange px-6 py-3 text-xs font-bold text-white shadow-sm hover:bg-sp-orange-light transition-all uppercase tracking-widest active:scale-95 duration-300"
+                            className="rounded-lg bg-sp-orange px-6 py-3 text-xs font-bold text-white shadow-sm hover:bg-sp-orange-light transition-all active:scale-95 duration-300"
                         >
                             Complete Count
                         </button>

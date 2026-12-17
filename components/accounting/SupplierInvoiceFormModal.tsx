@@ -239,7 +239,7 @@ const SupplierInvoiceFormModal: React.FC<SupplierInvoiceFormModalProps> = ({ isO
                         <button
                             type="submit"
                             disabled={isInvalid}
-                            className="flex-1 flex items-center justify-center gap-2 py-3 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-xl shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 disabled:cursor-not-allowed"
+                            className="flex-1 flex items-center justify-center gap-2 py-3 bg-primary hover:bg-primary-dark text-on-primary text-sm font-bold rounded-xl shadow-sm active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100 disabled:cursor-not-allowed"
                         >
                             <ClipboardDocumentListIcon className="w-5 h-5" />
                             {invoiceToEdit ? 'Update Invoice' : 'Record Invoice'}

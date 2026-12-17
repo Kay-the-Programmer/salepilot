@@ -1,10 +1,61 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import AppTile from '../ui/AppTile';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../../types';
-import { getLaunchableApps, AppDef, APP_GROUPS, AppGroup } from './standaloneApps';
+import { AppDef } from './standaloneApps';
+import { useLauncherApps } from './useLauncherApps';
 import { recordAppUse, getSuggestedRoutes } from './appUsage';
 import salepilotlogo from '../../assets/salepilot.png';
+
+
+/** A home place: one row, with the parts that live inside it as links below. */
+const HomeRows: React.FC<{
+    apps: AppDef[];
+    inside: Map<string, AppDef[]>;
+    currentRoute?: string;
+    onPick: (route: string) => void;
+}> = ({ apps, inside, currentRoute, onPick }) => (
+    <div className="rounded-2xl border border-brand-border bg-surface overflow-hidden divide-y divide-brand-border">
+        {apps.map(a => {
+            const active = currentRoute === a.route;
+            const kids = inside.get(a.route) || [];
+            return (
+                <div key={a.route} className={active ? 'bg-primary/5' : ''}>
+                    <button
+                        type="button"
+                        onClick={() => onPick(a.route)}
+                        aria-current={active ? 'page' : undefined}
+                        className="w-full flex items-center gap-3 px-3.5 py-3.5 text-left transition hover:bg-surface-variant"
+                    >
+                        <AppTile icon={a.iconName} size={48} />
+                        <span className="flex-1 min-w-0">
+                            <span className="block text-base font-bold text-brand-text truncate">{a.name}</span>
+                            <span className="block text-xs text-brand-text-muted truncate">{a.desc}</span>
+                        </span>
+                        <span className={`material-symbols-rounded flex-shrink-0 ${active ? 'text-primary' : 'text-brand-text-muted'}`} style={{ fontSize: 20 }} aria-hidden="true">chevron_right</span>
+                    </button>
+                    {kids.length > 0 && (
+                        <div className="flex flex-wrap gap-2 px-3.5 pb-3 pl-[4.5rem] -mt-1">
+                            {kids.map(k => (
+                                <button
+                                    key={k.route}
+                                    type="button"
+                                    onClick={() => onPick(k.route)}
+                                    aria-current={currentRoute === k.route ? 'page' : undefined}
+                                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs font-semibold transition ${currentRoute === k.route ? 'border-primary text-primary bg-primary/5' : 'border-brand-border text-brand-text hover:border-primary/40 hover:bg-surface-variant'}`}
+                                >
+                                    <span className="material-symbols-rounded" style={{ fontSize: 16 }} aria-hidden="true">{k.iconName}</span>
+                                    {k.shortName || k.name}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        })}
+    </div>
+);
 
 /** A card of app rows. One per group when browsing, one for the hits when searching. */
 const AppRows: React.FC<{
@@ -23,9 +74,7 @@ const AppRows: React.FC<{
                     aria-current={active ? 'page' : undefined}
                     className={`w-full flex items-center gap-3 px-3.5 py-3 text-left transition ${active ? 'bg-primary/5' : 'hover:bg-surface-variant'}`}
                 >
-                    <span className="w-10 h-10 flex-shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                        <span className="material-symbols-rounded" style={{ fontSize: 22 }} aria-hidden="true">{a.iconName}</span>
-                    </span>
+                    <AppTile icon={a.iconName} size={40} />
                     <span className="flex-1 min-w-0">
                         <span className="block text-sm font-bold text-brand-text truncate">{a.name}</span>
                         <span className="block text-xs text-brand-text-muted truncate">{a.desc}</span>
@@ -123,47 +172,25 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
         return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
     }, [open, onClose, currentRoute]);
 
-    const apps = useMemo(() => getLaunchableApps(user), [user]);
+    const { all: apps, home, inside, owner, lockedCount, showAllNow } = useLauncherApps(user, open);
+    const browsable = useMemo(() => [...home, ...owner, ...[...inside.values()].flat()], [home, owner, inside]);
+
     const suggested = useMemo(() => {
-        const byRoute = new Map(apps.map(a => [a.route, a]));
-        return getSuggestedRoutes(apps.map(a => a.route), 4)
+        const byRoute = new Map(browsable.map(a => [a.route, a]));
+        return getSuggestedRoutes(browsable.map(a => a.route), 4)
             .map(r => byRoute.get(r))
             .filter((a): a is AppDef => !!a);
-    }, [apps]);
+    }, [browsable]);
     const allSorted = useMemo(() => [...apps].sort((a, b) => a.name.localeCompare(b.name)), [apps]);
 
-    // Twenty tiles is more than anyone scans comfortably. Typing narrows the
-    // list on both the name and what the app is for, so "expense" finds it
-    // without having to know it is called Expenses.
+    // Typing searches every app, locked or tucked inside another, on its name
+    // and what it is for — so "expense" finds Expenses without knowing where
+    // it lives.
     const q = filter.trim().toLowerCase();
     const visible = useMemo(
-        () => (q ? allSorted.filter(a => a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q)) : allSorted),
+        () => (q ? allSorted.filter(a => a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || (a.shortName || '').toLowerCase().includes(q)) : allSorted),
         [allSorted, q],
     );
-
-    /**
-     * The apps under each heading, in group order, skipping empty groups.
-     *
-     * Browsing is by job — Sell, Stock, Customers, Money, Setup — because
-     * someone looking for where to record what they spent knows they want to
-     * do something with money, not that we called it Expenses. Searching stays
-     * flat: once you have typed, the list of matches *is* the answer and
-     * splitting it across headings only hides it.
-     */
-    const grouped = useMemo(() => {
-        const byGroup = new Map<AppGroup, AppDef[]>();
-        // Registry order, not A–Z: within a group the apps are listed in the
-        // order a shop reaches for them, so Till is the first thing under Sell
-        // rather than the last because its name starts with T.
-        for (const a of apps) {
-            const list = byGroup.get(a.group) || [];
-            list.push(a);
-            byGroup.set(a.group, list);
-        }
-        return APP_GROUPS
-            .map(g => ({ group: g, items: byGroup.get(g) || [] }))
-            .filter(s => s.items.length > 0);
-    }, [apps]);
 
     if (!open) return null;
 
@@ -208,9 +235,7 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
                                         aria-current={currentRoute === a.route ? 'page' : undefined}
                                         className={`flex flex-col items-center gap-2 p-4 rounded-2xl border text-center transition active:scale-95 ${currentRoute === a.route ? 'border-primary bg-primary/5' : 'border-brand-border bg-surface hover:border-primary/40 hover:bg-surface-variant'}`}
                                     >
-                                        <span className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                                            <span className="material-symbols-rounded" style={{ fontSize: 26 }} aria-hidden="true">{a.iconName}</span>
-                                        </span>
+                                        <AppTile icon={a.iconName} size={52} />
                                         <span className="text-xs font-bold text-brand-text truncate w-full">{a.name}</span>
                                     </button>
                                 ))}
@@ -234,12 +259,36 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
                             <AppRows apps={visible} currentRoute={currentRoute} onPick={go} />
                         </section>
                     ) : (
-                        grouped.map(({ group, items }) => (
-                            <section key={group}>
-                                {/* <h3 className="px-1 mb-2 text-xs font-bold uppercase tracking-wider text-brand-text-muted">{group}</h3> */}
-                                <AppRows apps={items} currentRoute={currentRoute} onPick={go} />
-                            </section>
-                        ))
+                        <>
+                            {home.length > 0 && (
+                                <section>
+                                    <HomeRows apps={home} inside={inside} currentRoute={currentRoute} onPick={go} />
+                                </section>
+                            )}
+                            {owner.length > 0 && (
+                                <details className="group" open={owner.some(a => a.route === currentRoute)}>
+                                    <summary className="list-none cursor-pointer flex items-center gap-2 px-1 py-2 text-sm font-bold text-brand-text-muted hover:text-brand-text">
+                                        <span className="material-symbols-rounded transition group-open:rotate-90" style={{ fontSize: 20 }} aria-hidden="true">chevron_right</span>
+                                        Owner — settings, staff, billing and help
+                                    </summary>
+                                    <div className="mt-2">
+                                        <AppRows apps={owner} currentRoute={currentRoute} onPick={go} />
+                                    </div>
+                                </details>
+                            )}
+                            {lockedCount > 0 && (
+                                <p className="px-1 text-xs text-brand-text-muted">
+                                    More apps appear as your shop grows.{' '}
+                                    <button
+                                        type="button"
+                                        className="font-semibold text-primary hover:underline"
+                                        onClick={showAllNow}
+                                    >
+                                        Show them now
+                                    </button>
+                                </p>
+                            )}
+                        </>
                     )}
                 </div>
             </div>

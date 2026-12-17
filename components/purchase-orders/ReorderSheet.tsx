@@ -171,7 +171,7 @@ const ReorderSheet: React.FC<Props> = ({
                                 type="button"
                                 onClick={place}
                                 disabled={!supplier || qty <= 0 || placing}
-                                className="w-full py-3.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-sm active:scale-95 transition-colors disabled:opacity-50"
+                                className="w-full py-3.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm active:scale-95 transition-colors disabled:opacity-50"
                             >
                                 {placing ? 'Placing…' : supplier ? `Place order with ${supplier.name}` : 'Pick a supplier'}
                             </button>

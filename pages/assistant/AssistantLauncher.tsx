@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Sk } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
 import type { StoreSettings } from '../../types';
 import { hasModule, MODULES } from '../../utils/entitlements';
@@ -132,8 +133,12 @@ const AssistantLauncher: React.FC<AssistantLauncherProps> = ({
             <div className="flex-1 min-h-0">
               <Suspense
                 fallback={
-                  <div className="h-full w-full flex items-center justify-center">
-                    <span className="material-symbols-outlined m3-text-primary animate-spin" style={{ fontSize: 28 }}>progress_activity</span>
+                  <div className="h-full w-full flex flex-col p-4 gap-3" role="status" aria-busy="true">
+                    <span className="sr-only">Loading chat</span>
+                    <Sk w="70%" h={48} style={{ borderRadius: 16 }} />
+                    <Sk w="45%" h={36} style={{ borderRadius: 16, alignSelf: 'flex-end' }} />
+                    <Sk w="62%" h={64} style={{ borderRadius: 16 }} />
+                    <div className="mt-auto"><Sk h={48} style={{ borderRadius: 14 }} /></div>
                   </div>
                 }
               >

@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { api } from '../services/api';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { Sk, ListSkeleton } from '../components/ui/Skeleton';
 import { ChatBubbleLeftRightIcon } from '../components/icons';
 import { waChatLink } from '../utils/whatsapp';
 
@@ -32,7 +32,7 @@ export default function SupportPage() {
         fetchContact();
     }, []);
 
-    if (isLoading) return <LoadingSpinner />;
+    if (isLoading) return <div className="p-4 md:p-6 space-y-4"><Sk w={220} h={26} /><ListSkeleton rows={5} avatar={false} label="Loading support" /></div>;
 
     if (error) {
         return (

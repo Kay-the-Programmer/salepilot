@@ -1,5 +1,6 @@
+import TeamActivity from './TeamActivity';
 import React, { useEffect, useMemo, useState } from 'react';
-import { User, StoreSettings } from '../../types';
+import { User, StoreSettings, AuditLog } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { useConfirm } from '../ui/useConfirm';
 import { limitsForPlan, withinLimit } from '../../utils/entitlements';
@@ -21,6 +22,8 @@ interface TeamAppProps {
     onLogout: () => void;
     onSaveUser: (userData: Omit<User, 'id'>, id?: string) => Promise<void> | void;
     onDeleteUser: (userId: string) => Promise<void> | void;
+    /** Audit trail, when this user may read it (Activity section). */
+    auditLogs?: AuditLog[] | null;
 }
 
 /**
@@ -29,7 +32,7 @@ interface TeamAppProps {
  * enforced both here (UX) and on the backend (402 PLAN_LIMIT).
  */
 export const TeamApp: React.FC<TeamAppProps> = ({
-    section, user, users, onNavigate, onExit, onLogout, onSaveUser, onDeleteUser,
+    section, user, users, onNavigate, onExit, onLogout, onSaveUser, onDeleteUser, auditLogs,
 }) => {
     const [formOpen, setFormOpen] = useState(false);
     const [editing, setEditing] = useState<User | null>(null);
@@ -87,7 +90,9 @@ export const TeamApp: React.FC<TeamAppProps> = ({
         }
     };
 
-    const content = section === 'roles'
+    const content = section === 'activity' && auditLogs
+        ? <TeamActivity logs={auditLogs} />
+        : section === 'roles'
         ? <TeamRoles overview={overview} onToast={notify} />
         : (
             <TeamMembers
@@ -107,6 +112,7 @@ export const TeamApp: React.FC<TeamAppProps> = ({
             onNavigate={onNavigate}
             onExit={onExit}
             onLogout={onLogout}
+            showActivity={!!auditLogs}
         >
             {content}
 

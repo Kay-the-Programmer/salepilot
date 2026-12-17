@@ -243,6 +243,7 @@ export const ProcureOrders: React.FC<ProcureOrdersProps> = ({
                 initialItems={formItems}
                 lastSupplierId={lastSupplierId ?? undefined}
                 onSave={handleSave}
+                onSaveProduct={onSaveProduct}
                 onCancel={() => { setView(editing && detailPo?.id === editing.id ? 'detail' : (fromBuy ? 'buy' : 'list')); setEditing(null); setFormItems(undefined); setFromBuy(false); }}
             />
         );

@@ -17,7 +17,6 @@ const NAV: AppShellNavItem<ProcSection>[] = [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
     { id: 'suppliers', label: 'Suppliers', icon: 'local_shipping' },
     { id: 'orders', label: 'Orders', icon: 'receipt_long' },
-    { id: 'lists', label: 'Order Lists', icon: 'checklist' },
 ];
 
 /** Standalone Purchase Orders hub frame. */
@@ -28,7 +27,7 @@ export const ProcureShell: React.FC<ProcureShellProps> = ({ active, user, onNavi
         navLabel="Purchase Orders navigation"
         brandLabel="Purchase Orders"
         nav={NAV}
-        active={active}
+        active={active === 'lists' ? 'dashboard' : active}
         onNavigate={onNavigate}
         onExit={onExit}
         onLogout={onLogout}

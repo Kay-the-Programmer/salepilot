@@ -1,9 +1,14 @@
 import React from 'react';
 import { User } from '../../types';
-import { can, canAccessPage } from '../../utils/rbac';
+import { can } from '../../utils/rbac';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type InvSection = 'dashboard' | 'items' | 'alerts' | 'stock-takes' | 'closing-report';
+export type InvSection = 'dashboard' | 'items' | 'autopilot' | 'stock-takes' | 'closing-report' | 'expiry' | 'transfers' | 'sizes' | 'categories';
+
+/** Views that live inside the Inventory section rather than as tabs of their own. */
+export const ITEM_VIEWS = ['items', 'categories', 'sizes', 'expiry'] as const;
+export type ItemView = typeof ITEM_VIEWS[number];
+export const isItemView = (s: InvSection): s is ItemView => (ITEM_VIEWS as readonly string[]).includes(s);
 
 interface InventoryShellProps {
     active: InvSection;
@@ -12,38 +17,42 @@ interface InventoryShellProps {
     onPos: () => void;
     onExit: () => void;
     onLogout: () => void;
+    /** Transfers only make sense with somewhere to send to. */
+    hasOtherShops?: boolean;
     children: React.ReactNode;
 }
 
+// Five places at most. Alerts folded into Overview (it showed the same
+// numbers twice); Autopilot is a settings page reached from Overview's
+// "Reorder levels"; sizes, expiry and categories are views inside Products.
 const NAV: AppShellNavItem<InvSection>[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { id: 'items', label: 'Inventory', icon: 'list_alt' },
-    { id: 'closing-report', label: 'Closing Report', icon: 'assessment' },
-    { id: 'stock-takes', label: 'Stock Takes', icon: 'fact_check' },
-    { id: 'alerts', label: 'Alerts', icon: 'notification_important' },
+    { id: 'dashboard', label: 'Overview', icon: 'dashboard' },
+    { id: 'items', label: 'Products', icon: 'list_alt' },
+    { id: 'stock-takes', label: 'Stock count', icon: 'fact_check' },
+    { id: 'transfers', label: 'Transfers', icon: 'local_shipping' },
+    { id: 'closing-report', label: 'Closing report', icon: 'assessment' },
 ];
 
 /** Standalone Inventory Manager frame. */
-export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, onNavigate, onPos, onExit, onLogout, children }) => {
+export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, onNavigate, onExit, onLogout, hasOtherShops = false, children }) => {
     // Staff hold `inventory:read` — they look stock up but never count it, so
     // Stock Takes is not offered to them.
-    const nav = NAV.filter(n => n.id !== 'stock-takes' || can(user?.role, 'inventory:manage'));
-    // The register is not every role's next stop: an inventory manager holds no
-    // `sales:perform`, so pointing them at the POS would only 403.
-    const showPos = canAccessPage(user?.role, 'pos');
+    // Autopilot changes reorder points and prices, so it is inventory:manage too.
+    const nav = NAV.filter(n => n.id !== 'stock-takes' || can(user?.role, 'inventory:manage'))
+        .filter(n => n.id !== 'transfers' || hasOtherShops);
 
     return (
         <AppShell
             user={user}
             route="inv"
             navLabel="Inventory navigation"
-            brandLabel="Stock Manager"
+            brandLabel="Stock"
             nav={nav}
-            active={active}
+            active={isItemView(active) ? 'items' : active === 'autopilot' ? 'dashboard' : active}
             onNavigate={onNavigate}
             onExit={onExit}
             onLogout={onLogout}
-            actions={showPos ? [{ icon: 'point_of_sale', label: 'Point of Sale', onClick: onPos }] : []}
+            // The till is in the places sidebar and the phone tab bar now; no shortcut needed here.
             assistant={false}
         >
             {children}

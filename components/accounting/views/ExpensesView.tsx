@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Expense, RecurringExpense, Account, StoreSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
 import { api } from '../../../services/api';
-import LoadingSpinner from '../../LoadingSpinner';
+import { SkeletonRows } from '../../ui/Skeleton';
 import RecurringExpensesView from './RecurringExpensesView';
 import {
     BanknotesIcon,
@@ -122,29 +122,29 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
             {activeSubTab === 'regular' ? (
                 <div className="sp-fade-in space-y-6">
                     {/* Summary + primary action */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="m3-bg-surface-lowest rounded-2xl p-4 border m3-border-outline-variant shadow-sm">
+                    <div className="sp-statgrid sp-statgrid--3">
+                        <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
                                 <div className="text-[11px] font-semibold m3-text-error uppercase tracking-widest">Total Outflow</div>
                                 <BanknotesIcon className="w-5 h-5 m3-text-error opacity-70" />
                             </div>
-                            <div className="text-2xl font-bold m3-text-on-surface tracking-tight">{formatCurrency(totalAmount, storeSettings)}</div>
+                            <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{formatCurrency(totalAmount, storeSettings)}</div>
                             <p className="text-xs m3-text-on-surface-variant mt-1">Based on {totalCount} records</p>
                         </div>
-                        <div className="m3-bg-surface-lowest rounded-2xl p-4 border m3-border-outline-variant shadow-sm">
+                        <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
                                 <div className="text-[11px] font-semibold m3-text-primary uppercase tracking-widest">Records</div>
                                 <CalculatorIcon className="w-5 h-5 m3-text-primary opacity-70" />
                             </div>
-                            <div className="text-2xl font-bold m3-text-on-surface tracking-tight">{totalCount}</div>
+                            <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{totalCount}</div>
                             <p className="text-xs m3-text-on-surface-variant mt-1">Total transactions</p>
                         </div>
-                        <div className="m3-bg-surface-lowest rounded-2xl p-4 border m3-border-outline-variant shadow-sm">
+                        <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
                                 <div className="text-[11px] font-semibold m3-text-secondary uppercase tracking-widest">Average</div>
                                 <CalendarIcon className="w-5 h-5 m3-text-secondary opacity-70" />
                             </div>
-                            <div className="text-2xl font-bold m3-text-on-surface tracking-tight">
+                            <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">
                                 {formatCurrency(totalCount > 0 ? totalAmount / totalCount : 0, storeSettings)}
                             </div>
                             <p className="text-xs m3-text-on-surface-variant mt-1">Per transaction</p>
@@ -185,8 +185,8 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
                     {/* Expenses table */}
                     <div className="m3-bg-surface-lowest rounded-2xl border m3-border-outline-variant shadow-sm overflow-hidden relative min-h-[200px]">
                         {isLoading && (
-                            <div className="absolute inset-0 backdrop-blur-[2px] z-10 flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--m3-surface) 50%, transparent)' }}>
-                                <LoadingSpinner />
+                            <div className="absolute inset-x-0 bottom-0 top-[53px] z-10 overflow-hidden" style={{ background: 'var(--m3-surface-container-lowest, var(--m3-surface))' }}>
+                                <SkeletonRows rows={6} avatar={false} />
                             </div>
                         )}
                         <div className="overflow-x-auto custom-scrollbar">

@@ -6,6 +6,8 @@ import {
     computePoTotals, suggestReorder, productToPoItem, newPoIdentifiers, applyPlaceOrder, isLow, reorderQty, thresholdFor,
 } from '../purchase-orders/poModel';
 import { useToast } from '../../contexts/ToastContext';
+import { api } from '../../services/api';
+import { CartonSizeSheet, CartonSize } from './CartonSizeSheet';
 import './procure-order-form.css';
 
 interface ProcureOrderFormProps {
@@ -21,6 +23,8 @@ interface ProcureOrderFormProps {
     /** Resolves false when the save was refused: the form stays open and can be saved again. */
     onSave: (po: PurchaseOrder, placeOrder: boolean) => void | Promise<unknown>;
     onCancel: () => void;
+    /** Saves a product's carton size + price from the order line. Without it the "Set carton size" link is hidden. */
+    onSaveProduct?: (product: Product) => Promise<unknown> | void;
 }
 
 type Filter = 'low' | 'supplier' | 'all';
@@ -40,7 +44,7 @@ const fmtQty = (q: number, kg: boolean) => (kg ? (Number.isInteger(q) ? String(q
  * comes from `components/purchase-orders/poModel`.
  */
 export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
-    poToEdit, suppliers, products, storeSettings, initialSupplierId, initialItems, lastSupplierId, onSave, onCancel,
+    poToEdit, suppliers, products, storeSettings, initialSupplierId, initialItems, lastSupplierId, onSave, onCancel, onSaveProduct,
 }) => {
     const { showToast } = useToast();
     const [po, setPo] = useState<Omit<PurchaseOrder, 'id' | 'poNumber' | 'createdAt'>>(() => {
@@ -102,13 +106,54 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
         setSupplierOpen(false);
     };
 
-    const cartonOf = (p?: Product) => (p && p.unitOfMeasure !== 'kg' && num(p.unitsPerCarton) > 1 ? num(p.unitsPerCarton) : 1);
+    /** Carton sizes saved from this form, applied at once without waiting for a reload. */
+    const [cartonEdits, setCartonEdits] = useState<Record<string, CartonSize>>({});
+    const [cartonSheetFor, setCartonSheetFor] = useState<Product | null>(null);
+    const withEdits = (p?: Product): Product | undefined => (p && cartonEdits[p.id] ? { ...p, ...cartonEdits[p.id] } : p);
+    const cartonOf = (raw?: Product) => { const p = withEdits(raw); return p && p.unitOfMeasure !== 'kg' && num(p.unitsPerCarton) > 1 ? num(p.unitsPerCarton) : 1; };
+
+    /**
+     * Lines entered in cartons. The order is still stored in units (what
+     * receiving, stock and the books count); this only changes what you type:
+     * the number of cartons and the price of one carton.
+     */
+    const [cartonLines, setCartonLines] = useState<Record<string, boolean>>(() => {
+        const init: Record<string, boolean> = {};
+        const src = poToEdit?.items || initialItems || [];
+        for (const it of src) {
+            const per = cartonOf(products.find(x => x.id === it.productId));
+            if (per > 1 && num(it.quantity) > 0 && num(it.quantity) % per === 0) init[it.productId] = true;
+        }
+        return init;
+    });
+    const inCartons = (it: POItem) => !!cartonLines[it.productId] && cartonOf(productById.get(it.productId)) > 1;
+
+    const saveCartonSize = async (p: Product, size: CartonSize) => {
+        const unitCost = Math.round((size.cartonPrice / size.unitsPerCarton) * 10000) / 10000;
+        // onSaveProduct only refreshes the app's copy of a product that has an id; the write is ours.
+        const patch = { unitsPerCarton: size.unitsPerCarton, cartonPrice: size.cartonPrice, costPrice: unitCost };
+        await api.put(`/products/${p.id}`, patch);
+        await onSaveProduct?.({ ...p, ...patch });
+        setCartonEdits(prev => ({ ...prev, [p.id]: size }));
+        setCartonLines(prev => ({ ...prev, [p.id]: true }));
+        // The line on this order follows: whole cartons, at the new price.
+        setPo(prev => ({
+            ...prev,
+            items: prev.items.map(i => i.productId !== p.id ? i : {
+                ...i,
+                costPrice: unitCost,
+                quantity: Math.max(size.unitsPerCarton, Math.ceil(num(i.quantity) / size.unitsPerCarton) * size.unitsPerCarton),
+            }),
+        }));
+    };
 
     /** A sensible first amount: the reorder suggestion if low, else one carton, else one. */
     const firstQty = (p: Product) => (isLow(p, storeSettings) ? reorderQty(p, storeSettings) : cartonOf(p));
 
     const addProduct = (p: Product, quantity = firstQty(p)) => {
         if (inOrder.has(p.id)) return;
+        const per = cartonOf(p);
+        if (per > 1 && quantity % per === 0) setCartonLines(prev => ({ ...prev, [p.id]: true }));
         setPo(prev => ({ ...prev, items: [...prev.items, productToPoItem(p, quantity)] }));
         setJustAdded(p.id);
         setTimeout(() => setJustAdded(id => (id === p.id ? null : id)), 900);
@@ -344,6 +389,9 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
                                     const p = productById.get(it.productId);
                                     const kg = p?.unitOfMeasure === 'kg';
                                     const lineTotal = num(it.quantity) * num(it.costPrice);
+                                    const per = cartonOf(p);
+                                    const ctn = inCartons(it);
+                                    const shownQty = ctn ? num(it.quantity) / per : num(it.quantity);
                                     return (
                                         <li key={it.productId} className={`pof-line${justAdded === it.productId ? ' is-flash' : ''}`}>
                                             <div className="pof-line__top">
@@ -358,26 +406,61 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
                                                     <input
                                                         type="text"
                                                         inputMode={kg ? 'decimal' : 'numeric'}
-                                                        value={fmtQty(num(it.quantity), !!kg)}
-                                                        onChange={e => { const v = e.target.value; if (/^\d*(\.\d{0,2})?$/.test(v)) setQty(it.productId, parseFloat(v) || 0); }}
-                                                        aria-label={`Quantity of ${it.productName}`}
+                                                        value={ctn ? fmtQty(shownQty, !Number.isInteger(shownQty)) : fmtQty(num(it.quantity), !!kg)}
+                                                        onChange={e => { const v = e.target.value; if (/^\d*(\.\d{0,2})?$/.test(v)) setQty(it.productId, (parseFloat(v) || 0) * (ctn ? per : 1)); }}
+                                                        aria-label={ctn ? `Cartons of ${it.productName}` : `Quantity of ${it.productName}`}
                                                     />
                                                     <button type="button" aria-label={`More ${it.productName}`} onClick={() => step(it, 1)}>+</button>
                                                 </div>
-                                                <label className="pof-cost">
+                                                <label className="pof-cost" title={ctn ? 'Price of one carton' : 'Cost of one unit'}>
                                                     <span>@</span>
                                                     <input
+                                                        key={`${it.productId}-${ctn ? 'c' : 'u'}-${per}`}
                                                         type="text"
                                                         inputMode="decimal"
-                                                        defaultValue={num(it.costPrice) ? String(num(it.costPrice)) : ''}
+                                                        defaultValue={num(it.costPrice) ? String(Math.round(num(it.costPrice) * (ctn ? per : 1) * 100) / 100) : ''}
                                                         placeholder="0.00"
-                                                        onBlur={e => setCost(it.productId, parseFloat(e.target.value) || 0)}
+                                                        onBlur={e => setCost(it.productId, (parseFloat(e.target.value) || 0) / (ctn ? per : 1))}
                                                         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                                                        aria-label={`Unit cost of ${it.productName}`}
+                                                        aria-label={ctn ? `Carton price of ${it.productName}` : `Unit cost of ${it.productName}`}
                                                     />
+                                                    <span className="pof-cost__per">{ctn ? '/ctn' : '/unit'}</span>
                                                 </label>
                                                 <p className="pof-line__total">{formatMoney(lineTotal, storeSettings)}</p>
                                             </div>
+                                            {/* Shops buy by the carton and sell by the unit: switch per line, and say both. */}
+                                            {!kg && (
+                                                <div className="pof-line__carton">
+                                                    {per > 1 ? (
+                                                        <>
+                                                            <div className="pof-unitswitch" role="group" aria-label={`Buy ${it.productName} by`}>
+                                                                <button type="button" className={!ctn ? 'is-on' : ''} aria-pressed={!ctn} onClick={() => setCartonLines(prev => ({ ...prev, [it.productId]: false }))}>Units</button>
+                                                                <button type="button" className={ctn ? 'is-on' : ''} aria-pressed={ctn} onClick={() => {
+                                                                    setCartonLines(prev => ({ ...prev, [it.productId]: true }));
+                                                                    // Round up to whole cartons when switching.
+                                                                    if (num(it.quantity) % per !== 0) setQty(it.productId, Math.max(per, Math.ceil(num(it.quantity) / per) * per));
+                                                                }}>Cartons</button>
+                                                            </div>
+                                                            <span className="pof-line__carton-text">
+                                                                {ctn
+                                                                    ? `${fmtQty(num(it.quantity), false)} units · ${per} a carton`
+                                                                    : (() => {
+                                                                        const whole = Math.floor(num(it.quantity) / per);
+                                                                        const loose = num(it.quantity) - whole * per;
+                                                                        return `${whole ? `${whole} ctn` : ''}${whole && loose ? ' + ' : ''}${loose ? `${loose} loose` : ''}${num(it.quantity) ? '' : '0'} · ${per} a carton`;
+                                                                    })()}
+                                                            </span>
+                                                            {onSaveProduct && p && (
+                                                                <button type="button" className="pof-carton-edit" onClick={() => setCartonSheetFor(withEdits(p)!)}>Edit carton price</button>
+                                                            )}
+                                                        </>
+                                                    ) : onSaveProduct && p ? (
+                                                        <button type="button" className="pof-carton-edit pof-carton-edit--add" onClick={() => setCartonSheetFor(p)}>
+                                                            <Icon name="inventory_2" size={16} /> Buy by the carton? Set carton size &amp; price
+                                                        </button>
+                                                    ) : null}
+                                                </div>
+                                            )}
                                         </li>
                                     );
                                 })}
@@ -420,6 +503,15 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
                 </button>
                 {primary}
             </footer>
+
+            {cartonSheetFor && (
+                <CartonSizeSheet
+                    product={cartonSheetFor}
+                    storeSettings={storeSettings}
+                    onClose={() => setCartonSheetFor(null)}
+                    onSave={size => saveCartonSize(cartonSheetFor, size)}
+                />
+            )}
         </div>
     );
 };

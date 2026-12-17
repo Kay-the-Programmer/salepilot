@@ -176,7 +176,7 @@ const CustomerStatementModal: React.FC<CustomerStatementModalProps> = ({ isOpen,
                     </button>
                     <button
                         onClick={onClose}
-                        className="px-6 py-3 text-sm font-bold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-sm transition-all active:scale-95"
+                        className="px-6 py-3 text-sm font-bold text-on-primary bg-primary hover:bg-primary-dark rounded-xl shadow-sm transition-all active:scale-95"
                     >
                         Close
                     </button>

@@ -198,7 +198,7 @@ const ReceiveCustomerPaymentModal: React.FC<{
 
                 <div className="flex items-center gap-3 px-6 py-4 border-t border-brand-border bg-surface">
                     <button type="button" onClick={onClose} disabled={saving} className="px-5 py-3 text-sm font-bold text-brand-text-muted hover:text-brand-text">Cancel</button>
-                    <button type="submit" disabled={invalid || saving} className="flex-1 py-3 bg-primary text-white text-sm font-bold rounded-xl disabled:opacity-50">
+                    <button type="submit" disabled={invalid || saving} className="flex-1 py-3 bg-primary text-on-primary text-sm font-bold rounded-xl disabled:opacity-50">
                         {saving ? 'Saving…' : value > 0 ? `Receive ${formatCurrency(value, storeSettings)}` : 'Receive payment'}
                     </button>
                 </div>

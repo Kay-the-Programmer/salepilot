@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { SkeletonRows } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
 import { formatRelativeDate as formatDate } from '../../utils/date';
 import { INPUT_CLASS } from '../../utils/ui';
@@ -245,37 +246,37 @@ const SuperAdminNotifications: React.FC = () => {
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
+                <div className="sp-statgrid sp-statgrid--3">
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
                         <div className="flex items-start justify-between">
-                            <span className="w-11 h-11 rounded-xl bg-sp-green-soft text-sp-green-dark flex items-center justify-center">
+                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-sp-green-soft text-sp-green-dark flex items-center justify-center">
                                 <EnvelopeIcon className="w-6 h-6" />
                             </span>
                         </div>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Total broadcasts</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{stats.total}</p>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Total broadcasts</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats.total}</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats.today} sent today</p>
                     </div>
 
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm">
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
                         <div className="flex items-start justify-between">
-                            <span className="w-11 h-11 rounded-xl bg-success-muted text-success flex items-center justify-center">
+                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-success-muted text-success flex items-center justify-center">
                                 <EyeIcon className="w-6 h-6" />
                             </span>
                         </div>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Avg read rate</p>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Avg read rate</p>
                         <p className="mt-1 text-3xl font-extrabold tracking-tight text-success tnum">{(stats.readRate * 100).toFixed(0)}%</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">Across all broadcasts</p>
                     </div>
 
-                    <div className="bg-surface border border-brand-border rounded-2xl p-5 shadow-sm sm:col-span-2 lg:col-span-1">
+                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl sm:col-span-2 lg:col-span-1">
                         <div className="flex items-start justify-between">
-                            <span className="w-11 h-11 rounded-xl bg-sp-amber-soft text-sp-amber flex items-center justify-center">
+                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-sp-amber-soft text-sp-amber flex items-center justify-center">
                                 <UsersIcon className="w-6 h-6" />
                             </span>
                         </div>
-                        <p className="mt-4 text-[13px] font-semibold tracking-wide text-brand-text-muted uppercase">Stores reached</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-brand-text tnum">{notifications[0]?.totalStores || 0}</p>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Stores reached</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{notifications[0]?.totalStores || 0}</p>
                         <p className="mt-1 text-xs font-semibold text-brand-text-muted">Active receiving stores</p>
                     </div>
                 </div>
@@ -596,10 +597,7 @@ const SuperAdminNotifications: React.FC = () => {
                             {/* Modal Table Content */}
                             <div className="flex-1 overflow-y-auto custom-scrollbar">
                                 {modalLoading ? (
-                                    <div className="flex flex-col items-center justify-center py-32 gap-4">
-                                        <div className="w-12 h-12 border-4 border-sp-green-soft rounded-full animate-spin border-t-sp-green"></div>
-                                        <span className="text-sm font-semibold text-brand-text-muted">Loading delivery details…</span>
-                                    </div>
+                                    <div role="status" aria-busy="true"><span className="sr-only">Loading delivery details</span><SkeletonRows rows={8} /></div>
                                 ) : (
                                     <div className="overflow-x-auto">
                                         <table className="min-w-full divide-y divide-brand-border">

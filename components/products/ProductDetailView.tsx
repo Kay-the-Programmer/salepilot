@@ -156,7 +156,7 @@ const ActionBar: React.FC<{
     <button
       type="button"
       onClick={onAdjustStock}
-      className="flex-1 sm:flex-none h-10 px-4 bg-primary hover:bg-primary/90 text-white active:scale-95 transition-all rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
+      className="flex-1 sm:flex-none h-10 px-4 bg-primary hover:bg-primary/90 text-on-primary active:scale-95 transition-all rounded-lg text-sm font-semibold inline-flex items-center justify-center gap-2"
     >
       <AdjustmentsHorizontalIcon className="w-4 h-4" />
       Adjust stock
@@ -446,7 +446,7 @@ const ProductDetailView: React.FC<{
                     </dl>
                   </div>
                   <div className={`${CARD} p-4`}>
-                    <SectionTitle>Inventory value</SectionTitle>
+                    <SectionTitle>Stock value</SectionTitle>
                     <dl className="mt-1">
                       <DetailRow label="At cost" value={formatCurrency(inventoryValue, storeSettings)} />
                       <DetailRow label="At retail" value={formatCurrency(expectedSalesValue, storeSettings)} />

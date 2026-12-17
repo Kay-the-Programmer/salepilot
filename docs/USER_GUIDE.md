@@ -25,6 +25,20 @@ Everything is one shop's worth of information, shared by every device you sign i
 
 > **Good to know.** Whichever one you are reading this in, this guide only describes the things **this** app can do. The last chapter says where to go for the rest.
 
+### Find your way around
+
+*A few places for everyday work, one Owner section for the rest, and more that appears as your shop grows.* — SalePilot web app, SalePilot for Windows, SalePilot for Android
+
+Tap **Menu** to see where you can go. The list is short on purpose: the places a shop works in every day, then an **Owner** section for everything you set up once.
+
+- **Till** — sell and take payment. **Quotes & invoices** live here too.
+- **Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.
+- **Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.
+- **Customers** and **Books** — these appear when your shop needs them (see below).
+- **Owner** — settings, staff, your plan, your shops, the activity log, help and feedback.
+
+**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot.
+
 ### Create your account and your shop
 
 *Sign up, confirm your email, then name your shop.* — SalePilot web app, SalePilot for Android
@@ -95,7 +109,6 @@ What you see depends on your role and your plan. A cashier sees the Till and lit
 - **Quotes & Invoices** — price offers and bills for customers.
 - **Staff** — who can sign in and what they may do.
 - **Settings** — shop details, till and receipts.
-- **Plan & Billing** — your plan and your payments.
 
 > **Tip.** Each app keeps its own side rail of sections. You rarely need to go back to the launcher while you are working inside one.
 
@@ -141,7 +154,7 @@ The small cloud symbol beside the shop name is the sync indicator. It tells you 
 
 A new shop starts on a free trial with every feature switched on, so you can see the whole thing before deciding what you need. Nothing is charged and no card is held.
 
-As the trial nears its end you will see a banner at the top of the screen counting the days left. Open **Plan & Billing** to see your plan, the price, and how long you have. *(web only)*
+As the trial nears its end you will see a banner at the top of the screen counting the days left. Tap the banner (or open **Settings** → **Plan & billing**) to see your plan, the price, and how long you have. *(web only)*
 
 As the trial nears its end you will see a banner at the top of the screen counting the days left, and the owner can choose a plan in the web app or on Android. *(desktop only)*
 
@@ -157,7 +170,7 @@ When the trial ends you pay for one of three plans. There is also a short grace 
 
 The web app works in a browser and needs nothing installed. But a counter till is better off as a proper installed app: it opens faster, it fills the screen, and it is better at carrying on when the internet drops.
 
-**On a Windows counter.** Open **Desktop App** from the launcher and download the installer, then run it on the till machine. Sign in with the same email and password you use here.
+**On a Windows counter.** Open **Settings** → **POS & checkout** → **Till on Windows** (also in **Help & Guide**) and download the installer, then run it on the till machine. Sign in with the same email and password you use here.
 
 **On a phone or tablet.** Open **My Account** and choose **Install app** if you see it; your browser adds SalePilot to the home screen. On Android you can also install the Android app from the same **Desktop App** screen.
 
@@ -201,7 +214,7 @@ This is the one thing you will do a thousand times, so it is built to be as few 
 
 A barcode scanner is the fastest way to build a sale, and SalePilot works with the ordinary cheap kind.
 
-**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale.
+**A plug-in or Bluetooth scanner.** It behaves like a keyboard: it types the code and presses Enter. You do not set anything up — just make sure your cursor is not inside a text box, point it at the barcode, and the item drops into the sale. To test it or change how it behaves, open the till menu and choose **Barcode Scanner**.
 
 **The camera.** Tap the scan button (the barcode icon) beside the search box, allow the app to use the camera the first time it asks, and hold the code in the frame. *(web, android only)*
 
@@ -777,7 +790,7 @@ Messages go out under your shop's name, so the customer can see who it is from r
 
 *Insights, without you having to work anything out.* — SalePilot web app
 
-The **Insights** section of **Customers** reads your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back.
+The insights further down the **Customers** dashboard read your sales and tells you things you would otherwise have to guess: who spends the most, who has not been in for a while, and how many customers come back.
 
 The most useful list is usually the regulars who have gone quiet. A short message to ten of those is worth more than an advert to a thousand strangers.
 
@@ -956,8 +969,7 @@ You do not need to understand accounting to use the parts that matter. These are
 - **Bills to pay** — everybody you owe, with due dates.
 - **Expenses** — what you spend, including recurring costs.
 - **Tax (VAT)** — the figures for your return.
-- **Accounts** — the list of categories money is filed under. Set up for you; change it only if you know why.
-- **Journal** — every entry the system has made. A record, not somewhere you normally type.
+- **Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**.
 
 > **Good to know.** Books is part of the Shop plan and above.
 
@@ -1005,7 +1017,7 @@ A correction after a lock is made in the current period instead, which is how ac
 
 *Questions in ordinary words, answered from your own numbers.* — SalePilot web app
 
-**Insights** lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way.
+The assistant button (bottom corner of every app) lets you ask about your own shop in ordinary words instead of hunting through reports. Try things like what sold best last week, which customers owe me the most, or how does this month compare with last month. Every answer is worked out from your own figures, so the same question always comes back the same way.
 
 It reads your shop's data to answer, so the answers are about your shop and not general advice. Every plan includes a monthly allowance of questions; the bigger plans include more.
 
@@ -1166,7 +1178,7 @@ A customer at a table can scan a code, read your menu on their own phone, and se
 
 Orders customers send in from their tables arrive in one list, oldest first, with the table, who sent it, what they asked for and any reward they have been promised.
 
-1. Open **Table orders** from the till menu. Keep it open during service — the count beside it is how many tables are waiting. *(web only)*
+1. Open **Orders** from the till menu and stay on the **Table orders** tab. Online-shop orders are on the **Online orders** tab beside it. Keep it open during service — the count beside it is how many tables are waiting. *(web only)*
 2. Read the order and choose **Accept onto Table 4**. Its lines go on that table's bill, joining a bill already open for that table rather than starting a second one.
 3. When they ask to pay, recall the bill as usual and settle it. The member and their reward are already on the sale.
 
@@ -1315,7 +1327,7 @@ A manager's approval PIN is not the same thing as a till PIN. If your managers h
 
 *The activity log, and when to read it.* — SalePilot web app, SalePilot for Android
 
-Open **Activity Log** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes. *(web only)*
+Open **Staff** → **Activity** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes. *(web only)*
 
 Open **Audit Trail** from your Profile for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes. *(android only)*
 
@@ -1402,7 +1414,7 @@ You also choose what the methods are called. If everybody in your area says one 
 
 Under **Notifications** you choose what you are told about — stock running low, a big sale, a payment received — and whether it comes as a push notification, an email, or only inside the app.
 
-The **Notifications** app holds everything that has been sent, so nothing is lost if you miss an alert.
+The bell at the top of every screen opens **Notifications**, which holds everything that has been sent, so nothing is lost if you miss an alert.
 
 > **Tip.** Turn off anything you have learned to ignore. A notification you dismiss without reading is training you to dismiss the one that mattered.
 
@@ -1414,7 +1426,7 @@ The **Notifications** app holds everything that has been sent, so nothing is los
 
 *Till, Shop and Branches — the ladder is about jobs, not limits.* — SalePilot web app, SalePilot for Android
 
-There are three plans, priced per shop per month. The current prices are on the **Plan & Billing** screen. *(web only)*
+There are three plans, priced per shop per month. The current prices are in **Settings** → **Plan & billing**. *(web only)*
 
 There are three plans, priced per shop per month. The current prices are on the **Manage Subscription** screen. *(android only)*
 
@@ -1430,7 +1442,7 @@ Paying for a year costs less than paying monthly. Every plan includes a monthly 
 
 *Choose a plan and pay by mobile money or card.* — SalePilot web app, SalePilot for Android
 
-1. Open **Plan & Billing**. *(web only)*
+1. Open **Settings** → **Plan & billing** (or tap the trial banner). *(web only)*
 2. Choose the plan you want and whether to pay monthly or yearly.
 3. Choose **Pay** and follow the checkout — mobile money or card.
 4. Once the payment clears, everything in that plan unlocks straight away.

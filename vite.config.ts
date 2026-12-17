@@ -15,26 +15,19 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
+          // Only group what is genuinely shared by every route. The old rule
+          // matched any path containing "react", which swept react-markdown,
+          // react-joyride, react-icons, react-leaflet… into one 500 KB chunk
+          // that every first visit downloaded, and created a circular chunk
+          // that dragged leaflet and jspdf into the entry as well. Everything
+          // else is left to Rollup, so it loads with the lazy route that uses it.
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
-                return 'react-vendor';
-              }
-              if (id.includes('firebase')) {
-                return 'firebase-vendor';
-              }
-              if (id.includes('leaflet') || id.includes('react-leaflet')) {
-                return 'map-vendor';
-              }
-              if (id.includes('recharts')) {
-                return 'chart-vendor';
-              }
-              if (id.includes('jspdf')) {
-                return 'pdf-vendor';
-              }
-              if (id.includes('@headlessui') || id.includes('react-icons') || id.includes('lucide-react')) {
-                return 'ui-vendor';
-              }
+            if (!id.includes('node_modules')) return;
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) {
+              return 'react-vendor';
+            }
+            if (/[\\/]node_modules[\\/](firebase|@firebase)[\\/]/.test(id)) {
+              return 'firebase-vendor';
             }
           }
         }

@@ -3,7 +3,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { ConfirmProvider } from './components/ui/useConfirm';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import TitleBar from './components/TitleBar';
-import LoadingSpinner from './components/LoadingSpinner';
+import { AppSkeleton, AuthSkeleton, LandingSkeleton, layoutForPath } from './components/ui/Skeleton';
 import ErrorBoundary from './components/ErrorBoundary';
 import SubscriptionRequiredHost from './components/SubscriptionRequiredHost';
 import TrialBanner from './components/TrialBanner';
@@ -73,6 +73,22 @@ const RootRoute: React.FC = () => (hasSession() ? <Dashboard /> : <LandingPage /
  * paths React Router keeps the first, so the public page was silently
  * shadowing the in-app one for everybody who was signed in.
  */
+/**
+ * The first paint while a route chunk downloads: the shape of the page that is
+ * coming (marketing, an auth card, or the app frame for that app) rather than
+ * a spinner on an empty screen.
+ */
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/auth/reset-password', '/auth/verify-email'];
+const PUBLIC_PATHS = ['/', '/pricing', '/about', '/privacy', '/terms', '/support'];
+const TopLevelSkeleton: React.FC = () => {
+    const path = window.location.pathname;
+    if (AUTH_PATHS.includes(path)) return hasSession() && path === '/register' ? <AppSkeleton layout="form" /> : <AuthSkeleton />;
+    if (path.startsWith('/order/')) return <AppSkeleton layout="tiles" />;
+    if (!hasSession() && PUBLIC_PATHS.includes(path)) return <LandingSkeleton />;
+    if (!hasSession()) return <AuthSkeleton />;
+    return <AppSkeleton layout={layoutForPath(path)} />;
+};
+
 const SupportRoute: React.FC = () => (hasSession() ? <Dashboard /> : <SupportPublicPage />);
 
 
@@ -110,7 +126,7 @@ export default function App() {
                       <LogoutModalProvider>
                       <AppSwitcherProvider>
                       <ErrorBoundary name="routes">
-                        <Suspense fallback={<div className="h-full w-full flex items-center justify-center"><LoadingSpinner /></div>}>
+                        <Suspense fallback={<TopLevelSkeleton />}>
                             <Routes>
                                 {/* Default route starts at Login/Dashboard */}
                                 <Route path="/privacy" element={<PrivacyPolicyPage />} />
@@ -159,11 +175,10 @@ export default function App() {
                                 <Route path="/crm/customers" element={<Dashboard />} />
                                 <Route path="/crm/whatsapp" element={<Dashboard />} />
                                 <Route path="/crm/loyalty" element={<Dashboard />} />
-                                <Route path="/crm/insights" element={<Dashboard />} />
+                                <Route path="/crm/insights" element={<Navigate to="/crm" replace />} />
 
                                 {/* Standalone Business Assistant app (AI Suite — own shell rendered by Dashboard) */}
-                                <Route path="/assistant" element={<Dashboard />} />
-                                <Route path="/assistant/chat" element={<Dashboard />} />
+                                <Route path="/assistant" element={<Navigate to="/dash" replace />} />
 
                                 {/* Standalone utility apps (own M3 shell rendered by Dashboard) */}
                                 <Route path="/audit" element={<Dashboard />} />
@@ -174,16 +189,18 @@ export default function App() {
                                 <Route path="/expenses" element={<Dashboard />} />
                                 {/* Customer quotations & invoices */}
                                 <Route path="/quotes" element={<Dashboard />} />
-                                <Route path="/po" element={<Dashboard />} />
-                                <Route path="/hustle" element={<Dashboard />} />
                                 <Route path="/config" element={<Dashboard />} />
 
                                 {/* Standalone Inventory Manager app (own shell: Dashboard / Inventory / Stock Takes / Alerts / Closing Report) */}
                                 <Route path="/inv" element={<Dashboard />} />
                                 <Route path="/inv/items" element={<Dashboard />} />
                                 <Route path="/inv/stock-takes" element={<Dashboard />} />
-                                <Route path="/inv/alerts" element={<Dashboard />} />
+                                <Route path="/inv/autopilot" element={<Dashboard />} />
                                 <Route path="/inv/closing-report" element={<Dashboard />} />
+                                <Route path="/inv/expiry" element={<Dashboard />} />
+                                <Route path="/inv/transfers" element={<Dashboard />} />
+                                <Route path="/inv/sizes" element={<Dashboard />} />
+                                <Route path="/inv/categories" element={<Dashboard />} />
 
                                 {/* Standalone User Manager app (own shell: Team / Roles) */}
                                 <Route path="/team" element={<Dashboard />} />
@@ -245,9 +262,6 @@ export default function App() {
                                 <Route path="/notifications" element={<Navigate to="/notify" replace />} />
                                 <Route path="/profile" element={<Navigate to="/account" replace />} />
                                 <Route path="/settings" element={<Navigate to="/config" replace />} />
-                                <Route path="/quick-view" element={<Navigate to="/assistant" replace />} />
-                                <Route path="/whatsapp/conversations" element={<Navigate to="/superadmin/whatsapp" replace />} />
-                                <Route path="/whatsapp/settings" element={<Navigate to="/superadmin/whatsapp-settings" replace />} />
 
                                 {/* Super Admin Routes */}
                                 <Route path="/superadmin" element={<Dashboard />} />
@@ -255,9 +269,9 @@ export default function App() {
                                 <Route path="/superadmin/notifications" element={<Dashboard />} />
                                 <Route path="/superadmin/subscriptions" element={<Dashboard />} />
                                 <Route path="/superadmin/catalog" element={<Dashboard />} />
-                                <Route path="/superadmin/campaigns" element={<Dashboard />} />
                                 <Route path="/superadmin/emails" element={<Dashboard />} />
                                 <Route path="/superadmin/feedback" element={<Dashboard />} />
+                                <Route path="/superadmin/usage" element={<Dashboard />} />
                                 <Route path="/superadmin/whatsapp" element={<Dashboard />} />
                                 <Route path="/superadmin/whatsapp-settings" element={<Dashboard />} />
                                 <Route path="/superadmin/downloads" element={<Dashboard />} />

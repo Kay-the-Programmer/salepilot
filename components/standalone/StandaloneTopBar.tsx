@@ -1,3 +1,4 @@
+import NotificationsButton from './NotificationsButton';
 import React from 'react';
 import { User } from '../../types';
 import { getCurrentUser } from '../../services/authService';
@@ -64,6 +65,7 @@ export const StandaloneTopBar: React.FC<StandaloneTopBarProps> = ({
             </div>
             <SidebarBrand label={label} className="sp-brand--bar" />
             <div className="sp-bar__side sp-bar__side--end">
+                <NotificationsButton variant="bar" className={iconBtn} />
                 {rightExtra}
                 <AppNavMenu items={navItems} onExit={onExit} onLogout={onLogout} triggerClassName={iconBtn} />
             </div>

@@ -99,7 +99,7 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
             {alerts > 0 && (
                 <div className="crm-spotlight" style={{ marginTop: 16 }}>
                     <div>
-                        <p className="crm-spotlight__label">Inventory needs attention</p>
+                        <p className="crm-spotlight__label">Stock needs attention</p>
                         <p className="crm-spotlight__text">{alerts} item{alerts === 1 ? '' : 's'} low or out of stock — restock to avoid missed sales.</p>
                     </div>
                     <button className="crm-spotlight__btn" type="button" aria-label="Manage inventory" onClick={onInventory}>

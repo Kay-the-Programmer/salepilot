@@ -1,5 +1,6 @@
 import React from 'react';
 import ListGridToggle from '../ui/ListGridToggle';
+import { ORDER_STATUSES } from './OrdersHeader';
 
 interface OrdersFilterBarProps {
     filterStatus: string;
@@ -22,7 +23,7 @@ const OrdersFilterBar: React.FC<OrdersFilterBarProps> = ({
 
             {/* Filter Tabs (Mobile Only) — soft rounded-lg chips, navy active */}
             <div className="md:hidden px-6 py-4 flex items-center gap-2 overflow-x-auto no-scrollbar bg-background">
-                {['all', 'pending', 'accepted', 'fulfilled', 'shipped', 'cancelled'].map(status => (
+                {ORDER_STATUSES.map(status => (
                     <button
                         key={status}
                         onClick={() => setFilterStatus(status)}

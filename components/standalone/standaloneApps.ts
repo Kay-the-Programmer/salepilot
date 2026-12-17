@@ -49,47 +49,81 @@ export type AppDef = {
      * owner (or a Super Admin) turns it on, and only then is it here.
      */
     optIn?: 'lodge';
+    /**
+     * Where the app shows in the launcher.
+     *  - 'home'   one of the few places a shop works in every day (big rows);
+     *  - 'inside' a part of a home place, listed as a link under its `parent`
+     *             rather than as an app of its own (Buy stock under Stock);
+     *  - 'owner'  setup and account, tucked into the Owner section.
+     * Search always finds every app, whatever its place.
+     */
+    place: 'home' | 'inside' | 'owner';
+    /** For place 'inside': the route of the home app it belongs to. */
+    parent?: string;
+    /** Short label used for an 'inside' link under its parent. */
+    shortName?: string;
+    /**
+     * Hidden from the launcher until the shop reaches the moment it needs it,
+     * so a brand-new shop starts with Till, Stock and Today only. See
+     * {@link isUnlocked}. Search and direct links still reach it.
+     */
+    unlock?: 'firstCustomer' | 'twoWeeksSelling';
+};
+
+/** What the shop has done so far — GET /onboarding/launcher. */
+export type LauncherProgress = {
+    customers: number;
+    firstSaleAt: string | null;
+    staff: number;
+    shops: number;
+};
+
+const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether an app's unlock moment has come. With no progress (still loading, or
+ * the request failed) everything is unlocked: hiding a shop's Books because a
+ * request failed would be far worse than showing a new shop one extra row.
+ */
+export const isUnlocked = (app: Pick<AppDef, 'unlock'>, progress?: LauncherProgress | null, now = Date.now()): boolean => {
+    if (!app.unlock || !progress) return true;
+    if (app.unlock === 'firstCustomer') return progress.customers > 0;
+    if (app.unlock === 'twoWeeksSelling') return !!progress.firstSaleAt && now - Date.parse(progress.firstSaleAt) >= TWO_WEEKS_MS;
+    return true;
 };
 
 export const STANDALONE_APPS: AppDef[] = [
-    { name: 'Super Admin', page: 'superadmin', route: 'superadmin', desc: 'Platform control centre', iconName: 'admin_panel_settings', requires: 'superadmin', group: 'Platform' },
-    { name: 'Till', page: 'pos', route: 'pos', desc: 'Sell and take payment', iconName: 'point_of_sale', requires: 'sales', group: 'Sell' },
-    { name: 'Sales Reports', page: 'dash', route: 'dash', desc: 'How the shop is doing', iconName: 'monitoring', requires: 'reports', group: 'Money' },
+    { place: 'home', name: 'Super Admin', page: 'superadmin', route: 'superadmin', desc: 'Platform control centre', iconName: 'admin_panel_settings', requires: 'superadmin', group: 'Platform' },
+    { place: 'home', name: 'Till', page: 'pos', route: 'pos', desc: 'Sell and take payment', iconName: 'point_of_sale', requires: 'sales', group: 'Sell' },
+    { place: 'home', name: 'Today', page: 'dash', route: 'dash', desc: 'Sales, profit and what to do next', iconName: 'monitoring', requires: 'reports', group: 'Money' },
     // Hustle POS is withheld from launch as a separate app — its keypad is the
     // POS's "Quick" mode. See HUSTLE_APP_ENABLED in utils/entitlements.
     // { name: 'Online Orders', page: 'orders', route: 'orders', desc: 'Orders customers placed online', iconName: 'shopping_bag', requires: 'orders', group: 'Sell' },
-    { name: 'Insights', page: 'assistant', route: 'assistant', desc: 'What your own figures say, checked', iconName: 'auto_awesome', requires: 'quick-view', module: MODULES.AI_ASSISTANT, group: 'Money' },
-    { name: 'Customers', page: 'crm', route: 'crm', desc: 'Customer list, loyalty and messages', iconName: 'diversity_3', requires: 'customers', group: 'Customers' },
-    // Marketing Suite is withheld from launch — see MARKETING_ENABLED in utils/entitlements.
-    { name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
+    { place: 'home', unlock: 'firstCustomer', name: 'Customers', page: 'crm', route: 'crm', desc: 'Customer list, loyalty and messages', iconName: 'diversity_3', requires: 'customers', group: 'Customers' },
+    { place: 'owner', name: 'My Shops', page: 'businesses', route: 'businesses', desc: 'Run all your shops from one place', iconName: 'domain', requires: 'businesses', group: 'Setup' },
     // Restaurants, bars and cafes only — see AppDef.mode.
-    { name: 'Menu', page: 'menu', route: 'menu', desc: 'Sections, dishes and drinks you sell', iconName: 'restaurant_menu', requires: 'menu', group: 'Sell', mode: 'hospitality' },
+    { place: 'home', name: 'Menu', page: 'menu', route: 'menu', desc: 'Sections, dishes and drinks you sell', iconName: 'restaurant_menu', requires: 'menu', group: 'Sell', mode: 'hospitality' },
     // Lodges and guesthouses. Deliberately NOT gated on `mode`: business_mode
     // holds one value, and a lodge with a restaurant is the ordinary case —
     // forcing a choice between the two would be wrong. Two gates instead, one
     // for each question: `optIn` is whether this shop runs Rooms at all (its
     // own switch, in Settings), and `module` is whether its plan includes the
     // booking layer. Both have to be yes.
-    { name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell', optIn: 'lodge' },
-    { name: 'Stock', page: 'inv', route: 'inv', desc: 'What you have, what is running low', iconName: 'inventory_2', requires: 'inventory', group: 'Stock' },
-    { name: 'Staff', page: 'team', route: 'team', desc: 'Who can use the shop and what they can do', iconName: 'manage_accounts', requires: 'users', group: 'Setup' },
-    { name: 'Buy Stock', page: 'procure', route: 'procure', desc: 'Suppliers and orders you place', iconName: 'shopping_cart_checkout', requires: 'suppliers', group: 'Stock' },
-    { name: 'Books', page: 'books', route: 'books', desc: 'Money in, money out and statements', iconName: 'account_balance', requires: 'accounting', group: 'Money' },
-    { name: 'Expenses', page: 'expenses', route: 'expenses', desc: 'Record what you spend for the shop', iconName: 'receipt_long', requires: 'expenses', group: 'Money' },
-    { name: 'Quotes & Invoices', page: 'sales-docs', route: 'quotes', desc: 'Price offers and bills for customers', iconName: 'description', requires: 'sales-docs', group: 'Sell' },
-    { name: 'Plan & Billing', page: 'subscription', route: 'subscription', desc: 'Your plan and payments', iconName: 'card_membership', requires: 'subscription', group: 'Setup' },
-    { name: 'Settings', page: 'config', route: 'config', desc: 'Shop details, till and receipts', iconName: 'settings', requires: 'settings', group: 'Setup' },
-    { name: 'Activity Log', page: 'audit', route: 'audit', desc: 'Who did what, and when', iconName: 'manage_search', requires: 'audit-trail', group: 'Setup' },
-    { name: 'Notifications', page: 'notify', route: 'notify', desc: 'Alerts and messages', iconName: 'notifications', requires: 'notifications', group: 'Setup' },
-    { name: 'My Account', page: 'account', route: 'account', desc: 'Your name, password and preferences', iconName: 'account_circle', requires: 'profile', group: 'Setup' },
+    { place: 'home', name: 'Rooms', page: 'lodge', route: 'lodge', desc: 'Rooms, bookings and what they earn', iconName: 'hotel', requires: 'lodge', module: MODULES.LODGE, group: 'Sell', optIn: 'lodge' },
+    { place: 'home', name: 'Stock', page: 'inv', route: 'inv', desc: 'What you have, what is running low', iconName: 'inventory_2', requires: 'inventory', group: 'Stock' },
+    { place: 'owner', name: 'Staff', page: 'team', route: 'team', desc: 'Who can use the shop and what they can do', iconName: 'manage_accounts', requires: 'users', group: 'Setup' },
+    { place: 'inside', parent: 'inv', shortName: 'Buy stock', name: 'Buy Stock', page: 'procure', route: 'procure', desc: 'Suppliers and orders you place', iconName: 'shopping_cart_checkout', requires: 'suppliers', group: 'Stock' },
+    { place: 'home', unlock: 'twoWeeksSelling', name: 'Books', page: 'books', route: 'books', desc: 'Money in, money out and statements', iconName: 'account_balance', requires: 'accounting', group: 'Money' },
+    { place: 'inside', parent: 'dash', shortName: 'Spent money', name: 'Expenses', page: 'expenses', route: 'expenses', desc: 'Record what you spend for the shop', iconName: 'receipt_long', requires: 'expenses', group: 'Money' },
+    { place: 'inside', parent: 'pos', shortName: 'Quotes & invoices', name: 'Quotes & Invoices', page: 'sales-docs', route: 'quotes', desc: 'Price offers and bills for customers', iconName: 'description', requires: 'sales-docs', group: 'Sell' },
+    { place: 'owner', name: 'Settings', page: 'config', route: 'config', desc: 'Shop details, till and receipts', iconName: 'settings', requires: 'settings', group: 'Setup' },
+    { place: 'owner', name: 'My Account', page: 'account', route: 'account', desc: 'Your name, password and preferences', iconName: 'account_circle', requires: 'profile', group: 'Setup' },
     // Every role can read the guide, so it is gated on the page every role has.
-    { name: 'User Guide', page: 'user-guide', route: 'user-guide', desc: 'How to use every part of SalePilot', iconName: 'menu_book', requires: 'user-guide', group: 'Setup' },
+    { place: 'owner', name: 'Help & Guide', page: 'user-guide', route: 'user-guide', desc: 'How to use every part of SalePilot', iconName: 'menu_book', requires: 'user-guide', group: 'Setup' },
     // Gated on 'profile' so every role can fetch the till installer, not just owners.
-    { name: 'Desktop App', page: 'downloads', route: 'downloads', desc: 'Install the till on Windows', iconName: 'download', requires: 'profile', group: 'Setup' },
     // Was a button fixed to the corner of every screen, where it covered the
     // till's Pay button and inventory's Add. Gated on 'profile' so anyone
     // signed in can report a problem — a cashier hits more of them than an owner.
-    { name: 'Feedback', page: 'feedback', route: 'feedback', desc: 'Report a bug or send us an idea', iconName: 'chat', requires: 'profile', group: 'Setup' },
 ];
 
 /** Pages the role is entitled to — mirrors Dashboard's `posAllowedPages`. */

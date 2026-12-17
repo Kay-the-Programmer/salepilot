@@ -167,16 +167,13 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
             <div className="crm-pagehead closing-report-head" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span style={{ display: 'inline-flex', padding: '3px 8px', borderRadius: 999, background: 'var(--c-primary-fixed)', color: 'var(--c-on-primary-fixed)', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                            Valuation & Audit
-                        </span>
                         <span style={{ fontSize: 12, color: 'var(--c-outline)' }}>
                             As of {formattedDate}, {formattedTime}
                         </span>
                     </div>
-                    <h2 className="crm-pagehead__title">Closing Stock Report</h2>
+                    <h2 className="crm-pagehead__title">Closing stock</h2>
                     <p className="crm-pagehead__sub">
-                        End-of-period inventory valuation, balance sheet asset totals, and physical audit breakdown.
+                        What your stock is worth today: at cost, at selling price, and by category. Print or export it for your accountant.
                     </p>
                 </div>
 
@@ -224,17 +221,14 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                         <span className="inv-metric__icon inv-metric__icon--p">
                             <Icon name="account_balance_wallet" size={24} />
                         </span>
-                        <span className="inv-metric__chip inv-metric__chip--p">
-                            Balance Sheet Asset
-                        </span>
                     </div>
                     <div>
-                        <p className="inv-metric__label">Closing Stock Value (at Cost)</p>
+                        <p className="inv-metric__label">Worth at cost</p>
                         <p className="inv-metric__value" style={{ color: 'var(--c-primary)' }}>
                             {formatMoney(summary.totalCostValue, storeSettings)}
                         </p>
                         <p className="inv-metric__sub">
-                            Total inventory capital tied up on shelves
+                            Money tied up on your shelves
                         </p>
                     </div>
                 </div>
@@ -245,17 +239,14 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                         <span className="inv-metric__icon inv-metric__icon--s">
                             <Icon name="storefront" size={24} />
                         </span>
-                        <span className="inv-metric__chip inv-metric__chip--s">
-                            Expected Sales
-                        </span>
                     </div>
                     <div>
-                        <p className="inv-metric__label">Expected Retail Turnover</p>
+                        <p className="inv-metric__label">Worth at selling price</p>
                         <p className="inv-metric__value">
                             {formatMoney(summary.totalRetailValue, storeSettings)}
                         </p>
                         <p className="inv-metric__sub">
-                            Gross turnover if all stock sells at list price
+                            If everything sells at today’s prices
                         </p>
                     </div>
                 </div>
@@ -271,7 +262,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                         </span>
                     </div>
                     <div>
-                        <p className="inv-metric__label">Potential Gross Profit</p>
+                        <p className="inv-metric__label">Profit still on the shelf</p>
                         <p className="inv-metric__value" style={{ color: '#2e7d32' }}>
                             {formatMoney(summary.potentialProfit, storeSettings)}
                         </p>
@@ -326,7 +317,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                     >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                             <Icon name="pie_chart" size={20} />
-                            <h3 className="crm-panel__title" style={{ margin: 0 }}>Category Valuation Breakdown</h3>
+                            <h3 className="crm-panel__title" style={{ margin: 0 }}>By category</h3>
                             <span style={{ fontSize: 12, color: 'var(--c-outline)' }}>
                                 ({summary.categories.length} categories)
                             </span>
@@ -353,7 +344,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                                             <th style={{ textAlign: 'right' }}>Cost Value</th>
                                             <th style={{ textAlign: 'right' }}>Retail Value</th>
                                             <th style={{ textAlign: 'right' }}>Margin</th>
-                                            <th style={{ textAlign: 'right' }}>Share of Stock</th>
+                                            <th style={{ textAlign: 'right' }}>Share</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -449,7 +440,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                             onChange={e => setHideZeroStock(e.target.checked)}
                             style={{ accentColor: 'var(--c-primary)' }}
                         />
-                        Hide 0 Stock
+                        Hide empty
                     </label>
 
                     {/* Active count badge */}
@@ -463,9 +454,9 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
             <div className="crm-panel closing-table-panel">
                 <div className="crm-panel__head" style={{ borderBottom: '1px solid var(--c-outline-variant)' }}>
                     <div>
-                        <h3 className="crm-panel__title" style={{ margin: 0 }}>Itemized Inventory Valuation</h3>
+                        <h3 className="crm-panel__title" style={{ margin: 0 }}>Every product</h3>
                         <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--c-on-surface-variant)' }}>
-                            Click column headers to sort by Product, Cost Value, Stock Units, or Margin
+                            Tap a column to sort.
                         </p>
                     </div>
                 </div>

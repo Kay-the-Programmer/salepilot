@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Icon } from '../crm/CrmBits';
+import { getOrderLists } from '../../services/orderListsService';
 import { Supplier, Product, Category, PurchaseOrder, SupplierInvoice, StoreSettings, User } from '../../types';
 import { ProcureShell, ProcSection } from './ProcureShell';
 import ProcureDashboard from './ProcureDashboard';
@@ -48,6 +50,14 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
     // assigns a supplier there — the backend requires one, so we never save
     // a supplier-less PO directly.
     const [listDraftPo, setListDraftPo] = useState<PurchaseOrder | null>(null);
+    // Order Lists left the menu (Buy stock works out what to order, New order
+    // takes anything by hand). Shops that already saved lists keep a way in.
+    const [savedLists, setSavedLists] = useState(0);
+    useEffect(() => {
+        let live = true;
+        getOrderLists().then(l => { if (live) setSavedLists(Array.isArray(l) ? l.length : 0); }).catch(() => {});
+        return () => { live = false; };
+    }, []);
     // `auto_reorder` used to be an add-on. Every tier includes it now, so
     // there is nothing to check and nothing to sell.
 
@@ -115,6 +125,17 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
         );
     } else {
         content = (
+            <>
+            {savedLists > 0 && (
+                <div className="crm-main" style={{ paddingBottom: 0 }}>
+                    <button type="button" className="crm-card crm-card--pad" onClick={() => onNavigate('lists')}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', border: 0, color: 'inherit', font: 'inherit' }}>
+                        <Icon name="checklist" size={22} />
+                        <span style={{ flex: 1 }}>You have {savedLists} saved order {savedLists === 1 ? 'list' : 'lists'}. Open {savedLists === 1 ? 'it' : 'them'}</span>
+                        <Icon name="chevron_right" size={22} />
+                    </button>
+                </div>
+            )}
             <ProcureDashboard
                 overview={overview}
                 storeSettings={storeSettings}
@@ -124,6 +145,7 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
                 onViewOrders={() => onNavigate('orders')}
                 onAutoReorder={autoReorder}
             />
+            </>
         );
     }
 

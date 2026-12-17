@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StoreSettings, WhatsAppConversation, WhatsAppMessage } from '../../types';
 import { Icon, Avatar } from './CrmBits';
-import { timeAgo, parseApiDate } from './crmModel';
+import { parseApiDate } from './crmModel';
 import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
 
 interface CrmInboxProps {
@@ -16,17 +16,70 @@ interface CrmInboxProps {
     onConnect?: () => void;
 }
 
-const clock = (iso?: string) => {
+const DAY = 86400000;
+
+const clock = (iso?: string | null) => {
     const d = parseApiDate(iso);
     return d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 };
 
+/** WhatsApp's own chat-list stamp: time today, "Yesterday", then the date. */
+const listStamp = (iso?: string | null) => {
+    const d = parseApiDate(iso);
+    if (!d) return '';
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const at = new Date(d); at.setHours(0, 0, 0, 0);
+    const days = Math.round((today.getTime() - at.getTime()) / DAY);
+    if (days <= 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return d.toLocaleDateString([], { weekday: 'short' });
+    return d.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' });
+};
+
+/** The divider WhatsApp puts above the first message of each day. */
+const dayLabel = (iso?: string | null) => {
+    const d = parseApiDate(iso);
+    if (!d) return '';
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const at = new Date(d); at.setHours(0, 0, 0, 0);
+    const days = Math.round((today.getTime() - at.getTime()) / DAY);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return d.toLocaleDateString([], { weekday: 'long' });
+    return d.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+/** Hours left in WhatsApp's 24h service window, or null when it is shut. */
+const windowHoursLeft = (lastInboundAt?: string | null): number | null => {
+    const d = parseApiDate(lastInboundAt);
+    if (!d) return null;
+    const left = (d.getTime() + DAY - Date.now()) / 3600000;
+    return left > 0 ? left : null;
+};
+
+/** The tick a sent message wears, exactly as WhatsApp reads it. */
+const Ticks: React.FC<{ status?: WhatsAppMessage['status'] }> = ({ status }) => {
+    if (status === 'failed') return <Icon name="error" size={14} fill={1} />;
+    if (status === 'read') return <Icon name="done_all" size={15} />;
+    if (status === 'delivered') return <Icon name="done_all" size={15} />;
+    return <Icon name="check" size={15} />;
+};
+
 /**
- * Two-way WhatsApp inbox living inside the CRM. Mirrors the support-desk
- * ChatWindow/ConversationList, but rebuilt on the CRM design system and wired to
- * the store-scoped {@link whatsappService}. Conversations poll every 10s; the
- * open thread every 4s, so inbound replies (delivered by the backend webhook)
- * surface without a manual refresh.
+ * Two-way WhatsApp inbox living inside the CRM — laid out the way WhatsApp
+ * itself is, because every shopkeeper already knows that screen: chat list on
+ * the left with the last line and an unread badge, a patterned thread on the
+ * right with day dividers, green outgoing bubbles with tails, and ticks that
+ * mean what they mean in WhatsApp.
+ *
+ * Two things the real app cannot show, and a shop needs:
+ *   • a failed message stays in the thread, in red, with Meta's reason and a
+ *     Retry — the old inbox dropped it and left a toast behind;
+ *   • the 24-hour service window is on screen as a countdown, because a
+ *     free-form reply sent after it is accepted by Meta and never delivered.
+ *
+ * Conversations poll every 10s; the open thread every 4s, so inbound replies
+ * (delivered by the backend webhook) surface without a manual refresh.
  */
 export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpgrade, onNotify, embedded, onConnect }) => {
     const ready = !!status?.entitled && !!status?.configured && !!status?.enabled;
@@ -40,16 +93,23 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
     const [loadingMsgs, setLoadingMsgs] = useState(false);
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
+    const threadRef = useRef<HTMLDivElement>(null);
     const endRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
 
     // ── Conversation polling ──────────────────────────────────────────────────
+    const loadConversations = useCallback(async () => {
+        const data = await whatsappService.getConversations();
+        return Array.isArray(data) ? data : [];
+    }, []);
+
     useEffect(() => {
         if (!ready) { setLoadingConvos(false); return; }
         let active = true;
         const load = async () => {
             try {
-                const data = await whatsappService.getConversations();
-                if (active) setConversations(Array.isArray(data) ? data : []);
+                const data = await loadConversations();
+                if (active) setConversations(data);
             } catch {
                 /* transient — keep last good list */
             } finally {
@@ -59,7 +119,7 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         load();
         const t = setInterval(load, 10000);
         return () => { active = false; clearInterval(t); };
-    }, [ready]);
+    }, [ready, loadConversations]);
 
     // ── Message polling for the open thread ───────────────────────────────────
     useEffect(() => {
@@ -81,7 +141,12 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         return () => { active = false; clearInterval(t); };
     }, [ready, selectedId]);
 
-    useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+    // Jump to the newest message, as a chat app does.
+    useEffect(() => {
+        const el = threadRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+        else endRef.current?.scrollIntoView();
+    }, [messages, selectedId]);
 
     const selected = useMemo(() => conversations.find(c => c.id === selectedId) || null, [conversations, selectedId]);
 
@@ -89,12 +154,29 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         const q = search.trim().toLowerCase();
         if (!q) return conversations;
         return conversations.filter(c =>
-            (c.customer_name?.toLowerCase().includes(q)) || c.customer_phone?.toLowerCase().includes(q));
+            c.customer_name?.toLowerCase().includes(q)
+            || c.customer_phone?.toLowerCase().includes(q)
+            || c.last_message?.toLowerCase().includes(q));
     }, [conversations, search]);
 
-    const handleSend = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const content = draft.trim();
+    // Day dividers, computed once per thread render.
+    const dated = useMemo(() => {
+        let previous = '';
+        return messages.map(m => {
+            const label = dayLabel(m.created_at);
+            const first = label !== previous;
+            previous = label;
+            return { message: m, dayLabel: first ? label : null };
+        });
+    }, [messages]);
+
+    const hoursLeft = windowHoursLeft(selected?.last_inbound_at);
+    // The window is only a worry once the customer has written at least once;
+    // a thread we opened ourselves is a first contact, not a late reply.
+    const windowShut = !!selected?.last_inbound_at && hoursLeft === null;
+
+    const send = async (text: string) => {
+        const content = text.trim();
         if (!content || !selectedId || sending) return;
         setSending(true);
         // Optimistic echo so the reply appears instantly.
@@ -115,13 +197,27 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
             await whatsappService.reply({ conversationId: selectedId, content });
             const data = await whatsappService.getMessages(selectedId);
             setMessages(Array.isArray(data) ? data : []);
+            loadConversations().then(setConversations).catch(() => { /* list refreshes on its own */ });
         } catch (err: any) {
-            setMessages(prev => prev.filter(m => m.id !== optimistic.id));
-            setDraft(content);
+            // The server files the rejected message as failed, so re-reading
+            // the thread shows it in place with Meta's reason attached.
+            try {
+                const data = await whatsappService.getMessages(selectedId);
+                setMessages(Array.isArray(data) ? data : []);
+            } catch {
+                setMessages(prev => prev.filter(m => m.id !== optimistic.id));
+            }
             onNotify(err?.message || 'Could not send the WhatsApp message.');
         } finally {
             setSending(false);
+            inputRef.current?.focus();
         }
+    };
+
+    const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); void send(draft); };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(draft); }
     };
 
     // ── Gated / empty states ──────────────────────────────────────────────────
@@ -166,18 +262,29 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         );
     } else {
         body = (
-            <div className={`crm-inbox${selectedId ? ' crm-inbox--chatting' : ''}`}>
-                {/* Conversation list */}
+            <div className={`crm-inbox crm-wachat${selectedId ? ' crm-inbox--chatting' : ''}`}>
+                {/* ── Chat list ─────────────────────────────────────────────── */}
                 <aside className="crm-inbox__list">
+                    <div className="crm-wachat__listhead">
+                        <span className="crm-wachat__listtitle">Chats</span>
+                        {status?.displayPhoneNumber && (
+                            <span className="crm-wachat__listnum" title="Your WhatsApp Business number">{status.displayPhoneNumber}</span>
+                        )}
+                    </div>
                     <div className="crm-inbox__search">
                         <Icon name="search" size={20} />
                         <input
                             type="text"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            placeholder="Search chats"
+                            placeholder="Search or start a new chat"
                             aria-label="Search conversations"
                         />
+                        {search && (
+                            <button type="button" className="crm-wachat__clear" aria-label="Clear search" onClick={() => setSearch('')}>
+                                <Icon name="close" size={18} />
+                            </button>
+                        )}
                     </div>
                     <div className="crm-inbox__convos">
                         {loadingConvos ? (
@@ -186,35 +293,50 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
                             <div className="crm-inbox__hint">
                                 {search ? 'No chats match your search.' : 'No conversations yet. Messages from customers will show up here.'}
                             </div>
-                        ) : filtered.map(c => (
-                            <button
-                                key={c.id}
-                                type="button"
-                                className={`crm-inbox__convo${selectedId === c.id ? ' is-active' : ''}`}
-                                onClick={() => setSelectedId(c.id)}
-                            >
-                                <Avatar name={c.customer_name || c.customer_phone} size={44} />
-                                <span className="crm-inbox__convo-main">
-                                    <span className="crm-inbox__convo-top">
-                                        <span className="crm-inbox__convo-name">{c.customer_name || c.customer_phone}</span>
-                                        <span className="crm-inbox__convo-time">{clock(c.last_message_at)}</span>
+                        ) : filtered.map(c => {
+                            const unread = c.unread_count ?? c.unreadCount ?? 0;
+                            return (
+                                <button
+                                    key={c.id}
+                                    type="button"
+                                    className={`crm-inbox__convo${selectedId === c.id ? ' is-active' : ''}`}
+                                    onClick={() => setSelectedId(c.id)}
+                                >
+                                    <Avatar name={c.customer_name || c.customer_phone} size={46} />
+                                    <span className="crm-inbox__convo-main">
+                                        <span className="crm-inbox__convo-top">
+                                            <span className="crm-inbox__convo-name">{c.customer_name || c.customer_phone}</span>
+                                            <span className={`crm-inbox__convo-time${unread > 0 ? ' is-unread' : ''}`}>{listStamp(c.last_message_at)}</span>
+                                        </span>
+                                        <span className="crm-inbox__convo-sub">
+                                            <span className="crm-wachat__preview">
+                                                {c.last_direction === 'outbound' && (
+                                                    <span className={`crm-wachat__previewtick crm-wachat__tick--${c.last_status || 'sent'}`}>
+                                                        <Ticks status={c.last_status || 'sent'} />
+                                                    </span>
+                                                )}
+                                                {c.last_message || c.customer_phone}
+                                            </span>
+                                            {unread > 0
+                                                ? <span className="crm-wachat__badge">{unread > 99 ? '99+' : unread}</span>
+                                                : c.status === 'active' && <span className="crm-inbox__dot" aria-label="Active" />}
+                                        </span>
                                     </span>
-                                    <span className="crm-inbox__convo-sub">
-                                        <span>{c.customer_phone}</span>
-                                        {c.status === 'active' && <span className="crm-inbox__dot" aria-label="Active" />}
-                                    </span>
-                                </span>
-                            </button>
-                        ))}
+                                </button>
+                            );
+                        })}
                     </div>
                 </aside>
 
-                {/* Chat thread */}
+                {/* ── Thread ────────────────────────────────────────────────── */}
                 <section className="crm-inbox__chat">
                     {!selected ? (
                         <div className="crm-inbox__placeholder">
                             <span className="crm-inbox__placeholder-icon"><Icon name="forum" size={32} fill={1} /></span>
-                            <p>Select a conversation to start chatting</p>
+                            <p>Select a chat to read it and reply</p>
+                            <p className="crm-wachat__placeholder-sub">
+                                Your customers' WhatsApp messages land here. Replies go out from your business number.
+                            </p>
                         </div>
                     ) : (
                         <>
@@ -227,43 +349,84 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
                                     <span className="crm-inbox__chat-name">{selected.customer_name || selected.customer_phone}</span>
                                     <span className="crm-inbox__chat-sub">
                                         {selected.customer_phone}
-                                        {selected.last_message_at && ` · ${timeAgo(selected.last_message_at)}`}
+                                        {selected.last_inbound_at && ` · last wrote ${listStamp(selected.last_inbound_at)}`}
                                     </span>
                                 </div>
                                 <span className="crm-inbox__chip"><Icon name="chat" size={14} fill={1} /> WhatsApp</span>
                             </header>
 
-                            <div className="crm-inbox__thread">
+                            <div className="crm-wachat__thread crm-inbox__thread" ref={threadRef}>
                                 {loadingMsgs && messages.length === 0 ? (
                                     <div className="crm-inbox__hint">Loading messages…</div>
                                 ) : messages.length === 0 ? (
-                                    <div className="crm-inbox__hint">No messages in this conversation yet.</div>
-                                ) : messages.map(m => (
-                                    <div key={m.id} className={`crm-bubble crm-bubble--${m.direction}`}>
-                                        <p className="crm-bubble__text">{m.content}</p>
-                                        <span className="crm-bubble__meta">
-                                            {m.is_ai_generated && <><Icon name="auto_awesome" size={12} fill={1} /> AI · </>}
-                                            {clock(m.created_at)}
-                                            {m.direction === 'outbound' && (
-                                                <Icon name={m.status === 'read' ? 'done_all' : m.status === 'failed' ? 'error' : 'check'} size={14} />
+                                    <div className="crm-inbox__hint">No messages in this chat yet. Say hello.</div>
+                                ) : dated.map(({ message: m, dayLabel: label }) => (
+                                    <React.Fragment key={m.id}>
+                                        {label && <div className="crm-wachat__day"><span>{label}</span></div>}
+                                        <div className={`crm-bubble crm-bubble--${m.direction}${m.status === 'failed' ? ' crm-bubble--failed' : ''}`}>
+                                            <p className="crm-bubble__text">{m.content}</p>
+                                            {m.direction === 'outbound' && m.status === 'failed' && (
+                                                <p className="crm-bubble__error">
+                                                    <Icon name="error" size={14} fill={1} />
+                                                    <span>{m.error_message || 'Not delivered.'}</span>
+                                                </p>
                                             )}
-                                        </span>
-                                    </div>
+                                            <span className="crm-bubble__meta">
+                                                {m.is_ai_generated && <><Icon name="auto_awesome" size={12} fill={1} /> AI · </>}
+                                                {clock(m.created_at)}
+                                                {m.direction === 'outbound' && (
+                                                    <span className={`crm-wachat__tick crm-wachat__tick--${m.status || 'sent'}`}>
+                                                        <Ticks status={m.status} />
+                                                    </span>
+                                                )}
+                                            </span>
+                                            {m.direction === 'outbound' && m.status === 'failed' && (
+                                                <button
+                                                    type="button"
+                                                    className="crm-bubble__retry"
+                                                    onClick={() => void send(m.content)}
+                                                    disabled={sending}
+                                                >
+                                                    <Icon name="refresh" size={14} /> Try again
+                                                </button>
+                                            )}
+                                        </div>
+                                    </React.Fragment>
                                 ))}
                                 <div ref={endRef} />
                             </div>
 
-                            <form className="crm-inbox__composer" onSubmit={handleSend}>
-                                <input
-                                    type="text"
+                            {/* WhatsApp only delivers a free-form reply within 24h of the
+                                customer's last message; after that Meta accepts the send
+                                and never delivers it, so say so before they type. */}
+                            {windowShut ? (
+                                <div className="crm-wachat__window crm-wachat__window--shut">
+                                    <Icon name="schedule" size={16} fill={1} />
+                                    <span>
+                                        It's been over 24 hours since {selected.customer_name?.split(' ')[0] || 'this customer'} last wrote.
+                                        WhatsApp only delivers a plain reply inside that window — use an approved template from Campaigns, or wait for their next message.
+                                    </span>
+                                </div>
+                            ) : hoursLeft !== null && hoursLeft < 4 ? (
+                                <div className="crm-wachat__window">
+                                    <Icon name="schedule" size={16} />
+                                    <span>{hoursLeft < 1 ? 'Less than an hour' : `About ${Math.round(hoursLeft)} hours`} left to reply freely.</span>
+                                </div>
+                            ) : null}
+
+                            <form className="crm-inbox__composer crm-wachat__composer" onSubmit={handleSubmit}>
+                                <textarea
+                                    ref={inputRef}
                                     value={draft}
+                                    rows={1}
                                     onChange={e => setDraft(e.target.value)}
-                                    placeholder="Type a reply…"
+                                    onKeyDown={handleKeyDown}
+                                    placeholder="Type a message"
                                     aria-label="Reply"
                                     disabled={sending}
                                 />
                                 <button type="submit" className="crm-inbox__send" disabled={sending || !draft.trim()} aria-label="Send reply">
-                                    <Icon name="send" size={20} fill={1} />
+                                    <Icon name={sending ? 'hourglass_top' : 'send'} size={20} fill={1} />
                                 </button>
                             </form>
                         </>

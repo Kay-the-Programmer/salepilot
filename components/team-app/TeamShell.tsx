@@ -2,7 +2,7 @@ import React from 'react';
 import { User } from '../../types';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type TeamSection = 'members' | 'roles';
+export type TeamSection = 'members' | 'roles' | 'activity';
 
 interface TeamShellProps {
     active: TeamSection;
@@ -10,22 +10,25 @@ interface TeamShellProps {
     onNavigate: (section: TeamSection) => void;
     onExit: () => void;
     onLogout: () => void;
+    /** Owners see who did what next to who can do what. */
+    showActivity?: boolean;
     children: React.ReactNode;
 }
 
 const NAV: AppShellNavItem<TeamSection>[] = [
-    { id: 'members', label: 'Team', icon: 'groups' },
+    { id: 'members', label: 'Staff', icon: 'groups' },
     { id: 'roles', label: 'Roles', icon: 'shield_person' },
+    { id: 'activity', label: 'Activity', icon: 'manage_search' },
 ];
 
 /** Standalone User Manager frame. */
-export const TeamShell: React.FC<TeamShellProps> = ({ active, user, onNavigate, onExit, onLogout, children }) => (
+export const TeamShell: React.FC<TeamShellProps> = ({ active, user, onNavigate, onExit, onLogout, showActivity = false, children }) => (
     <AppShell
         user={user}
         route="team"
-        navLabel="User manager navigation"
-        brandLabel="User Manager"
-        nav={NAV}
+        navLabel="Staff navigation"
+        brandLabel="Staff"
+        nav={showActivity ? NAV : NAV.filter(n => n.id !== 'activity')}
         active={active}
         onNavigate={onNavigate}
         onExit={onExit}

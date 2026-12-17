@@ -24,15 +24,17 @@ import { takePendingNewProduct } from '../utils/pendingProduct';
 import CategoryDetailView from '../components/products/CategoryDetailView';
 import { api } from '../services/api';
 import Pagination from '../components/ui/Pagination';
-import InventoryHeader from '../components/inventory/InventoryHeader';
-import InventoryMobileShell from '../components/inventory/InventoryMobileShell';
+import InventoryActionsSheet from '../components/inventory/InventoryActionsSheet';
+import InventoryMobileShell, { buildInventoryActions } from '../components/inventory/InventoryMobileShell';
+import InventoryViewTabs, { InventoryView } from '../components/inventory/InventoryViewTabs';
+import { ExpiryScreen, VariantsScreen } from '../components/inventory-app/InventoryDepth';
 import InventoryEmptyState from '../components/inventory/InventoryEmptyState';
 import InventoryOnboardingHelpers from '../components/inventory/InventoryOnboardingHelpers';
 
 
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../components/UnifiedScannerModal'));
-import LoadingSpinner from '../components/LoadingSpinner';
+import { Sk, StatsSkeleton, ListSkeleton } from '../components/ui/Skeleton';
 
 import { barcodeService } from '../services/barcodeService';
 import BarcodeLookupModal from '../components/BarcodeLookupModal';
@@ -70,6 +72,9 @@ interface InventoryPageProps {
     onRefreshCatalog?: () => void | Promise<void>;
     /** Reload everything (orders included) after a reorder is placed. */
     onRefreshData?: () => void;
+    /** Which of the section's views is showing; the route owns it when given. */
+    view?: InventoryView;
+    onViewChange?: (view: InventoryView) => void;
 }
 
 const InventoryPage: React.FC<InventoryPageProps> = ({
@@ -96,6 +101,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     embedded = false,
     onRefreshCatalog,
     onRefreshData,
+    view: viewProp,
+    onViewChange,
 }) => {
     const { showToast } = useToast();
     const [importOpen, setImportOpen] = useState(false);
@@ -118,7 +125,23 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
 
     // Category Management State
-    const [activeTab, setActiveTab] = useState<'products' | 'categories'>('products');
+    const [activeTab, setActiveTabState] = useState<'products' | 'categories'>(viewProp === 'categories' ? 'categories' : 'products');
+    const view: InventoryView = viewProp ?? activeTab;
+    const isDepthView = view === 'sizes' || view === 'expiry';
+    // Sizes / Expiry are tabs once any product uses them; until then, under "More".
+    const viewsInUse = useMemo(() => ({
+        sizes: products.some(p => !!p.variantGroupId),
+        expiry: products.some(p => !!p.tracksExpiry),
+    }), [products]);
+    useEffect(() => {
+        if (viewProp === 'products' || viewProp === 'categories') setActiveTabState(viewProp);
+    }, [viewProp]);
+    // Every view change goes through the route when the page is hosted by the
+    // Stock app, so Back and a shared link land on the same view.
+    const setActiveTab = (v: InventoryView) => {
+        if (onViewChange) onViewChange(v);
+        else if (v === 'products' || v === 'categories') setActiveTabState(v);
+    };
 
     // Analytics for tab change
     useEffect(() => {
@@ -126,8 +149,9 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     }, [activeTab]);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
-    const [showFilters, setShowFilters] = useState(false);
+    // One view: a list. The grid toggle was a choice nobody needed to make.
+    const viewMode = 'list' as const;
+    const [actionsOpen, setActionsOpen] = useState(false);
 
     const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
     const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -773,8 +797,15 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     // The edit form still takes the full width. 1280px, not 1024: the app's own
     // side rail takes ~256px, and below this the product page gets too narrow
     // for its stat grid.
-    const isWide = useMediaQuery('(min-width: 1280px)');
-    const isSplit = isWide && activeTab === 'products' && !!selectedProductId && !isEditingProduct;
+    const isDesktop = useMediaQuery('(min-width: 768px)');
+    const depthScreen = view === 'sizes'
+        ? <VariantsScreen products={products} categories={categories} storeSettings={storeSettings} canManage={canManageProducts} notify={m => showToast(m, 'success')} onChanged={onRefreshData} />
+        : view === 'expiry'
+            ? <ExpiryScreen products={products} storeSettings={storeSettings} canManage={canManageProducts} notify={m => showToast(m, 'success')} onChanged={onRefreshData} />
+            : null;
+    // A product opens full width. The list-beside-detail split squeezed the
+    // detail into ~600px on a laptop, stacking the name one letter per line.
+    const isSplit = false;
 
     /**
      * The categories list, built once and rendered in two places — the desktop
@@ -798,7 +829,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     );
 
     return (
-        <div className="h-[100dvh] w-full bg-background flex flex-col overflow-hidden relative selection:bg-primary/30">
+        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col overflow-hidden relative selection:bg-primary/30`}>
             {/* Skip to content link for accessibility */}
             <a
                 href="#inventory-content"
@@ -809,26 +840,17 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             {/* Desktop toolbar — flat Velocity structural header.
                 Arrangement: section tabs · flexible search · action cluster.
                 (Mobile uses InventoryMobileShell, so this is desktop-only.) */}
-            <header className={`${isEditingProduct ? 'hidden' : 'hidden md:flex'} items-center gap-4 h-16 px-4 lg:px-6 border-b border-brand-border bg-surface shrink-0 z-50`}>
-                {/* Section tabs — segmented control (navy = active) */}
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-variant shrink-0" role="tablist" aria-label="Inventory section">
-                    {(['products', 'categories'] as const).map((tab) => (
-                        <button
-                            key={tab}
-                            role="tab"
-                            aria-selected={activeTab === tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={`px-4 h-9 rounded-md text-sm font-bold capitalize transition-colors ${activeTab === tab ? 'bg-surface text-primary shadow-sm' : 'text-brand-text-muted hover:text-brand-text'}`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
+            {/* The section's views on their own thin row, so the toolbar below keeps room for search. */}
+            <div className={`${isEditingProduct || (selectedItem && !isDepthView) ? 'hidden' : 'hidden md:block'} px-4 lg:px-6 bg-surface border-b border-brand-border shrink-0`}>
+                <InventoryViewTabs value={view} onChange={setActiveTab} inUse={viewsInUse} />
+            </div>
+            <header className={`${isEditingProduct || isDepthView || selectedItem ? 'hidden' : 'hidden md:flex'} items-center gap-4 h-14 px-4 lg:px-6 border-b border-brand-border bg-surface shrink-0 z-50`}>
+                {!isDepthView && <>
 
                 {/* Search (with inline scan) + primary "New" action.
                     Scan-in-search mirrors CrmCustomers; orange 2px focus accent per DESIGN.md. */}
                 <div className="flex-1 flex items-center gap-3 min-w-0">
-                    <div className="flex-1 max-w-md flex items-center h-11 px-3 rounded-lg bg-surface-variant border-2 border-transparent transition-colors focus-within:bg-surface focus-within:border-secondary">
+                    <div className="flex-1 min-w-[200px] max-w-md flex items-center h-11 px-3 rounded-lg bg-surface-variant border-2 border-transparent transition-colors focus-within:bg-surface focus-within:border-secondary">
                         <svg className="w-4 h-4 text-brand-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
@@ -867,37 +889,11 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                         )}
                     </div>
 
-                    {canManageProducts && activeTab === 'products' && (
-                        <button
-                            type="button"
-                            onClick={() => setImportOpen(true)}
-                            className="shrink-0 flex items-center gap-1.5 h-11 pl-3 pr-4 rounded-lg border border-primary/40 text-primary text-sm font-bold transition active:scale-95 hover:bg-primary/5"
-                            title="Import products from a CSV file"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l-3 3m3-3l3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
-                            </svg>
-                            <span className="hidden lg:inline">Import CSV</span>
-                        </button>
-                    )}
-                    {activeTab === 'products' && (
-                        <button
-                            type="button"
-                            onClick={handleExportCsv}
-                            className="shrink-0 flex items-center gap-1.5 h-11 pl-3 pr-4 rounded-lg border border-primary/40 text-primary text-sm font-bold transition active:scale-95 hover:bg-primary/5"
-                            title="Export these products to a CSV file you can re-import"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                            </svg>
-                            <span className="hidden lg:inline">Export CSV</span>
-                        </button>
-                    )}
                     {canManageProducts && (
                         <button
                             type="button"
                             onClick={() => (activeTab === 'products' ? handleOpenAddModal() : handleOpenAddCategoryModal())}
-                            className="shrink-0 flex items-center gap-1.5 h-11 pl-3 pr-4 rounded-lg bg-primary hover:bg-primary/90 text-white text-sm font-bold transition active:scale-95"
+                            className="shrink-0 flex items-center gap-1.5 h-11 pl-3 pr-4 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-sm font-bold transition active:scale-95"
                             title={activeTab === 'products' ? 'New product' : 'New category'}
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
@@ -908,41 +904,60 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     )}
                 </div>
 
-                {/* Utility actions (barcode lookup · archived · view mode · export) — products tab only */}
+                {/* Everything else — lookup, archived, import, export, low-stock PDF — behind one button. */}
                 {activeTab === 'products' && (
-                    <div className="shrink-0">
-                        <InventoryHeader
-                            activeTab={activeTab}
-                            setActiveTab={setActiveTab}
-                            viewMode={viewMode}
-                            setViewMode={setViewMode}
-                            showFilters={showFilters}
-                            setShowFilters={setShowFilters}
-                            showArchived={showArchived}
-                            setShowArchived={setShowArchived}
-                            setIsManualLookupOpen={setIsManualLookupOpen}
-                            canManageProducts={canManageProducts}
-                            onOpenAddProduct={handleOpenAddModal}
-                            onOpenAddCategory={handleOpenAddCategoryModal}
-                            onExportLowStock={handleExportLowStock}
-                        />
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setActionsOpen(true)}
+                        className={`shrink-0 h-11 px-3 flex items-center gap-1.5 rounded-lg border text-sm font-bold transition active:scale-95 ${showArchived ? 'bg-primary/10 border-primary/40 text-primary' : 'border-brand-border text-brand-text-muted hover:text-brand-text'}`}
+                        aria-haspopup="dialog"
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+                        More
+                    </button>
                 )}
+                </>}
             </header>
 
             {/* Cross-navigation nudges. Imported but never rendered since the
                 onboarding rework, so the one hint it carries — a shop with
                 products and no suppliers, pointed at Suppliers — had quietly
                 stopped appearing. It renders nothing unless that is the case. */}
-            <InventoryOnboardingHelpers
-                products={products}
-                suppliers={suppliers}
-                activeTab={activeTab}
-            />
+            {isDesktop && !isDepthView && !selectedItem && (
+                <InventoryOnboardingHelpers
+                    products={products}
+                    suppliers={suppliers}
+                    activeTab={activeTab}
+                />
+            )}
 
             {/* Mobile inventory — exact v2 mobile layout (logic preserved) */}
-            {!selectedItem && (
+            {isDesktop && (
+                <InventoryActionsSheet
+                    open={actionsOpen}
+                    onClose={() => setActionsOpen(false)}
+                    actions={buildInventoryActions({
+                        onManualLookup: () => setIsManualLookupOpen(true), showArchived, setShowArchived,
+                        onExportLowStock: handleExportLowStock, onExportCsv: handleExportCsv,
+                        onImportCsv: canManageProducts ? () => setImportOpen(true) : undefined,
+                        onAddCategory: canManageProducts ? handleOpenAddCategoryModal : undefined, canManage: canManageProducts,
+                    })}
+                />
+            )}
+
+            {isDepthView && isDesktop && (
+                <div className="flex-1 overflow-y-auto pb-24">{depthScreen}</div>
+            )}
+
+            {!selectedItem && !isDesktop && (
                 <InventoryMobileShell
+                    view={view}
+                    viewsInUse={viewsInUse}
+                    onViewChange={setActiveTab}
+                    depthSlot={isDepthView ? depthScreen : undefined}
+                    // On a phone the nudge scrolls away with the list instead of
+                    // holding a fifth of the screen above it.
+                    topSlot={<InventoryOnboardingHelpers products={products} suppliers={suppliers} activeTab={activeTab} />}
                     products={sortedProducts}
                     categories={categories}
                     storeSettings={storeSettings}
@@ -976,7 +991,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
 
 
-            <div className={`flex-1 ${selectedItem ? 'flex' : 'hidden'} md:flex overflow-hidden w-full relative z-10`} id="inventory-content">
+            <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 overflow-hidden w-full relative z-10`} id="inventory-content">
                 {/* Left Panel: List View — a narrow column beside an open product on
                     wide screens; otherwise hidden while a product/category is open
                     (the back button returns here). */}
@@ -1057,7 +1072,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                                             onDirtyChange={(isDirty) => { isProductFormDirtyRef.current = isDirty; }}
                                         />
                                     ) : detailIsLoading ? (
-                                        <LoadingSpinner fullScreen={false} text="Loading product details..." className="py-20" />
+                                        <div role="status" aria-busy="true" className="p-4 space-y-4"><span className="sr-only">Loading product details</span><Sk h={200} style={{ borderRadius: 16 }} /><Sk w="60%" h={22} /><Sk w="35%" h={14} /><StatsSkeleton count={4} /><ListSkeleton rows={4} avatar={false} /></div>
                                     ) : detailError ? (
                                         <div className="text-center p-10 bg-danger-muted rounded-xl border border-danger/20 m-6">
                                             <p className="text-danger font-medium">Error loading product</p>

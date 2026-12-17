@@ -153,6 +153,9 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
     }
 
     const on = settings?.enabled === true;
+    // 'menu' unless the venue has said otherwise: a published menu must not
+    // change shape because a field was added.
+    const source = settings?.menuSource === 'stock' ? 'stock' : 'menu';
 
     return (
         <div className="ak-page menu-app">
@@ -188,6 +191,54 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                         </span>
                     </span>
                 </label>
+
+                {/*
+                  * What the code actually shows.
+                  *
+                  * A kitchen keeps a deliberate menu; a bar's menu IS the
+                  * fridge, and keeping a second hand-made list in step with two
+                  * hundred lines that change by the crate is work nobody does
+                  * twice. So this is a choice, not a default — and the wording
+                  * says what a customer will see, not what a column is called.
+                  */}
+                <fieldset className="mt-5 border-0 p-0 m-0">
+                    <legend className="block text-xs font-bold text-brand-text mb-2">What customers see</legend>
+                    <div className="grid gap-2">
+                        {([
+                            {
+                                value: 'menu' as const,
+                                title: 'Only my menu',
+                                body: 'The sections you built here. Right for a kitchen.',
+                            },
+                            {
+                                value: 'stock' as const,
+                                title: 'Everything in stock',
+                                body: 'Your whole shelf, minus anything that has run out. '
+                                    + 'Right for a bar. Hide a section in your menu to keep it off.',
+                            },
+                        ]).map(opt => (
+                            <label
+                                key={opt.value}
+                                className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer ${
+                                    source === opt.value ? 'border-primary bg-primary/5' : 'border-brand-border'
+                                }`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="menu-source"
+                                    className="mt-1 w-4 h-4 accent-primary"
+                                    checked={source === opt.value}
+                                    disabled={!canManage || busy === 'settings'}
+                                    onChange={() => patchSettings({ menuSource: opt.value })}
+                                />
+                                <span>
+                                    <span className="block text-sm font-bold text-brand-text">{opt.title}</span>
+                                    <span className="block text-xs text-brand-text-muted mt-0.5">{opt.body}</span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
 
                 <div className="grid gap-4 mt-5 sm:grid-cols-2">
                     <label className="block">
@@ -249,6 +300,7 @@ export const TableCodes: React.FC<TableCodesProps> = ({ storeSettings, canManage
                 <QrCodeBoard
                     kind="table"
                     venueName={storeSettings?.name || 'Our menu'}
+                    logoUrl={storeSettings?.logoUrl}
                     canManage={canManage}
                     onSettings={setSettings}
                 />

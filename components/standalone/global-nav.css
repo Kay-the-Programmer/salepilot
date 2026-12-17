@@ -1,0 +1,67 @@
+/*
+ * Phone chrome that makes room (see useRoomyChrome in GlobalNav.tsx).
+ *   html[data-chrome="hidden"]  scrolled down to read: bars slide away
+ *   html[data-typing]           a text field has focus: tab bar hides
+ * Sizes shrink on short screens, where every row of content counts.
+ */
+:root {
+  --sp-topbar-h: 64px;
+  --sp-tabbar-h: 64px;
+  --sp-chrome-ease: cubic-bezier(.2, 0, 0, 1);
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  :root { --sp-topbar-h: 52px; --sp-tabbar-h: 54px; }
+}
+
+@media (max-width: 767px) {
+  .sp-bottomtabs {
+    height: calc(var(--sp-tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    transition: transform .25s var(--sp-chrome-ease);
+    will-change: transform;
+  }
+  html[data-chrome="hidden"] .sp-bottomtabs,
+  html[data-typing] .sp-bottomtabs { transform: translateY(100%); }
+
+  .crm-bar.crm-bar--mobile {
+    height: var(--sp-topbar-h);
+    transition: transform .25s var(--sp-chrome-ease);
+  }
+  html[data-chrome="hidden"] .crm-bar.crm-bar--mobile { transform: translateY(-100%); }
+
+  /* The section tabs ride just under the top bar, and take its place when it goes. */
+  .sp-sectiontabs { top: var(--sp-topbar-h); transition: top .25s var(--sp-chrome-ease); }
+  html[data-chrome="hidden"] .sp-sectiontabs { top: 0; }
+
+  /* The floating add button follows the tab bar down. */
+  .crm .crm-fab { bottom: calc(var(--sp-tabbar-h) + 20px + env(safe-area-inset-bottom)); transition: bottom .25s var(--sp-chrome-ease), transform .18s var(--sp-chrome-ease); }
+  html[data-chrome="hidden"] .crm .crm-fab,
+  html[data-typing] .crm .crm-fab { bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+  .crm-body--tabs { padding-bottom: calc(var(--sp-tabbar-h) + 8px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .sp-bottomtabs__pill { height: 24px; }
+  .sp-bottomtabs__label { font-size: 10px; }
+  .sp-sectiontabs__tab { height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-bottomtabs, .crm-bar--mobile, .sp-sectiontabs, .crm .crm-fab { transition: none; }
+}
+
+/* A form's Save bar on a phone: pinned just above the tab bar, and down to the
+   screen edge when the bars hide on scroll or the keyboard is up. Pages on a
+   phone grow inside the app's one scroller, so a bar at the end of the form
+   would otherwise sit below the fold. */
+@media (max-width: 767px) {
+  .sp-formfoot {
+    position: fixed; left: 0; right: 0; z-index: 45;
+    bottom: calc(var(--sp-tabbar-h) + env(safe-area-inset-bottom));
+    transition: bottom .25s var(--sp-chrome-ease);
+  }
+  html[data-chrome="hidden"] .sp-formfoot,
+  html[data-typing] .sp-formfoot { bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) { .sp-formfoot { transition: none; } }

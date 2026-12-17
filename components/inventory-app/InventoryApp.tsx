@@ -2,9 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Product, Category, Sale, PurchaseOrder, StoreSettings, User } from '../../types';
 import { Icon } from '../crm/CrmBits';
-import { InventoryShell, InvSection } from './InventoryShell';
+import { InventoryShell, InvSection, ItemView, isItemView } from './InventoryShell';
+import { getMyStores } from '../../services/storesService';
+import { TransfersScreen } from './InventoryDepth';
+import { hasModule, MODULES } from '../../utils/entitlements';
 import InventoryDashboard from './InventoryDashboard';
-import InventoryAlerts from './InventoryAlerts';
+import InventoryAutopilot from './InventoryAutopilot';
 import ClosingStockReport from './ClosingStockReport';
 import { buildInventoryOverview } from './inventoryModel';
 import { limitsForPlan } from '../../utils/entitlements';
@@ -77,7 +80,8 @@ interface InventoryAppProps {
     purchaseOrders: PurchaseOrder[];
     storeSettings: StoreSettings | null;
     /** Render the existing InventoryPage (full management UI) for the items tab. */
-    renderItems: () => React.ReactNode;
+    /** The Inventory section: products, categories, sizes & colours or expiry. */
+    renderItems: (view: ItemView) => React.ReactNode;
     /** Render the stock-take session UI (counting & adjustment) for the stock-takes tab. */
     renderStockTakes: () => React.ReactNode;
     onNavigate: (section: InvSection) => void;
@@ -85,6 +89,9 @@ interface InventoryAppProps {
     onExit: () => void;
     onLogout: () => void;
     onGeneratePO: () => void;
+    /** Reload products after a write-off, transfer or new sizes. */
+    onDataChanged?: () => void;
+    onUpgrade?: () => void;
 }
 
 /**
@@ -92,9 +99,12 @@ interface InventoryAppProps {
  * products / sales / purchase orders; the "Inventory" tab reuses the existing
  * InventoryPage so all management (add/edit/stock/PO/categories) is unchanged.
  */
+/** Shop count for the session; a new shop shows up after a reload. */
+let otherShopsCache: boolean | null = null;
+
 export const InventoryApp: React.FC<InventoryAppProps> = ({
     section, user, products, categories, sales, purchaseOrders, storeSettings,
-    renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onGeneratePO,
+    renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onGeneratePO, onDataChanged, onUpgrade,
 }) => {
     const [toast, setToast] = useState<string | null>(null);
     const notify = (msg: string) => setToast(msg);
@@ -116,23 +126,38 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
     const canManageStock = can(user?.role, 'inventory:manage');
     const canRaisePo = can(user?.role, 'purchasing:manage');
 
+    // Transfers appear only for an owner with a second shop to send to.
+    const [hasOtherShops, setHasOtherShops] = useState(otherShopsCache ?? false);
+    useEffect(() => {
+        if (otherShopsCache !== null) return;
+        let live = true;
+        getMyStores().then(list => {
+            otherShopsCache = list.filter(s => s.status !== 'suspended').length > 1;
+            if (live) setHasOtherShops(otherShopsCache);
+        }).catch(() => { /* no tab is the safe default */ });
+        return () => { live = false; };
+    }, []);
+
     let content: React.ReactNode;
-    if (section === 'items') {
-        content = renderItems();
+    if (isItemView(section)) {
+        content = renderItems(section);
     } else if (section === 'stock-takes') {
         // Counting stock rewrites levels — `inventory:manage`. Reached only via
         // the rail, which already hides it, so this is the backstop for a
         // hand-typed route.
         content = canManageStock ? renderStockTakes() : <NoAccess />;
-    } else if (section === 'alerts') {
-        content = (
-            <InventoryAlerts
-                overview={overview}
+    } else if (section === 'autopilot') {
+        content = canManageStock ? (
+            <InventoryAutopilot
                 storeSettings={storeSettings}
-                onGeneratePO={canRaisePo ? onGeneratePO : undefined}
+                canSeeSummary={user?.role === 'admin' || user?.role === 'superadmin'}
                 onViewItems={() => onNavigate('items')}
+                onStockTake={() => onNavigate('stock-takes')}
+                onBuyStock={canRaisePo ? onGeneratePO : undefined}
             />
-        );
+        ) : <NoAccess />;
+    } else if (section === 'transfers') {
+        content = <TransfersScreen products={products} hasBranches={hasModule(storeSettings, MODULES.MULTI_SHOP)} canManage={canManageStock} notify={notify} onChanged={onDataChanged} onUpgrade={onUpgrade} />;
     } else if (section === 'closing-report') {
         content = (
             <ClosingStockReport
@@ -151,8 +176,8 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
                 storeSettings={storeSettings}
                 onAddItem={canManageStock ? () => onNavigate('items') : undefined}
                 onViewItems={() => onNavigate('items')}
-                onViewAlerts={() => onNavigate('alerts')}
-                onViewClosingReport={() => onNavigate('closing-report')}
+                onViewExpiry={() => onNavigate('expiry')}
+                onViewAutopilot={canManageStock ? () => onNavigate('autopilot') : undefined}
                 onGeneratePO={canRaisePo ? onGeneratePO : undefined}
                 onNotify={notify}
             />
@@ -162,6 +187,7 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
     return (
         <InventoryShell
             active={section}
+            hasOtherShops={hasOtherShops || section === 'transfers'}
             user={user}
             onNavigate={onNavigate}
             onPos={onPos}

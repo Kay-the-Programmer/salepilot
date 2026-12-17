@@ -5,6 +5,8 @@ import { formatMoney, parseApiDate } from '../crm/crmModel';
 import { DashboardOverview, DashRange } from './dashboardModel';
 import { TrendChart, DeltaChip } from './DashBits';
 import PeriodPicker from './PeriodPicker';
+import TodayChecks from './TodayChecks';
+import { hasModule, MODULES } from '../../utils/entitlements';
 
 interface BizOverviewProps {
     overview: DashboardOverview;
@@ -13,7 +15,8 @@ interface BizOverviewProps {
     range: DashRange;
     onRange: (r: DashRange) => void;
     onViewSales: () => void;
-    onViewProducts: () => void;
+    /** Kept for callers; the stock tiles now open Stock, where you can act. */
+    onViewProducts?: () => void;
     onNewSale: () => void;
     onInventory: () => void;
     onOrders: () => void;
@@ -34,7 +37,7 @@ const fmtTime = (ts: string) => {
 
 export const BizOverview: React.FC<BizOverviewProps> = ({
     overview, storeSettings, user, range, onRange,
-    onViewSales, onViewProducts, onNewSale, onInventory, onOrders,
+    onViewSales, onNewSale, onInventory, onOrders,
     children,
 }) => {
     const firstName = user?.name?.split(' ')[0] || 'there';
@@ -162,14 +165,14 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
 
             {/* Secondary metrics row */}
             <div className="dash-metrics">
-                <button type="button" className="dash-mini dash-mini--btn" onClick={onViewProducts}>
+                <button type="button" className="dash-mini dash-mini--btn" onClick={onInventory}>
                     <span className={`dash-mini__icon ${overview.lowStockCount > 0 ? 'dash-mini__icon--s' : 'dash-mini__icon--p'}`}><Icon name="inventory" size={22} /></span>
                     <div>
                         <p className="dash-mini__label">Low Stock</p>
                         <p className="dash-mini__value">{overview.lowStockCount.toLocaleString()} {overview.lowStockCount === 1 ? 'item' : 'items'}</p>
                     </div>
                 </button>
-                <button type="button" className="dash-mini dash-mini--btn" onClick={onViewProducts}>
+                <button type="button" className="dash-mini dash-mini--btn" onClick={onInventory}>
                     <span className={`dash-mini__icon ${overview.outOfStockCount > 0 ? 'dash-mini__icon--e' : 'dash-mini__icon--p'}`}><Icon name="production_quantity_limits" size={22} /></span>
                     <div>
                         <p className="dash-mini__label">Out of Stock</p>
@@ -185,6 +188,8 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                 </button>
                 {stockAlerts > 0 && <span className="sr-only">{stockAlerts} stock alerts</span>}
             </div>
+
+            {(user?.role === 'superadmin' || hasModule(storeSettings, MODULES.AI_ASSISTANT)) && <TodayChecks />}
         </main>
     );
 };

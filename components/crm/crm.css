@@ -179,6 +179,12 @@
 .crm-pagehead__eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-primary); margin: 0 0 4px; }
 .crm-pagehead__title { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--c-on-bg); margin: 0; }
 .crm-pagehead__sub { font-size: 14px; color: var(--c-on-surface-variant); margin: 2px 0 0; }
+.crm-pagehead--section { margin-bottom: 16px; }
+.crm-pagehead--section .crm-pagehead__title { font-size: 20px; }
+/* An embedded screen continues the page above it: no second top gap,
+   a rule to mark where the new topic starts. */
+.crm-main--embedded { padding-top: 0 !important; }
+.crm-main--embedded > .crm-pagehead { padding-top: 24px; border-top: 1px solid var(--c-outline-variant); }
 .crm-pagehead__actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- Buttons ---------- */
@@ -1132,3 +1138,88 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
     /* Read aloud at a counter and typed in by somebody else. */
     user-select: all;
 }
+
+/* ============================================================
+   The chat itself, read the way WhatsApp is read
+   ------------------------------------------------------------
+   Shopkeepers already know this screen by heart, so the inbox borrows its
+   shape: a chat list with the last line and an unread badge, a patterned
+   thread with day dividers, green outgoing bubbles with a tail, and ticks
+   that mean what they mean in WhatsApp. Colours still come from the app's
+   own tokens, except the two greens WhatsApp itself owns.
+   ============================================================ */
+.crm-wachat { --wa-green: #25d366; --wa-out: #d9fdd3; --wa-out-ink: #0b2e1c; --wa-tick: #53bdeb; }
+.dark .crm .crm-wachat { --wa-out: #005c4b; --wa-out-ink: #e9edef; }
+
+.crm-wachat .crm-wachat__listhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; }
+.crm-wachat__listtitle { font-size: 17px; font-weight: 800; color: var(--c-on-bg); }
+.crm-wachat__listnum { font-size: 11px; font-weight: 700; color: var(--c-on-surface-variant); background: var(--c-surface-container); padding: 3px 8px; border-radius: var(--c-radius-pill); white-space: nowrap; }
+.crm-wachat .crm-inbox__search { margin: 0 12px 6px; padding: 8px 12px; border: none; border-radius: var(--c-radius-pill); background: var(--c-surface-container); }
+.crm-wachat__clear { border: none; background: none; cursor: pointer; display: inline-flex; color: var(--c-on-surface-variant); padding: 0; }
+
+/* Preview line: the newest message, with its tick when it was ours. */
+.crm-wachat__preview { display: inline-flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crm-wachat__previewtick { display: inline-flex; flex-shrink: 0; }
+.crm-wachat__previewtick .msr { font-size: 14px; }
+.crm-wachat__badge { flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--wa-green, #25d366); color: #05291b; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.crm-inbox__convo-time.is-unread { color: #128c4b; font-weight: 800; }
+
+/* Ticks: grey when sent/delivered, WhatsApp blue when read, red when failed. */
+.crm-wachat__tick { display: inline-flex; align-items: center; }
+.crm-wachat__tick--read { color: var(--wa-tick, #53bdeb); }
+.crm-wachat__tick--failed { color: var(--c-error, #b3261e); }
+
+/* The thread's paper: WhatsApp's warm wash, with a faint weave. */
+.crm-wachat__thread {
+  background-color: #efe7dd;
+  background-image:
+    radial-gradient(rgba(0,0,0,0.035) 1px, transparent 1px),
+    radial-gradient(rgba(0,0,0,0.035) 1px, transparent 1px);
+  background-size: 22px 22px, 22px 22px;
+  background-position: 0 0, 11px 11px;
+  gap: 4px;
+}
+.dark .crm .crm-wachat__thread { background-color: #0b141a; background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px); }
+
+.crm-wachat__day { align-self: center; margin: 10px 0 6px; }
+.crm-wachat__day span { display: inline-block; padding: 5px 12px; border-radius: var(--c-radius-pill); background: rgba(255,255,255,0.92); color: #54656f; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; box-shadow: 0 1px 1px rgba(0,0,0,0.06); }
+.dark .crm .crm-wachat__day span { background: rgba(32,44,51,0.95); color: #8696a0; }
+
+/* Bubbles, with the tail WhatsApp gives the first of a run. */
+.crm-wachat .crm-bubble { position: relative; max-width: min(78%, 560px); padding: 7px 11px 6px; border-radius: 8px; box-shadow: 0 1px 0.5px rgba(11,20,26,0.13); }
+.crm-wachat .crm-bubble--inbound { background: #fff; color: #111b21; border-bottom-left-radius: 8px; border-top-left-radius: 0; }
+.crm-wachat .crm-bubble--outbound { background: var(--wa-out); color: var(--wa-out-ink); border-bottom-right-radius: 8px; border-top-right-radius: 0; }
+.dark .crm .crm-wachat .crm-bubble--inbound { background: #202c33; color: #e9edef; }
+.crm-wachat .crm-bubble--outbound .crm-bubble__meta { color: rgba(11,46,28,0.6); }
+.dark .crm .crm-wachat .crm-bubble--outbound .crm-bubble__meta { color: rgba(233,237,239,0.6); }
+.crm-wachat .crm-bubble__text { font-size: 14px; line-height: 1.42; }
+.crm-wachat .crm-bubble__meta { gap: 3px; font-size: 11px; margin-top: 2px; opacity: 1; }
+
+/* A message WhatsApp refused stays put, says why, and offers another go —
+   the toast it used to leave behind was gone before anyone read it. */
+.crm-wachat .crm-bubble--failed { border: 1px solid rgba(179,38,30,0.45); background: #fde9e7; color: #4a1512; }
+.dark .crm .crm-wachat .crm-bubble--failed { background: #3a1a18; color: #ffd9d4; border-color: rgba(255,180,171,0.35); }
+.crm-bubble__error { display: flex; align-items: flex-start; gap: 5px; margin: 5px 0 0; font-size: 11.5px; line-height: 1.35; color: #b3261e; }
+.dark .crm .crm-bubble__error { color: #ffb4ab; }
+.crm-bubble__retry { margin-top: 6px; border: none; background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11.5px; font-weight: 800; color: #b3261e; }
+.dark .crm .crm-bubble__retry { color: #ffb4ab; }
+.crm-bubble__retry:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* The 24-hour service window, stated before anybody types into it. */
+.crm-wachat__window { display: flex; align-items: flex-start; gap: 8px; padding: 10px 16px; font-size: 12px; line-height: 1.4; background: var(--c-surface-container); color: var(--c-on-surface-variant); border-top: 1px solid rgba(189,201,194,0.3); }
+.crm-wachat__window--shut { background: rgba(255,127,39,0.12); color: #8a4a06; }
+.dark .crm .crm-wachat__window--shut { background: rgba(255,127,39,0.16); color: #ffcf9e; }
+
+/* Composer: a growing textarea, Enter sends, Shift+Enter breaks the line. */
+.crm-wachat__composer textarea { flex: 1; min-width: 0; max-height: 120px; padding: 11px 16px; border: 1px solid var(--c-outline-variant); border-radius: 20px; outline: none; resize: none; font-family: inherit; font-size: 14px; line-height: 1.4; background: var(--c-surface); color: var(--c-on-bg); }
+.crm-wachat__composer textarea:focus { border-color: var(--c-primary); }
+.crm-wachat__placeholder-sub { max-width: 320px; text-align: center; font-size: 12.5px; color: var(--c-on-surface-variant); }
+
+/* "Test connection": the Connect form can look complete and still not send. */
+.crm-wa-conn-test { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+.crm-wa-conn-testhint { font-size: 12px; color: var(--c-on-surface-variant); }
+.crm-wa-conn-result { display: inline-flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.4; font-weight: 600; }
+.crm-wa-conn-result--ok { color: #128c4b; }
+.crm-wa-conn-result--bad { color: var(--c-error, #b3261e); }
+
+/* Room for the phone tab bar now lives in standalone/global-nav.css. */

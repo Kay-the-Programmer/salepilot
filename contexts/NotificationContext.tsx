@@ -4,8 +4,7 @@ import SocketService from '../services/socketService';
 import { Announcement, User } from '../types';
 import { useToast } from './ToastContext';
 import { notificationService } from '../services/notificationService';
-import { messagingPromise } from '../firebase/firebase';
-import { onMessage } from 'firebase/messaging';
+import { loadMessaging } from '../firebase/lazyMessaging';
 import Logo from '../assets/logo.png';
 
 interface NotificationContextType {
@@ -120,11 +119,12 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     // FCM Foreground Message Listener
     useEffect(() => {
         let unsubscribe: (() => void) | undefined;
+        let cancelled = false;
 
         const setupFCMForeground = async () => {
-            if (!messagingPromise) return;
-            const messaging = await messagingPromise;
-            if (!messaging) return;
+            const loaded = await loadMessaging();
+            if (!loaded || cancelled) return;
+            const { messaging, api: { onMessage } } = loaded;
 
             unsubscribe = onMessage(messaging, (payload) => {
                 console.log('[NotificationContext] Foreground message received:', payload);
@@ -136,8 +136,12 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
             });
         };
 
-        setupFCMForeground();
+        // After the first paint: push is not what the user is waiting for.
+        const idle = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => number) | undefined;
+        const handle = idle ? idle(setupFCMForeground, { timeout: 4000 }) : window.setTimeout(setupFCMForeground, 1500);
         return () => {
+            cancelled = true;
+            if (idle) (window as any).cancelIdleCallback?.(handle); else window.clearTimeout(handle);
             if (unsubscribe) unsubscribe();
         };
     }, [showToast, fetchNotifications]);
@@ -167,3 +171,6 @@ export const useNotifications = () => {
     }
     return context;
 };
+
+/** Same as useNotifications, but null outside a provider (for shared chrome). */
+export const useOptionalNotifications = () => useContext(NotificationContext) ?? null;
