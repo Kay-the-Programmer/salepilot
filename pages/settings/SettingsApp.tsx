@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { dayStartHourOf, hourLabel } from '../../utils/businessDay';
 import ManagerApprovalsCard from '../../components/settings/ManagerApprovalsCard';
+import BackupsCard from '../../components/settings/BackupsCard';
 import { useNavigate } from 'react-router-dom';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
@@ -22,7 +23,7 @@ import BusinessVerificationSection from '../../components/settings/BusinessVerif
 import { useToast } from '../../contexts/ToastContext';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
 
-type Category = 'store' | 'apps' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'verification' | 'billing';
+type Category = 'store' | 'apps' | 'receipts' | 'financial' | 'pos' | 'inventory' | 'verification' | 'billing' | 'backups';
 
 interface SettingsAppProps {
   settings: StoreSettings;
@@ -45,6 +46,7 @@ const CATEGORIES: { id: Category; label: string; icon: string; group: Group; edi
   { id: 'financial', label: 'Tax, currency & payments', icon: 'payments', group: 'Selling', editable: true },
   { id: 'inventory', label: 'Stock', icon: 'inventory_2', group: 'Selling', editable: true },
   { id: 'billing', label: 'Plan & billing', icon: 'card_membership', group: 'Account' },
+  { id: 'backups', label: 'Backups', icon: 'backup', group: 'Account' },
 ];
 
 const BANK_FIELD_PLACEHOLDER: Partial<Record<keyof BankAccount, string>> = {
@@ -69,9 +71,13 @@ const tileTone: Record<Category, string> = {
   inventory: 'm3-bg-primary-container m3-text-on-primary-container',
   verification: 'm3-bg-primary m3-text-on-primary',
   billing: 'm3-bg-secondary m3-text-on-secondary',
+  backups: 'm3-bg-tertiary m3-text-on-tertiary',
 };
 
-const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsSaved }) => {
+const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSettingsSaved }) => {
+  // Backups replace the whole shop on restore. The server allows the owner
+  // only; admins see the section so a manager learns who to ask.
+  const visible = (c: { id: Category }) => c.id !== 'backups' || !!user?.isStoreOwner || user?.role === 'admin';
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { preference, cycleTheme } = useTheme();
@@ -81,7 +87,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
   // "Notification settings" goes straight to /config/notifications).
   const linkedCategory = (() => {
     const seg = window.location.pathname.split('/')[2];
-    return CATEGORIES.find(c => c.id === seg)?.id ?? null;
+    return CATEGORIES.find(c => c.id === seg && visible(c))?.id ?? null;
   })();
   const [active, setActive] = useState<Category>(linkedCategory ?? 'store');
 
@@ -238,7 +244,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
           {GROUPS.map((grp) => (
             <div key={grp} className="mb-2">
               <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant px-3 py-2">{grp}</p>
-              {CATEGORIES.filter((c) => c.group === grp).map((c) => (
+              {CATEGORIES.filter((c) => c.group === grp && visible(c)).map((c) => (
                 <button key={c.id} onClick={() => setActive(c.id)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${active === c.id ? 'm3-bg-primary-fixed m3-text-primary' : 'm3-text-on-surface-variant hover:m3-bg-surface-high'}`}>
                   <span className="material-symbols-outlined" style={{ fontSize: 22, fontVariationSettings: active === c.id ? "'FILL' 1" : undefined }}>{c.icon}</span>{c.label}
                 </button>
@@ -276,7 +282,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
             <div key={grp} className="px-4 mb-5">
               <p className="text-xs font-semibold m3-text-on-surface-variant px-3 pb-1.5">{grp}</p>
               <div className="rounded-2xl m3-bg-surface-lowest shadow-sm overflow-hidden">
-                {CATEGORIES.filter((c) => c.group === grp).map((c, idx, arr) => (
+                {CATEGORIES.filter((c) => c.group === grp && visible(c)).map((c, idx, arr) => (
                   <button key={c.id} onClick={() => openCategory(c.id)} className="w-full flex items-center gap-3 pl-3 active:m3-bg-surface-high transition">
                     <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${tileTone[c.id]}`}><span className="material-symbols-outlined" style={{ fontSize: 20, fontVariationSettings: "'FILL' 1" }}>{c.icon}</span></span>
                     <span className={`flex-1 flex items-center justify-between py-3.5 pr-3 ${idx < arr.length - 1 ? 'border-b m3-border-outline-variant' : ''}`}>
@@ -691,6 +697,8 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
               </Card>
             )}
 
+            {active === 'backups' && <BackupsCard inputCls={inputCls} />}
+
             {/* Reused feature sections (logic unchanged) */}
             {active === 'verification' && (
               <div className="m3-feature space-y-5">
@@ -734,6 +742,7 @@ const descriptions: Record<Category, string> = {
   inventory: 'Stock alerts and SKU formatting.',
   verification: 'Upload your business documents for verification.',
   billing: 'Manage your subscription and invoices.',
+  backups: 'Copies of your shop in your Google Drive, and restoring from them.',
 };
 
 /**
