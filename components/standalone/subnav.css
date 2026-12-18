@@ -1,0 +1,283 @@
+/* ==================================================================
+   SubNav — the one in-page sub-navigation (see SubNav.tsx), plus the
+   shared behaviour of the app-level section bar (.sp-sectiontabs).
+
+   Compact by default, and it moves with the page:
+     - the section bar is 44px (40px on short phones) and condenses to
+       36px when you scroll down to read (html[data-chrome="hidden"]);
+     - a SubNav sticks just under the section bar; once pinned it
+       condenses (tabs shrink, icons tuck away, a frosted backdrop);
+     - on a phone scrolling down with a SubNav pinned, the section bar
+       slides away too, so ONE slim nav row is all that is left;
+       scroll up a little and everything comes back.
+   Colours use the global --color-* RGB tokens, which `.dark` redefines.
+   ================================================================== */
+:root {
+  --sp-sectabs-h: 44px;
+  --sp-subnav-bleed: 16px;
+  --sp-nav-ease: cubic-bezier(.2, 0, 0, 1);
+}
+@media (min-width: 768px) { :root { --sp-subnav-bleed: 32px; } }
+@media (max-width: 767px) and (max-height: 700px) { :root { --sp-sectabs-h: 40px; } }
+@media (max-width: 767px) { html[data-chrome="hidden"] { --sp-sectabs-h: 36px; } }
+
+/* ------------------------------------------------------------ SubNav */
+.sp-subnav {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  margin-bottom: 16px;
+}
+.sp-subnav--fill { display: flex; }
+.sp-subnav--flush { margin-bottom: 0 !important; }
+
+.sp-subnav__track {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  min-width: 0;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 3px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+  background: rgb(var(--color-surface-variant, 241 243 245) / 0.55);
+  border: 1px solid rgb(var(--color-border) / 0.6);
+  transition: background-color .2s var(--sp-nav-ease), border-color .2s var(--sp-nav-ease), padding .2s var(--sp-nav-ease);
+}
+.sp-subnav__track::-webkit-scrollbar { display: none; }
+
+/* Fade whichever edge has tabs hidden behind it. */
+.sp-subnav.has-start .sp-subnav__track,
+.sp-subnav.has-end .sp-subnav__track {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+}
+.sp-subnav.has-start { --fs: 24px; }
+.sp-subnav.has-end { --fe: 24px; }
+
+.sp-subnav__tab {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  color: rgb(var(--color-text-muted));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease,
+              height .2s var(--sp-nav-ease), padding .2s var(--sp-nav-ease), transform .1s ease;
+}
+.sp-subnav--fill .sp-subnav__tab { flex: 1 0 auto; }
+.sp-subnav__tab:hover:not(.is-on) { color: rgb(var(--color-text)); background: rgb(var(--color-text) / 0.05); }
+.sp-subnav__tab:active { transform: scale(0.96); }
+.sp-subnav__tab:focus-visible { outline: 2px solid rgb(var(--color-primary)); outline-offset: -2px; }
+
+.sp-subnav__tab.is-on {
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-primary));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(var(--color-border) / 0.7);
+}
+
+/* Icons can tuck away (when pinned) without the row jumping: they collapse
+   their width instead of popping out. */
+.sp-subnav__icon {
+  font-size: 18px;
+  line-height: 1;
+  width: 18px;
+  overflow: hidden;
+  transition: width .2s var(--sp-nav-ease), opacity .15s ease, margin .2s var(--sp-nav-ease);
+}
+
+.sp-subnav__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(var(--color-accent));
+  color: #fff;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* ------------------------------------------------- sticky + pinned state */
+.sp-subnav--sticky {
+  position: sticky;
+  z-index: 20;
+  /* Desktop: the section bar is pinned at the very top. */
+  top: calc(var(--sp-sectabs-h) + 1px);
+  transition: top .25s var(--sp-nav-ease);
+}
+@media (max-width: 767px) {
+  .sp-subnav--sticky { top: calc(var(--sp-topbar-h) + var(--sp-sectabs-h) + 1px); }
+  html[data-chrome="hidden"] .sp-subnav--sticky { top: calc(var(--sp-sectabs-h) + 1px); }
+  /* Reading on a phone: the pinned SubNav is the only nav row left. */
+  html[data-chrome="hidden"][data-subnav-stuck] .sp-subnav--sticky { top: 0; }
+  html[data-chrome="hidden"][data-subnav-stuck] .sp-sectiontabs { transform: translateY(-100%); }
+}
+
+/* A frosted strip behind the pinned row, bleeding to the page edges, so
+   content scrolling underneath never shows through between the pills.
+   It is a pseudo-element, so pinning never shifts the layout. */
+.sp-subnav--sticky::before {
+  content: '';
+  position: absolute;
+  inset: -6px calc(-1 * var(--sp-subnav-bleed));
+  z-index: -1;
+  background: rgb(var(--color-background) / 0.86);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+          backdrop-filter: blur(12px) saturate(1.4);
+  border-bottom: 1px solid rgb(var(--color-border) / 0.7);
+  box-shadow: 0 6px 16px -10px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.sp-subnav.is-stuck::before { opacity: 1; }
+.sp-subnav.is-stuck .sp-subnav__track { padding: 2px; background: rgb(var(--color-surface-variant, 241 243 245) / 0.4); }
+.sp-subnav.is-stuck .sp-subnav__tab { height: 30px; padding: 0 11px; }
+.sp-subnav.is-stuck .sp-subnav__icon { width: 0; opacity: 0; margin-right: -6px; }
+
+/* ---------------------------------------------------------------- dark */
+.dark .sp-subnav__track {
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(var(--color-border) / 0.8);
+}
+.dark .sp-subnav.is-stuck .sp-subnav__track { background: rgb(255 255 255 / 0.05); }
+.dark .sp-subnav__tab:hover:not(.is-on) { background: rgb(255 255 255 / 0.06); }
+.dark .sp-subnav__tab.is-on {
+  background: rgb(var(--color-primary) / 0.16);
+  color: rgb(var(--color-primary));
+  box-shadow: inset 0 0 0 1px rgb(var(--color-primary) / 0.28);
+}
+.dark .sp-subnav--sticky::before { box-shadow: 0 8px 18px -10px rgb(0 0 0 / 0.7); }
+.dark .sp-subnav__count { color: #1b1200; }
+
+/* -------------------------------------------------------------- phones */
+@media (max-width: 640px) {
+  .sp-subnav { display: flex; margin-bottom: 12px; }
+  /* 36px tab + 3px track padding ≈ a 44px touch row, still compact. */
+  .sp-subnav__tab { height: 36px; padding: 0 12px; font-size: var(--fs-sm); }
+  .sp-subnav.is-stuck .sp-subnav__tab { height: 32px; }
+}
+
+/* ------------------------------------------------------------------
+   SectionTabs (the app-level bar under the top bar): compact height
+   that condenses while reading, edge fades, snap.
+   ------------------------------------------------------------------ */
+.sp-sectiontabs { transition: top .25s var(--sp-nav-ease), transform .25s var(--sp-nav-ease); }
+.sp-sectiontabs nav::-webkit-scrollbar { display: none; }
+.sp-sectiontabs nav { scroll-padding-inline: 12px; }
+@media (min-width: 768px) { .sp-sectiontabs nav { scroll-padding-inline: 24px; } }
+.sp-sectiontabs.has-start nav,
+.sp-sectiontabs.has-end nav {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+}
+.sp-sectiontabs.has-start { --fs: 28px; }
+.sp-sectiontabs.has-end { --fe: 28px; }
+.sp-sectiontabs .sp-sectiontabs__tab {
+  height: var(--sp-sectabs-h);
+  padding-inline: 10px;
+  font-size: var(--fs-sm);
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition: height .25s var(--sp-nav-ease), color .15s ease, border-color .15s ease;
+}
+.sp-sectiontabs .sp-sectiontabs__tab .material-symbols-rounded {
+  width: 18px;
+  overflow: hidden;
+  transition: width .2s var(--sp-nav-ease), opacity .15s ease, margin .2s var(--sp-nav-ease);
+}
+/* Reading on a phone: the condensed bar drops its icons. */
+@media (max-width: 767px) {
+  html[data-chrome="hidden"] .sp-sectiontabs .sp-sectiontabs__tab .material-symbols-rounded { width: 0; opacity: 0; margin-right: -6px; }
+}
+.sp-sectiontabs__tab:focus-visible { outline: 2px solid rgb(var(--color-primary)); outline-offset: -4px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-subnav__tab, .sp-subnav__icon, .sp-subnav__track, .sp-subnav--sticky,
+  .sp-subnav--sticky::before, .sp-sectiontabs, .sp-sectiontabs .sp-sectiontabs__tab,
+  .sp-sectiontabs .sp-sectiontabs__tab .material-symbols-rounded { transition: none; }
+  .sp-subnav__tab:active { transform: none; }
+}
+
+/* ==================================================================
+   Main bars (top bar, section bar, bottom tabs) — the same "compact
+   once you're reading" detail. html[data-scrolled] is set by
+   useRoomyChrome (GlobalNav.tsx) once the page is away from the top,
+   on every screen width.
+   ================================================================== */
+.crm-bar.crm-bar--mobile,
+.sp-bottomtabs {
+  transition: transform .25s var(--sp-nav-ease), height .25s var(--sp-nav-ease), box-shadow .2s ease;
+}
+.sp-bottomtabs__pill, .sp-bottomtabs__label { transition: height .2s var(--sp-nav-ease), font-size .2s var(--sp-nav-ease); }
+.sp-sectiontabs { transition: top .25s var(--sp-nav-ease), transform .25s var(--sp-nav-ease), box-shadow .2s ease; }
+
+/* Phones: scrolled (and the bars brought back by a small scroll up) →
+   a slimmer top bar and tab bar. Everything that sits under them reads
+   the same variables, so offsets stay in step. */
+@media (max-width: 767px) {
+  html[data-scrolled] { --sp-topbar-h: 52px; --sp-tabbar-h: 56px; --sp-sectabs-h: 38px; }
+  html[data-scrolled] .crm-bar.crm-bar--mobile { box-shadow: 0 4px 14px -8px rgb(0 0 0 / 0.25); }
+  html[data-scrolled] .sp-bottomtabs { box-shadow: 0 -4px 14px -8px rgb(0 0 0 / 0.25); }
+  html[data-scrolled] .sp-bottomtabs__pill { height: 24px; }
+  html[data-scrolled] .sp-bottomtabs__label { font-size: var(--fs-2xs); }
+  /* Reading with the bars away: hidden still wins over scrolled. */
+  html[data-chrome="hidden"] { --sp-sectabs-h: 36px; }
+}
+
+/* Desktop: the pinned section bar slims down and lifts off the page. */
+@media (min-width: 768px) {
+  html[data-scrolled] { --sp-sectabs-h: 38px; }
+  html[data-scrolled] .sp-sectiontabs { box-shadow: 0 6px 16px -12px rgb(0 0 0 / 0.3); }
+  html[data-scrolled] .sp-sectiontabs .sp-sectiontabs__tab .material-symbols-rounded { width: 0; opacity: 0; margin-right: -6px; }
+}
+.dark html[data-scrolled] .sp-sectiontabs,
+html.dark[data-scrolled] .sp-sectiontabs { box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.8); }
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-bar.crm-bar--mobile, .sp-bottomtabs, .sp-bottomtabs__pill, .sp-bottomtabs__label { transition: none; }
+}
+
+/* Any sideways-scrolling row that wants the shared edge fades
+   (pair with useScrollEdges in SubNav.tsx). */
+.sp-fade-x.has-start, .sp-fade-x.has-end {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+          mask-image: linear-gradient(to right, transparent 0, #000 var(--fs, 0px), #000 calc(100% - var(--fe, 0px)), transparent 100%);
+}
+.sp-fade-x.has-start { --fs: 24px; }
+.sp-fade-x.has-end { --fe: 24px; }
+
+/* The global 44px touch minimum (index.css) would stop nav tabs from
+   condensing. These rows are full-width strips, so a 36px+ tab stays an
+   easy target; let them set their own height. */
+.sp-subnav__tab,
+.sp-sectiontabs .sp-sectiontabs__tab { min-height: 0; }
+
+/* Links to other apps in a tab row: phone-only ones hide where the
+   desktop sidebar already lists them; an arrow marks that it leaves. */
+@media (min-width: 768px) { .sp-subnav__tab--phone { display: none; } }
+.sp-subnav__tab--link .sp-subnav__label::after {
+  content: '↗';
+  margin-left: 4px;
+  font-size: 0.85em;
+  opacity: 0.6;
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
+import { kindOf, isPurchasable, isCounted, sellsAtTill } from './utils/itemKind';
 import { Product, Category, StockTakeSession, Sale, Return, Customer, Supplier, PurchaseOrder, User, StoreSettings, Account, JournalEntry, AuditLog, Payment, SupplierInvoice, SupplierPayment, Expense, RecurringExpense } from './types';
 import { lazy, Suspense } from 'react';
 
@@ -112,7 +113,16 @@ export default function Dashboard() {
      * The till, quotes and the books still see the whole catalogue, because a
      * stay does have to be sold and reported.
      */
-    const stockProducts = useMemo(() => products.filter(p => !p.isRoomNight), [products]);
+    const stockProducts = useMemo(() => products.filter(p => kindOf(p) !== 'room'), [products]);
+    /**
+     * Narrower lists, by what each screen may do with an item (utils/itemKind):
+     * a purchase order buys only what is counted (stock and ingredients); a
+     * stock take counts only those same items; the Menu offers only what a
+     * table can order (stock and made to order — never an ingredient).
+     */
+    const purchasableProducts = useMemo(() => products.filter(isPurchasable), [products]);
+    const countedProducts = useMemo(() => products.filter(isCounted), [products]);
+    const menuProducts = useMemo(() => products.filter(sellsAtTill), [products]);
     const [categories, setCategories] = useState<Category[]>([]);
     const [customers, setCustomers] = useState<Customer[]>([]);
     const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -1562,10 +1572,12 @@ export default function Dashboard() {
         if (!crmAllowedPages.includes('customers')) {
             return <Navigate to="/" replace />;
         }
-        const crmSection = crmParts[2] === 'customers' ? 'customers'
+        // /crm opens on the customer list, with its figures as a strip on top;
+        // the analysis (segments, growth, lapsing) is the Insights section.
+        const crmSection = crmParts[2] === 'insights' ? 'dashboard'
             : crmParts[2] === 'whatsapp' ? 'whatsapp'
                 : (crmParts[2] === 'loyalty' || crmParts[2] === 'scan') ? 'loyalty'
-                        : 'dashboard';
+                        : 'customers';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
@@ -1577,7 +1589,7 @@ export default function Dashboard() {
                             sales={sales}
                             storeSettings={storeSettings}
                             canManage={currentUser.role === 'admin' || currentUser.role === 'superadmin'}
-                            onNavigate={(s) => navigate(s === 'dashboard' ? '/crm' : `/crm/${s}`)}
+                            onNavigate={(s) => navigate(s === 'dashboard' ? '/crm/insights' : `/crm/${s}`)}
                             onUpgrade={() => navigate('/subscription')}
                             onSaveCustomer={handleSaveCustomer}
                             onDeleteCustomer={handleDeleteCustomer}
@@ -1631,7 +1643,7 @@ export default function Dashboard() {
         if (!procAllowedPages.includes('suppliers')) {
             return <Navigate to="/" replace />;
         }
-        const procSection = (procParts[2] === 'suppliers' ? 'suppliers' : procParts[2] === 'orders' ? 'orders' : procParts[2] === 'lists' ? 'lists' : 'dashboard') as 'dashboard' | 'suppliers' | 'orders' | 'lists';
+        const procSection = (procParts[2] === 'suppliers' ? 'suppliers' : procParts[2] === 'orders' ? 'orders' : procParts[2] === 'lists' ? 'lists' : 'orders') as 'dashboard' | 'suppliers' | 'orders' | 'lists';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
@@ -1640,7 +1652,7 @@ export default function Dashboard() {
                             section={procSection}
                             user={currentUser}
                             suppliers={suppliers}
-                            products={stockProducts}
+                            products={purchasableProducts}
                             categories={categories}
                             purchaseOrders={purchaseOrders}
                             supplierInvoices={supplierInvoices}
@@ -1652,7 +1664,7 @@ export default function Dashboard() {
                             onReceivePOItems={handleReceivePOItems}
                             onSaveProduct={handleSaveProduct}
                             onRefresh={fetchData}
-                            onNavigate={(s) => navigate(s === 'dashboard' ? '/procure' : `/procure/${s}`)}
+                            onNavigate={(s) => navigate(s === 'dashboard' ? '/procure/orders' : `/procure/${s}`)}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
                         />
@@ -1681,7 +1693,7 @@ export default function Dashboard() {
                         <MenuApp
                             section={menuSection}
                             user={currentUser}
-                            products={stockProducts}
+                            products={menuProducts}
                             categories={categories}
                             storeSettings={storeSettings}
                             onSaveProduct={handleSaveProduct}
@@ -1805,7 +1817,9 @@ export default function Dashboard() {
                         : invParts[2] === 'transfers' ? 'transfers'
                         : invParts[2] === 'sizes' ? 'sizes'
                         : invParts[2] === 'categories' ? 'categories'
-                        : 'dashboard') as import('./components/inventory-app/InventoryShell').InvSection;
+                        // No separate overview page: the stock figures are a
+                        // strip on top of the product list (services/metrics).
+                        : 'items') as import('./components/inventory-app/InventoryShell').InvSection;
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
@@ -1825,10 +1839,10 @@ export default function Dashboard() {
                             )}
                             renderStockTakes={() => (
                                 <Suspense fallback={<ContentSkeleton layout="list" />}>
-                                    <StockTakePage session={stockTakeSession} products={stockProducts} onStart={handleStartStockTake} onUpdateItem={handleUpdateStockTakeItem} onCancel={handleCancelStockTake} onFinalize={handleFinalizeStockTake} />
+                                    <StockTakePage session={stockTakeSession} products={countedProducts} onStart={handleStartStockTake} onUpdateItem={handleUpdateStockTakeItem} onCancel={handleCancelStockTake} onFinalize={handleFinalizeStockTake} />
                                 </Suspense>
                             )}
-                            onNavigate={(s) => navigate(s === 'dashboard' ? '/inv' : `/inv/${s}`)}
+                            onNavigate={(s) => navigate(s === 'dashboard' ? '/inv/items' : `/inv/${s}`)}
                             onPos={() => navigate('/pos')}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
@@ -1867,7 +1881,7 @@ export default function Dashboard() {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : posParts[2] === 'bills' ? 'tabs' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
         );
 
         return (

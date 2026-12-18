@@ -1896,6 +1896,15 @@
   background: var(--v2-color-surface-2);
 }
 
+.sale__menu-heading {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--v2-color-text-muted, var(--v2-color-text-secondary));
+}
+
 .sale__menu-sep {
   height: 1px;
   background: var(--v2-color-divider);

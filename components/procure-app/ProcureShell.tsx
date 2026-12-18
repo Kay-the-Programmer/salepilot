@@ -13,10 +13,10 @@ interface ProcureShellProps {
     children: React.ReactNode;
 }
 
+// No Dashboard tab: its figures are the strip on top of Orders.
 const NAV: AppShellNavItem<ProcSection>[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { id: 'suppliers', label: 'Suppliers', icon: 'local_shipping' },
     { id: 'orders', label: 'Orders', icon: 'receipt_long' },
+    { id: 'suppliers', label: 'Suppliers', icon: 'local_shipping' },
 ];
 
 /** Standalone Purchase Orders hub frame. */
@@ -27,7 +27,7 @@ export const ProcureShell: React.FC<ProcureShellProps> = ({ active, user, onNavi
         navLabel="Purchase Orders navigation"
         brandLabel="Purchase Orders"
         nav={NAV}
-        active={active === 'lists' ? 'dashboard' : active}
+        active={active === 'lists' || active === 'dashboard' ? 'orders' : active}
         onNavigate={onNavigate}
         onExit={onExit}
         onLogout={onLogout}

@@ -3,7 +3,7 @@ import { Customer, Sale, StoreSettings, User } from '../../types';
 import CrmCustomerForm from './CrmCustomerForm';
 import { CrmShell, CrmSection } from './CrmShell';
 import CrmScanRewards from './CrmScanRewards';
-import CrmDashboard from './CrmDashboard';
+import MetricStrip from '../ui/MetricStrip';
 import CrmCustomers from './CrmCustomers';
 import CrmCustomerProfile from './CrmCustomerProfile';
 import CrmLoyalty from './CrmLoyalty';
@@ -293,6 +293,10 @@ export const CrmApp: React.FC<CrmAppProps> = ({
         );
     } else if (section === 'customers') {
         content = (
+            <>
+            <div className="mstrip-wrap">
+                <MetricStrip scope="crm" storeSettings={storeSettings} compact />
+            </div>
             <CrmCustomers
                 overview={overview}
                 storeSettings={storeSettings}
@@ -301,6 +305,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                 onOpenCustomer={openCustomer}
                 onAddCustomer={openAdd}
             />
+            </>
         );
     } else if (section === 'whatsapp') {
         content = (
@@ -333,28 +338,14 @@ export const CrmApp: React.FC<CrmAppProps> = ({
             </>
         );
     } else {
-        // Insights (growth, segments, churn) sits under the dashboard rather
-        // than in a section of its own.
+        // Insights: the analysis (growth, segments, who is lapsing) with its
+        // re-engage action. The headline counts are the strip on Customers.
         content = (
-            <>
-                <CrmDashboard
-                    overview={overview}
-                    storeSettings={storeSettings}
-                    onAddCustomer={openAdd}
-                    onOpenCustomer={openCustomer}
-                    onViewAll={() => goSection('customers')}
-                    onViewInsights={() => document.getElementById('crm-insights')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                    onManageRewards={openRewardsSettings}
-                />
-                <div id="crm-insights">
-                    <CrmInsights
-                        overview={overview}
-                        storeSettings={storeSettings}
-                        onReengage={handleReengage}
-                        embedded
-                    />
-                </div>
-            </>
+            <CrmInsights
+                overview={overview}
+                storeSettings={storeSettings}
+                onReengage={handleReengage}
+            />
         );
     }
 

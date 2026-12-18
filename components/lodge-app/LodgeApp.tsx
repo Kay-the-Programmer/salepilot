@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import MetricStrip from '../ui/MetricStrip';
 import { useNavigate } from 'react-router-dom';
 import { StoreSettings, User } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
@@ -426,6 +427,12 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
     return (
         <LodgeShell active={section} user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
             <div className="ak-page">
+                {/* The desk's numbers — who is in, who is due, who has not
+                    paid — from GET /metrics, the same figures the home screen
+                    and the Android and Windows apps show. */}
+                {(section === 'rooms' || section === 'bookings') && (
+                    <MetricStrip scope="lodge" storeSettings={storeSettings} compact />
+                )}
                 {section === 'rooms' && (
                     <LodgeRooms
                         rooms={rooms}

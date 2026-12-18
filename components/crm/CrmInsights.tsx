@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StoreSettings } from '../../types';
 import { Icon, Avatar, CrmMain } from './CrmBits';
-import { CrmOverview, formatMoney } from './crmModel';
+import { CrmOverview, formatMoney, LAPSING_DAYS } from './crmModel';
 
 interface CrmInsightsProps {
     overview: CrmOverview;
@@ -119,7 +119,7 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
                             <h3 className="crm-churn__title">Churn Risk Alert</h3>
                             <p className="crm-churn__text">
                                 {churnCount > 0
-                                    ? `${churnCount} customer${churnCount === 1 ? '' : 's'} haven't visited in 60+ days. Re-engage before they lapse.`
+                                    ? `${churnCount} customer${churnCount === 1 ? '' : 's'} haven't visited in ${LAPSING_DAYS}+ days. Re-engage before they lapse.`
                                     : 'No customers are currently at churn risk. Nicely done!'}
                             </p>
                         </div>

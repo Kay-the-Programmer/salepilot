@@ -24,7 +24,38 @@ export interface ProductSalesRow {
     cost: number;
     profit: number;
     transactionCount: number;
+    /**
+     * How sure the cost is, by item kind (server: reports.controller costBasisOf):
+     * actual (stock), estimate / partial (a dish with a plate cost), unknown
+     * (a dish with none — its margin is NOT 100%), none (a room: income only).
+     */
+    costBasis?: 'actual' | 'estimate' | 'partial' | 'unknown' | 'none';
+    estimatedProfit?: number | null;
 }
+
+/** The profit cell, honest about what kind of figure it is. */
+const ProfitCell: React.FC<{ r: ProductSalesRow; storeSettings: StoreSettings }> = ({ r, storeSettings }) => {
+    if (r.costBasis === 'unknown') {
+        return <span className="text-brand-text-muted" title="Made to order with no plate cost, so its margin is unknown. Add a plate cost to see an estimate.">—</span>;
+    }
+    if (r.costBasis === 'none') {
+        return <span className="text-brand-text-muted" title="A room night has no cost of sale: this is income only.">income only</span>;
+    }
+    if ((r.costBasis === 'estimate' || r.costBasis === 'partial') && r.estimatedProfit != null) {
+        return (
+            <span className={r.estimatedProfit < 0 ? 'text-red-600 dark:text-red-400' : 'text-brand-text'}
+                title={r.costBasis === 'partial' ? 'Estimated from plate cost; some sales had no plate cost.' : 'Estimated from the plate cost.'}>
+                ≈ {formatCurrency(r.estimatedProfit, storeSettings)}
+                <span className="ml-1 text-2xs font-semibold text-brand-text-muted">est.</span>
+            </span>
+        );
+    }
+    return (
+        <span className={r.profit < 0 ? 'text-red-600 dark:text-red-400' : 'text-brand-text'}>
+            {formatCurrency(r.profit, storeSettings)}
+        </span>
+    );
+};
 
 interface ProductSalesReportProps {
     storeSettings: StoreSettings;
@@ -317,9 +348,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                         <td className="py-2.5 px-3 text-right text-brand-text-muted tnum">{r.transactionCount.toLocaleString()}</td>
                                         <td className="py-2.5 px-3 text-right text-brand-text tnum">{formatCurrency(r.revenue, storeSettings)}</td>
                                         <td className="py-2.5 px-3 text-right tnum">
-                                            <span className={r.profit < 0 ? 'text-red-600 dark:text-red-400' : 'text-brand-text'}>
-                                                {formatCurrency(r.profit, storeSettings)}
-                                            </span>
+                                            <ProfitCell r={r} storeSettings={storeSettings} />
                                         </td>
                                     </tr>
                                 ))}

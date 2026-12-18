@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Metric strip + attention feed — the one summary surface every app shares.
+
+   Built on the GLOBAL --color-* tokens (index.css), not an app's own scoped
+   palette, so the same strip renders correctly inside the CRM shell, the app
+   kit apps (Rooms, Menu), the Books hub and the till, in light and dark.
+   Loaded once from index.tsx.
+   ========================================================================== */
+
+.mstrip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 0 0 16px;
+}
+.mstrip--compact { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+
+.mstrip__tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgb(var(--color-border));
+    background: rgb(var(--color-surface));
+    color: rgb(var(--color-text));
+    text-align: left;
+    font: inherit;
+}
+button.mstrip__tile { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+button.mstrip__tile:hover { border-color: rgb(var(--color-primary) / .45); }
+button.mstrip__tile:active { background: rgb(var(--color-primary) / .04); }
+
+.mstrip__label {
+    font-size: var(--fs-xs, 12px);
+    font-weight: 600;
+    color: rgb(var(--color-text-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mstrip__row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mstrip__value {
+    font-size: var(--fs-xl, 22px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+.mstrip__note {
+    font-size: var(--fs-2xs, 11px);
+    color: rgb(var(--color-text-muted));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tone: a value that asks for action takes the colour; the card stays calm. */
+.mstrip__tile--warn .mstrip__value { color: rgb(var(--color-warning)); }
+.mstrip__tile--danger .mstrip__value { color: rgb(var(--color-danger)); }
+.mstrip__tile--warn { border-color: rgb(var(--color-warning) / .45); }
+.mstrip__tile--danger { border-color: rgb(var(--color-danger) / .45); }
+
+.mstrip__delta {
+    font-size: var(--fs-2xs, 11px);
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+.mstrip__delta--good { color: rgb(var(--color-success)); background: rgb(var(--color-success-muted)); }
+.mstrip__delta--bad { color: rgb(var(--color-danger)); background: rgb(var(--color-danger-muted)); }
+.mstrip__delta--flat { color: rgb(var(--color-text-muted)); background: rgb(var(--color-border) / .6); }
+
+.mstrip__skel {
+    height: 74px;
+    border-radius: 14px;
+    border: 1px solid rgb(var(--color-border));
+    background: linear-gradient(90deg, rgb(var(--color-border) / .35), rgb(var(--color-border) / .7), rgb(var(--color-border) / .35));
+    background-size: 200% 100%;
+    animation: mstrip-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes mstrip-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .mstrip__skel { animation: none; } }
+
+.mstrip__error {
+    grid-column: 1 / -1;
+    font-size: var(--fs-xs, 12px);
+    color: rgb(var(--color-text-muted));
+}
+.mstrip__error button { font: inherit; color: rgb(var(--color-primary)); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* ---- attention feed ----------------------------------------------------- */
+.attn {
+    border: 1px solid rgb(var(--color-border));
+    background: rgb(var(--color-surface));
+    border-radius: 16px;
+    padding: 6px;
+    margin: 0 0 16px;
+}
+.attn__title {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px 6px;
+    font-size: var(--fs-sm, 14px);
+    font-weight: 800;
+    color: rgb(var(--color-text));
+}
+.attn__count {
+    min-width: 20px; padding: 0 6px; border-radius: 999px;
+    font-size: var(--fs-2xs, 11px); line-height: 20px; text-align: center;
+    background: rgb(var(--color-danger)); color: #fff;
+}
+.attn__list { list-style: none; margin: 0; padding: 0; }
+.attn__item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px; border: 0; border-radius: 12px; background: none;
+    text-align: left; font: inherit; color: rgb(var(--color-text)); cursor: pointer;
+}
+.attn__item:hover { background: rgb(var(--color-primary) / .05); }
+.attn__dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.attn__dot--danger { background: rgb(var(--color-danger)); }
+.attn__dot--warn { background: rgb(var(--color-warning)); }
+.attn__dot--info { background: rgb(var(--color-primary)); }
+.attn__msg { flex: 1; min-width: 0; font-size: var(--fs-sm, 14px); }
+.attn__go { color: rgb(var(--color-text-muted)); font-size: 18px; }
+.attn__clear {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px; font-size: var(--fs-sm, 14px); color: rgb(var(--color-success));
+}
+
+/* Spacing for a strip placed above an app's own list content. */
+.mstrip-wrap { padding: 16px 16px 0; }
+@media (min-width: 768px) { .mstrip-wrap { padding: 20px 24px 0; } }
+.mstrip-wrap > .mstrip { margin-bottom: 4px; }

@@ -80,6 +80,7 @@ import Logo from '../assets/logo.png';
 import AppSwitcher from '../components/standalone/AppSwitcher';
 import { useNavigate } from 'react-router-dom';
 import { setPendingNewProduct } from '../utils/pendingProduct';
+import { sellsAtTill } from '../utils/itemKind';
 import './sale-v2.css';
 
 /**
@@ -126,7 +127,8 @@ interface SalesPageProps {
     /** Refetch app-wide data when a sale moves between days (date correction). */
     onSaleChanged?: () => void;
     /** Open on a specific view — /pos/history deep-links Sales History & Refunds. */
-    initialView?: 'sell' | 'history' | 'orders';
+    /** 'tabs' = open bills, reached at /pos/bills (the Open bills metric links there). */
+    initialView?: 'sell' | 'history' | 'orders' | 'tabs';
     /** Which Orders tab to open on (/pos/orders?tab=online). */
     initialOrdersTab?: 'table' | 'online';
     /** Receipt setup writes store settings; this keeps the app's copy in step
@@ -215,10 +217,15 @@ const SalesPage: React.FC<SalesPageProps> = ({
      * receipt setup once that is out of the way.
      */
     const [tourSeen, setTourSeen] = useState(() => hasSeenPosTour(user.id));
+    // One prompt per visit. Chaining tour → receipt wizard → open-till still
+    // meant three dialogs back to back on a new shop's first visit, so a visit
+    // that showed the tour stops there; the others wait for the next visit
+    // (receipt setup is also on the home checklist and in the Tools menu).
+    const [tourShownThisVisit] = useState(() => !hasSeenPosTour(user.id));
 
     useEffect(() => {
-        if (tourSeen && shouldOfferReceiptSetup(storeSettings)) setShowReceiptSetup(true);
-    }, [storeSettings, tourSeen]);
+        if (tourSeen && !tourShownThisVisit && shouldOfferReceiptSetup(storeSettings)) setShowReceiptSetup(true);
+    }, [storeSettings, tourSeen, tourShownThisVisit]);
     // A sale the server refused for want of a manager, held so it can be sent
     // again with the approval rather than rung up a second time.
     /**
@@ -634,7 +641,8 @@ const SalesPage: React.FC<SalesPageProps> = ({
      */
     // First-visit popups take turns: tour → receipt setup → open the till.
     // Shown together they stacked three dialogs on a brand-new shop.
-    const firstRunBusy = !tourSeen || showReceiptSetup || shouldOfferReceiptSetup(storeSettings);
+    // Also waits for a catalogue: there is nothing to ring up on an empty till.
+    const firstRunBusy = !tourSeen || tourShownThisVisit || showReceiptSetup || shouldOfferReceiptSetup(storeSettings) || products.length === 0;
     useEffect(() => {
         if (posView !== 'sell') return;
         let cancelled = false;
@@ -1089,7 +1097,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         if (!hospitality) return [];
         const sellable = new Set(
             products
-                .filter(p => p.status === 'active' && Number(p.price) > 0 && p.categoryId)
+                .filter(p => p.status === 'active' && Number(p.price) > 0 && p.categoryId && sellsAtTill(p))
                 .map(p => p.categoryId as string),
         );
         return sortSections(categories).filter(c => !c.isHidden && sellable.has(c.id));
@@ -1115,6 +1123,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
 
         return products.filter(p => {
             if (p.status !== 'active') return false;
+            // Only what may be rung up on its own: not kitchen ingredients
+            // (cooked, not sold) and not room nights (sold from a booking in
+            // the Rooms app). The server refuses both; the grid never offers them.
+            if (!sellsAtTill(p)) return false;
             if (hiddenSectionIds && !term && p.categoryId && hiddenSectionIds.has(p.categoryId)) return false;
             // Products recorded but not yet priced are catalogue entries, not
             // sellable goods — keep them off the register until they're priced,
@@ -1153,7 +1165,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
     const searchPick = useMemo<Product | null>(() => {
         const term = searchTerm.trim().toLowerCase();
         if (!term) return null;
-        const exact = products.find(p => p.status === 'active' && Number(p.price) > 0 && (
+        const exact = products.find(p => p.status === 'active' && Number(p.price) > 0 && sellsAtTill(p) && (
             (p.barcode && p.barcode.toLowerCase() === term) || (p.sku && p.sku.toLowerCase() === term)));
         if (exact) return exact;
         return filteredProducts.length === 1 ? filteredProducts[0] : null;
@@ -1205,6 +1217,12 @@ const SalesPage: React.FC<SalesPageProps> = ({
             p.status === 'active' &&
             (p.barcode === trimmed || p.sku === trimmed)
         );
+        if (product && !sellsAtTill(product)) {
+            showToast(product.itemKind === 'ingredient'
+                ? `${product.name} is an ingredient — it is cooked, not sold. Sell the dish it goes into.`
+                : `${product.name} is a room night. Sell it from the booking in Rooms.`, 'info');
+            return;
+        }
         if (product && !(Number(product.price) > 0)) {
             // Scanned something we already know about but haven't priced. Say so
             // rather than falling through to an external lookup that would offer
@@ -1645,84 +1663,37 @@ const SalesPage: React.FC<SalesPageProps> = ({
                             <>
                                 <div className="sale__menu-backdrop" onClick={() => setPosMenuOpen(false)} />
                                 <div className="sale__menu-pop" role="menu">
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowHeldPanel(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="history" size={20} />
-                                        Held Sales
-                                        {heldSales.length > 0 && <span className="sale__menu-count">{heldSales.length}</span>}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setRunTour(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="help" size={20} />
-                                        Till tour
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowReceiptSetup(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="receipt" size={20} />
-                                        Receipt Details
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowPrinterSettings(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="print" size={20} />
-                                        Receipt Printer
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowScannerSettings(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="barcode_scanner" size={20} />
-                                        Barcode Scanner
-                                    </button>
-                                    {/* The way back to a receipt when this till is set to print
-                                        silently or skip the dialog — so the quiet modes never
-                                        mean a customer cannot be given their receipt. */}
-                                    {lastSale && (
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            className="sale__menu-item"
-                                            onClick={() => { setShowReceiptModal(true); setPosMenuOpen(false); }}
-                                        >
-                                            <PosIcon name="receipt_long" size={20} />
-                                            Last Receipt
+                                    {/* Two jobs, two groups: what you do during a sale, and the
+                                        one-off setup of this till. */}
+                                    <div className="sale__menu-heading">This sale</div>
+                                    {([
+                                        { icon: 'history', label: 'Held sales', count: heldSales.length, run: () => setShowHeldPanel(true) },
+                                        // The way back to a receipt when the till prints silently.
+                                        ...(lastSale ? [{ icon: 'receipt_long', label: 'Last receipt', run: () => setShowReceiptModal(true) }] : []),
+                                        { icon: 'point_of_sale', label: 'Cash drawer', run: () => setShowCashDrawer(true) },
+                                        { icon: 'switch_account', label: 'Switch cashier', run: () => setShowSwitchCashier(true) },
+                                    ] as { icon: string; label: string; count?: number; run: () => void }[]).map(it => (
+                                        <button key={it.label} type="button" role="menuitem" className="sale__menu-item"
+                                            onClick={() => { it.run(); setPosMenuOpen(false); }}>
+                                            <PosIcon name={it.icon} size={20} />
+                                            {it.label}
+                                            {!!it.count && <span className="sale__menu-count">{it.count}</span>}
                                         </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowCashDrawer(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="point_of_sale" size={20} />
-                                        Cash Drawer
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowSwitchCashier(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="switch_account" size={20} />
-                                        Switch cashier
-                                    </button>
+                                    ))}
+                                    <div className="sale__menu-sep" />
+                                    <div className="sale__menu-heading">Set up this till</div>
+                                    {([
+                                        { icon: 'receipt', label: 'Receipt details', run: () => setShowReceiptSetup(true) },
+                                        { icon: 'print', label: 'Receipt printer', run: () => setShowPrinterSettings(true) },
+                                        { icon: 'barcode_scanner', label: 'Barcode scanner', run: () => setShowScannerSettings(true) },
+                                        { icon: 'help', label: 'Till tour', run: () => setRunTour(true) },
+                                    ]).map(it => (
+                                        <button key={it.label} type="button" role="menuitem" className="sale__menu-item"
+                                            onClick={() => { it.run(); setPosMenuOpen(false); }}>
+                                            <PosIcon name={it.icon} size={20} />
+                                            {it.label}
+                                        </button>
+                                    ))}
                                     <div className="sale__menu-sep" />
 
                                     {onLogout && (

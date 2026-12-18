@@ -5,6 +5,7 @@ import { formatMoney, timeAgo } from '../crm/crmModel';
 import { DashboardOverview, DashRange, rangeDates, rangeDaysOf, windowFor } from './dashboardModel';
 import { MetricCard, TrendChart } from './DashBits';
 import PeriodPicker from './PeriodPicker';
+import type { MetricsPeriodInfo } from '../../services/metrics';
 import { ProductSalesReport } from '../reports/sales/ProductSalesReport';
 import ByCashierPanel from './ByCashierPanel';
 
@@ -19,16 +20,24 @@ interface BizSalesProps {
     onSalesHistory: () => void;
     /** Signed-in user, printed on exports as who ran the report. */
     preparedBy?: string;
+    /** The period GET /metrics resolved (shop timezone + trading day). When
+     *  present the table and cashier panel use it, so they cover exactly the
+     *  days the cards above were counted over. */
+    serverPeriod?: MetricsPeriodInfo | null;
 }
 
 const STATUS_LABEL: Record<string, string> = { paid: 'Paid', unpaid: 'Unpaid', partially_paid: 'Part-paid' };
 
-export const BizSales: React.FC<BizSalesProps> = ({ overview, storeSettings, range, onRange, now, onSalesHistory, preparedBy }) => {
+export const BizSales: React.FC<BizSalesProps> = ({ overview, storeSettings, range, onRange, now, onSalesHistory, preparedBy, serverPeriod }) => {
     // The table below is filtered by the SAME window the cards above are — one
     // conversion, from the one window definition, so the two can't drift apart.
-    const { startDate, endDate } = rangeDates(range, now);
+    const local = rangeDates(range, now);
     const w = windowFor(range, now);
-    const { startDay, endDay } = rangeDaysOf(w.start, w.end);
+    const localDays = rangeDaysOf(w.start, w.end);
+    const startDate = serverPeriod?.start ?? local.startDate;
+    const endDate = serverPeriod?.end ?? local.endDate;
+    const startDay = serverPeriod?.startDay ?? localDays.startDay;
+    const endDay = serverPeriod?.endDay ?? localDays.endDay;
 
     return (
     <main className="crm-main crm-section-fade">

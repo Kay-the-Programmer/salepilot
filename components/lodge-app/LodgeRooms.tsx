@@ -144,12 +144,11 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
         const rate = Number.parseFloat(roomForm.rate);
         if (!name || !Number.isFinite(rate) || rate <= 0) return null;
         const capacity = Number.parseInt(roomForm.capacity, 10);
-        const costPrice = Number.parseFloat(roomForm.costPrice);
         return {
             name,
             roomType: roomForm.roomType.trim() || 'Standard Room',
             rate,
-            costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : undefined,
+            costPrice: undefined,
             capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null,
             note: roomForm.note.trim() || null,
             description: roomForm.description.trim() || null,
@@ -678,22 +677,9 @@ export const LodgeRooms: React.FC<LodgeRoomsProps> = ({
                                         placeholder="2"
                                     />
                                 </Field>
-                                <Field
-                                    label="Cost to service a night"
-                                    hint={'Leave blank and a room reads as all profit. Fill it in and your room '
-                                        + 'margin accounts for linen, laundry and toiletries.'}
-                                >
-                                    <input
-                                        className="ak-input ak-input--num"
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        inputMode="decimal"
-                                        value={roomForm.costPrice}
-                                        onChange={e => setRoomForm(p => ({ ...p, costPrice: e.target.value }))}
-                                        placeholder="0.00"
-                                    />
-                                </Field>
+                                {/* No cost field: a room night has no cost of sale. Linen,
+                                    laundry and toiletries are running costs — record them
+                                    as expenses (item kinds, 2026-12-18). */}
                                 <Field label="Note" wide hint="Your own reminder. Guests never see it.">
                                     <input
                                         className="ak-input"

@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import InventoryViewTabs, { InventoryView, ViewsInUse } from './InventoryViewTabs';
 import { useNavigate } from 'react-router-dom';
 import { Product, Category, StoreSettings, User } from '../../types';
-import { formatCurrency } from '../../utils/currency';
-import { asNumber, stockStatus } from './stockStatus';
 import Logo from '../../assets/logo.png';
-import QuickStockButton from './QuickStockButton';
+import ProductRow from './ProductRow';
 import InventoryActionsSheet, { InventoryAction } from './InventoryActionsSheet';
 
 interface InventoryMobileShellProps {
@@ -53,6 +51,8 @@ interface InventoryMobileShellProps {
     onExportCsv: () => void;
     onExportLowStock: () => void;
     onAddCategory?: () => void;
+    /** Stock-health / category / sort filters, built by the page (shared with desktop). */
+    filterBar?: React.ReactNode;
     /** When rendered inside the standalone Inventory app (which already has a top
      *  bar), hide this shell's brand row so there's only one mobile header. */
     embedded?: boolean;
@@ -65,60 +65,6 @@ const Glyph: React.FC<{ d: string }> = ({ d }) => (
         <path d={d} />
     </svg>
 );
-
-/**
- * Minimal Velocity product card (mobile). Flat surface, 1px hairline, navy
- * border when selected, one quiet status chip — mirrors the desktop list row.
- * Stock-health logic comes from the shared `stockStatus` helper.
- */
-const ProductCard: React.FC<{
-    product: Product;
-    categoryName: string;
-    storeSettings: StoreSettings;
-    isSelected: boolean;
-    onSelect: () => void;
-    onQuickStock?: () => void;
-}> = ({ product, categoryName, storeSettings, isSelected, onSelect, onQuickStock }) => {
-    const stock = asNumber(product.stock);
-    const status = stockStatus(product, storeSettings);
-    const unit = product.unitOfMeasure === 'kg' ? 'kg' : 'units';
-
-    const pill = status.key === 'unpriced'
-        ? 'bg-primary/10 text-primary'
-        : status.key === 'out'
-            ? 'bg-danger-muted text-danger'
-            : status.key === 'low'
-                ? 'bg-warning-muted text-warning'
-                : 'bg-success-muted text-primary';
-    const dot = status.key === 'unpriced'
-        ? 'bg-primary'
-        : status.key === 'out' ? 'bg-danger' : status.key === 'low' ? 'bg-warning' : 'bg-success';
-
-    return (
-        <article
-            onClick={onSelect}
-            className={`bg-surface rounded-lg p-4 cursor-pointer active:scale-[0.99] transition-transform ${isSelected ? 'border-2 border-primary' : 'border border-brand-border'}`}
-        >
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h3 className="font-semibold text-base text-brand-text truncate">{product.name}</h3>
-                    <p className="mt-0.5 text-xs text-brand-text-muted truncate">{categoryName} · {product.sku || 'N/A'}</p>
-                </div>
-                <span className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap ${pill}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-                    {status.label}
-                </span>
-            </div>
-            <div className="mt-3 flex items-end justify-between gap-3">
-                <div className="flex items-center gap-2">
-                    {onQuickStock && <QuickStockButton productName={product.name} onClick={onQuickStock} />}
-                    <p className="text-xs text-brand-text-muted tabular-nums">{stock} {unit} in stock</p>
-                </div>
-                <p className="text-lg font-bold text-brand-text tabular-nums">{formatCurrency(product.price, storeSettings)}</p>
-            </div>
-        </article>
-    );
-};
 
 /**
  * Everything that is not search, scan or Add: the same list on a phone and on
@@ -188,13 +134,9 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     user,
     searchTerm,
     setSearchTerm,
-    categoryFilter,
-    setCategoryFilter,
     activeTab,
     setActiveTab,
     categoriesSlot,
-    sortOrder,
-    onToggleSort,
     onSelectProduct,
     selectedProductId,
     onAddProduct,
@@ -215,6 +157,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     onViewChange,
     depthSlot,
     topSlot,
+    filterBar,
 }) => {
     const navigate = useNavigate();
     const [actionsOpen, setActionsOpen] = useState(false);
@@ -332,25 +275,6 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
 
             </div>
 
-                {/* Category filter — scrolls away with the list. */}
-                {onProducts && categories.length > 0 && (
-                    <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide px-4 pt-3">
-                        {[{ id: 'all', name: 'All' }, ...categories].map(c => (
-                            <button
-                                key={c.id}
-                                type="button"
-                                onClick={() => setCategoryFilter(c.id)}
-                                aria-pressed={categoryFilter === c.id}
-                                className={`shrink-0 h-8 px-3 rounded-full text-xs font-bold whitespace-nowrap border transition active:scale-95 ${categoryFilter === c.id
-                                    ? 'bg-primary text-on-primary border-primary'
-                                    : 'bg-surface text-brand-text-muted border-brand-border'}`}
-                            >
-                                {c.name}
-                            </button>
-                        ))}
-                    </div>
-                )}
-
             {/* Categories — the very same list the desktop renders, handed in
                 by the page rather than rebuilt here. */}
             {!onProducts && (
@@ -359,42 +283,48 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                 </main>
             )}
 
-            {/* Products */}
+            {/* Products — filters scroll away, the search row stays pinned. */}
             {onProducts && (
-            <main className="p-4 space-y-3 pb-32">
-                <div className="flex justify-between items-center">
-                    <h2 className="text-xs font-semibold text-brand-text-muted uppercase tracking-wider">{products.length} {products.length === 1 ? 'item' : 'items'}</h2>
-                    <button
-                        onClick={onToggleSort}
-                        className="h-7 px-2 -mr-2 text-xs font-bold text-brand-text-muted rounded-md active:bg-surface-variant"
-                        aria-label={`Sort ${sortOrder === 'asc' ? 'Z to A' : 'A to Z'}`}
-                    >
-                        {sortOrder === 'asc' ? 'A–Z' : 'Z–A'} ⇅
-                    </button>
-                </div>
+            <main className="px-4 pt-3 pb-32">
+                {filterBar && <div className="mb-3">{filterBar}</div>}
 
                 {isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="bg-surface rounded-lg border border-brand-border h-[96px] animate-pulse" />
-                    ))
+                    <div className="bg-surface rounded-xl border border-brand-border divide-y divide-brand-border overflow-hidden" aria-busy="true">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                            <div key={i} className="flex items-center gap-3 px-3 py-3 h-[72px]">
+                                <div className="w-12 h-12 rounded-lg bg-surface-variant animate-pulse" />
+                                <div className="flex-1 space-y-2"><div className="h-3.5 w-2/3 rounded bg-surface-variant animate-pulse" /><div className="h-3 w-1/3 rounded bg-surface-variant animate-pulse" /></div>
+                                <div className="h-4 w-14 rounded bg-surface-variant animate-pulse" />
+                            </div>
+                        ))}
+                    </div>
                 ) : products.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center text-center py-16 text-brand-text-muted">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mb-3"><path d="m7.5 4.27 9 5.15" /><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.27 6.96 8.73 5.05 8.73-5.05" /><path d="M12 22.08V12" /></svg>
-                        <p className="text-sm font-semibold text-brand-text">No products found</p>
-                        <p className="text-xs mt-1">{searchTerm ? `No match for “${searchTerm}”` : 'Add your first product to get started'}</p>
+                    <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-surface rounded-xl border border-dashed border-brand-border">
+                        <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-3">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m7.5 4.27 9 5.15" /><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.27 6.96 8.73 5.05 8.73-5.05" /><path d="M12 22.08V12" /></svg>
+                        </div>
+                        <p className="text-base font-semibold text-brand-text">{searchTerm ? 'No matches' : 'No products here'}</p>
+                        <p className="text-sm text-brand-text-muted mt-1">{searchTerm ? `Nothing matches “${searchTerm}”.` : 'Try another filter, or add a product.'}</p>
+                        {searchTerm ? (
+                            <button type="button" onClick={() => setSearchTerm('')} className="mt-4 h-11 px-5 rounded-lg border border-brand-border text-sm font-semibold text-brand-text active:scale-95 transition">Clear search</button>
+                        ) : canManage && (
+                            <button type="button" onClick={onAddProduct} className="mt-4 h-11 px-5 rounded-lg bg-primary text-on-primary text-sm font-semibold active:scale-95 transition">Add product</button>
+                        )}
                     </div>
                 ) : (
-                    products.map(p => (
-                        <ProductCard
-                            key={p.id}
-                            product={p}
-                            categoryName={categoryName(p.categoryId)}
-                            storeSettings={storeSettings}
-                            isSelected={selectedProductId === p.id}
-                            onSelect={() => onSelectProduct(p)}
-                            onQuickStock={onQuickStock ? () => onQuickStock(p) : undefined}
-                        />
-                    ))
+                    <div className="bg-surface rounded-xl border border-brand-border divide-y divide-brand-border overflow-hidden">
+                        {products.map(p => (
+                            <ProductRow
+                                key={p.id}
+                                product={p}
+                                categoryName={categoryName(p.categoryId)}
+                                storeSettings={storeSettings}
+                                isSelected={selectedProductId === p.id}
+                                onSelect={() => onSelectProduct(p)}
+                                onQuickStock={onQuickStock ? () => onQuickStock(p) : undefined}
+                            />
+                        ))}
+                    </div>
                 )}
             </main>
             )}

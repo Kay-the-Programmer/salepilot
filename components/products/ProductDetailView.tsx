@@ -1,4 +1,5 @@
 import React from 'react';
+import { isCounted } from '../../utils/itemKind';
 import { Product, Category, Supplier, StoreSettings, User } from '@/types.ts';
 import { formatCurrency } from '@/utils/currency';
 import { buildAssetUrl } from '@/services/api';
@@ -148,19 +149,20 @@ const ActionBar: React.FC<{
   isLow: boolean;
   menuItems: MenuItem[];
   openUp?: boolean;
-  onAdjustStock: () => void;
+  /** Absent for an item with nothing to count (made to order, a room). */
+  onAdjustStock?: () => void;
   onEdit: () => void;
   onReorder?: () => void;
 }> = ({ isLow, menuItems, openUp, onAdjustStock, onEdit, onReorder }) => (
   <div className="flex items-center gap-2">
-    <button
+    {onAdjustStock && <button
       type="button"
       onClick={onAdjustStock}
       className="flex-1 sm:flex-none h-11 md:h-10 px-4 bg-primary hover:bg-primary/90 text-on-primary active:scale-95 transition-all rounded-lg text-sm font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2"
     >
       <AdjustmentsHorizontalIcon className="w-4 h-4" />
       Adjust stock
-    </button>
+    </button>}
 
     {onReorder && (
       <button
@@ -319,7 +321,7 @@ const ProductDetailView: React.FC<{
                       <ActionBar
                         isLow={isLow}
                         menuItems={menuItems}
-                        onAdjustStock={() => onAdjustStock(product)}
+                        onAdjustStock={isCounted(product) ? () => onAdjustStock(product) : undefined}
                         onEdit={() => onEdit(product)}
                         onReorder={onReorder ? () => onReorder(product) : undefined}
                       />
@@ -469,7 +471,7 @@ const ProductDetailView: React.FC<{
               isLow={isLow}
               menuItems={menuItems}
               openUp
-              onAdjustStock={() => onAdjustStock(product)}
+              onAdjustStock={isCounted(product) ? () => onAdjustStock(product) : undefined}
               onEdit={() => onEdit(product)}
               onReorder={onReorder ? () => onReorder(product) : undefined}
             />

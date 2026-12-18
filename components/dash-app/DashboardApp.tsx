@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Product, Sale, Customer, StoreSettings, User } from '../../types';
-import { api } from '../../services/api';
 import { DashboardShell, DashSection } from './DashboardShell';
 import BizOverview from './BizOverview';
 import BizSales from './BizSales';
 import BizProducts from './BizProducts';
 import SetupChecklist from './SetupChecklist';
-import { buildDashboard, DashRange, DashServerTotals, rangeDatePair } from './dashboardModel';
+import { buildDashboard, DashRange, applyServerMetrics, metricsQueryFor } from './dashboardModel';
+import { useMetrics } from '../../services/metrics';
+import { AttentionFeed } from '../ui/MetricStrip';
 import RoleScorecard from './RoleScorecard';
 import { canReadDashboard } from '../../utils/rbac';
 import '../crm/crm.css';
@@ -70,44 +71,27 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         setNow(Date.now());
     }, [range]);
 
-    // Period totals come from the server's aggregate report, which sees every
-    // sale. The locally derived figures below are computed from GET /sales,
-    // which the backend caps at the newest 1000 rows — so on a busy store
-    // "This Year" was quietly under-reported with no warning. The local numbers
-    // stay as the offline / no-permission fallback.
-    const [serverTotals, setServerTotals] = useState<DashServerTotals | null>(null);
-    useEffect(() => {
-        // A scorecard role has no business calling /reports/dashboard: it answers
-        // 403 for them, and RoleScorecard fetches its own figures.
-        if (showScorecard) return;
-        let cancelled = false;
-        const { current, prior, comparable } = rangeDatePair(range, now);
-        const fetchWindow = async (w: { startDate: string; endDate: string }) => {
-            const res = await api.get<any>(`/reports/dashboard?startDate=${encodeURIComponent(w.startDate)}&endDate=${encodeURIComponent(w.endDate)}`);
-            return {
-                revenue: Number(res?.sales?.totalRevenue) || 0,
-                orders: Number(res?.sales?.totalTransactions) || 0,
-            };
-        };
-        (async () => {
-            try {
-                const [cur, prev] = await Promise.all([
-                    fetchWindow(current),
-                    comparable ? fetchWindow(prior) : Promise.resolve({ revenue: 0, orders: 0 }),
-                ]);
-                if (!cancelled) setServerTotals({ revenue: cur.revenue, orders: cur.orders, prevRevenue: prev.revenue, prevOrders: prev.orders });
-            } catch {
-                // Offline, or a role without report permission — fall back to the
-                // client-side figures rather than showing nothing.
-                if (!cancelled) setServerTotals(null);
-            }
-        })();
-        return () => { cancelled = true; };
-    }, [range, now, showScorecard]);
+    // Every figure on the home screen comes from GET /metrics — the one
+    // definition shared with Reports, the app strips and the Android and
+    // Windows apps. The server resolves the period in the shop's timezone and
+    // trading day and decides what this role may see. The client-derived
+    // overview is kept for the recent-activity rows and as the offline
+    // fallback. The attention feed rides on the same request.
+    const metricsQuery = useMemo(
+        () => ({ scope: 'home' as const, attention: true, ...metricsQueryFor(range) }),
+        [range],
+    );
+    const { data: metrics, loading: metricsLoading } = useMetrics(metricsQuery);
 
     const overview = useMemo(
-        () => buildDashboard(sales, products, customers, storeSettings, range, now, serverTotals),
-        [sales, products, customers, storeSettings, range, now, serverTotals],
+        () => applyServerMetrics(buildDashboard(sales, products, customers, storeSettings, range, now), showScorecard ? null : metrics),
+        [sales, products, customers, storeSettings, range, now, metrics, showScorecard],
+    );
+
+    // What needs doing, for anyone: a cashier sees the QR order waiting and
+    // the guest arriving, an owner also sees overdue bills and the books.
+    const attention = (
+        <AttentionFeed items={metrics?.attention || []} loading={metricsLoading} />
     );
 
     let content: React.ReactNode;
@@ -115,6 +99,8 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         // Their own figures, from the server, for whichever cards the owner has
         // switched on. Nothing below this branch is reachable for them.
         content = (
+            <>
+            <div className="mstrip-wrap">{attention}</div>
             <RoleScorecard
                 user={user}
                 storeSettings={storeSettings}
@@ -123,6 +109,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 onNewSale={onNewSale}
                 onInventory={onInventory}
             />
+            </>
         );
     } else if (section === 'sales') {
         content = (
@@ -134,6 +121,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 now={now}
                 onSalesHistory={onSalesHistory}
                 preparedBy={user?.name}
+                serverPeriod={metrics?.period}
             />
         );
     } else if (section === 'products') {
@@ -144,6 +132,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 range={range}
                 onRange={setRange}
                 onInventory={onInventory}
+                onStockList={(f) => navigate(`/inv/items?filter=${f}`)}
             />
         );
     } else {
@@ -159,6 +148,9 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 onNewSale={onNewSale}
                 onInventory={onInventory}
                 onOrders={onOrders}
+                firstRun={sales.length === 0}
+                attention={attention}
+                metrics={metrics}
             >
                 {/* A new shop's first screen should say what to do, not report
                     zeros at them. Hides itself once the shop is set up. */}

@@ -1,6 +1,7 @@
 import { Customer, Sale, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { formatTimeAgo } from '../../utils/date';
+import { isCancelled, saleNetOfRefunds } from '../../utils/revenue';
 
 /**
  * CRM domain model — every metric is DERIVED client-side from the data the
@@ -149,6 +150,9 @@ export interface CustomerMetrics {
 
 const DAY = 86400000;
 
+/** Days without a purchase before a customer counts as lapsing. Mirrors s-back services/metrics.service LAPSING_DAYS. */
+export const LAPSING_DAYS = 60;
+
 export const customerMetrics = (
     customer: Customer,
     sales: Sale[],
@@ -164,8 +168,12 @@ export const customerMetrics = (
     earnedPoints: number,
     now = Date.now(),
 ): CustomerMetrics => {
-    const own = sales.filter(s => s.customerId === customer.id);
-    const totalSpend = own.reduce((sum, s) => sum + num(s.total), 0);
+    // Spend on THE platform revenue basis (utils/revenue): before tax, after
+    // discounts, net of refunds, cancelled sales excluded. This used
+    // `SUM(total)` — tax-inclusive, refund-blind and counting cancelled sales —
+    // so a cancelled order could still lift a customer into Gold.
+    const own = sales.filter(s => s.customerId === customer.id && !isCancelled(s));
+    const totalSpend = own.reduce((sum, s) => sum + saleNetOfRefunds(s), 0);
     const orderCount = own.length;
     const tier = tierFor(totalSpend);
 
@@ -175,8 +183,11 @@ export const customerMetrics = (
     const created = parseApiDate(customer.createdAt);
 
     const daysSinceLastPurchase = lastPurchase ? Math.floor((now - lastPurchase.getTime()) / DAY) : null;
-    const isInactive = orderCount > 0 && daysSinceLastPurchase !== null && daysSinceLastPurchase >= 45;
-    const isChurnRisk = orderCount > 0 && daysSinceLastPurchase !== null && daysSinceLastPurchase >= 60;
+    // ONE lapsing rule, shared with the server's `lapsing_customers` metric.
+    // "Inactive" (45 days) and "churn risk" (60 days) used to be two rules, and
+    // the At-risk segment counted the 45-day group under a "60+ days" label.
+    const isInactive = orderCount > 0 && daysSinceLastPurchase !== null && daysSinceLastPurchase >= LAPSING_DAYS;
+    const isChurnRisk = isInactive;
     const isNew = !!created && (now - created.getTime()) < 30 * DAY;
     const isReturning = orderCount > 1;
 

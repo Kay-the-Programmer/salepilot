@@ -33,15 +33,18 @@ interface SettingsAppProps {
   onSettingsSaved?: (settings: StoreSettings) => void;
 }
 
-const CATEGORIES: { id: Category; label: string; icon: string; group: 'Store' | 'System'; editable?: boolean }[] = [
-  { id: 'store', label: 'Store details', icon: 'storefront', group: 'Store', editable: true },
-  { id: 'apps', label: 'Apps & features', icon: 'apps', group: 'Store', editable: true },
-  { id: 'receipts', label: 'Receipts', icon: 'receipt', group: 'Store' },
-  { id: 'financial', label: 'Financials', icon: 'payments', group: 'Store', editable: true },
-  { id: 'pos', label: 'Till & checkout', icon: 'point_of_sale', group: 'Store', editable: true },
-  { id: 'inventory', label: 'Stock', icon: 'inventory_2', group: 'Store', editable: true },
-  { id: 'verification', label: 'Business verification', icon: 'verified_user', group: 'System' },
-  { id: 'billing', label: 'Plan & billing', icon: 'card_membership', group: 'System' },
+// Grouped by the job the owner is doing, so each setting sits where they'd look for it.
+const GROUPS = ['Your shop', 'Selling', 'Account'] as const;
+type Group = typeof GROUPS[number];
+const CATEGORIES: { id: Category; label: string; icon: string; group: Group; editable?: boolean }[] = [
+  { id: 'store', label: 'Store details', icon: 'storefront', group: 'Your shop', editable: true },
+  { id: 'apps', label: 'Apps & features', icon: 'apps', group: 'Your shop', editable: true },
+  { id: 'verification', label: 'Business verification', icon: 'verified_user', group: 'Your shop' },
+  { id: 'pos', label: 'Till & checkout', icon: 'point_of_sale', group: 'Selling', editable: true },
+  { id: 'receipts', label: 'Receipts', icon: 'receipt', group: 'Selling' },
+  { id: 'financial', label: 'Tax, currency & payments', icon: 'payments', group: 'Selling', editable: true },
+  { id: 'inventory', label: 'Stock', icon: 'inventory_2', group: 'Selling', editable: true },
+  { id: 'billing', label: 'Plan & billing', icon: 'card_membership', group: 'Account' },
 ];
 
 const BANK_FIELD_PLACEHOLDER: Partial<Record<keyof BankAccount, string>> = {
@@ -232,7 +235,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
       <aside className="hidden md:flex flex-col w-72 flex-shrink-0 m3-bg-surface border-r m3-border-outline-variant">
         <SidebarBrand label="Store Settings" className="sp-brand--inset" />
         <nav className="flex-1 px-3 py-2 overflow-y-auto sp-scroll">
-          {(['Store', 'System'] as const).map((grp) => (
+          {GROUPS.map((grp) => (
             <div key={grp} className="mb-2">
               <p className="text-xs font-bold uppercase tracking-wider m3-text-on-surface-variant px-3 py-2">{grp}</p>
               {CATEGORIES.filter((c) => c.group === grp).map((c) => (
@@ -269,7 +272,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
             </button>
           </div>
 
-          {(['Store', 'System'] as const).map((grp) => (
+          {GROUPS.map((grp) => (
             <div key={grp} className="px-4 mb-5">
               <p className="text-xs font-semibold m3-text-on-surface-variant px-3 pb-1.5">{grp}</p>
               <div className="rounded-2xl m3-bg-surface-lowest shadow-sm overflow-hidden">
@@ -507,6 +510,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                     </div>
                   </Card>
                 )}
+                <PaymentMethods title="Supplier payment methods" items={currentSettings.supplierPaymentMethods || []} onEdit={(i, v) => setPM('supplierPaymentMethods', i, v)} onRemove={(id) => removePM('supplierPaymentMethods', id)} value={spmName} setValue={setSpmName} onAdd={() => addPM('supplierPaymentMethods', spmName, setSpmName)} />
               </>
             )}
 
@@ -662,7 +666,6 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, onSave, onSettingsS
                   </label>
                 </Card>
                 <PaymentMethods title="Customer payment methods" items={currentSettings.paymentMethods || []} onEdit={(i, v) => setPM('paymentMethods', i, v)} onRemove={(id) => removePM('paymentMethods', id)} value={pmName} setValue={setPmName} onAdd={() => addPM('paymentMethods', pmName, setPmName)} />
-                <PaymentMethods title="Supplier payment methods" items={currentSettings.supplierPaymentMethods || []} onEdit={(i, v) => setPM('supplierPaymentMethods', i, v)} onRemove={(id) => removePM('supplierPaymentMethods', id)} value={spmName} setValue={setSpmName} onAdd={() => addPM('supplierPaymentMethods', spmName, setSpmName)} />
                 <ManagerApprovalsCard
                   settings={currentSettings}
                   onChange={(overrideThresholds) => setCurrentSettings((prev) => ({ ...prev, overrideThresholds } as any))}

@@ -2,6 +2,8 @@ import { dayShiftMs, startOfTradingDay } from '../../utils/businessDay';
 import { Product, Sale, Customer, StoreSettings } from '../../types';
 import { saleNetOfRefunds } from '../../utils/revenue';
 import { num, parseApiDate } from '../crm/crmModel';
+import { thresholdFor } from '../purchase-orders/poModel';
+import type { MetricsResponse, MetricValue } from '../../services/metrics';
 
 /**
  * Business Dashboard domain model — every figure is DERIVED client-side from the
@@ -253,19 +255,6 @@ const inRange = (s: Sale, start: number, end: number): boolean => {
     return t >= start && t < end;
 };
 
-/**
- * Authoritative period totals from the server's aggregate report endpoint.
- * The client-side figures are computed from `GET /sales`, which the backend
- * caps at the newest 1000 rows — fine for a week, silently short for "This
- * Year" on a busy store. When these are supplied they win.
- */
-export interface DashServerTotals {
-    revenue: number;
-    orders: number;
-    prevRevenue: number;
-    prevOrders: number;
-}
-
 export const buildDashboard = (
     sales: Sale[],
     products: Product[],
@@ -273,7 +262,6 @@ export const buildDashboard = (
     _storeSettings: StoreSettings | null,
     range: DashRange = { kind: 'preset', preset: 'week' },
     now = Date.now(),
-    serverTotals?: DashServerTotals | null,
 ): DashboardOverview => {
     const { start, end, prevStart, prevEnd, comparable } = rangeWindow(range, now);
 
@@ -281,10 +269,11 @@ export const buildDashboard = (
     const current = sales.filter(s => notCancelled(s) && inRange(s, start, end));
     const prior = sales.filter(s => notCancelled(s) && inRange(s, prevStart, prevEnd));
 
-    const revenue = serverTotals ? serverTotals.revenue : current.reduce((sum, s) => sum + saleNet(s), 0);
-    const prevRevenue = serverTotals ? serverTotals.prevRevenue : prior.reduce((sum, s) => sum + saleNet(s), 0);
-    const orders = serverTotals ? serverTotals.orders : current.length;
-    const prevOrders = serverTotals ? serverTotals.prevOrders : prior.length;
+    // Offline fallback only — online, applyServerMetrics replaces every figure.
+    const revenue = current.reduce((sum, s) => sum + saleNet(s), 0);
+    const prevRevenue = prior.reduce((sum, s) => sum + saleNet(s), 0);
+    const orders = current.length;
+    const prevOrders = prior.length;
     const aov = orders ? revenue / orders : 0;
     const prevAov = prevOrders ? prevRevenue / prevOrders : 0;
 
@@ -374,15 +363,16 @@ export const buildDashboard = (
             itemCount: (s.cart || []).reduce((n, i) => n + netQty(i), 0),
         }));
 
-    // Stock health.
+    // Stock health — offline fallback only; online, GET /metrics replaces it.
+    // THE reorder rule (poModel.thresholdFor): this used
+    // `reorderPoint || safetyStock || 5`, ignoring the shop's own threshold.
     let lowStockCount = 0;
     let outOfStockCount = 0;
     for (const p of products) {
-        if (p.status === 'archived') continue;
+        if (p.status === 'archived' || (p as { trackStock?: boolean }).trackStock === false) continue;
         const stock = num(p.stock);
-        const reorder = num(p.reorderPoint) || num(p.safetyStock) || 5;
         if (stock <= 0) outOfStockCount++;
-        else if (stock <= reorder) lowStockCount++;
+        else if (stock <= thresholdFor(p, _storeSettings)) lowStockCount++;
     }
 
     return {
@@ -454,12 +444,6 @@ export const rangeDates = (range: DashRange, now: number = Date.now()): { startD
     return datesOf(start, end);
 };
 
-/** Current AND comparison windows as calendar dates, for server-side totals. */
-export const rangeDatePair = (range: DashRange, now: number = Date.now()) => {
-    const w = rangeWindow(range, now);
-    return { current: datesOf(w.start, w.end), prior: datesOf(w.prevStart, w.prevEnd), comparable: w.comparable };
-};
-
 /** Short human label for a range — preset name, or formatted custom date(s). */
 export const rangeLabel = (range: DashRange): string => {
     if (range.kind === 'preset') return PERIOD_LABEL[range.preset];
@@ -467,4 +451,64 @@ export const rangeLabel = (range: DashRange): string => {
     // `end` is exclusive — show the inclusive last day.
     if (range.end - range.start <= DAY) return fmt(range.start);
     return `${fmt(range.start)} – ${fmt(range.end - DAY)}`;
+};
+
+/* ------------------------------------------------------------------------- */
+
+const deltaOf = (m: MetricValue | undefined, comparable: boolean): DashDelta => {
+    if (!m || !comparable || m.prev == null) return { pct: 0, up: true, isNew: false, comparable: false };
+    if (m.prev <= 0) return { pct: m.value > 0 ? 100 : 0, up: m.value >= 0, isNew: m.value > 0, comparable: true };
+    const pct = m.deltaPct ?? ((m.value - m.prev) / m.prev) * 100;
+    return { pct: Math.abs(pct), up: pct >= 0, isNew: false, comparable: true };
+};
+
+/**
+ * Put the server's figures over the client-derived overview.
+ *
+ * Every NUMBER on the home screen comes from GET /metrics — the one definition
+ * shared with Reports, the app strips and the Android/Windows apps. The client
+ * overview only still supplies the recent-activity list (rows, not a figure)
+ * and is the offline fallback. Before this, the card came from the server but
+ * the trend, top products, margin and stock counts were computed here from a
+ * list capped at 1,000 sales with refunds dated by the sale, so the chart did
+ * not add up to the card above it.
+ */
+export const applyServerMetrics = (local: DashboardOverview, res: MetricsResponse | null): DashboardOverview => {
+    if (!res) return local;
+    const m = res.metrics;
+    const comparable = res.period.comparable;
+    const trend = m.revenue_trend?.series;
+    return {
+        ...local,
+        rangeLabel: local.rangeLabel,
+        revenue: m.revenue?.value ?? local.revenue,
+        orders: m.orders?.value ?? local.orders,
+        aov: m.aov?.value ?? local.aov,
+        revenueDelta: m.revenue ? deltaOf(m.revenue, comparable) : local.revenueDelta,
+        ordersDelta: m.orders ? deltaOf(m.orders, comparable) : local.ordersDelta,
+        aovDelta: m.aov ? deltaOf(m.aov, comparable) : local.aovDelta,
+        newCustomers: m.new_customers?.value ?? local.newCustomers,
+        grossMargin: m.margin_pct ? m.margin_pct.value / 100 : local.grossMargin,
+        trend: trend ?? local.trend,
+        trendMax: trend ? trend.reduce((mx, p) => Math.max(mx, p.value), 0) : local.trendMax,
+        topProducts: m.top_products?.items
+            ? m.top_products.items.map(it => ({
+                id: it.id, name: it.name, units: it.units ?? 0, revenue: it.value,
+                image: local.topProducts.find(t => t.id === it.id)?.image,
+                delta: { pct: 0, up: true, isNew: false, comparable: false },
+            }))
+            : local.topProducts,
+        lowStockCount: m.low_stock?.value ?? local.lowStockCount,
+        outOfStockCount: m.out_of_stock?.value ?? local.outOfStockCount,
+    };
+};
+
+/** A DashRange as /metrics query parameters (custom ranges as local days). */
+export const metricsQueryFor = (range: DashRange) => {
+    if (range.kind === 'preset') return { period: range.preset };
+    const day = (t: number) => {
+        const d = new Date(t);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    return { startDate: day(range.start), endDate: day(Math.max(range.start, range.end - 1)) };
 };

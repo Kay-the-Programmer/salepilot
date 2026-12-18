@@ -1,7 +1,8 @@
-import React, { useMemo, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
+import { useLocation } from 'react-router-dom';
 import { StoreSettings } from '../../types';
 import { Icon, Avatar, TierBadge } from './CrmBits';
-import { CrmOverview, CustomerMetrics, formatMoney, formatMonthYear } from './crmModel';
+import { CrmOverview, CustomerMetrics, formatMoney, formatMonthYear, LAPSING_DAYS } from './crmModel';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 
@@ -20,7 +21,7 @@ const FILTERS: { id: FilterId; label: string }[] = [
     { id: 'all', label: 'All Customers' },
     { id: 'new', label: 'New arrivals' },
     { id: 'vip', label: 'VIP Members' },
-    { id: 'inactive', label: 'Inactive (45d+)' },
+    { id: 'inactive', label: `Lapsing (${LAPSING_DAYS}d+)` },
 ];
 
 const matchesFilter = (m: CustomerMetrics, f: FilterId): boolean => {
@@ -33,7 +34,22 @@ const matchesFilter = (m: CustomerMetrics, f: FilterId): boolean => {
 };
 
 export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, storeSettings, search, onSearch, onOpenCustomer, onAddCustomer }) => {
-    const [filter, setFilter] = useState<FilterId>('all');
+    // `?filter=lapsing` (from a metric strip or the attention feed) opens the
+    // list already narrowed to what the number counted.
+    const { search: query } = useLocation();
+    const filterFromUrl = (qs: string): FilterId | null => {
+        const f = new URLSearchParams(qs).get('filter');
+        return f === 'lapsing' || f === 'inactive' ? 'inactive' : f === 'new' ? 'new' : f === 'vip' ? 'vip' : null;
+    };
+    const [filter, setFilter] = useState<FilterId>(() => filterFromUrl(query) || 'all');
+    // Follow the link when a tile is tapped while this list is already open.
+    useEffect(() => { const f = filterFromUrl(query); if (f) setFilter(f); }, [query]);
+    // `?customer=<id>` (a books-health "why" link) opens that customer.
+    useEffect(() => {
+        const id = new URLSearchParams(query).get('customer');
+        if (id) onOpenCustomer(id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
     const [scanOpen, setScanOpen] = useState(false);
 
     const counts = useMemo(() => {

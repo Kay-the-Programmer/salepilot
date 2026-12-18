@@ -99,6 +99,9 @@ export const buildInventoryOverview = (
         if (!(num(p.price) > 0)) unpricedCount++;
         if (stock <= 0) notStockedCount++;
         totalUnits += stock;
+        // Room nights and made-to-order dishes have no shelf to run low
+        // (the server's lowStockSql skips them too).
+        if ((p as { trackStock?: boolean }).trackStock === false) continue;
         const thr = thresholdFor(p, settings);
         if (stock <= 0) outOfStockCount++;
         if (stock <= thr) {

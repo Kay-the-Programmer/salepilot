@@ -15,10 +15,12 @@ interface CrmShellProps {
 }
 
 const NAV: AppShellNavItem<CrmSection>[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+    // No Dashboard tab: the customer figures are a strip on top of Customers
+    // (GET /metrics). Insights keeps the analysis — segments and growth.
     { id: 'customers', label: 'Customers', icon: 'group' },
     { id: 'whatsapp', label: 'WhatsApp', icon: 'chat' },
     { id: 'loyalty', label: 'Rewards', icon: 'card_membership' },
+    { id: 'dashboard', label: 'Insights', icon: 'insights' },
 ];
 
 /** Standalone CRM frame — the shared chrome, with the CRM's sections. */

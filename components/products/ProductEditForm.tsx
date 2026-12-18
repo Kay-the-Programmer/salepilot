@@ -9,6 +9,7 @@ import { useProductForm } from '../../hooks/useProductForm';
 import { formatCurrency } from '@/utils/currency';
 import { useToast } from '../../contexts/ToastContext';
 import { automationApi, PriceForCost } from '../../services/automation';
+import { kindOf, KIND_LABEL, KIND_HINT, PICKABLE_KINDS, ItemKind } from '../../utils/itemKind';
 import {
     ArrowLeftIcon,
     ArrowUpTrayIcon,
@@ -85,6 +86,21 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
     const [showMore, setShowMore] = useState<boolean>(!!productToEdit.id);
     const nameRef = useRef<HTMLInputElement>(null);
     const isNew = !productToEdit.id;
+
+    // What the item is decides which fields mean anything (utils/itemKind).
+    const kind = kindOf(product);
+    const counted = kind === 'stock' || kind === 'ingredient';
+    const setKind = (k: ItemKind) => setProduct(prev => ({
+        ...prev,
+        itemKind: k,
+        trackStock: k === 'stock' || k === 'ingredient',
+        // Nothing to count: a new dish never starts with "stock".
+        ...(k === 'made_to_order' && !productToEdit.id ? { stock: 0, reorderPoint: undefined } : {}),
+    }));
+    // Switching a counted item with units on hand to made to order would make
+    // that stock vanish from the records; the server refuses it, so the form
+    // says so before the owner presses Save.
+    const kindLocked = !!productToEdit.id && (Number(productToEdit.stock) || 0) > 0;
 
     // Each fresh add form (including after "Save & add another") starts at the name.
     useEffect(() => {
@@ -344,12 +360,42 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                             </div>
                         </section>
 
+                        {/* ── What is this? ── */}
+                        <section className={cardCls} aria-labelledby="item-kind-title">
+                            <h2 id="item-kind-title" className={sectionTitleCls}>What is this?</h2>
+                            <div role="radiogroup" aria-labelledby="item-kind-title" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {PICKABLE_KINDS.map(k => {
+                                    const active = kind === k;
+                                    const disabled = kindLocked && k === 'made_to_order' && kind !== 'made_to_order';
+                                    return (
+                                        <button
+                                            key={k}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={active}
+                                            disabled={disabled}
+                                            onClick={() => setKind(k)}
+                                            className={`text-left p-3 rounded-lg border transition-colors ${active ? 'border-secondary bg-secondary/10 ring-2 ring-secondary/20' : 'border-brand-border hover:bg-surface-variant'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                        >
+                                            <span className="block text-sm font-bold text-brand-text">{KIND_LABEL[k]}</span>
+                                            <span className="block text-xs text-brand-text-muted mt-0.5">{KIND_HINT[k]}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {kindLocked && kind !== 'made_to_order' && (
+                                <p className="text-xs text-brand-text-muted mt-2">
+                                    This item still has {productToEdit.stock} in stock. Sell it or write it off with Adjust Stock before making it made to order.
+                                </p>
+                            )}
+                        </section>
+
                         {/* ── Price & stock — the essentials ── */}
                         <section className={`${cardCls} space-y-4`}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className={`transition-all duration-300 ${cartonMode ? 'opacity-80' : ''}`}>
                                         <label htmlFor="costPrice" className={`${labelCls} flex items-center justify-between`}>
-                                            <span>Cost Price</span>
+                                            <span>{kind === 'made_to_order' ? 'Plate cost (optional)' : 'Cost Price'}</span>
                                             {cartonMode && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-success-muted text-primary">
                                                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
@@ -363,7 +409,11 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                                 className={`w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border outline-none transition-colors ${cartonMode ? 'border-brand-border bg-surface-variant text-brand-text-muted cursor-not-allowed' : 'border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20'}`} />
                                             {cartonMode && <div className="absolute inset-0 z-10 cursor-not-allowed" title="Disable Carton Mode to edit manually" />}
                                         </div>
-                                        {product.unitOfMeasure !== 'kg' ? (
+                                        {kind === 'made_to_order' ? (
+                                            <p className="text-xs text-brand-text-muted mt-1.5">
+                                                Roughly what one costs to make. Used only to estimate your margin — it is never posted to your books, because the ingredients already were.
+                                            </p>
+                                        ) : product.unitOfMeasure !== 'kg' ? (
                                             <button type="button" onClick={goToCartonPrice}
                                                 className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-2">
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
@@ -375,6 +425,14 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             <p className="text-xs text-brand-text-muted mt-1.5">What you paid for this item.</p>
                                         )}
                                     </div>
+                                    {kind === 'ingredient' ? (
+                                    <div>
+                                        <p className={labelCls}>Selling Price</p>
+                                        <p className="text-sm text-brand-text-muted">
+                                            Ingredients are cooked, not sold, so they have no selling price and stay off the till. To sell this as it is, make it a stock item.
+                                        </p>
+                                    </div>
+                                    ) : (
                                     <div>
                                         <label htmlFor="price" className={labelCls}>Selling Price {product.unitOfMeasure === 'kg' ? '(per kg)' : ''}</label>
                                         <div className="relative">
@@ -401,7 +459,13 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                             </div>
                                         )}
                                     </div>
+                                    )}
                                 </div>
+                            {!counted ? (
+                                <p className="text-sm text-brand-text-muted">
+                                    Made to order — there is nothing to count. When it runs out for the night, mark it <strong>sold out</strong> in the Menu app.
+                                </p>
+                            ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className={`transition-all duration-300 ${(cartonMode || productToEdit.id) ? 'opacity-80' : ''}`}>
                                         <label htmlFor="stock" className={`${labelCls} flex items-center justify-between`}>
@@ -429,6 +493,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                         )}
                                     </div>
                             </div>
+                            )}
                         </section>
 
                         {/* ── Everything else, folded away until wanted ── */}
@@ -657,6 +722,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         </section>
 
                         {/* ── Inventory ── */}
+                        {counted && (
                         <section className={cardCls}>
                             <h2 className={sectionTitleCls}>Stock</h2>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -678,6 +744,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                 </div>
                             </div>
                         </section>
+                        )}
 
                         {/* ── Images ── */}
                         <section className={cardCls}>

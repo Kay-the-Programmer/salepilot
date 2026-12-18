@@ -102,6 +102,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
     const { showToast } = useToast();
     const [store, setStore] = useState<StoreDetails | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    // One job per tab instead of six cards stacked on one long page.
+    const [tab, setTab] = useState<'overview' | 'features' | 'message'>('overview');
     const [payments, setPayments] = useState<PaymentRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -355,6 +357,15 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Main Info */}
                     <div className="md:col-span-2 space-y-6">
+                        <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-surface border border-brand-border w-fit">
+                            {([['overview', 'Overview & payments'], ['features', 'Features & SMS'], ['message', 'Send message']] as const).map(([id, label]) => (
+                                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-primary text-on-primary shadow-sm' : 'text-brand-text-muted hover:text-brand-text'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {tab === 'overview' && <>
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-4 flex items-center gap-2">
                                 <BuildingStorefrontIcon className="w-5 h-5 text-brand-text-muted" />
@@ -436,6 +447,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                             )}
                         </div>
 
+                        </>}
+                        {tab === 'message' && <>
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-4 flex items-center gap-2">
                                 <EnvelopeIcon className="w-5 h-5 text-brand-text-muted" />
@@ -476,6 +489,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                             </form>
                         </div>
 
+                        </>}
+                        {tab === 'features' && <>
                         {/* SMS sender identity — approval, not self-serve */}
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-1 flex items-center gap-2">
@@ -625,6 +640,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                 </div>
                             )}
                         </div>
+                        </>}
                     </div>
 
                     {/* Sidebar Stats */}

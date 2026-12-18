@@ -12,9 +12,11 @@ interface BizProductsProps {
     range: DashRange;
     onRange: (r: DashRange) => void;
     onInventory: () => void;
+    /** Open the stock list already narrowed to what a count counted. */
+    onStockList?: (filter: 'low' | 'out') => void;
 }
 
-export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSettings, range, onRange, onInventory }) => {
+export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSettings, range, onRange, onInventory, onStockList }) => {
     const maxRev = overview.topProducts[0]?.revenue || 1;
     const alerts = overview.lowStockCount + overview.outOfStockCount;
 
@@ -31,7 +33,7 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
 
             {/* Stock health strip */}
             <div className="dash-strip" style={{ marginBottom: 16 }}>
-                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={onInventory}>
+                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={() => (onStockList ? onStockList('low') : onInventory())}>
                     <span className={`dash-strip__icon ${overview.lowStockCount > 0 ? 'dash-strip__icon--s' : 'dash-strip__icon--p'}`}>
                         <Icon name="trending_down" size={22} />
                     </span>
@@ -40,7 +42,7 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
                         <p className="dash-strip__label">Low stock</p>
                     </div>
                 </button>
-                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={onInventory}>
+                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={() => (onStockList ? onStockList('out') : onInventory())}>
                     <span className={`dash-strip__icon ${overview.outOfStockCount > 0 ? 'dash-strip__icon--e' : 'dash-strip__icon--p'}`}>
                         <Icon name="error" size={22} fill={1} />
                     </span>

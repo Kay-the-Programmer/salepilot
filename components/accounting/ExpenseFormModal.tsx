@@ -61,6 +61,7 @@ const CATEGORY_ICON: Record<string, typeof BuildingOfficeIcon> = {
     Transport: TruckIcon,
     Marketing: SparklesIcon,
     Taxes: CurrencyDollarIcon,
+    Kitchen: ShoppingBagIcon,
     Other: EllipsisVerticalIcon,
 };
 const QUICK_CATEGORIES = QUICK_CATEGORY_NAMES.map(name => ({
