@@ -61,6 +61,7 @@ const CATEGORY_ICON: Record<string, typeof BuildingOfficeIcon> = {
     Transport: TruckIcon,
     Marketing: SparklesIcon,
     Taxes: CurrencyDollarIcon,
+    Kitchen: ShoppingBagIcon,
     Other: EllipsisVerticalIcon,
 };
 const QUICK_CATEGORIES = QUICK_CATEGORY_NAMES.map(name => ({
@@ -71,7 +72,7 @@ const QUICK_CATEGORIES = QUICK_CATEGORY_NAMES.map(name => ({
 
 // One field language for the whole form.
 const FIELD = 'w-full px-4 py-3 rounded-xl text-sm font-semibold bg-surface-variant text-brand-text border border-brand-border focus:bg-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all';
-const LABEL = 'block text-[11px] font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
+const LABEL = 'block text-xs font-bold text-brand-text-muted uppercase tracking-wider mb-1.5';
 
 const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = (props) => (
     <div className="relative">
@@ -312,7 +313,7 @@ const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                                             className={`flex flex-col items-center gap-1.5 py-3 px-1 rounded-xl border transition-all active:scale-95 ${on ? 'bg-primary/10 border-primary text-primary' : 'bg-surface-variant border-transparent text-brand-text-muted hover:border-brand-border'}`}
                                         >
                                             <Icon className="w-5 h-5" />
-                                            <span className="text-[10px] font-bold leading-none">{cat.name}</span>
+                                            <span className="text-2xs font-bold leading-none">{cat.name}</span>
                                         </button>
                                     );
                                 })}
@@ -336,7 +337,7 @@ const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                                     {expenseAccounts.map(acc => <option key={acc.id} value={acc.id}>{acc.name}</option>)}
                                 </Select>
                                 {formData.category && !accountForCategory(accounts, formData.category) && (
-                                    <p className="text-[11px] text-brand-text-muted mt-1.5">
+                                    <p className="text-xs text-brand-text-muted mt-1.5">
                                         This shop has no {formData.category} account yet — pick the closest one.
                                     </p>
                                 )}

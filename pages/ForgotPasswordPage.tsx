@@ -117,7 +117,7 @@ export default function ForgotPasswordPage() {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full py-4 bg-secondary hover:bg-[#e86d12] text-white rounded-2xl font-extrabold uppercase tracking-[0.15em] text-[11px] shadow-lg shadow-primary/25 transform transition-all active:scale-[0.98] hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0 mt-2"
+                                className="w-full py-4 bg-secondary hover:bg-[#e86d12] text-white rounded-2xl font-extrabold uppercase tracking-[0.15em] text-xs shadow-lg shadow-primary/25 transform transition-all active:scale-[0.98] hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-y-0 mt-2"
                             >
                                 {isLoading
                                     ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -127,7 +127,7 @@ export default function ForgotPasswordPage() {
                         </form>
 
                         {/* Security note */}
-                        <p className="mt-6 text-center text-[10px] text-brand-text-muted leading-relaxed">
+                        <p className="mt-6 text-center text-2xs text-brand-text-muted leading-relaxed">
                             Secured by <span className="font-bold">Firebase Auth</span> &amp; end-to-end encryption
                         </p>
                     </div>

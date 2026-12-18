@@ -81,8 +81,10 @@ export function AppShell<Id extends string = string>({
         const kids = (launcher.inside.get(route) || [])
             .map(a => ({ key: `go-${a.route}`, icon: a.iconName, label: a.shortName || a.name, onClick: () => navigateTo(`/${a.route}`), phoneOnly: true }));
         const parent = self?.place === 'inside' && self.parent ? launcher.all.find(a => a.route === self.parent) : undefined;
-        if (parent) kids.unshift({ key: `go-${parent.route}`, icon: 'arrow_back', label: parent.name, onClick: () => navigateTo(`/${parent.route}`), phoneOnly: true });
-        return kids;
+        // The way back leads the row (where a back arrow is looked for);
+        // links to this place's own parts trail it.
+        const back = parent ? [{ key: `go-${parent.route}`, icon: 'arrow_back', label: parent.name, onClick: () => navigateTo(`/${parent.route}`), phoneOnly: true }] : [];
+        return { back, kids };
     }, [launcher, route, navigateTo]);
 
     const tabs: SectionTab[] = [
@@ -90,7 +92,9 @@ export function AppShell<Id extends string = string>({
         ...actions.map(a => ({ key: `act-${a.label}`, icon: a.icon, label: a.label, onClick: a.onClick })),
     ];
     // Phone-only links only count once there is a real section row to add them to.
-    const allTabs = tabs.length + linked.length >= 2 ? [...tabs, ...linked] : tabs;
+    const allTabs = tabs.length + linked.back.length + linked.kids.length >= 2
+        ? [...linked.back, ...tabs, ...linked.kids]
+        : tabs;
 
     return (
         <div className="crm">

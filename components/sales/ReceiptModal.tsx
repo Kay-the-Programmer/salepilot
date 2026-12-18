@@ -261,17 +261,17 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                                 style={{ height: '42px', width: 'auto', maxWidth: '75%', margin: '0 auto 12px', display: 'block' }}
                             />
                             <h2 className="text-lg font-extrabold tracking-tight text-slate-900 mb-1">{storeSettings.name}</h2>
-                            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Official Receipt</p>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Official Receipt</p>
                         </div>
 
                         {/* Meta */}
                         <div className="grid grid-cols-2 gap-3 py-4 border-t border-b border-dashed border-slate-200 mb-5 text-left">
                             <div>
-                                <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Receipt No</p>
+                                <p className="text-2xs text-slate-400 uppercase tracking-widest mb-0.5">Receipt No</p>
                                 <p className="text-sm font-bold text-slate-900 break-all">{transactionId}</p>
                             </div>
                             <div className="text-right">
-                                <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Date</p>
+                                <p className="text-2xs text-slate-400 uppercase tracking-widest mb-0.5">Date</p>
                                 <p className="text-sm font-semibold text-slate-900">
                                     {new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </p>
@@ -281,13 +281,13 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                             </div>
                             {attendedBy && (
                                 <div className="col-span-2">
-                                    <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Attended By</p>
+                                    <p className="text-2xs text-slate-400 uppercase tracking-widest mb-0.5">Attended By</p>
                                     <p className="text-sm font-semibold text-slate-900">{attendedBy}</p>
                                 </div>
                             )}
                             {(customerName || customerPhone) && (
                                 <div className="col-span-2">
-                                    <p className="text-[10px] text-slate-400 uppercase tracking-widest mb-0.5">Customer</p>
+                                    <p className="text-2xs text-slate-400 uppercase tracking-widest mb-0.5">Customer</p>
                                     <p className="text-sm font-semibold text-slate-900">{customerName || customerPhone}</p>
                                     {customerName && customerPhone && (
                                         <p className="text-xs text-slate-500">{customerPhone}</p>
@@ -361,7 +361,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                             )}
                             <div className="barcode-wrapper flex flex-col items-center justify-center">
                                 <canvas ref={barcodeRef} className="max-w-full print:grayscale"></canvas>
-                                <p className="text-[10px] font-medium text-slate-400 mt-2 uppercase tracking-widest">
+                                <p className="text-2xs font-medium text-slate-400 mt-2 uppercase tracking-widest">
                                     ID: {transactionId}
                                 </p>
                             </div>
@@ -373,13 +373,13 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                 <div className="flex-none p-4 sm:px-6 border-t border-brand-border bg-background print-hidden flex gap-3">
                     <button
                         onClick={onClose}
-                        className="flex-none px-5 py-3 rounded-lg bg-surface-variant text-brand-text font-semibold text-[15px] hover:bg-warm-300 dark:hover:bg-warm-700 active:scale-95 transition-all"
+                        className="flex-none px-5 py-3 rounded-lg bg-surface-variant text-brand-text font-semibold text-base hover:bg-warm-300 dark:hover:bg-warm-700 active:scale-95 transition-all"
                     >
                         Done
                     </button>
                     <button
                         onClick={handlePrintReceipt}
-                        className="flex-1 py-3 bg-secondary hover:bg-secondary/90 text-white rounded-lg text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
+                        className="flex-1 py-3 bg-secondary hover:bg-secondary/90 text-white rounded-lg text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
                     >
                         <PosIcon name="print" size={18} />
                         Print receipt
@@ -389,7 +389,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                             href={receiptWhatsAppLink(saleData, storeSettings)!}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex-none px-4 py-3 rounded-lg bg-[#25D366] text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
+                            className="flex-none px-4 py-3 rounded-lg bg-[#25D366] text-white text-base font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
                             title={`Send to ${customerPhone}`}
                         >
                             <PosIcon name="chat" size={18} />

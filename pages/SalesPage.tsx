@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { fetchZraReceipt } from '../services/zraReceipt';
+import { SubNav, SubNavItem } from '../components/standalone/SubNav';
+import { useRoomyChrome } from '../components/standalone/GlobalNav';
+import { useLauncherApps } from '../components/standalone/useLauncherApps';
 import { Product, CartItem, Sale, Customer, StoreSettings, Payment, Category, User, Return, OpenTab, CustomerOrder } from '../types';
 import { api } from '@/services/api';
 import { formatCurrency, isCashMethod as isCashTender, isMobileMoneyMethod, paymentMethodsOf } from '../utils/currency';
@@ -77,6 +80,7 @@ import Logo from '../assets/logo.png';
 import AppSwitcher from '../components/standalone/AppSwitcher';
 import { useNavigate } from 'react-router-dom';
 import { setPendingNewProduct } from '../utils/pendingProduct';
+import { sellsAtTill } from '../utils/itemKind';
 import './sale-v2.css';
 
 /**
@@ -123,7 +127,8 @@ interface SalesPageProps {
     /** Refetch app-wide data when a sale moves between days (date correction). */
     onSaleChanged?: () => void;
     /** Open on a specific view — /pos/history deep-links Sales History & Refunds. */
-    initialView?: 'sell' | 'history' | 'orders';
+    /** 'tabs' = open bills, reached at /pos/bills (the Open bills metric links there). */
+    initialView?: 'sell' | 'history' | 'orders' | 'tabs';
     /** Which Orders tab to open on (/pos/orders?tab=online). */
     initialOrdersTab?: 'table' | 'online';
     /** Receipt setup writes store settings; this keeps the app's copy in step
@@ -212,10 +217,15 @@ const SalesPage: React.FC<SalesPageProps> = ({
      * receipt setup once that is out of the way.
      */
     const [tourSeen, setTourSeen] = useState(() => hasSeenPosTour(user.id));
+    // One prompt per visit. Chaining tour → receipt wizard → open-till still
+    // meant three dialogs back to back on a new shop's first visit, so a visit
+    // that showed the tour stops there; the others wait for the next visit
+    // (receipt setup is also on the home checklist and in the Tools menu).
+    const [tourShownThisVisit] = useState(() => !hasSeenPosTour(user.id));
 
     useEffect(() => {
-        if (tourSeen && shouldOfferReceiptSetup(storeSettings)) setShowReceiptSetup(true);
-    }, [storeSettings, tourSeen]);
+        if (tourSeen && !tourShownThisVisit && shouldOfferReceiptSetup(storeSettings)) setShowReceiptSetup(true);
+    }, [storeSettings, tourSeen, tourShownThisVisit]);
     // A sale the server refused for want of a manager, held so it can be sent
     // again with the approval rather than rung up a second time.
     /**
@@ -428,6 +438,9 @@ const SalesPage: React.FC<SalesPageProps> = ({
     // Mobile: cart aside opens as a full-screen sheet
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
     // POS top-level view + menu (Sell, Open bills, Sales History & Refunds)
+    // Phones: scrolling the products folds the section row away; a small scroll up brings it back.
+    useRoomyChrome('pos');
+    const launcher = useLauncherApps(user);
     const [posView, setPosView] = useState<'sell' | 'history' | 'tabs' | 'orders'>(initialView || 'sell');
     // One Orders screen, two kinds: table (QR) orders and online-shop orders.
     const [ordersTab, setOrdersTab] = useState<'table' | 'online'>(
@@ -628,7 +641,8 @@ const SalesPage: React.FC<SalesPageProps> = ({
      */
     // First-visit popups take turns: tour → receipt setup → open the till.
     // Shown together they stacked three dialogs on a brand-new shop.
-    const firstRunBusy = !tourSeen || showReceiptSetup || shouldOfferReceiptSetup(storeSettings);
+    // Also waits for a catalogue: there is nothing to ring up on an empty till.
+    const firstRunBusy = !tourSeen || tourShownThisVisit || showReceiptSetup || shouldOfferReceiptSetup(storeSettings) || products.length === 0;
     useEffect(() => {
         if (posView !== 'sell') return;
         let cancelled = false;
@@ -774,6 +788,15 @@ const SalesPage: React.FC<SalesPageProps> = ({
     const roundQty = useCallback((q: number) => Math.round(q * 1000) / 1000, []);
     const getStepFor = useCallback((uom?: 'unit' | 'kg') => (uom === 'kg' ? 0.1 : 1), []);
 
+    // Feedback for an add, without a toast: the cart line flashes, and a
+    // screen reader hears it. A toast on every tap covered the header and
+    // queued up behind fast scanning.
+    const [lastAdded, setLastAdded] = useState<{ productId: string; tick: number; text: string } | null>(null);
+    const markAdded = useCallback((productId: string, text: string) => {
+        setLastAdded(prev => ({ productId, text, tick: (prev?.tick || 0) + 1 }));
+        try { navigator.vibrate?.(8); } catch { /* not supported */ }
+    }, []);
+
     const addToCart = useCallback((product: Product) => {
         // Adding a product returns us to the cart-building view (hides held list / payment step).
         setCartView('cart');
@@ -803,7 +826,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     { ...existingItem, quantity: newQty },
                     ...prev.filter(item => item.productId !== product.id)
                 ]);
-                showToast(`Added another "${product.name}" to cart`, 'success');
+                markAdded(product.id, `${product.name}, ${newQty} in the sale`);
             } else {
                 // Prepend new item to the top
                 setCart(prev => [
@@ -824,14 +847,14 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     },
                     ...prev
                 ]);
-                showToast(`Added "${product.name}" to cart`, 'success');
+                markAdded(product.id, `${product.name} added`);
             }
         } else {
             // Show out-of-stock modal instead of just snackbar
             setOutOfStockProduct(product);
             setShowOutOfStockModal(true);
         }
-    }, [cart, getStepFor, roundQty, showToast]);
+    }, [cart, getStepFor, roundQty, markAdded]);
 
     /**
      * Take a line off the sale, with a way back.
@@ -1074,7 +1097,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         if (!hospitality) return [];
         const sellable = new Set(
             products
-                .filter(p => p.status === 'active' && Number(p.price) > 0 && p.categoryId)
+                .filter(p => p.status === 'active' && Number(p.price) > 0 && p.categoryId && sellsAtTill(p))
                 .map(p => p.categoryId as string),
         );
         return sortSections(categories).filter(c => !c.isHidden && sellable.has(c.id));
@@ -1100,6 +1123,10 @@ const SalesPage: React.FC<SalesPageProps> = ({
 
         return products.filter(p => {
             if (p.status !== 'active') return false;
+            // Only what may be rung up on its own: not kitchen ingredients
+            // (cooked, not sold) and not room nights (sold from a booking in
+            // the Rooms app). The server refuses both; the grid never offers them.
+            if (!sellsAtTill(p)) return false;
             if (hiddenSectionIds && !term && p.categoryId && hiddenSectionIds.has(p.categoryId)) return false;
             // Products recorded but not yet priced are catalogue entries, not
             // sellable goods — keep them off the register until they're priced,
@@ -1129,6 +1156,32 @@ const SalesPage: React.FC<SalesPageProps> = ({
         [filteredProducts],
     );
     const hiddenProductCount = filteredProducts.length - visibleProducts.length;
+
+    /**
+     * What Enter in the search box rings up: an exact barcode or SKU first
+     * (a typed code is meant precisely), else the only product left.
+     * Null when Enter would be a guess — two or more matches.
+     */
+    const searchPick = useMemo<Product | null>(() => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return null;
+        const exact = products.find(p => p.status === 'active' && Number(p.price) > 0 && sellsAtTill(p) && (
+            (p.barcode && p.barcode.toLowerCase() === term) || (p.sku && p.sku.toLowerCase() === term)));
+        if (exact) return exact;
+        return filteredProducts.length === 1 ? filteredProducts[0] : null;
+    }, [searchTerm, products, filteredProducts]);
+
+    const onSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter' && !e.ctrlKey) {
+            if (!searchPick) return;
+            e.preventDefault();
+            addToCart(searchPick);
+            setSearchTerm('');     // ready for the next item at once
+        } else if (e.key === 'Escape' && searchTerm) {
+            e.preventDefault();
+            setSearchTerm('');
+        }
+    };
 
     const handleContinuousScan = useCallback(async (decodedText: string) => {
         const trimmed = decodedText.trim();
@@ -1164,6 +1217,12 @@ const SalesPage: React.FC<SalesPageProps> = ({
             p.status === 'active' &&
             (p.barcode === trimmed || p.sku === trimmed)
         );
+        if (product && !sellsAtTill(product)) {
+            showToast(product.itemKind === 'ingredient'
+                ? `${product.name} is an ingredient — it is cooked, not sold. Sell the dish it goes into.`
+                : `${product.name} is a room night. Sell it from the booking in Rooms.`, 'info');
+            return;
+        }
         if (product && !(Number(product.price) > 0)) {
             // Scanned something we already know about but haven't priced. Say so
             // rather than falling through to an external lookup that would offer
@@ -1265,7 +1324,17 @@ const SalesPage: React.FC<SalesPageProps> = ({
             // lives in the search box or the cash field for most of a sale, so
             // bailing out on any focused input meant Ctrl+Enter almost never
             // reached this handler at the moment it was wanted.
-            if (!e.ctrlKey) return;
+            if (!e.ctrlKey) {
+                // "/" jumps to search from anywhere that isn't a text field —
+                // the web convention, and one key instead of a mouse trip.
+                const t = e.target as HTMLElement | null;
+                const typing = !!t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+                if (e.key === '/' && !typing && posView === 'sell') {
+                    e.preventDefault();
+                    searchInputRef.current?.focus();
+                }
+                return;
+            }
 
             if (e.key === 'Enter' && cart.length > 0 && total >= 0 && (!isCashMethod || cashReceivedNumber >= total)) {
                 e.preventDefault();
@@ -1280,7 +1349,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [cart.length, total, isCashMethod, cashReceivedNumber, selectedCustomer]);
+    }, [cart.length, total, isCashMethod, cashReceivedNumber, selectedCustomer, posView]);
 
     const handleApplyStoreCredit = () => {
         if (finalAppliedCredit > 0) {
@@ -1503,14 +1572,46 @@ const SalesPage: React.FC<SalesPageProps> = ({
         }
     };
 
+    /* The till's places, always one tap away in the header (they used to hide
+       in the menu among printer and scanner settings). */
+    type PosView = typeof posView;
+    const showOrders = queue.enabled || queue.pendingCount > 0 || canSeeOnline;
+    const viewItems: SubNavItem<PosView>[] = [
+        { id: 'sell', label: 'Till', icon: 'point_of_sale' },
+        ...(hospitality ? [{ id: 'tabs' as PosView, label: `Open ${billNoun.many}`, icon: 'table_restaurant', count: openTabs.length }] : []),
+        ...(showOrders ? [{ id: 'orders' as PosView, label: 'Orders', icon: 'receipt', count: queue.pendingCount }] : []),
+        { id: 'history', label: 'History', icon: 'receipt_long' },
+        // Apps that live inside the till (Quotes & invoices…). The desktop
+        // sidebar lists them under Till; on a phone that sidebar is gone, so
+        // they ride at the end of this row, as in every other app.
+        ...(launcher.inside.get('pos') || []).map(a => ({
+            id: `go-${a.route}` as PosView,
+            label: a.shortName || a.name,
+            icon: a.iconName,
+            phoneOnly: true,
+            onClick: () => navigate(`/${a.route}`),
+        })),
+    ];
+    const goView = (v: PosView) => {
+        if (v === 'orders' && !queue.enabled && queue.pendingCount === 0) setOrdersTab('online');
+        if (v !== 'sell') setMobileCartOpen(false);
+        setPosView(v);
+    };
+
     return (
         <div className="sale">
+            {/* Announces each add to screen readers (the visual cue is the cart flash). */}
+            <span className="sr-only" role="status" aria-live="polite">{lastAdded ? `${lastAdded.text}.` : ''}</span>
             {/* ── Top bar ── */}
             <header className="sale__topbar">
                 <AppSwitcher user={user} currentRoute="pos" triggerClassName="sale__menu" />
                 <div className="sale__brand">
                     <img src={Logo} alt="SalePilot" className="sale__brand-logo" />
-                    <h1 className="sale__title">{posView === 'history' ? 'Sales History' : 'Till'}</h1>
+                    <h1 className="sale__title sr-only">{posView === 'history' ? 'Sales History' : 'Till'}</h1>
+                </div>
+
+                <div className="sale__views">
+                    <SubNav items={viewItems} value={posView} onChange={goView} ariaLabel="Till sections" sticky={false} className="sp-subnav--flush" />
                 </div>
 
                 <div className="sale__topactions">
@@ -1536,159 +1637,63 @@ const SalesPage: React.FC<SalesPageProps> = ({
                     )}
 
 
-                    {/* Simple POS menu — Sell / Sales History / Held / Help */}
+                    {/* Parked sales, visible at a glance instead of only as a menu badge. */}
+                    {heldSales.length > 0 && (
+                        <button type="button" className="sale__heldchip" onClick={() => setShowHeldPanel(true)} aria-label={`Held sales: ${heldSales.length}`}>
+                            <PosIcon name="history" size={18} />
+                            <span className="sale__heldchip-label">Held</span>
+                            <span className="sale__heldchip-count">{heldSales.length}</span>
+                        </button>
+                    )}
+
+                    {/* Tools menu — the places are tabs now; this holds the rest. */}
                     <div className="sale__menuwrap">
                         <button
                             type="button"
                             id="pos-menu-btn"
                             className="sale__iconbtn sale__menubtn"
-                            aria-label="Open POS menu"
+                            aria-label="Open till tools menu"
                             aria-haspopup="menu"
                             aria-expanded={posMenuOpen}
                             onClick={() => setPosMenuOpen(v => !v)}
                         >
                             <PosIcon name="menu" size={22} />
-                            {heldSales.length > 0 && <span className="sale__menubtn-badge">{heldSales.length}</span>}
                         </button>
                         {posMenuOpen && (
                             <>
                                 <div className="sale__menu-backdrop" onClick={() => setPosMenuOpen(false)} />
                                 <div className="sale__menu-pop" role="menu">
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={`sale__menu-item${posView === 'sell' ? ' sale__menu-item--active' : ''}`}
-                                        onClick={() => { setPosView('sell'); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="point_of_sale" size={20} fill={posView === 'sell' ? 1 : 0} />
-                                        Till
-                                        {posView === 'sell' && <PosIcon name="check" size={18} className="sale__menu-check" />}
-                                    </button>
-                                    {/* The bills on the floor — the screen a waiter
-                                        works from, so it sits directly under Point
-                                        of Sale rather than below the printer settings. */}
-                                    {hospitality && (
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            className={`sale__menu-item${posView === 'tabs' ? ' sale__menu-item--active' : ''}`}
-                                            onClick={() => { setPosView('tabs'); setMobileCartOpen(false); setPosMenuOpen(false); }}
-                                        >
-                                            <PosIcon name="table_restaurant" size={20} fill={posView === 'tabs' ? 1 : 0} />
-                                            Open {billNoun.many}
-                                            {openTabs.length > 0 && (
-                                                <span className="sale__menu-badge">{openTabs.length}</span>
-                                            )}
-                                            {posView === 'tabs' && <PosIcon name="check" size={18} className="sale__menu-check" />}
+                                    {/* Two jobs, two groups: what you do during a sale, and the
+                                        one-off setup of this till. */}
+                                    <div className="sale__menu-heading">This sale</div>
+                                    {([
+                                        { icon: 'history', label: 'Held sales', count: heldSales.length, run: () => setShowHeldPanel(true) },
+                                        // The way back to a receipt when the till prints silently.
+                                        ...(lastSale ? [{ icon: 'receipt_long', label: 'Last receipt', run: () => setShowReceiptModal(true) }] : []),
+                                        { icon: 'point_of_sale', label: 'Cash drawer', run: () => setShowCashDrawer(true) },
+                                        { icon: 'switch_account', label: 'Switch cashier', run: () => setShowSwitchCashier(true) },
+                                    ] as { icon: string; label: string; count?: number; run: () => void }[]).map(it => (
+                                        <button key={it.label} type="button" role="menuitem" className="sale__menu-item"
+                                            onClick={() => { it.run(); setPosMenuOpen(false); }}>
+                                            <PosIcon name={it.icon} size={20} />
+                                            {it.label}
+                                            {!!it.count && <span className="sale__menu-count">{it.count}</span>}
                                         </button>
-                                    )}
-                                    {/* Orders customers sent from their tables.
-                                        Offered whenever the shop is taking them,
-                                        bills or no bills — a counter code in a
-                                        takeaway is the same job as a table tent. */}
-                                    {(queue.enabled || queue.pendingCount > 0 || canSeeOnline) && (
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            className={`sale__menu-item${posView === 'orders' ? ' sale__menu-item--active' : ''}`}
-                                            onClick={() => { if (!queue.enabled && queue.pendingCount === 0) setOrdersTab('online'); setPosView('orders'); setMobileCartOpen(false); setPosMenuOpen(false); }}
-                                        >
-                                            <PosIcon name="receipt" size={20} fill={posView === 'orders' ? 1 : 0} />
-                                            Orders
-                                            {queue.pendingCount > 0 && (
-                                                <span className="sale__menu-badge">{queue.pendingCount}</span>
-                                            )}
-                                            {posView === 'orders' && <PosIcon name="check" size={18} className="sale__menu-check" />}
+                                    ))}
+                                    <div className="sale__menu-sep" />
+                                    <div className="sale__menu-heading">Set up this till</div>
+                                    {([
+                                        { icon: 'receipt', label: 'Receipt details', run: () => setShowReceiptSetup(true) },
+                                        { icon: 'print', label: 'Receipt printer', run: () => setShowPrinterSettings(true) },
+                                        { icon: 'barcode_scanner', label: 'Barcode scanner', run: () => setShowScannerSettings(true) },
+                                        { icon: 'help', label: 'Till tour', run: () => setRunTour(true) },
+                                    ]).map(it => (
+                                        <button key={it.label} type="button" role="menuitem" className="sale__menu-item"
+                                            onClick={() => { it.run(); setPosMenuOpen(false); }}>
+                                            <PosIcon name={it.icon} size={20} />
+                                            {it.label}
                                         </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={`sale__menu-item${posView === 'history' ? ' sale__menu-item--active' : ''}`}
-                                        onClick={() => { setPosView('history'); setMobileCartOpen(false); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="receipt_long" size={20} fill={posView === 'history' ? 1 : 0} />
-                                        Sales History
-                                        {posView === 'history' && <PosIcon name="check" size={18} className="sale__menu-check" />}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowHeldPanel(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="history" size={20} />
-                                        Held Sales
-                                        {heldSales.length > 0 && <span className="sale__menu-count">{heldSales.length}</span>}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setRunTour(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="help" size={20} />
-                                        Till tour
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowReceiptSetup(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="receipt" size={20} />
-                                        Receipt Details
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowPrinterSettings(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="print" size={20} />
-                                        Receipt Printer
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowScannerSettings(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="barcode_scanner" size={20} />
-                                        Barcode Scanner
-                                    </button>
-                                    {/* The way back to a receipt when this till is set to print
-                                        silently or skip the dialog — so the quiet modes never
-                                        mean a customer cannot be given their receipt. */}
-                                    {lastSale && (
-                                        <button
-                                            type="button"
-                                            role="menuitem"
-                                            className="sale__menu-item"
-                                            onClick={() => { setShowReceiptModal(true); setPosMenuOpen(false); }}
-                                        >
-                                            <PosIcon name="receipt_long" size={20} />
-                                            Last Receipt
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowCashDrawer(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="point_of_sale" size={20} />
-                                        Cash Drawer
-                                    </button>
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        className="sale__menu-item"
-                                        onClick={() => { setShowSwitchCashier(true); setPosMenuOpen(false); }}
-                                    >
-                                        <PosIcon name="switch_account" size={20} />
-                                        Switch cashier
-                                    </button>
+                                    ))}
                                     <div className="sale__menu-sep" />
 
                                     {onLogout && (
@@ -1718,9 +1723,19 @@ const SalesPage: React.FC<SalesPageProps> = ({
                             type="text"
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
+                            onKeyDown={onSearchKeyDown}
                             placeholder="Search products or scan barcode"
                             aria-label="Search products"
+                            aria-describedby={searchPick ? 'pos-search-hint' : undefined}
+                            enterKeyHint="go"
+                            autoComplete="off"
                         />
+                        {/* Says what Enter will do before you press it. */}
+                        {searchPick && (
+                            <span id="pos-search-hint" className="sale__search-hint" aria-live="polite">
+                                <kbd>↵</kbd> add {searchPick.name}
+                            </span>
+                        )}
                         <div className="sale__search-actions">
                             {searchTerm && (
                                 <button
@@ -1769,19 +1784,16 @@ const SalesPage: React.FC<SalesPageProps> = ({
             ) : posView === 'orders' ? (
                 <div className="flex flex-col h-full min-h-0">
                     {canSeeOnline && (
-                        <div className="flex gap-2 px-4 pt-3 pb-2" role="tablist" aria-label="Order type">
-                            {([['table', 'Table orders', queue.pendingCount], ['online', 'Online orders', 0]] as const).map(([id, label, n]) => (
-                                <button
-                                    key={id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={ordersTab === id}
-                                    onClick={() => setOrdersTab(id)}
-                                    className={`px-4 py-2 rounded-full text-sm font-semibold border transition ${ordersTab === id ? 'bg-primary text-on-primary border-transparent' : 'bg-surface text-brand-text border-brand-border'}`}
-                                >
-                                    {label}{n > 0 ? ` (${n})` : ''}
-                                </button>
-                            ))}
+                        <div className="px-4 pt-3 pb-2">
+                            <SubNav
+                                items={[{ id: 'table' as const, label: 'Table orders', count: queue.pendingCount }, { id: 'online' as const, label: 'Online orders' }]}
+                                value={ordersTab}
+                                onChange={setOrdersTab}
+                                ariaLabel="Order type"
+                                sticky={false}
+                                fill
+                                className="sp-subnav--flush"
+                            />
                         </div>
                     )}
                     <div className="flex-1 min-h-0 overflow-auto">
@@ -2078,6 +2090,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                                         storeSettings={storeSettings}
                                         updateQuantity={updateQuantity}
                                         removeFromCart={removeFromCart}
+                                        lastAdded={lastAdded}
                                     />
                                 ) : heldSales.length > 0 ? (
                                     <div className="cart__lines">
@@ -2163,6 +2176,8 @@ const SalesPage: React.FC<SalesPageProps> = ({
             {/* ── Mobile cart bar — opens the cart sheet ── */}
             {posView === 'sell' && cart.length > 0 && !mobileCartOpen && (
                 <div className="sale__cartbar">
+                    {/* The phone's visible cart: it pulses on each add. */}
+                    {lastAdded && <span key={lastAdded.tick} className="sale__cartbar-flash" aria-hidden="true" />}
                     {/* Tapping the summary reviews the order; the button goes
                         straight to payment, so a phone sale is still two taps. */}
                     <button
@@ -2183,7 +2198,7 @@ const SalesPage: React.FC<SalesPageProps> = ({
                         onClick={() => { setCartView('payment'); setMobileCartOpen(true); }}
                     >
                         <PosIcon name="point_of_sale" size={20} fill={1} />
-                        Pay
+                        Charge
                     </button>
                 </div>
             )}

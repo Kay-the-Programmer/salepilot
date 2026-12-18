@@ -78,10 +78,10 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
                     >
                         <span className="material-symbols-rounded" style={{ fontSize: 30 }}>error</span>
                     </div>
-                    <h1 style={{ fontSize: 20, fontWeight: 800, color: '#1a1a2e', margin: '0 0 8px' }}>
+                    <h1 style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: '#1a1a2e', margin: '0 0 8px' }}>
                         Something went wrong
                     </h1>
-                    <p style={{ fontSize: 14, lineHeight: 1.5, color: '#6b6b78', margin: '0 0 24px' }}>
+                    <p style={{ fontSize: 'var(--fs-sm)', lineHeight: 1.5, color: '#6b6b78', margin: '0 0 24px' }}>
                         The app hit an unexpected error. Your data is safe — reloading usually fixes it.
                     </p>
                     <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -95,7 +95,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
                                 background: '#002b6b',
                                 color: '#fff',
                                 fontFamily: 'inherit',
-                                fontSize: 14,
+                                fontSize: 'var(--fs-sm)',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                             }}
@@ -109,7 +109,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
                                 borderRadius: 999,
                                 border: '1px solid rgba(26,26,46,0.12)',
                                 color: '#2b2b3a',
-                                fontSize: 14,
+                                fontSize: 'var(--fs-sm)',
                                 fontWeight: 700,
                                 textDecoration: 'none',
                                 display: 'inline-flex',
@@ -124,7 +124,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
                             style={{
                                 marginTop: 20,
                                 textAlign: 'left',
-                                fontSize: 11,
+                                fontSize: 'var(--fs-xs)',
                                 lineHeight: 1.4,
                                 color: '#93000a',
                                 background: '#fff5f4',

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { StoreSettings } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
-import { getTaxReport, TaxReport, downloadCsv, niceDate } from '../booksApi';
+import { getTaxReport, TaxReport, downloadCsv, niceDate, PeriodPreset } from '../booksApi';
 import { usePeriod, PeriodPicker, Card, Row, ExportButton, LoadState } from './booksUi';
 
 /**
@@ -19,9 +19,14 @@ const CLASS_LABEL: Record<string, string> = {
     exempt: 'Exempt sales',
 };
 
-const TaxReportView: React.FC<{ storeSettings: StoreSettings }> = ({ storeSettings }) => {
+/**
+ * Opens on last month (the return you are about to file) unless a link asks
+ * otherwise: the "VAT due this month" tile opens /books#taxes:this_month so the
+ * page shows the same figure the tile does.
+ */
+const TaxReportView: React.FC<{ storeSettings: StoreSettings; initialPeriod?: PeriodPreset }> = ({ storeSettings, initialPeriod }) => {
     const money = (n: number) => formatCurrency(n, storeSettings);
-    const period = usePeriod('last_month');
+    const period = usePeriod(initialPeriod || 'last_month');
     const [data, setData] = useState<TaxReport | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);

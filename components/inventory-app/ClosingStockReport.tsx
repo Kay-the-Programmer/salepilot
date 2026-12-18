@@ -145,18 +145,18 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
             <div className="closing-print-header">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                        <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, color: '#002b6b' }}>
+                        <h1 style={{ fontSize: 'var(--fs-xl)', fontWeight: 800, margin: 0, color: '#002b6b' }}>
                             {storeSettings?.name || 'SalePilot'} — Closing Stock Valuation Report
                         </h1>
-                        <p style={{ fontSize: 12, color: '#666', margin: '4px 0 0' }}>
+                        <p style={{ fontSize: 'var(--fs-xs)', color: '#666', margin: '4px 0 0' }}>
                             Generated on {formattedDate} at {formattedTime} by {user?.name} ({user?.role})
                         </p>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: '#002b6b' }}>
+                        <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: '#002b6b' }}>
                             Total Valuation: {formatMoney(summary.totalCostValue, storeSettings)}
                         </span>
-                        <p style={{ fontSize: 11, color: '#666', margin: '2px 0 0' }}>
+                        <p style={{ fontSize: 'var(--fs-xs)', color: '#666', margin: '2px 0 0' }}>
                             {summary.totalUnits.toLocaleString()} units across {summary.totalSkus} SKUs
                         </p>
                     </div>
@@ -167,7 +167,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
             <div className="crm-pagehead closing-report-head" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                        <span style={{ fontSize: 12, color: 'var(--c-outline)' }}>
+                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-outline)' }}>
                             As of {formattedDate}, {formattedTime}
                         </span>
                     </div>
@@ -286,7 +286,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                         <button
                             type="button"
                             className="crm-btn crm-btn--tonal"
-                            style={{ padding: '4px 12px', fontSize: 12, height: 28 }}
+                            style={{ padding: '4px 12px', fontSize: 'var(--fs-xs)', height: 28 }}
                             onClick={onViewItems}
                         >
                             Set Cost Prices
@@ -318,7 +318,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                             <Icon name="pie_chart" size={20} />
                             <h3 className="crm-panel__title" style={{ margin: 0 }}>By category</h3>
-                            <span style={{ fontSize: 12, color: 'var(--c-outline)' }}>
+                            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-outline)' }}>
                                 ({summary.categories.length} categories)
                             </span>
                         </div>
@@ -364,7 +364,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                                                 </td>
                                                 <td style={{ textAlign: 'right' }}>
                                                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                                        <span style={{ fontSize: 12, fontWeight: 700 }}>{cat.costSharePct.toFixed(1)}%</span>
+                                                        <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700 }}>{cat.costSharePct.toFixed(1)}%</span>
                                                         <div style={{ width: 44, height: 6, borderRadius: 999, background: 'var(--c-surface-variant)', overflow: 'hidden' }}>
                                                             <div style={{ width: `${Math.min(100, cat.costSharePct)}%`, height: '100%', background: 'var(--c-primary)', borderRadius: 999 }} />
                                                         </div>
@@ -433,7 +433,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                     </div>
 
                     {/* Hide Zero Stock Checkbox */}
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', userSelect: 'none' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', cursor: 'pointer', userSelect: 'none' }}>
                         <input
                             type="checkbox"
                             checked={hideZeroStock}
@@ -444,7 +444,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                     </label>
 
                     {/* Active count badge */}
-                    <div style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--c-outline)', fontWeight: 600 }}>
+                    <div style={{ marginLeft: 'auto', fontSize: 'var(--fs-xs)', color: 'var(--c-outline)', fontWeight: 600 }}>
                         Showing {filteredItems.length} of {summary.items.length} items
                     </div>
                 </div>
@@ -455,7 +455,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                 <div className="crm-panel__head" style={{ borderBottom: '1px solid var(--c-outline-variant)' }}>
                     <div>
                         <h3 className="crm-panel__title" style={{ margin: 0 }}>Every product</h3>
-                        <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--c-on-surface-variant)' }}>
+                        <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>
                             Tap a column to sort.
                         </p>
                     </div>
@@ -537,7 +537,7 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                                             <div style={{ fontWeight: 600, color: item.potentialProfit >= 0 ? '#2e7d32' : 'var(--c-error)' }}>
                                                 {formatMoney(item.potentialProfit, storeSettings)}
                                             </div>
-                                            <div style={{ fontSize: 10, color: 'var(--c-outline)' }}>
+                                            <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--c-outline)' }}>
                                                 {item.marginPct.toFixed(1)}%
                                             </div>
                                         </td>
@@ -571,11 +571,11 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
             <div className="crm-panel closing-audit-panel" style={{ marginTop: 24, padding: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
                     <Icon name="verified_user" size={22} fill={1} />
-                    <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--c-on-bg)' }}>
+                    <h3 style={{ fontSize: 'var(--fs-base)', fontWeight: 700, margin: 0, color: 'var(--c-on-bg)' }}>
                         Stock Count Verification & Management Sign-Off
                     </h3>
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--c-on-surface-variant)', margin: '0 0 20px' }}>
+                <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface-variant)', margin: '0 0 20px' }}>
                     This closing stock report constitutes a formal inventory count record. Verified physical stock counts can be submitted below for tax, auditor, and financial reconciliation.
                 </p>
 

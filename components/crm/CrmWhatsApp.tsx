@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SubNav } from '../standalone/SubNav';
 import { Customer, StoreSettings } from '../../types';
 import { Icon, Avatar } from './CrmBits';
 import { useConfirm } from '../ui/useConfirm';
@@ -104,22 +105,7 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
                 </span>
             </div>
 
-            {/* Tool switcher — iOS-style segmented control */}
-            <div className="crm-wa-tabs" role="tablist" aria-label="WhatsApp tools">
-                {TOOLS.map(t => (
-                    <button
-                        key={t.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={tool === t.id}
-                        className={`crm-wa-tab${tool === t.id ? ' is-active' : ''}`}
-                        onClick={() => setTool(t.id)}
-                    >
-                        <Icon name={t.icon} size={20} fill={tool === t.id ? 1 : 0} />
-                        <span className="crm-wa-tab__label">{t.label}</span>
-                    </button>
-                ))}
-            </div>
+            <SubNav items={TOOLS} value={tool} onChange={setTool} ariaLabel="WhatsApp tools" />
 
             {/* Block banner (hidden on Chats — it shows its own state — and on Connect, which is where you fix it) */}
             {blockReason && tool !== 'chats' && tool !== 'connect' && (

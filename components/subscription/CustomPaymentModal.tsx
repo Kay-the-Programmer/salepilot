@@ -126,7 +126,7 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
                     disabled={loading || (method === 'mobile-money' && !phoneNumber)}
                     isLoading={loading}
                     loadingText="Waiting for approval…"
-                    className="w-full h-12 text-[15px] font-bold"
+                    className="w-full h-12 text-base font-bold"
                 >
                     {`Pay ${price}`}
                 </Button>

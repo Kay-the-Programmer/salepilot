@@ -23,7 +23,7 @@ export const ON_ACCOUNT = 'On account (pay later)';
 /** The categories offered as one-tap choices, in the order they are shown. */
 export const QUICK_CATEGORY_NAMES = [
     'Rent', 'Utilities', 'Supplies', 'Salaries',
-    'Transport', 'Marketing', 'Taxes', 'Other',
+    'Transport', 'Marketing', 'Taxes', 'Kitchen', 'Other',
 ] as const;
 
 export interface ExpenseAccountChoice {
@@ -50,6 +50,10 @@ const CATEGORY_ACCOUNT: Record<(typeof QUICK_CATEGORY_NAMES)[number], { number: 
     Transport: { number: '6050', words: ['transport', 'fuel'] },
     Marketing: { number: '6060', words: ['marketing', 'advert'] },
     Taxes: { number: '6070', words: ['licen', 'levy'] },
+    // Food bought for the kitchen at the market: Kitchen Cost, a COST OF
+    // SALES account, so a restaurant's gross margin is food cost against food
+    // sales rather than every plate looking like pure profit.
+    Kitchen: { number: '5030', words: ['kitchen'] },
     Other: { number: '6090', words: ['other', 'miscellaneous', 'sundry'] },
 };
 

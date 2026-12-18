@@ -133,6 +133,7 @@ export const MenuImport: React.FC<MenuImportProps> = ({ products, categories, st
                         // Food is made to order, so counting is off unless the
                         // sheet said otherwise. See menuModel.
                         trackStock: row.trackStock,
+                        itemKind: row.trackStock ? 'stock' : 'made_to_order',
                         imageUrls: [],
                         status: 'active',
                         unitOfMeasure: 'unit',

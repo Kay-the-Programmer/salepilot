@@ -97,7 +97,7 @@ const AccountAdjustmentModal: React.FC<AccountAdjustmentModalProps> = ({
 
                         {/* Adjustment Amount */}
                         <div className="space-y-1.5">
-                            <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">
+                            <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">
                                 Adjustment Amount
                             </label>
                             <input
@@ -130,7 +130,7 @@ const AccountAdjustmentModal: React.FC<AccountAdjustmentModalProps> = ({
 
                         {/* Offset Account */}
                         <div className="space-y-1.5">
-                            <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">
+                            <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">
                                 Offset Account
                             </label>
                             <select
@@ -150,7 +150,7 @@ const AccountAdjustmentModal: React.FC<AccountAdjustmentModalProps> = ({
 
                         {/* Description */}
                         <div className="space-y-1.5">
-                            <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">
+                            <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">
                                 Reason for Adjustment
                             </label>
                             <textarea
@@ -166,7 +166,7 @@ const AccountAdjustmentModal: React.FC<AccountAdjustmentModalProps> = ({
                         {/* Info Box */}
                         <div className="p-3 bg-primary/10/50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800 flex items-start gap-3">
                             <InformationCircleIcon className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                            <p className="text-[10px] sm:text-xs font-medium text-primary">
+                            <p className="text-2xs sm:text-xs font-medium text-primary">
                                 This will create a journal entry to adjust the account balance while maintaining double-entry bookkeeping.
                                 The adjustment will be recorded with a full audit trail.
                             </p>

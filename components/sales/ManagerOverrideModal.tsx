@@ -85,14 +85,14 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
 
                 <div className="p-5 space-y-4">
                     <div className="rounded-lg bg-surface-variant px-3 py-2.5">
-                        <p className="text-[11px] font-black uppercase tracking-wider text-brand-text-muted">
+                        <p className="text-xs font-black uppercase tracking-wider text-brand-text-muted">
                             Being approved
                         </p>
                         <p className="text-sm font-semibold text-brand-text">{describe()}</p>
                     </div>
 
                     <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="override-pin">
+                        <label className="block text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="override-pin">
                             Manager PIN
                         </label>
                         <input
@@ -110,7 +110,7 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
                     </div>
 
                     <div>
-                        <label className="block text-[11px] font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="override-reason">
+                        <label className="block text-xs font-black uppercase tracking-wider text-brand-text-muted mb-1.5" htmlFor="override-reason">
                             Reason (optional)
                         </label>
                         <input
@@ -124,7 +124,7 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
 
                     {error && <p className="text-xs text-danger">{error}</p>}
 
-                    <p className="text-[11px] text-brand-text-muted">
+                    <p className="text-xs text-brand-text-muted">
                         This approval covers this one action and is recorded against the manager
                         who gave it.
                     </p>

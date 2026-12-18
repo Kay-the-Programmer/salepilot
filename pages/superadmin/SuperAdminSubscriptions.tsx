@@ -15,7 +15,6 @@ import {
     XCircleIcon,
     ChevronDownIcon,
     SearchIcon,
-    FilterIcon,
     RefreshIcon,
     PlusIcon,
     InformationCircleIcon,
@@ -397,30 +396,29 @@ const SuperAdminSubscriptions: React.FC = () => {
                 </div>
 
                 {/* Stats */}
+                {/* The counts double as the status filter: tap a card to see those stores. */}
                 <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Total Stores</div>
-                        <div className="text-2xl font-extrabold text-brand-text mt-1 tnum">{stats.total}</div>
-                    </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Active</div>
-                        <div className="text-2xl font-extrabold text-success mt-1 tnum">{stats.active}</div>
-                    </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Trial</div>
-                        <div className="text-2xl font-extrabold text-sp-amber mt-1 tnum">{stats.trial}</div>
-                    </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Past Due</div>
-                        <div className="text-2xl font-extrabold text-danger mt-1 tnum">{stats.pastDue}</div>
-                    </div>
-                    <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
-                        <div className="text-sm text-brand-text-muted">Canceled</div>
-                        <div className="text-2xl font-extrabold text-brand-text-muted mt-1 tnum">{stats.canceled}</div>
-                    </div>
+                    {([
+                        ['all', 'Total Stores', stats.total, 'text-brand-text'],
+                        ['active', 'Active', stats.active, 'text-success'],
+                        ['trial', 'Trial', stats.trial, 'text-sp-amber'],
+                        ['past_due', 'Past Due', stats.pastDue, 'text-danger'],
+                        ['canceled', 'Canceled', stats.canceled, 'text-brand-text-muted'],
+                    ] as const).map(([value, label, count, tone]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            aria-pressed={statusFilter === value}
+                            onClick={() => setStatusFilter(statusFilter === value && value !== 'all' ? 'all' : value as any)}
+                            className={`text-left bg-surface rounded-2xl p-4 border shadow-sm transition hover:bg-surface-variant ${statusFilter === value ? 'border-primary ring-1 ring-primary' : 'border-brand-border'}`}
+                        >
+                            <div className="text-sm text-brand-text-muted">{label}</div>
+                            <div className={`text-2xl font-extrabold mt-1 tnum ${tone}`}>{count}</div>
+                        </button>
+                    ))}
                     <div className="bg-surface rounded-2xl p-4 border border-brand-border shadow-sm">
                         <div className="text-sm text-brand-text-muted">Total Revenue</div>
-                        <div className="text-2xl font-extrabold text-sp-green-dark mt-1 tnum">
+                        <div className="text-2xl font-extrabold text-success mt-1 tnum">
                             {formatCurrency(stats.totalRevenue)}
                         </div>
                     </div>
@@ -441,19 +439,6 @@ const SuperAdminSubscriptions: React.FC = () => {
                                 />
                             </div>
                             <div className="flex items-center gap-3">
-                                <div className="flex items-center gap-2">
-                                    <FilterIcon className="w-5 h-5 text-brand-text-muted" />
-                                    <select
-                                        className="bg-surface border border-brand-border rounded-xl py-2.5 px-3 text-sm text-brand-text focus:ring-2 focus:ring-sp-green/30 focus:border-sp-green outline-none"
-                                        value={statusFilter}
-                                        onChange={(e) => setStatusFilter(e.target.value as any)}
-                                    >
-                                        <option value="all">All Statuses</option>
-                                        {SUBSCRIPTION_STATUS_OPTIONS.map(o => (
-                                            <option key={o.value} value={o.value}>{o.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
                                 <button
                                     onClick={() => setShowFilters(!showFilters)}
                                     className="flex items-center gap-2 px-4 py-2.5 bg-surface border border-brand-border rounded-xl hover:bg-surface-variant transition-all active:scale-95"

@@ -69,6 +69,12 @@ export interface Product {
      * it are the Rooms app's business.
      */
     isRoomNight?: boolean;
+    /**
+     * What the item IS — see utils/itemKind.ts. The server decides the rules
+     * that follow (what can be counted, bought, sold, put on a menu) and keeps
+     * `trackStock` equal to "is this kind counted".
+     */
+    itemKind?: 'stock' | 'made_to_order' | 'ingredient' | 'room';
     unitOfMeasure?: 'unit' | 'kg';
     imageUrls: string[];
     supplierId?: string;
@@ -198,6 +204,12 @@ export interface TaxClassTotal {
 }
 
 export interface Sale {
+    /**
+     * The room booking a stay's sale pays for. Required by the server for any
+     * line that is a room night (item kinds): a night is sold only against a
+     * booking, so the till and the Rooms calendar cannot disagree.
+     */
+    bookingId?: string;
     transactionId: string;
     timestamp: string;
     cart: CartItem[];

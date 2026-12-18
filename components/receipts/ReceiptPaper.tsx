@@ -86,7 +86,7 @@ const ReceiptPaper: React.FC<ReceiptPaperProps> = ({ bytes, paperWidth, emptyLab
                 style={{ width: `calc(${columns}ch + 1.5rem)`, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}
             >
                 {lines.length === 0 ? (
-                    <p className="text-center text-[11px] leading-5 text-gray-400 py-6">
+                    <p className="text-center text-xs leading-5 text-gray-400 py-6">
                         {emptyLabel ?? 'Nothing to show yet.'}
                     </p>
                 ) : (

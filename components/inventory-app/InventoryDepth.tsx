@@ -23,7 +23,7 @@ const Page: React.FC<{ title: string; sub: string; action?: React.ReactNode; chi
     <div className="ak-page">
         <div className="ak-head" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div>
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>{title}</h1>
+                <h1 style={{ fontSize: 'var(--fs-xl)', fontWeight: 800, margin: 0 }}>{title}</h1>
                 <p className="ak-note" style={{ margin: '4px 0 0' }}>{sub}</p>
             </div>
             {action}

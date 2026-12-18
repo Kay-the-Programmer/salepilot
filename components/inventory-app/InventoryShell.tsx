@@ -22,11 +22,11 @@ interface InventoryShellProps {
     children: React.ReactNode;
 }
 
-// Five places at most. Alerts folded into Overview (it showed the same
-// numbers twice); Autopilot is a settings page reached from Overview's
-// "Reorder levels"; sizes, expiry and categories are views inside Products.
+// Four places. There is no Overview page: its figures are the metric strip on
+// top of Products (one number source, services/metrics), each tile opening the
+// filtered list. Autopilot is reached from the "Not selling" tile; sizes,
+// expiry and categories are views inside Products.
 const NAV: AppShellNavItem<InvSection>[] = [
-    { id: 'dashboard', label: 'Overview', icon: 'dashboard' },
     { id: 'items', label: 'Products', icon: 'list_alt' },
     { id: 'stock-takes', label: 'Stock count', icon: 'fact_check' },
     { id: 'transfers', label: 'Transfers', icon: 'local_shipping' },
@@ -48,7 +48,7 @@ export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, on
             navLabel="Inventory navigation"
             brandLabel="Stock"
             nav={nav}
-            active={isItemView(active) ? 'items' : active === 'autopilot' ? 'dashboard' : active}
+            active={isItemView(active) || active === 'autopilot' || active === 'dashboard' ? 'items' : active}
             onNavigate={onNavigate}
             onExit={onExit}
             onLogout={onLogout}

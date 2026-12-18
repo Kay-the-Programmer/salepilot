@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useScrollEdges, scrollChildIntoView } from './SubNav';
 import './global-nav.css';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../../types';
@@ -188,6 +189,12 @@ const setChrome = (hidden: boolean) => {
     if (hidden) el.dataset.chrome = 'hidden'; else delete el.dataset.chrome;
 };
 
+/** html[data-scrolled]: the page is away from the top, so bars go compact. */
+const setScrolled = (on: boolean) => {
+    const el = document.documentElement;
+    if (on) el.dataset.scrolled = ''; else delete el.dataset.scrolled;
+};
+
 const isTyping = (t: EventTarget | null) => {
     const el = t as HTMLElement | null;
     if (!el) return false;
@@ -200,7 +207,7 @@ const isTyping = (t: EventTarget | null) => {
 
 export const useRoomyChrome = (route: string) => {
     // A new screen starts with the bars showing.
-    useEffect(() => { setChrome(false); }, [route]);
+    useEffect(() => { setChrome(false); setScrolled(false); }, [route]);
 
     useEffect(() => {
         const phone = window.matchMedia('(max-width: 767px)');
@@ -226,8 +233,10 @@ export const useRoomyChrome = (route: string) => {
             requestAnimationFrame(() => {
                 const t = pending!;
                 pending = null;
-                if (!phone.matches) { setChrome(false); return; }
                 const y = topOf(t);
+                // Any width: once the page has moved, every bar condenses.
+                if (y !== null) setScrolled(y > ALWAYS_SHOW_TOP_PX);
+                if (!phone.matches) { setChrome(false); return; }
                 if (y === null) return;
                 const dy = y - (lastTop.get(t) ?? y);
                 lastTop.set(t, y);
@@ -255,6 +264,7 @@ export const useRoomyChrome = (route: string) => {
             document.removeEventListener('focusin', onFocusIn);
             document.removeEventListener('focusout', onFocusOut);
             setChrome(false);
+            setScrolled(false);
             delete el.dataset.typing;
         };
     }, []);
@@ -279,7 +289,7 @@ export const BottomTabs: React.FC<{ user: User | null | undefined; route: string
             type="button"
             onClick={onClick}
             aria-current={on ? 'page' : undefined}
-            className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-95 ${on ? 'text-primary' : 'text-brand-text-muted'}`}
+            className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition active:scale-95 ${on ? 'text-primary' : 'text-brand-text-muted'}`}
         >
             <span className={`sp-bottomtabs__pill flex items-center justify-center w-14 h-7 rounded-full transition ${on ? 'bg-primary/10' : ''}`}>
                 <Sym name={icon} size={22} />
@@ -312,10 +322,20 @@ export type SectionTab = { key: string; icon?: string; label: string; active?: b
  * nothing when there is only one section and nothing else to offer.
  */
 export const SectionTabs: React.FC<{ tabs: SectionTab[]; label: string }> = ({ tabs, label }) => {
+    const nav = React.useRef<HTMLElement>(null);
+    const edges = useScrollEdges(nav);
+    const activeKey = tabs.find(t => t.active)?.key;
+    const first = React.useRef(true);
+    // Keep the current section visible on a phone, where the row scrolls.
+    React.useEffect(() => {
+        const el = nav.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? null;
+        scrollChildIntoView(nav.current, el, !first.current);
+        first.current = false;
+    }, [activeKey]);
     if (tabs.length < 2) return null;
     return (
-        <div className="sp-sectiontabs sticky md:top-0 z-30 bg-surface/95 backdrop-blur border-b border-brand-border">
-            <nav aria-label={label} className="flex gap-1 overflow-x-auto px-3 md:px-6" style={{ scrollbarWidth: 'none' }}>
+        <div className={`sp-sectiontabs sticky md:top-0 z-30 bg-surface/95 backdrop-blur border-b border-brand-border${edges.start ? ' has-start' : ''}${edges.end ? ' has-end' : ''}`}>
+            <nav ref={nav} aria-label={label} className="flex gap-1 overflow-x-auto px-3 md:px-6" style={{ scrollbarWidth: 'none', scrollSnapType: 'x proximity', overscrollBehaviorX: 'contain' }}>
                 {tabs.map(t => (
                     <button
                         key={t.key}
@@ -332,3 +352,4 @@ export const SectionTabs: React.FC<{ tabs: SectionTab[]; label: string }> = ({ t
         </div>
     );
 };
+

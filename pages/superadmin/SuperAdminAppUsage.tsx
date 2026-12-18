@@ -83,7 +83,7 @@ const SuperAdminAppUsage: React.FC = () => {
                                     <td className="px-4 py-3">
                                         <span className="font-bold text-brand-text">{nameOf(r.app)}</span>
                                         {r.shareOfShops < CUT_LINE && (
-                                            <span className="ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                                            <span className="ml-2 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                                                 {r.shops === 0 ? 'unused' : 'rarely used'}
                                             </span>
                                         )}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import MetricStrip from '../ui/MetricStrip';
 import { useNavigate } from 'react-router-dom';
 import { StoreSettings, User } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
@@ -395,7 +396,7 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
             <LodgeShell active={section} user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
                 <div className="ak-page lodge-locked">
                     <Icon name="hotel" size={52} />
-                    <h1 className="ak-empty__title" style={{ fontSize: '1.375rem' }}>Rooms and bookings</h1>
+                    <h1 className="ak-empty__title" style={{ fontSize: 'var(--fs-xl)' }}>Rooms and bookings</h1>
                     <p className="ak-empty__body" style={{ maxWidth: 430 }}>
                         Let rooms by the night without ever double-booking one: your rooms and their rates,
                         who is arriving and who is leaving, check a guest in and out, and what the rooms earned
@@ -426,6 +427,12 @@ export const LodgeApp: React.FC<LodgeAppProps> = ({
     return (
         <LodgeShell active={section} user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
             <div className="ak-page">
+                {/* The desk's numbers — who is in, who is due, who has not
+                    paid — from GET /metrics, the same figures the home screen
+                    and the Android and Windows apps show. */}
+                {(section === 'rooms' || section === 'bookings') && (
+                    <MetricStrip scope="lodge" storeSettings={storeSettings} compact />
+                )}
                 {section === 'rooms' && (
                     <LodgeRooms
                         rooms={rooms}

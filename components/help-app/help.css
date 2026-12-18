@@ -71,7 +71,7 @@
 
 /* Only ever shown in search results, where the chapter is the missing context. */
 .help-article__crumb {
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -79,14 +79,14 @@
 }
 
 .help-article__title {
-    font-size: .9375rem;
+    font-size: var(--fs-base);
     font-weight: 700;
     line-height: 1.35;
     color: var(--c-on-surface);
 }
 
 .help-article__sub {
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     color: var(--c-on-surface-variant);
 }
@@ -110,7 +110,7 @@
     /* About 70 characters at this size — long enough not to feel choppy, short
        enough that the eye finds the next line without hunting. */
     max-width: 68ch;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     line-height: 1.68;
     color: var(--c-on-surface);
 }
@@ -145,7 +145,7 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     background: color-mix(in srgb, var(--c-primary) 14%, transparent);
     color: var(--c-primary);
@@ -181,7 +181,7 @@
 
 .help-callout p {
     margin: 0;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.6;
 }
 

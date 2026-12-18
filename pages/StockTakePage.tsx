@@ -276,11 +276,11 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
     const DiscrepancyChip: React.FC<{ value: number | null; kg: boolean }> = ({ value, kg }) => {
         if (value === null) return <span className="text-brand-text-muted/50 text-sm font-bold">—</span>;
         if (value === 0) {
-            return <span className="inline-flex px-2.5 py-1 rounded-xl text-[11px] font-bold uppercase tracking-wider bg-success/15 text-success">Match</span>;
+            return <span className="inline-flex px-2.5 py-1 rounded-xl text-xs font-bold uppercase tracking-wider bg-success/15 text-success">Match</span>;
         }
         const over = value > 0;
         return (
-            <span className={`inline-flex px-2.5 py-1 rounded-xl text-[11px] font-bold tracking-wider tnum ${over ? 'bg-sp-navy-soft text-sp-navy' : 'bg-danger/15 text-danger'}`}>
+            <span className={`inline-flex px-2.5 py-1 rounded-xl text-xs font-bold tracking-wider tnum ${over ? 'bg-sp-navy-soft text-sp-navy' : 'bg-danger/15 text-danger'}`}>
                 {over ? '+' : '−'}{fmtQty(Math.abs(value), kg)}{kg ? ' kg' : ''}
             </span>
         );
@@ -309,7 +309,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                 placeholder={kg ? '0.00' : '0'}
                 className="block w-24 h-12 px-3 bg-surface border border-brand-border rounded-lg text-center font-bold text-brand-text placeholder-brand-text-muted/40 focus:outline-none focus:ring-1 focus:ring-sp-orange focus:border-sp-orange transition-all text-sm tnum"
             />
-            <span className="text-[11px] font-bold text-brand-text-muted w-6 text-left">{kg ? 'kg' : ''}</span>
+            <span className="text-xs font-bold text-brand-text-muted w-6 text-left">{kg ? 'kg' : ''}</span>
         </div>
     );
 
@@ -319,7 +319,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
             <header className="z-10 px-4 md:px-6 pt-6 pb-4 space-y-5">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div className="min-w-0">
-                        <h1 className="text-2xl md:text-[28px] font-bold text-brand-text tracking-tight">Stock Take in Progress</h1>
+                        <h1 className="text-2xl md:text-3xl font-bold text-brand-text tracking-tight">Stock Take in Progress</h1>
                         <p className="text-sm font-medium text-brand-text-muted mt-1">Started {new Date(session.startTime).toLocaleString()}</p>
                     </div>
                     <div className="flex-shrink-0 flex items-center gap-3">
@@ -344,7 +344,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                 {/* Progress bar */}
                 <div className="bg-surface border border-brand-border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-brand-text-muted">Counting progress</span>
+                        <span className="text-xs font-bold uppercase tracking-widest text-brand-text-muted">Counting progress</span>
                         <span className="text-sm font-bold text-brand-text tnum">{countedItems} / {totalItems} <span className="text-brand-text-muted font-medium">({progressPct}%)</span></span>
                     </div>
                     <div className="h-2 w-full bg-surface-variant rounded-full overflow-hidden">
@@ -364,7 +364,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                                 ? 'border-2 border-sp-navy shadow-sm'
                                 : 'border border-brand-border hover:shadow-sm'}`}
                         >
-                            <span className="block text-[10px] font-black uppercase tracking-[0.15em] text-brand-text-muted mb-1">{s.label}</span>
+                            <span className="block text-2xs font-black uppercase tracking-[0.15em] text-brand-text-muted mb-1">{s.label}</span>
                             <span className={`block text-2xl font-bold tracking-tight tnum ${s.tone}`}>{s.value}</span>
                         </button>
                     ))}
@@ -421,11 +421,11 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                         <table className="min-w-full hidden md:table">
                             <thead className="bg-surface-variant sticky top-0 z-10">
                                 <tr>
-                                    <th scope="col" className="py-4 pl-6 pr-4 text-left text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em] w-2/5">Product</th>
-                                    <th scope="col" className="px-4 py-4 text-left text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em]">SKU</th>
-                                    <th scope="col" className="px-4 py-4 text-center text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em]">Expected</th>
-                                    <th scope="col" className="px-4 py-4 text-center text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em]">Counted</th>
-                                    <th scope="col" className="px-4 py-4 text-center text-[10px] font-black text-brand-text-muted uppercase tracking-[0.2em]">Discrepancy</th>
+                                    <th scope="col" className="py-4 pl-6 pr-4 text-left text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em] w-2/5">Product</th>
+                                    <th scope="col" className="px-4 py-4 text-left text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em]">SKU</th>
+                                    <th scope="col" className="px-4 py-4 text-center text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em]">Expected</th>
+                                    <th scope="col" className="px-4 py-4 text-center text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em]">Counted</th>
+                                    <th scope="col" className="px-4 py-4 text-center text-2xs font-black text-brand-text-muted uppercase tracking-[0.2em]">Discrepancy</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-brand-border">
@@ -437,7 +437,7 @@ const StockTakePage: React.FC<StockTakePageProps> = ({ session, products, onStar
                                         <tr key={item.productId} className={`group hover:bg-surface-variant/40 transition-colors ${rowTone}`}>
                                             <td className="py-3.5 pl-6 pr-4 text-sm font-bold text-brand-text">
                                                 {item.name}
-                                                {kg && <span className="ml-2 text-[10px] font-bold text-brand-text-muted uppercase tracking-wider bg-surface-variant px-1.5 py-0.5 rounded">kg</span>}
+                                                {kg && <span className="ml-2 text-2xs font-bold text-brand-text-muted uppercase tracking-wider bg-surface-variant px-1.5 py-0.5 rounded">kg</span>}
                                             </td>
                                             <td className="whitespace-nowrap px-4 py-3.5 text-sm font-medium text-brand-text-muted">{item.sku || '—'}</td>
                                             <td className="whitespace-nowrap px-4 py-3.5 text-center text-sm font-bold text-brand-text tnum">{fmtQty(item.expected, kg)}</td>

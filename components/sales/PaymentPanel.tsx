@@ -92,12 +92,18 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
     const canCharge = cart.length > 0 && total >= 0 && !isProcessing;
     const cashTyped = parseFloat(cashReceived || '0') || 0;
 
-    // Notes a customer is likely to hand over, above the exact amount.
-    const noteAmounts = total > 0
-        ? [Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, Math.ceil(total / 500) * 500]
-            .filter((v, i, a) => v > total && a.indexOf(v) === i)
-            .slice(0, 3)
-        : [];
+    // What a customer actually hands over, above the exact amount: the
+    // nearest round sum, then the next single notes. On the common 1-2-5
+    // note series (K, $, …) a K12 sale offers 15 · 20 · 50 and a K347 sale
+    // 350 · 500 · 1000 — the old 50/100/500 rounding offered 50 · 100 · 500
+    // for K12, none of which anyone pays a K12 bill with.
+    const noteAmounts = (() => {
+        if (!(total > 0)) return [] as number[];
+        const series = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+        const nearest = Math.min(...series.map(d => Math.ceil(total / d) * d).filter(v => v > total));
+        const singles = series.filter(d => d > total && d !== nearest);
+        return [nearest, ...singles].slice(0, 3);
+    })();
 
     const charge = (key: string, tender: Tender) => {
         if (!canCharge) return;

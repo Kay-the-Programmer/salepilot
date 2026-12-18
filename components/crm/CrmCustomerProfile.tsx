@@ -147,11 +147,11 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                                     style={{ marginTop: 14, padding: '12px 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderLeft: `4px solid ${overdue ? 'var(--c-error)' : 'var(--c-secondary-container)'}` }}
                                 >
                                     <div style={{ flex: '1 1 160px' }}>
-                                        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--c-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Owes</p>
-                                        <p style={{ margin: '2px 0 0', fontSize: 22, fontWeight: 800, color: overdue ? 'var(--c-error)' : 'var(--c-on-bg)' }}>
+                                        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--c-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Owes</p>
+                                        <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xl)', fontWeight: 800, color: overdue ? 'var(--c-error)' : 'var(--c-on-bg)' }}>
                                             {storeSettings ? formatMoney(owed, storeSettings) : owed.toFixed(2)}
                                         </p>
-                                        <p style={{ margin: 0, fontSize: 12, color: 'var(--c-on-surface-variant)' }}>
+                                        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>
                                             {unpaid.length} unpaid invoice{unpaid.length === 1 ? '' : 's'}{overdue ? ` · ${overdue} overdue` : ''}
                                         </p>
                                     </div>
@@ -163,7 +163,7 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                                             <Icon name="chat" size={20} /> Send reminder
                                         </a>
                                     ) : (
-                                        <span style={{ fontSize: 12, color: 'var(--c-on-surface-variant)' }}>Add a phone number to send a WhatsApp reminder.</span>
+                                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>Add a phone number to send a WhatsApp reminder.</span>
                                     )}
                                 </div>
                             )}
@@ -226,10 +226,10 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                         {config.enabled ? (
                             <div>
                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 4 }}>
-                                    <span style={{ fontSize: 40, fontWeight: 700, lineHeight: 1 }}>{metrics.pointsBalance.toLocaleString()}</span>
-                                    <span style={{ fontSize: 14, opacity: 0.85 }}>points</span>
+                                    <span style={{ fontSize: 'var(--fs-4xl)', fontWeight: 700, lineHeight: 1 }}>{metrics.pointsBalance.toLocaleString()}</span>
+                                    <span style={{ fontSize: 'var(--fs-sm)', opacity: 0.85 }}>points</span>
                                 </div>
-                                <p style={{ fontSize: 13, opacity: 0.9, margin: '0 0 14px' }}>
+                                <p style={{ fontSize: 'var(--fs-sm)', opacity: 0.9, margin: '0 0 14px' }}>
                                     {metrics.redeemableValue > 0
                                         ? <><b>{formatMoney(metrics.redeemableValue, storeSettings)}</b> ready to redeem</>
                                         : metrics.pointsExpired ? 'Points expired due to inactivity' : 'Not enough to redeem yet'}
@@ -239,7 +239,7 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                                         <div className="crm-loycard__track">
                                             <div className="crm-loycard__fill" style={{ width: `${Math.round(metrics.tierProgress * 100)}%` }} />
                                         </div>
-                                        <div style={{ fontSize: 12, opacity: 0.85, marginTop: 6 }}>
+                                        <div style={{ fontSize: 'var(--fs-xs)', opacity: 0.85, marginTop: 6 }}>
                                             {formatMoney(metrics.spendToNextTier, storeSettings)} more spend to reach {metrics.nextTier.name}
                                         </div>
                                     </div>
@@ -255,7 +255,7 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                                 </button>
                             </div>
                         ) : (
-                            <div style={{ fontSize: 13, opacity: 0.9 }}>Enable the program in Rewards Settings to start earning points.</div>
+                            <div style={{ fontSize: 'var(--fs-sm)', opacity: 0.9 }}>Enable the program in Rewards Settings to start earning points.</div>
                         )}
                     </div>
                 </div>

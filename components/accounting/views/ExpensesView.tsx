@@ -125,7 +125,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
                     <div className="sp-statgrid sp-statgrid--3">
                         <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
-                                <div className="text-[11px] font-semibold m3-text-error uppercase tracking-widest">Total Outflow</div>
+                                <div className="text-xs font-semibold m3-text-error uppercase tracking-widest">Total Outflow</div>
                                 <BanknotesIcon className="w-5 h-5 m3-text-error opacity-70" />
                             </div>
                             <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{formatCurrency(totalAmount, storeSettings)}</div>
@@ -133,7 +133,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
                         </div>
                         <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
-                                <div className="text-[11px] font-semibold m3-text-primary uppercase tracking-widest">Records</div>
+                                <div className="text-xs font-semibold m3-text-primary uppercase tracking-widest">Records</div>
                                 <CalculatorIcon className="w-5 h-5 m3-text-primary opacity-70" />
                             </div>
                             <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{totalCount}</div>
@@ -141,7 +141,7 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
                         </div>
                         <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
                             <div className="flex items-center justify-between mb-2">
-                                <div className="text-[11px] font-semibold m3-text-secondary uppercase tracking-widest">Average</div>
+                                <div className="text-xs font-semibold m3-text-secondary uppercase tracking-widest">Average</div>
                                 <CalendarIcon className="w-5 h-5 m3-text-secondary opacity-70" />
                             </div>
                             <div className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">
@@ -211,12 +211,12 @@ const ExpensesView: React.FC<ExpensesViewProps> = ({
                                                 <div className="text-sm font-medium m3-text-on-surface">{exp.description}</div>
                                                 <div className="flex flex-wrap gap-1 mt-1">
                                                     {exp.category && (
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium m3-bg-primary-fixed m3-text-primary">
+                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium m3-bg-primary-fixed m3-text-primary">
                                                             {exp.category}
                                                         </span>
                                                     )}
                                                     {exp.reference && (
-                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium m3-bg-surface-container m3-text-on-surface-variant">
+                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium m3-bg-surface-container m3-text-on-surface-variant">
                                                             Ref: {exp.reference}
                                                         </span>
                                                     )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SubNav } from '../standalone/SubNav';
 import { Supplier, Product, PurchaseOrder, POItem, StoreSettings } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
 import { num, formatMoney } from '../crm/crmModel';
@@ -248,13 +249,16 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
             </header>
 
             {/* Phone: switch between the two panes */}
-            <div className="pof-switch" role="tablist" aria-label="Order sections">
-                <button type="button" role="tab" aria-selected={pane === 'products'} className={pane === 'products' ? 'is-on' : ''} onClick={() => setPane('products')}>
-                    Products
-                </button>
-                <button type="button" role="tab" aria-selected={pane === 'order'} className={pane === 'order' ? 'is-on' : ''} onClick={() => setPane('order')}>
-                    Order{lines > 0 ? <span className="pof-count">{lines}</span> : null}
-                </button>
+            <div className="pof-switch">
+                <SubNav
+                    items={[{ id: 'products' as const, label: 'Products' }, { id: 'order' as const, label: 'Order', count: lines }]}
+                    value={pane}
+                    onChange={setPane}
+                    ariaLabel="Order sections"
+                    sticky={false}
+                    fill
+                    className="sp-subnav--flush"
+                />
             </div>
 
             <div className={`pof-body pof-body--${pane}`}>

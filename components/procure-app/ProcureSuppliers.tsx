@@ -160,7 +160,7 @@ export const ProcureSuppliers: React.FC<ProcureSuppliersProps> = ({
                                 <div className="crm-custcard__foot">
                                     <div>
                                         <p className="crm-custcard__spendlabel">Total Ordered</p>
-                                        <p className="crm-custcard__spend" style={{ fontSize: 22 }}>{formatMoney(st.spend, storeSettings)}</p>
+                                        <p className="crm-custcard__spend" style={{ fontSize: 'var(--fs-xl)' }}>{formatMoney(st.spend, storeSettings)}</p>
                                         <p className="proc-substat">{st.orders} order{st.orders === 1 ? '' : 's'}{st.openOrders > 0 ? ` · ${st.openOrders} open` : ''}{st.products > 0 ? ` · ${st.products} product${st.products === 1 ? '' : 's'}` : ''}</p>
                                     </div>
                                     <div className="proc-card-actions">

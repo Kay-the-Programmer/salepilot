@@ -100,6 +100,9 @@ export const ChargeSheet: React.FC<ChargeSheetProps> = ({
             const timestamp = new Date().toISOString();
             const sale: Partial<Sale> = {
                 timestamp,
+                // The stay this pays for: the server sells a room night only
+                // against its booking.
+                bookingId: settling.id,
                 cart: [{
                     productId: line.productId,
                     name: line.name,

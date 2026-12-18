@@ -1,13 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Icon } from '../crm/CrmBits';
 import { getOrderLists } from '../../services/orderListsService';
 import { Supplier, Product, Category, PurchaseOrder, SupplierInvoice, StoreSettings, User } from '../../types';
 import { ProcureShell, ProcSection } from './ProcureShell';
-import ProcureDashboard from './ProcureDashboard';
+import MetricStrip from '../ui/MetricStrip';
 import ProcureSuppliers from './ProcureSuppliers';
 import ProcureOrders from './ProcureOrders';
 import PurchaseOrdersApp from '../../pages/purchase-orders/PurchaseOrdersApp';
-import { buildProcureOverview, countReorderItems } from './procureModel';
 import '../crm/crm.css';
 import './procure.css';
 
@@ -61,21 +60,7 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
     // `auto_reorder` used to be an add-on. Every tier includes it now, so
     // there is nothing to check and nothing to sell.
 
-    const overview = useMemo(
-        () => buildProcureOverview(suppliers, purchaseOrders, supplierInvoices, Date.now()),
-        [suppliers, purchaseOrders, supplierInvoices],
-    );
-
-    const reorderCount = useMemo(
-        () => countReorderItems(products, storeSettings),
-        [products, storeSettings],
-    );
-
     const placeOrder = (supplierId?: string) => { setDraftSupplierId(supplierId ?? null); onNavigate('orders'); };
-    const autoReorder = () => {
-        setAutoSignal(true);
-        onNavigate('orders');
-    };
 
     let content: React.ReactNode;
     if (section === 'suppliers') {
@@ -91,8 +76,25 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
                 onPlaceOrder={placeOrder}
             />
         );
-    } else if (section === 'orders') {
+    } else if (section === 'orders' || section === 'dashboard') {
+        // No separate dashboard page: what needs buying, what is on its way and
+        // what you owe sit on top of the orders list (GET /metrics), each tile
+        // opening the list it counts.
         content = (
+            <>
+            <div className="mstrip-wrap">
+                <MetricStrip scope="procure" storeSettings={storeSettings} compact />
+            </div>
+            {savedLists > 0 && (
+                <div className="crm-main" style={{ paddingBottom: 0, paddingTop: 0 }}>
+                    <button type="button" className="crm-card crm-card--pad" onClick={() => onNavigate('lists')}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', border: 0, color: 'inherit', font: 'inherit' }}>
+                        <Icon name="checklist" size={22} />
+                        <span style={{ flex: 1 }}>You have {savedLists} saved order {savedLists === 1 ? 'list' : 'lists'}. Open {savedLists === 1 ? 'it' : 'them'}</span>
+                        <Icon name="chevron_right" size={22} />
+                    </button>
+                </div>
+            )}
             <ProcureOrders
                 purchaseOrders={purchaseOrders}
                 suppliers={suppliers}
@@ -110,6 +112,7 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
                 onRefresh={onRefresh}
                 onSaveProduct={onSaveProduct}
             />
+            </>
         );
     } else if (section === 'lists') {
         content = (
@@ -122,30 +125,6 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
                 onSaveProduct={onSaveProduct}
                 onCreatePurchaseOrder={(po) => { setListDraftPo(po); onNavigate('orders'); }}
             />
-        );
-    } else {
-        content = (
-            <>
-            {savedLists > 0 && (
-                <div className="crm-main" style={{ paddingBottom: 0 }}>
-                    <button type="button" className="crm-card crm-card--pad" onClick={() => onNavigate('lists')}
-                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', cursor: 'pointer', border: 0, color: 'inherit', font: 'inherit' }}>
-                        <Icon name="checklist" size={22} />
-                        <span style={{ flex: 1 }}>You have {savedLists} saved order {savedLists === 1 ? 'list' : 'lists'}. Open {savedLists === 1 ? 'it' : 'them'}</span>
-                        <Icon name="chevron_right" size={22} />
-                    </button>
-                </div>
-            )}
-            <ProcureDashboard
-                overview={overview}
-                storeSettings={storeSettings}
-                reorderCount={reorderCount}
-                onNewOrder={() => onNavigate('orders')}
-                onViewSuppliers={() => onNavigate('suppliers')}
-                onViewOrders={() => onNavigate('orders')}
-                onAutoReorder={autoReorder}
-            />
-            </>
         );
     }
 

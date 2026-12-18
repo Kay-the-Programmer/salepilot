@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useScrollEdges, scrollChildIntoView, rovingKeys } from '../standalone/SubNav';
 
 export type InventoryView = 'products' | 'categories' | 'sizes' | 'expiry';
 
@@ -45,16 +46,29 @@ const InventoryViewTabs: React.FC<{
         return () => document.removeEventListener('mousedown', close);
     }, [open]);
 
+    // Same behaviour as every other tab row: edge fades, the active tab kept
+    // in view on a phone, arrow keys between tabs.
+    const row = useRef<HTMLDivElement>(null);
+    const edges = useScrollEdges(row);
+    const activeIndex = Math.max(0, tabs.findIndex(v => v.id === value));
+    useEffect(() => {
+        scrollChildIntoView(row.current, row.current?.children[activeIndex] as HTMLElement | null);
+    }, [activeIndex]);
+    const pick = (i: number) => {
+        onChange(tabs[i].id);
+        (row.current?.children[i] as HTMLElement | undefined)?.focus();
+    };
+
     const tabClass = (on: boolean) =>
-        `shrink-0 h-10 border-b-2 text-sm font-bold whitespace-nowrap transition-colors ${on ? 'border-primary text-primary' : 'border-transparent text-brand-text-muted hover:text-brand-text'}`;
+        `shrink-0 h-9 border-b-2 text-sm font-bold whitespace-nowrap transition-colors ${on ? 'border-primary text-primary' : 'border-transparent text-brand-text-muted hover:text-brand-text'}`;
 
     return (
         <div className={`flex items-center gap-5 ${className}`}>
-            <div role="tablist" aria-label="Inventory view" className="flex items-center gap-5 overflow-x-auto scrollbar-hide min-w-0">
+            <div ref={row} role="tablist" aria-label="Inventory view" onKeyDown={rovingKeys(pick, tabs.length, activeIndex)} className={`sp-fade-x flex items-center gap-5 overflow-x-auto scrollbar-hide min-w-0${edges.start ? ' has-start' : ''}${edges.end ? ' has-end' : ''}`}>
                 {tabs.map(v => {
                     const on = v.id === value;
                     return (
-                        <button key={v.id} type="button" role="tab" aria-selected={on} onClick={() => onChange(v.id)} className={tabClass(on)}>
+                        <button key={v.id} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => onChange(v.id)} className={tabClass(on)}>
                             <span className="sm:hidden">{v.short}</span>
                             <span className="hidden sm:inline">{v.label}</span>
                         </button>

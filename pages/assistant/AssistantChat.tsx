@@ -287,7 +287,7 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
           <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 22 }}>rule_settings</span>
           <div className="leading-tight min-w-0">
             <p className="text-sm font-bold m3-text-on-surface truncate">Insights</p>
-            <p className="text-[11px] m3-text-primary font-medium truncate">
+            <p className="text-xs m3-text-primary font-medium truncate">
               {catalogue ? `${catalogue.actions.length} actions · answers from your records` : 'Loading what it can do…'}
             </p>
           </div>
@@ -345,7 +345,7 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
               >
                 <div className="min-w-0">
                   <p className="text-sm font-medium m3-text-on-surface truncate">{conv.title}</p>
-                  <p className="text-[11px] m3-text-on-surface-variant">{new Date(conv.timestamp).toLocaleString()}</p>
+                  <p className="text-xs m3-text-on-surface-variant">{new Date(conv.timestamp).toLocaleString()}</p>
                 </div>
                 <span
                   onClick={e => deleteConversation(e, conv.id)}
@@ -366,18 +366,18 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
           {messages.map(m => (
             <div key={m.id} className={`flex sp-fade-in ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {m.role === 'user' ? (
-                <div className="max-w-[88%] md:max-w-[75%] rounded-2xl rounded-br-md px-4 py-3 text-[13.5px] shadow-sm chat-bubble-user">
+                <div className="max-w-[88%] md:max-w-[75%] rounded-2xl rounded-br-md px-4 py-3 text-sm shadow-sm chat-bubble-user">
                   <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
                 </div>
               ) : (
                 <div className="w-full max-w-full">
                   {m.text && (
-                    <div className="chat-bubble-ai rounded-2xl rounded-bl-md px-4 py-3 text-[13.5px] shadow-sm max-w-[92%]">
+                    <div className="chat-bubble-ai rounded-2xl rounded-bl-md px-4 py-3 text-sm shadow-sm max-w-[92%]">
                       <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
                     </div>
                   )}
                   {m.error && (
-                    <div className="rounded-2xl px-4 py-3 text-[13px] m3-bg-error-container m3-text-error shadow-sm max-w-[92%]">
+                    <div className="rounded-2xl px-4 py-3 text-sm m3-bg-error-container m3-text-error shadow-sm max-w-[92%]">
                       {m.error}
                     </div>
                   )}
@@ -402,7 +402,7 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
                 <span className="w-2 h-2 rounded-full m3-bg-primary viz-bar" style={{ animationDelay: '0s' }} />
                 <span className="w-2 h-2 rounded-full m3-bg-primary viz-bar" style={{ animationDelay: '0.15s' }} />
                 <span className="w-2 h-2 rounded-full m3-bg-primary viz-bar" style={{ animationDelay: '0.3s' }} />
-                <span className="text-[11px] m3-text-on-surface-variant ml-1">reading your records</span>
+                <span className="text-xs m3-text-on-surface-variant ml-1">reading your records</span>
               </div>
             </div>
           )}
@@ -413,7 +413,7 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
                 <button
                   key={a.id}
                   onClick={() => void run(a.id, {}, a.title)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-full m3-bg-surface-container hover:m3-bg-surface-high m3-text-on-surface text-[12.5px] font-medium transition active:scale-95"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-full m3-bg-surface-container hover:m3-bg-surface-high m3-text-on-surface text-sm font-medium transition active:scale-95"
                 >
                   <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 16 }}>
                     {a.domain === 'inventory' ? 'inventory_2' : a.domain === 'sales' ? 'point_of_sale' : 'payments'}
@@ -441,7 +441,7 @@ const AssistantChat: React.FC<AssistantChatProps> = ({
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }}
             rows={1}
             placeholder={isRecording ? 'Listening…' : 'What is low on stock? How much did we take today?'}
-            className="flex-1 resize-none bg-transparent border-none focus:ring-0 outline-none py-2 px-1 text-[14px] m3-text-on-surface m3-placeholder max-h-[120px]"
+            className="flex-1 resize-none bg-transparent border-none focus:ring-0 outline-none py-2 px-1 text-sm m3-text-on-surface m3-placeholder max-h-[120px]"
           />
           <button
             type="button"
@@ -481,7 +481,7 @@ const AnswerCard: React.FC<{
   if (status === 'offline') {
     return (
       <Card>
-        <p className="text-[13px] m3-text-on-surface">
+        <p className="text-sm m3-text-on-surface">
           No connection, so I have no figures to answer with. Nothing was queued — a question answered twenty
           minutes late against different records is worse than no answer.
         </p>
@@ -493,7 +493,7 @@ const AnswerCard: React.FC<{
     return (
       <Card>
         <Headline icon="help" text="I cannot do that one" />
-        <p className="text-[13px] m3-text-on-surface-variant mt-1">
+        <p className="text-sm m3-text-on-surface-variant mt-1">
           I only do things I can do exactly, from your records. Here is what fits closest:
         </p>
         <div className="flex flex-wrap gap-2 mt-3">
@@ -502,7 +502,7 @@ const AnswerCard: React.FC<{
               key={s.id}
               disabled={busy}
               onClick={() => onRun(s.id, {}, s.title)}
-              className="px-3 py-1.5 rounded-full m3-bg-surface-high m3-text-on-surface text-[12px] font-semibold active:scale-95 transition disabled:opacity-50"
+              className="px-3 py-1.5 rounded-full m3-bg-surface-high m3-text-on-surface text-xs font-semibold active:scale-95 transition disabled:opacity-50"
               title={s.summary}
             >
               {s.title}
@@ -517,7 +517,7 @@ const AnswerCard: React.FC<{
     return (
       <Card>
         <Headline icon="alt_route" text="That could mean two things" />
-        <p className="text-[13px] m3-text-on-surface-variant mt-1">
+        <p className="text-sm m3-text-on-surface-variant mt-1">
           I will not guess between them. Which did you mean?
         </p>
         <div className="flex flex-col gap-2 mt-3">
@@ -528,8 +528,8 @@ const AnswerCard: React.FC<{
               onClick={() => onRun(c.id, {}, c.title)}
               className="text-left px-3 py-2 rounded-xl m3-bg-surface-high hover:opacity-90 active:scale-[0.99] transition disabled:opacity-50"
             >
-              <span className="block text-[13px] font-semibold m3-text-on-surface">{c.title}</span>
-              <span className="block text-[11.5px] m3-text-on-surface-variant">{c.summary}</span>
+              <span className="block text-sm font-semibold m3-text-on-surface">{c.title}</span>
+              <span className="block text-xs m3-text-on-surface-variant">{c.summary}</span>
             </button>
           ))}
         </div>
@@ -561,10 +561,10 @@ const AnswerCard: React.FC<{
 
       {action && (
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-          <span className="text-[10.5px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full m3-bg-surface-high m3-text-on-surface-variant">
+          <span className="text-2xs font-bold uppercase tracking-wide px-2 py-0.5 rounded-full m3-bg-surface-high m3-text-on-surface-variant">
             {action.title}
           </span>
-          <span className="text-[10.5px] m3-text-on-surface-variant" title={EFFECT_STYLE[action.effect].hint}>
+          <span className="text-2xs m3-text-on-surface-variant" title={EFFECT_STYLE[action.effect].hint}>
             {EFFECT_STYLE[action.effect].label}
           </span>
         </div>
@@ -574,8 +574,8 @@ const AnswerCard: React.FC<{
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
           {plan.metrics.map(m => (
             <div key={m.label} className="rounded-xl m3-bg-surface-high px-3 py-2">
-              <p className="text-[10.5px] m3-text-on-surface-variant truncate" title={m.label}>{m.label}</p>
-              <p className="text-[15px] font-bold m3-text-on-surface tabular-nums truncate">{m.value}</p>
+              <p className="text-2xs m3-text-on-surface-variant truncate" title={m.label}>{m.label}</p>
+              <p className="text-base font-bold m3-text-on-surface tabular-nums truncate">{m.value}</p>
             </div>
           ))}
         </div>
@@ -590,12 +590,12 @@ const AnswerCard: React.FC<{
                 <span className={`material-symbols-outlined flex-shrink-0 ${s.className}`} style={{ fontSize: 16, marginTop: 1 }}>
                   {s.icon}
                 </span>
-                <span className="text-[12.5px] m3-text-on-surface leading-snug">{f.title}</span>
+                <span className="text-sm m3-text-on-surface leading-snug">{f.title}</span>
               </li>
             );
           })}
           {plan.findings.length > 8 && (
-            <li className="text-[11.5px] m3-text-on-surface-variant pl-6">
+            <li className="text-xs m3-text-on-surface-variant pl-6">
               and {plan.findings.length - 8} more — see the table below.
             </li>
           )}
@@ -609,7 +609,7 @@ const AnswerCard: React.FC<{
       {plan.handoff && (
         <button
           onClick={() => onNavigate(plan.handoff!.route, plan.handoff!.payload)}
-          className="mt-3 w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-[13px] font-semibold active:scale-[0.98] transition"
+          className="mt-3 w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-[0.98] transition"
         >
           {plan.handoff.label}
         </button>
@@ -638,7 +638,7 @@ const Card: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const Headline: React.FC<{ icon: string; text: string }> = ({ icon, text }) => (
   <div className="flex items-start gap-2">
     <span className="material-symbols-outlined m3-text-primary flex-shrink-0" style={{ fontSize: 20, marginTop: 1 }}>{icon}</span>
-    <p className="text-[14px] font-semibold m3-text-on-surface leading-snug">{text}</p>
+    <p className="text-sm font-semibold m3-text-on-surface leading-snug">{text}</p>
   </div>
 );
 
@@ -659,12 +659,12 @@ const ChangeTable: React.FC<{ changes: PlannedChange[] }> = ({ changes }) => (
   <div className="mt-3 rounded-xl border m3-border-outline-variant overflow-hidden">
     <div className="px-3 py-2 m3-bg-surface-high flex items-center gap-1.5">
       <span className="material-symbols-outlined m3-text-tertiary" style={{ fontSize: 16 }}>edit</span>
-      <p className="text-[11.5px] font-bold m3-text-on-surface">
+      <p className="text-xs font-bold m3-text-on-surface">
         {changes.length === 1 ? 'This one record will change' : `These ${changes.length} records will change`}
       </p>
     </div>
     <div className="overflow-x-auto">
-      <table className="w-full text-[11.5px]">
+      <table className="w-full text-xs">
         <thead>
           <tr className="m3-text-on-surface-variant text-left">
             <th className="px-3 py-1.5 font-semibold">What</th>
@@ -688,7 +688,7 @@ const ChangeTable: React.FC<{ changes: PlannedChange[] }> = ({ changes }) => (
       </table>
     </div>
     {changes.length > 40 && (
-      <p className="px-3 py-1.5 text-[11px] m3-text-on-surface-variant">and {changes.length - 40} more records.</p>
+      <p className="px-3 py-1.5 text-xs m3-text-on-surface-variant">and {changes.length - 40} more records.</p>
     )}
   </div>
 );
@@ -724,16 +724,16 @@ const ResultTable: React.FC<{ table: AgentTable }> = ({ table }) => {
           <span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 16 }}>
             {open ? 'expand_less' : 'expand_more'}
           </span>
-          <p className="text-[11.5px] font-bold m3-text-on-surface truncate">{table.title}</p>
-          <span className="text-[10.5px] m3-text-on-surface-variant flex-shrink-0">{table.rows.length} rows</span>
+          <p className="text-xs font-bold m3-text-on-surface truncate">{table.title}</p>
+          <span className="text-2xs m3-text-on-surface-variant flex-shrink-0">{table.rows.length} rows</span>
         </button>
-        <button onClick={() => { void downloadPdf(); }} className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg m3-bg-primary m3-text-on-primary active:scale-95 transition">PDF</button>
-        <button onClick={downloadExcel} className="text-[10.5px] font-semibold px-2 py-0.5 rounded-lg m3-bg-surface-container m3-text-on-surface active:scale-95 transition">Excel</button>
+        <button onClick={() => { void downloadPdf(); }} className="text-2xs font-semibold px-2 py-0.5 rounded-lg m3-bg-primary m3-text-on-primary active:scale-95 transition">PDF</button>
+        <button onClick={downloadExcel} className="text-2xs font-semibold px-2 py-0.5 rounded-lg m3-bg-surface-container m3-text-on-surface active:scale-95 transition">Excel</button>
       </div>
       {open && (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full text-[11.5px]">
+            <table className="w-full text-xs">
               <thead>
                 <tr className="m3-text-on-surface-variant text-left">
                   {table.headers.map(h => <th key={h} className="px-3 py-1.5 font-semibold whitespace-nowrap">{h}</th>)}
@@ -752,7 +752,7 @@ const ResultTable: React.FC<{ table: AgentTable }> = ({ table }) => {
               </tbody>
             </table>
           </div>
-          {table.note && <p className="px-3 py-1.5 text-[11px] m3-text-on-surface-variant border-t m3-border-outline-variant">{table.note}</p>}
+          {table.note && <p className="px-3 py-1.5 text-xs m3-text-on-surface-variant border-t m3-border-outline-variant">{table.note}</p>}
         </>
       )}
     </div>
@@ -780,7 +780,7 @@ const ConfirmBar: React.FC<{
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed) {
-    return <p className="mt-3 text-[12px] m3-text-on-surface-variant">Left alone — nothing was changed.</p>;
+    return <p className="mt-3 text-xs m3-text-on-surface-variant">Left alone — nothing was changed.</p>;
   }
 
   const go = async () => {
@@ -801,34 +801,34 @@ const ConfirmBar: React.FC<{
 
   return (
     <div className="mt-3 rounded-xl m3-bg-surface-high p-3">
-      <p className="text-[12.5px] font-semibold m3-text-on-surface">{prompt}</p>
+      <p className="text-sm font-semibold m3-text-on-surface">{prompt}</p>
       {needsManager && (
         <div className="mt-2">
-          <label className="block text-[11px] m3-text-on-surface-variant mb-1">Manager PIN</label>
+          <label className="block text-xs m3-text-on-surface-variant mb-1">Manager PIN</label>
           <input
             type="password"
             inputMode="numeric"
             autoComplete="off"
             value={pin}
             onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 12))}
-            className="w-full px-3 py-2 rounded-lg m3-bg-surface-lowest border m3-border-outline-variant text-[13px] m3-text-on-surface tracking-[0.3em] outline-none focus:m3-border-primary"
+            className="w-full px-3 py-2 rounded-lg m3-bg-surface-lowest border m3-border-outline-variant text-sm m3-text-on-surface tracking-[0.3em] outline-none focus:m3-border-primary"
             placeholder="······"
           />
         </div>
       )}
-      {error && <p className="mt-2 text-[11.5px] m3-text-error">{error}</p>}
+      {error && <p className="mt-2 text-xs m3-text-error">{error}</p>}
       <div className="flex gap-2 mt-3">
         <button
           disabled={busy || working}
           onClick={() => { void go(); }}
-          className="flex-1 py-2 rounded-lg m3-bg-primary m3-text-on-primary text-[12.5px] font-semibold active:scale-[0.98] transition disabled:opacity-50"
+          className="flex-1 py-2 rounded-lg m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-[0.98] transition disabled:opacity-50"
         >
           {working ? 'Checking…' : needsManager ? 'Approve and apply' : 'Apply'}
         </button>
         <button
           disabled={busy || working}
           onClick={() => setDismissed(true)}
-          className="px-4 py-2 rounded-lg m3-bg-surface-container m3-text-on-surface text-[12.5px] font-semibold active:scale-[0.98] transition disabled:opacity-50"
+          className="px-4 py-2 rounded-lg m3-bg-surface-container m3-text-on-surface text-sm font-semibold active:scale-[0.98] transition disabled:opacity-50"
         >
           Leave it
         </button>
@@ -842,9 +842,9 @@ const AppliedCard: React.FC<{ result: AppliedResult; currency: CurrencyContext }
     <div className="flex items-start gap-2">
       <span className="material-symbols-outlined m3-text-primary flex-shrink-0" style={{ fontSize: 20 }}>task_alt</span>
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold m3-text-on-surface">{result.headline}</p>
+        <p className="text-sm font-semibold m3-text-on-surface">{result.headline}</p>
         {result.ids.length > 0 && (
-          <p className="text-[11px] m3-text-on-surface-variant mt-0.5 break-all">
+          <p className="text-xs m3-text-on-surface-variant mt-0.5 break-all">
             {result.ids.length === 1 ? 'Record: ' : 'Records: '}{result.ids.join(', ')}
           </p>
         )}
@@ -865,16 +865,16 @@ const Basis: React.FC<{ lines: string[]; trace: AgentAnswer['trace'] }> = ({ lin
   if (!lines.length && !trace.matched) return null;
   return (
     <div className="mt-3 pt-2 border-t m3-border-outline-variant">
-      <button onClick={() => setOpen(o => !o)} className="flex items-center gap-1 text-[11px] font-semibold m3-text-on-surface-variant hover:m3-text-primary transition">
+      <button onClick={() => setOpen(o => !o)} className="flex items-center gap-1 text-xs font-semibold m3-text-on-surface-variant hover:m3-text-primary transition">
         <span className="material-symbols-outlined" style={{ fontSize: 14 }}>{open ? 'expand_less' : 'expand_more'}</span>
         How this was worked out
       </button>
       {open && (
         <div className="mt-2 space-y-1">
           {lines.map((l, i) => (
-            <p key={i} className="text-[11px] m3-text-on-surface-variant leading-relaxed">• {l}</p>
+            <p key={i} className="text-xs m3-text-on-surface-variant leading-relaxed">• {l}</p>
           ))}
-          <p className="text-[10.5px] m3-text-outline pt-1 break-all">
+          <p className="text-2xs m3-text-outline pt-1 break-all">
             {trace.matched ? `Action ${trace.matched}` : 'No action matched'}
             {trace.score ? ` · match score ${trace.score}` : ''}
             {Object.keys(trace.params).length ? ` · ${JSON.stringify(trace.params)}` : ''}
@@ -908,19 +908,19 @@ const ParamForm: React.FC<{
     <div className="mt-3 space-y-2">
       {specs.map(s => (
         <div key={s.name}>
-          <label className="block text-[11px] m3-text-on-surface-variant mb-1">{s.label}</label>
+          <label className="block text-xs m3-text-on-surface-variant mb-1">{s.label}</label>
           <input
             value={values[s.name] ?? ''}
             onChange={e => setValues(v => ({ ...v, [s.name]: e.target.value }))}
             inputMode={s.type === 'text' || s.type === 'id' ? 'text' : 'decimal'}
-            className="w-full px-3 py-2 rounded-lg m3-bg-surface-lowest border m3-border-outline-variant text-[13px] m3-text-on-surface outline-none focus:m3-border-primary"
+            className="w-full px-3 py-2 rounded-lg m3-bg-surface-lowest border m3-border-outline-variant text-sm m3-text-on-surface outline-none focus:m3-border-primary"
           />
         </div>
       ))}
       <button
         disabled={busy || !ready}
         onClick={() => onSubmit(Object.fromEntries(specs.map(s => [s.name, coerce(s, values[s.name] ?? '')])))}
-        className="w-full py-2 rounded-lg m3-bg-primary m3-text-on-primary text-[12.5px] font-semibold active:scale-[0.98] transition disabled:opacity-50"
+        className="w-full py-2 rounded-lg m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-[0.98] transition disabled:opacity-50"
       >
         Continue
       </button>
@@ -944,7 +944,7 @@ const CataloguePanel: React.FC<{
       <div className="flex items-center justify-between px-4 py-3 border-b m3-border-outline-variant">
         <div>
           <p className="font-bold m3-text-on-surface">What Insights can answer</p>
-          <p className="text-[11px] m3-text-on-surface-variant">
+          <p className="text-xs m3-text-on-surface-variant">
             {catalogue.actions.length} actions, and nothing outside this list.
           </p>
         </div>
@@ -958,7 +958,7 @@ const CataloguePanel: React.FC<{
           if (!rows.length) return null;
           return (
             <section key={g.domain}>
-              <h3 className="text-[11px] font-bold uppercase tracking-wide m3-text-on-surface-variant px-1 mb-1.5">{g.label}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant px-1 mb-1.5">{g.label}</h3>
               <div className="space-y-1.5">
                 {rows.map(a => (
                   <button
@@ -967,8 +967,8 @@ const CataloguePanel: React.FC<{
                     className="w-full text-left p-3 rounded-xl m3-bg-surface-container hover:m3-bg-surface-high transition active:scale-[0.99]"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-semibold m3-text-on-surface flex-1 min-w-0 truncate">{a.title}</span>
-                      <span className={`text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                      <span className="text-sm font-semibold m3-text-on-surface flex-1 min-w-0 truncate">{a.title}</span>
+                      <span className={`text-2xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${
                         a.effect === 'observe' ? 'm3-bg-surface-high m3-text-on-surface-variant'
                           : a.effect === 'handoff' ? 'm3-bg-secondary-fixed m3-text-secondary'
                             : 'm3-bg-tertiary-fixed m3-text-tertiary'
@@ -976,8 +976,8 @@ const CataloguePanel: React.FC<{
                         {EFFECT_STYLE[a.effect].label}
                       </span>
                     </div>
-                    <p className="text-[11.5px] m3-text-on-surface-variant mt-0.5">{a.summary}</p>
-                    <p className="text-[10.5px] m3-text-outline mt-1">try: “{a.example}”</p>
+                    <p className="text-xs m3-text-on-surface-variant mt-0.5">{a.summary}</p>
+                    <p className="text-2xs m3-text-outline mt-1">try: “{a.example}”</p>
                   </button>
                 ))}
               </div>

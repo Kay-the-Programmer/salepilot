@@ -322,6 +322,9 @@ export const useProductForm = ({
         formData.append('price', product.price.toString());
         formData.append('cost_price', product.costPrice?.toString() || '');
         formData.append('stock', product.stock.toString());
+        // What the item is. Sent only when known, so an edit from a screen that
+        // never set it leaves the product exactly as the server has it.
+        if (product.itemKind) formData.append('item_kind', product.itemKind);
         formData.append('unit_of_measure', (product.unitOfMeasure || 'unit'));
         formData.append('brand', product.brand || '');
         formData.append('status', product.status);

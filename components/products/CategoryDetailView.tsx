@@ -21,7 +21,7 @@ interface CategoryDetailViewProps {
 /** Small labelled stat tile — same tonal-layer language as the product detail. */
 const StatTile: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
     <div className="bg-surface border border-brand-border rounded-lg p-4">
-        <span className="block text-[10px] font-black uppercase tracking-[0.15em] text-brand-text-muted mb-1.5">{label}</span>
+        <span className="block text-2xs font-black uppercase tracking-[0.15em] text-brand-text-muted mb-1.5">{label}</span>
         {children}
     </div>
 );
@@ -61,7 +61,7 @@ const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                 </div>
                 <div className="min-w-0 flex-1">
                     <h1 className="text-base md:text-lg font-bold text-brand-text truncate leading-tight">{category.name}</h1>
-                    <p className="text-[11px] text-brand-text-muted truncate">Category</p>
+                    <p className="text-xs text-brand-text-muted truncate">Category</p>
                 </div>
 
                 {canManage && (
@@ -108,7 +108,7 @@ const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                                 {category.attributes.map(attr => (
                                     <span
                                         key={attr.id}
-                                        className="px-3 py-1.5 bg-surface-variant border border-brand-border rounded-full text-[13px] font-medium text-brand-text"
+                                        className="px-3 py-1.5 bg-surface-variant border border-brand-border rounded-full text-sm font-medium text-brand-text"
                                     >
                                         {attr.name}
                                     </span>

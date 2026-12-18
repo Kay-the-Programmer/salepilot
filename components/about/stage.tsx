@@ -121,12 +121,12 @@ export const Screen: React.FC<{
     >
         <div className="flex items-center gap-2 px-3 h-10 border-b border-brand-border bg-surface-variant/60 shrink-0">
             <span className="w-2 h-2 rounded-full bg-sp-orange shrink-0" />
-            <span className="text-[11px] font-bold text-brand-text truncate">{title}</span>
+            <span className="text-xs font-bold text-brand-text truncate">{title}</span>
             {right && <span className="ml-auto shrink-0">{right}</span>}
         </div>
         <div className="p-2.5">{children}</div>
         {foot && (
-            <div className="px-3 py-2.5 border-t border-brand-border bg-surface-variant/40 flex items-center gap-2 text-[10px]">
+            <div className="px-3 py-2.5 border-t border-brand-border bg-surface-variant/40 flex items-center gap-2 text-2xs">
                 {foot}
             </div>
         )}
@@ -144,7 +144,7 @@ export const Status: React.FC<{
             ? 'bg-warning/20 text-warning'
             : 'bg-brand-border/50 text-brand-text-muted';
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors duration-500 ${skin}`}>
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-bold transition-colors duration-500 ${skin}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${tone === 'ok' ? 'bg-success' : tone === 'warn' ? 'bg-warning' : 'bg-brand-text-muted'}`} />
             {children}
         </span>
@@ -204,9 +204,9 @@ export const Figure: React.FC<{
     on?: boolean;
 }> = ({ label, value, tone = 'plain', lead = false, on = true }) => (
     <div className={`px-2 py-2.5 text-center transition-opacity duration-300 ${on ? 'opacity-100' : 'opacity-50'}`}>
-        <p className="text-[9px] font-bold uppercase tracking-wider text-brand-text-muted">{label}</p>
+        <p className="text-2xs font-bold uppercase tracking-wider text-brand-text-muted">{label}</p>
         <p
-            className={`font-extrabold tnum leading-tight ${lead ? 'text-sm sm:text-base' : 'text-xs sm:text-[13px]'} ${
+            className={`font-extrabold tnum leading-tight ${lead ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'} ${
                 tone === 'ok' ? 'text-success' : tone === 'warn' ? 'text-warning' : 'text-brand-text'
             }`}
         >

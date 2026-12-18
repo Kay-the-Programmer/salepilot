@@ -22,7 +22,7 @@ const InfoRow: React.FC<{ icon: string; label: string; value?: string }> = ({ ic
   <div className="flex items-center gap-3 py-3">
     <span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 22 }}>{icon}</span>
     <div className="min-w-0 flex-1">
-      <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant">{label}</p>
+      <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant">{label}</p>
       <p className="text-sm font-medium m3-text-on-surface truncate">{value || '—'}</p>
     </div>
   </div>
@@ -69,7 +69,7 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
           </div>
           <h2 className="text-2xl font-bold m3-text-on-surface">{user.name}</h2>
           <p className="text-sm m3-text-on-surface-variant">{user.email}</p>
-          <span className="mt-2 inline-block text-[11px] font-bold uppercase tracking-wide px-3 py-1 rounded-full m3-bg-primary-fixed m3-text-primary capitalize">{user.role?.replace('_', ' ')}</span>
+          <span className="mt-2 inline-block text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full m3-bg-primary-fixed m3-text-primary capitalize">{user.role?.replace('_', ' ')}</span>
         </div>
 
         {/* Account details */}
@@ -96,12 +96,12 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div className="m3-bg-surface-low rounded-2xl border m3-border-outline-variant p-4">
             <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 24 }}>storefront</span>
-            <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant mt-2">Store</p>
+            <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant mt-2">Store</p>
             <p className="text-sm font-semibold m3-text-on-surface truncate">{storeSettings?.name || '—'}</p>
           </div>
           <button onClick={() => navigate('/subscription')} className="text-left m3-bg-surface-low rounded-2xl border m3-border-outline-variant p-4 hover:m3-bg-surface-high transition active:scale-[0.99]">
             <span className="material-symbols-outlined m3-text-primary" style={{ fontSize: 24 }}>card_membership</span>
-            <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant mt-2">Plan</p>
+            <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant mt-2">Plan</p>
             <p className="text-sm font-semibold m3-text-on-surface truncate capitalize">{planLabel}</p>
           </button>
         </div>

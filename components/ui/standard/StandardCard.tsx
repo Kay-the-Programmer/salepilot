@@ -88,7 +88,7 @@ const StandardCard: React.FC<StandardCardProps> = ({
                 <div>
                     <div className="flex justify-between items-start mb-1 gap-2">
                         {subtitle && (
-                            <div className={`text-[10px] font-bold uppercase tracking-wider truncate ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`}>
+                            <div className={`text-2xs font-bold uppercase tracking-wider truncate ${isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'}`}>
                                 {subtitle}
                             </div>
                         )}

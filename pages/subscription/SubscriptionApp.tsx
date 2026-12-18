@@ -316,7 +316,7 @@ const SubscriptionApp: React.FC = () => {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold m3-text-on-surface truncate">{user.name || 'Your account'}</p>
-                <p className="text-[11px] m3-text-on-surface-variant capitalize">{user.role || 'merchant'}</p>
+                <p className="text-xs m3-text-on-surface-variant capitalize">{user.role || 'merchant'}</p>
               </div>
             </div>
           </div>
@@ -425,8 +425,8 @@ const ManageView: React.FC<{
       {/* Header row */}
       <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface">My Subscription</h2>
-          <p className="text-sm m3-text-on-surface-variant mt-1">Manage your billing preferences and view your invoice history.</p>
+          <h2 className="text-2xl md:text-4xl font-bold m3-text-on-surface">My Subscription</h2>
+          <p className="text-sm m3-text-on-surface-variant mt-1">Your plan, when it's due, and what you've paid.</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -468,11 +468,12 @@ const ManageView: React.FC<{
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 border-t m3-border-outline-variant pt-5">
             <div>
-              <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant">{planAutoRenew && isPaidActive ? 'Renews on' : 'Expires on'}</p>
+              <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant">{planAutoRenew && isPaidActive ? 'Renews on' : 'Expires on'}</p>
               <p className="text-lg font-semibold m3-text-on-surface">{formatDate(user?.subscriptionEndsAt)}</p>
+              {lastMethod && <p className="text-xs m3-text-on-surface-variant mt-0.5 capitalize">Last paid by {lastMethod.replace(/[-_]/g, ' ')} via Lenco</p>}
             </div>
             <div className="text-right">
-              <p className="text-[11px] uppercase tracking-wide m3-text-on-surface-variant">Amount</p>
+              <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant">Amount</p>
               <p className="text-2xl font-bold m3-text-primary">{activePlan ? money(activePlan.price, cur) : (planUnknown && lastPaid ? money(lastPaid.amount, cur) : '—')}<span className="text-sm font-medium">{activePlan ? `/${activePlan.interval || 'mo'}` : ''}</span></p>
             </div>
           </div>
@@ -496,19 +497,6 @@ const ManageView: React.FC<{
           )}
         </div>
 
-        {/* Payment method */}
-        <div className="md:col-span-4 payment-card rounded-2xl p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex justify-between items-start mb-10">
-              <span className="material-symbols-outlined" style={{ fontSize: 34 }}>contactless</span>
-              <span className="text-sm opacity-70">Primary</span>
-            </div>
-            <p className="text-xl font-bold mb-1 capitalize">{lastMethod ? lastMethod.replace(/[-_]/g, ' ') : 'Mobile money / Card'}</p>
-            <p className="text-sm opacity-70">Paid securely via Lenco</p>
-          </div>
-          <button onClick={onChangePlan} className="mt-6 w-full py-2.5 rounded-xl text-sm font-semibold border border-white/25 hover:bg-white/10 transition active:scale-95">Manage payment</button>
-        </div>
-
         {/* What's included */}
         <div className="md:col-span-4 bento-card rounded-2xl p-6">
           <div className="flex items-center gap-2 mb-4 m3-text-primary">
@@ -526,7 +514,7 @@ const ManageView: React.FC<{
         </div>
 
         {/* Billing history */}
-        <div ref={historyRef} className="md:col-span-8 bento-card rounded-2xl overflow-hidden">
+        <div ref={historyRef} className="md:col-span-12 bento-card rounded-2xl overflow-hidden">
           <div className="p-5 border-b m3-border-outline-variant">
             <h4 className="text-lg font-bold m3-text-on-surface">Billing history</h4>
           </div>
@@ -588,7 +576,7 @@ const PlansView: React.FC<{
   <div className="sp-fade-in">
     {/* Hero */}
     <div className="text-center mb-8">
-      <h2 className="text-2xl md:text-[32px] font-bold m3-text-on-surface mb-2">Pick the plan that fits your shop</h2>
+      <h2 className="text-2xl md:text-4xl font-bold m3-text-on-surface mb-2">Pick the plan that fits your shop</h2>
       <p className="text-base md:text-lg m3-text-on-surface-variant max-w-2xl mx-auto">
         Selling, stock and your real profit are in every plan — including when the network drops. The bigger
         plans add staff logins, your books, and invoices for customers who owe you. Change plan any time.
@@ -630,7 +618,7 @@ const PlansView: React.FC<{
           return (
             <div key={plan.id} className={`pricing-card rounded-xl p-6 flex flex-col relative ${featured ? 'pricing-card--active md:scale-105 z-10' : 'hover:shadow-lg transition-shadow'}`}>
               {featured && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 m3-bg-primary m3-text-on-primary text-[11px] font-bold px-4 py-1 rounded-full uppercase tracking-widest shadow">Most popular</div>
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 m3-bg-primary m3-text-on-primary text-xs font-bold px-4 py-1 rounded-full uppercase tracking-widest shadow">Most popular</div>
               )}
               <div className="mb-4">
                 <span className={`text-xs font-semibold uppercase tracking-wider ${featured ? 'm3-text-primary' : 'm3-text-on-surface-variant'}`}>{tierLabel(plan.id, i, plans.length)}</span>

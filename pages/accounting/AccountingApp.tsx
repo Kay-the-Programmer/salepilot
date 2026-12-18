@@ -1,7 +1,10 @@
 import { totalRevenue } from '../../utils/revenue';
+import MetricStrip from '../../components/ui/MetricStrip';
+import type { PeriodPreset } from '../../components/accounting/booksApi';
 import { StatsSkeleton, ListSkeleton } from '../../components/ui/Skeleton';
 import { downloadCsv } from '../../utils/csv';
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type {
   Account, JournalEntry, Sale, Expense, SupplierInvoice, StoreSettings,
   Customer, Supplier, PurchaseOrder, RecurringExpense, Payment, SupplierPayment, User,
@@ -23,6 +26,7 @@ import JournalView from '../../components/accounting/views/JournalView';
 import FinancialStatementsView from '../../components/accounting/views/FinancialStatementsView';
 import TaxReportView from '../../components/accounting/views/TaxReportView';
 import { useToast } from '../../contexts/ToastContext';
+import useConfirm from '../../components/ui/useConfirm';
 import BooksHealthCard from '../../components/accounting/BooksHealthCard';
 
 // Modals (lazy — only loaded when opened).
@@ -94,7 +98,15 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   user, onExit, onLogout,
 }) => {
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
   const [tab, setTab] = useState<Tab>('overview');
+  // A period a deep link asked the opened tab to start on (/books#taxes:this_month).
+  const [tabPeriod, setTabPeriod] = useState<string | undefined>(undefined);
+  // A journal entry a link asked to show (/books#journal:entry=<id>@<day>).
+  const [journalFocus, setJournalFocus] = useState<{ id: string; day: string } | null>(null);
+  // A supplier bill a link asked to open, kept until the bills have loaded.
+  const [pendingBillId, setPendingBillId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [range, setRange] = useState<DateRange>(defaultDateRange);
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const fmt = (n: number) => formatCurrency(n, storeSettings);
@@ -121,9 +133,52 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   useEffect(() => {
     if (didHash.current) return;
     didHash.current = true;
-    const hash = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
-    if (hash && TAB_NAMES.includes(hash)) setTab(hash as Tab);
+    const frag = typeof window !== 'undefined' ? window.location.hash.replace('#', '') : '';
+    if (frag) openBooksLink(`/books#${frag}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /**
+   * Every link into or out of Books goes through here: metric tiles, the
+   * attention feed and the "why" list under a books-health flag. A Books link
+   * opens the tab in place and, when it names one, the record itself:
+   *   /books#taxes:this_month           the VAT tab on this month
+   *   /books#ap_management:bill=<id>    that supplier bill
+   *   /books#journal:entry=<id>@<day>   that journal entry
+   *   /books#overview:health            the books-health card
+   * Anything else (a product, a customer) is another app's page.
+   */
+  const openBooksLink = (href: string) => {
+    const [path, frag = ''] = href.split('#');
+    const cut = frag.indexOf(':');
+    const hash = cut === -1 ? frag : frag.slice(0, cut);
+    const sub = cut === -1 ? '' : decodeURIComponent(frag.slice(cut + 1));
+    if (path !== '/books' || !TAB_NAMES.includes(hash)) { navigate(href); return; }
+    setTabPeriod(undefined);
+    setJournalFocus(null);
+    if (sub.startsWith('bill=')) setPendingBillId(sub.slice(5));
+    else if (sub.startsWith('entry=')) {
+      const [id, day = ''] = sub.slice(6).split('@');
+      setJournalFocus({ id, day });
+    } else if (sub === 'health') {
+      // The card loads its own data, so wait for it to appear (up to ~5s).
+      let tries = 0;
+      const scroll = () => {
+        const el = document.getElementById('books-health');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else if (++tries < 25) setTimeout(scroll, 200);
+      };
+      setTimeout(scroll, 100);
+    } else if (sub) setTabPeriod(sub);
+    goTab(hash as Tab);
+  };
+
+  // Open a linked supplier bill once the bills are here.
+  useEffect(() => {
+    if (!pendingBillId) return;
+    const bill = supplierInvoices.find(i => i.id === pendingBillId);
+    if (bill) { setViewingAPInvoice(bill); setPendingBillId(null); }
+  }, [pendingBillId, supplierInvoices]);
 
   const goTab = (t: Tab) => {
     if (t !== tab) logEvent('Accounting', 'navigate_tab', t);
@@ -215,6 +270,33 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
     setIsRecordSupplierPaymentOpen(true);
     setViewingAPInvoice(null);
   };
+  // Take back a supplier payment recorded by mistake (e.g. the same payment
+  // entered twice). Online only: a void sitting in the offline queue could
+  // land after the bill has changed under it.
+  const handleVoidSupplierPayment = async (invoice: SupplierInvoice, payment: SupplierPayment) => {
+    const ok = await confirm({
+      title: 'Void this payment?',
+      message: `${fmt(payment.amount)} ${payment.method} paid on ${(parseApiDate(payment.date) ?? new Date(payment.date)).toLocaleDateString()} comes off bill ${invoice.invoiceNumber}, `
+        + 'and the books are reversed to match. Use this for a payment recorded by mistake, not for money the supplier gave back.',
+      confirmLabel: 'Void payment',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const updated = await api.post<SupplierInvoice>(
+        `/accounting/supplier-invoices/${invoice.id}/payments/${payment.id}/void`,
+        { reason: 'Recorded by mistake' },
+        { skipQueue: true },
+      );
+      if ((updated as any)?.offline) { showToast('You are offline. Void the payment once you are back online.', 'error'); return; }
+      logEvent('Accounting', 'void_supplier_payment', invoice.id);
+      setViewingAPInvoice(updated as SupplierInvoice);
+      showToast('Payment voided and the books reversed.', 'success');
+      onDataChanged?.();
+    } catch (err: any) {
+      showToast(err?.message || 'Could not void the payment.', 'error');
+    }
+  };
   const handleOpenRecordPaymentAR = (invoice: Sale) => {
     setInvoiceToPayAR(invoice);
     setIsRecordARPaymentOpen(true);
@@ -304,7 +386,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
         );
       case 'journal':
         return (
-          <JournalView accounts={accounts} storeSettings={storeSettings} />
+          <JournalView key={journalFocus?.id || 'all'} accounts={accounts} storeSettings={storeSettings} focus={journalFocus} />
         );
       case 'expenses':
         return (
@@ -324,7 +406,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
           />
         );
       case 'taxes':
-        return <TaxReportView storeSettings={storeSettings} />;
+        return <TaxReportView key={tabPeriod || 'default'} storeSettings={storeSettings} initialPeriod={(tabPeriod as PeriodPreset) || undefined} />;
       case 'reports':
         return <FinancialStatementsView storeSettings={storeSettings} />;
       case 'overview':
@@ -355,10 +437,10 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             <div className="flex items-center justify-between mb-2">
               <span className="material-symbols-outlined m3-text-on-primary-container" style={{ fontSize: 22 }}>account_balance_wallet</span>
               {margin !== null && (
-                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full m3-text-on-primary-container" style={{ background: 'rgba(255,255,255,.15)' }} title="Profit as a share of sales">{margin.toFixed(1)}% margin</span>
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded-full m3-text-on-primary-container" style={{ background: 'rgba(255,255,255,.15)' }} title="Profit as a share of sales">{margin.toFixed(1)}% margin</span>
               )}
             </div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
+            <p className="text-xs font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
             <p className="sp-statcard__value font-bold m3-text-on-primary-container tracking-tight mt-0.5">{fmt(fin.period.netIncome)}</p>
           </div>
         </div>
@@ -370,7 +452,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-bold m3-text-on-surface">Cash Flow</h3>
-                <p className="text-[11px] m3-text-on-surface-variant">Last 6 months</p>
+                <p className="text-xs m3-text-on-surface-variant">Last 6 months</p>
               </div>
               <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-primary)' }} />Income</span>
@@ -384,7 +466,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
                     <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.income / cashFlowMax) * 150)}px`, background: 'var(--m3-primary)' }} title={fmt(c.income)} />
                     <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.expense / cashFlowMax) * 150)}px`, background: 'var(--m3-error)' }} title={fmt(c.expense)} />
                   </div>
-                  <span className="text-[11px] m3-text-on-surface-variant">{c.label}</span>
+                  <span className="text-xs m3-text-on-surface-variant">{c.label}</span>
                 </div>
               ))}
             </div>
@@ -408,11 +490,11 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
                     <span className="w-9 h-9 rounded-full m3-bg-surface-high flex items-center justify-center shrink-0"><span className="material-symbols-outlined m3-text-on-surface-variant" style={{ fontSize: 20 }}>store</span></span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold m3-text-on-surface truncate">{inv.supplierName}</p>
-                      <p className="text-[11px] m3-text-on-surface-variant">{[inv.invoiceNumber || inv.poNumber, overdue ? `overdue ${Math.abs(days)}d` : `due in ${days}d`].filter(Boolean).join(' · ')}</p>
+                      <p className="text-xs m3-text-on-surface-variant">{[inv.invoiceNumber || inv.poNumber, overdue ? `overdue ${Math.abs(days)}d` : `due in ${days}d`].filter(Boolean).join(' · ')}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold m3-text-on-surface">{fmt(due)}</p>
-                      <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${overdue ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>{overdue ? 'Overdue' : 'Pending'}</span>
+                      <span className={`text-2xs font-bold uppercase px-1.5 py-0.5 rounded ${overdue ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>{overdue ? 'Overdue' : 'Pending'}</span>
                     </div>
                   </div>
                 ))}
@@ -422,7 +504,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
 
           {/* Recent ledger — full width */}
           <div className="lg:col-span-3">
-            <BooksHealthCard storeSettings={storeSettings} onOpenReports={() => goTab('reports')} />
+            <BooksHealthCard storeSettings={storeSettings} onOpenReports={() => goTab('reports')} onOpenLink={openBooksLink} />
           </div>
           <div className="lg:col-span-3">
             <LedgerCard title="Recent activity" entries={recentLedger} fmt={fmt} entryAmount={entryAmount} onExport={() => exportLedgerCSV(recentLedger)} onViewAll={() => goTab('journal')} />
@@ -433,8 +515,17 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   };
 
   return (
-    <AccountingShell active={tab} user={user} onNavigate={(s) => goTab(s)} onExit={onExit} onLogout={onLogout}>
+    <AccountingShell active={tab} user={user} onNavigate={(s) => { setTabPeriod(undefined); setJournalFocus(null); goTab(s); }} onExit={onExit} onLogout={onLogout}>
       <div className="px-4 md:px-8 py-6 max-w-[1400px] mx-auto w-full pb-28 md:pb-12">
+        {/* What the books need from you — reconciliation gaps, VAT due, bills
+            past due, money owed to you — from GET /metrics. A tile for a Books
+            tab switches to it here instead of reloading the page. */}
+        <MetricStrip
+          keys={['books_warnings', 'vat_due', 'overdue_bills', 'receivables']}
+          storeSettings={storeSettings}
+          compact
+          onOpen={openBooksLink}
+        />
         {renderContent()}
       </div>
 
@@ -457,6 +548,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             onClose={() => setViewingAPInvoice(null)}
             invoice={viewingAPInvoice}
             onRecordPayment={handleOpenRecordPaymentAP}
+            onVoidPayment={handleVoidSupplierPayment}
             storeSettings={storeSettings}
           />
         )}
@@ -532,11 +624,11 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
 const StatCard: React.FC<{ icon: string; label: string; value: string; accent: string; sub?: string }> = ({ icon, label, value, accent, sub }) => (
   <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
     <div className="flex items-center justify-between mb-2">
-      <span className={`text-[11px] font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
+      <span className={`text-xs font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
       <span className={`material-symbols-outlined ${accent}`} style={{ fontSize: 20, opacity: 0.8 }}>{icon}</span>
     </div>
     <p className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{value}</p>
-    {sub && <p className="text-[11px] m3-text-on-surface-variant mt-1">{sub}</p>}
+    {sub && <p className="text-xs m3-text-on-surface-variant mt-1">{sub}</p>}
   </div>
 );
 
@@ -555,9 +647,9 @@ const LedgerCard: React.FC<{ title: string; entries: JournalEntry[]; fmt: (n: nu
           <div key={e.id} className="flex items-center gap-3 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium m3-text-on-surface truncate">{e.description}</p>
-              <p className="text-[11px] m3-text-on-surface-variant">{[fmtLocalDate(e.date), e.reference].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs m3-text-on-surface-variant">{[fmtLocalDate(e.date), e.reference].filter(Boolean).join(' · ')}</p>
             </div>
-            {e.source?.type && <span className="text-[10px] font-medium px-2 py-0.5 rounded-full m3-bg-tertiary-fixed m3-text-tertiary capitalize">{e.source.type}</span>}
+            {e.source?.type && <span className="text-2xs font-medium px-2 py-0.5 rounded-full m3-bg-tertiary-fixed m3-text-tertiary capitalize">{e.source.type}</span>}
             <span className="text-sm font-bold m3-text-on-surface">{fmt(entryAmount(e))}</span>
           </div>
         ))}

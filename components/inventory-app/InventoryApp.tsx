@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Product, Category, Sale, PurchaseOrder, StoreSettings, User } from '../../types';
 import { Icon } from '../crm/CrmBits';
@@ -6,10 +6,9 @@ import { InventoryShell, InvSection, ItemView, isItemView } from './InventoryShe
 import { getMyStores } from '../../services/storesService';
 import { TransfersScreen } from './InventoryDepth';
 import { hasModule, MODULES } from '../../utils/entitlements';
-import InventoryDashboard from './InventoryDashboard';
+import MetricStrip from '../ui/MetricStrip';
 import InventoryAutopilot from './InventoryAutopilot';
 import ClosingStockReport from './ClosingStockReport';
-import { buildInventoryOverview } from './inventoryModel';
 import { limitsForPlan } from '../../utils/entitlements';
 import { can } from '../../utils/rbac';
 import '../crm/crm.css';
@@ -37,10 +36,10 @@ const ProductCapBanner: React.FC<{ count: number; planId?: string | null }> = ({
         <div style={{ margin: '0 16px 12px', padding: '14px 16px', borderRadius: 16, border: '1px solid var(--c-outline-variant)', background: reached ? 'var(--c-error-container, #fde7e7)' : 'var(--c-surface-container, #f6f3ee)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--c-on-surface)' }}>
+                    <div style={{ fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--c-on-surface)' }}>
                         {reached ? "You've reached your product limit" : 'Approaching your product limit'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--c-on-surface-variant)' }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>
                         {count} of {cap} products used{reached ? ' — move to a larger plan to add more.' : '.'}
                     </div>
                 </div>
@@ -103,7 +102,7 @@ interface InventoryAppProps {
 let otherShopsCache: boolean | null = null;
 
 export const InventoryApp: React.FC<InventoryAppProps> = ({
-    section, user, products, categories, sales, purchaseOrders, storeSettings,
+    section, user, products, categories, storeSettings,
     renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onGeneratePO, onDataChanged, onUpgrade,
 }) => {
     const [toast, setToast] = useState<string | null>(null);
@@ -115,10 +114,6 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
         return () => clearTimeout(t);
     }, [toast]);
 
-    const overview = useMemo(
-        () => buildInventoryOverview(products, categories, sales, purchaseOrders, storeSettings),
-        [products, categories, sales, purchaseOrders, storeSettings],
-    );
 
     // Staff may read stock but not change it, and raising a purchase order is
     // `purchasing:manage`. Offering either to them only produced a 403 at the
@@ -139,7 +134,20 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
     }, []);
 
     let content: React.ReactNode;
-    if (isItemView(section)) {
+    if (section === 'items' || section === 'dashboard') {
+        // The stock figures sit on top of the list they describe — the old
+        // Overview page is gone. Every number comes from GET /metrics, so it
+        // matches the home screen, Business Manager and the Android/Windows
+        // apps, and each tile opens the list already filtered to what it counts.
+        content = (
+            <>
+                <div className="mstrip-wrap">
+                    <MetricStrip scope="inventory" storeSettings={storeSettings} compact />
+                </div>
+                {renderItems('items')}
+            </>
+        );
+    } else if (isItemView(section)) {
         content = renderItems(section);
     } else if (section === 'stock-takes') {
         // Counting stock rewrites levels — `inventory:manage`. Reached only via
@@ -170,18 +178,7 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
             />
         );
     } else {
-        content = (
-            <InventoryDashboard
-                overview={overview}
-                storeSettings={storeSettings}
-                onAddItem={canManageStock ? () => onNavigate('items') : undefined}
-                onViewItems={() => onNavigate('items')}
-                onViewExpiry={() => onNavigate('expiry')}
-                onViewAutopilot={canManageStock ? () => onNavigate('autopilot') : undefined}
-                onGeneratePO={canRaisePo ? onGeneratePO : undefined}
-                onNotify={notify}
-            />
-        );
+        content = renderItems('items');
     }
 
     return (

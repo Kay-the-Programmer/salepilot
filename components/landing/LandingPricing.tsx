@@ -122,7 +122,7 @@ const LandingPricing: React.FC<{ onStart: () => void }> = ({ onStart }) => {
                                 }`}
                             >
                                 {featured && (
-                                    <span className="absolute -top-3 left-8 px-3 py-1 rounded-full bg-sp-orange text-white text-[11px] font-bold uppercase tracking-wider">
+                                    <span className="absolute -top-3 left-8 px-3 py-1 rounded-full bg-sp-orange text-white text-xs font-bold uppercase tracking-wider">
                                         Most shops
                                     </span>
                                 )}

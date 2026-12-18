@@ -58,9 +58,19 @@ export interface Takings {
     accounts: { id: string; name: string; subType: string; moneyIn: number; moneyOut: number; balance: number }[];
 }
 
+/** One record behind a books-health flag, with a link that opens it. */
+export interface HealthCause {
+    title: string;
+    detail: string;
+    /** This record's share of the difference (books minus records), when known. */
+    amount: number | null;
+    href: string;
+}
+
 export interface BooksHealth {
-    checks: { key: string; label: string; ledger: number; records: number; difference: number; ok: boolean; hint: string }[];
+    checks: { key: string; label: string; ledger: number; records: number; difference: number; ok: boolean; hint: string; causes?: HealthCause[] }[];
     unbalancedEntries: number;
+    unbalancedCauses?: HealthCause[];
     allOk: boolean;
     lockedUntil: string | null;
 }

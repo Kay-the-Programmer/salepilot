@@ -55,7 +55,7 @@ const StatCard: React.FC<{
     return (
         <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
             <div className="flex items-start justify-between">
-                <span className={`material-symbols-rounded ${t.chip} w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-[16px] sm:text-[20px]`}>
+                <span className={`material-symbols-rounded ${t.chip} w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-base sm:text-xl`}>
                     {icon}
                 </span>
                 {sub}
@@ -74,7 +74,7 @@ const Pill: React.FC<{ children: React.ReactNode; tone: 'up' | 'down' | 'flat' }
     return (
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${cls}`}>
             {tone !== 'flat' && (
-                <span className="material-symbols-rounded text-[14px]">{tone === 'up' ? 'trending_up' : 'trending_down'}</span>
+                <span className="material-symbols-rounded text-sm">{tone === 'up' ? 'trending_up' : 'trending_down'}</span>
             )}
             {children}
         </span>
@@ -136,10 +136,10 @@ const RevenueChart: React.FC<{ revSummary: RevenueSummary | null; growth: number
                                         />
                                         <div className="absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full opacity-0 group-hover:opacity-100 transition-opacity bg-warm-900 text-white text-xs rounded-lg px-3 py-2 shadow-lg pointer-events-none whitespace-nowrap text-center z-10">
                                             <div className="font-bold">{formatCurrency(m.amount)}</div>
-                                            <div className="text-warm-400 text-[10px]">{m.count} payments</div>
+                                            <div className="text-warm-400 text-2xs">{m.count} payments</div>
                                         </div>
                                     </div>
-                                    <span className="text-[11px] font-semibold text-brand-text-muted">
+                                    <span className="text-xs font-semibold text-brand-text-muted">
                                         {m.month.substring(0, 3)}
                                     </span>
                                 </div>
@@ -179,7 +179,7 @@ const StoreHealth: React.FC<{ stats: StoreStats }> = ({ stats }) => {
                         <div key={r.label}>
                             <div className="flex items-center justify-between mb-2">
                                 <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-text">
-                                    <span className={`material-symbols-rounded text-[18px] ${TONE[r.tone].icon}`}>{r.icon}</span>
+                                    <span className={`material-symbols-rounded text-lg ${TONE[r.tone].icon}`}>{r.icon}</span>
                                     {r.label}
                                 </span>
                                 <span className="text-sm font-bold text-brand-text tnum">{formatNumber(r.value)} <span className="text-brand-text-muted font-medium">· {pct}%</span></span>
@@ -206,7 +206,7 @@ const QuickLink: React.FC<{ icon: string; title: string; desc: string; onClick: 
         className="group text-left bg-surface border border-brand-border rounded-2xl p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:border-sp-green/40"
     >
         <div className="flex items-center justify-between">
-            <span className="material-symbols-rounded w-11 h-11 rounded-xl bg-sp-green-soft text-sp-green-dark flex items-center justify-center text-[22px]">
+            <span className="material-symbols-rounded w-11 h-11 rounded-xl bg-sp-green-soft text-sp-green-dark flex items-center justify-center text-2xl">
                 {icon}
             </span>
             <span className="material-symbols-rounded text-brand-text-muted group-hover:text-sp-green-dark transition-colors">arrow_forward</span>

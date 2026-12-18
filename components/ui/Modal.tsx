@@ -248,7 +248,7 @@ export function Modal({
                                 className="shrink-0 p-2 text-brand-text-muted hover:text-brand-text hover:bg-surface-variant rounded-lg transition-all disabled:opacity-50 active:scale-95"
                                 aria-label="Close"
                             >
-                                <span className="material-symbols-rounded text-[20px]">close</span>
+                                <span className="material-symbols-rounded text-xl">close</span>
                             </button>
                         )}
                     </div>

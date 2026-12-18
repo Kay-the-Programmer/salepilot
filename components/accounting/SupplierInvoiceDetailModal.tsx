@@ -1,5 +1,5 @@
-import React from 'react';
-import { SupplierInvoice, StoreSettings } from '../../types';
+import React, { useState } from 'react';
+import { SupplierInvoice, SupplierPayment, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate } from '../../utils/date';
 import { DialogHeader } from '../ui/DialogHeader';
@@ -15,25 +15,36 @@ interface SupplierInvoiceDetailModalProps {
     onClose: () => void;
     invoice: SupplierInvoice;
     onRecordPayment: (invoice: SupplierInvoice) => void;
+    /** Take back a payment recorded by mistake. Omit to hide the Void buttons. */
+    onVoidPayment?: (invoice: SupplierInvoice, payment: SupplierPayment) => Promise<void>;
     storeSettings: StoreSettings;
 }
 
-const LABEL = 'text-[11px] font-bold text-brand-text-muted uppercase tracking-wider';
+const LABEL = 'text-xs font-bold text-brand-text-muted uppercase tracking-wider';
 
-const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({ isOpen, onClose, invoice, onRecordPayment, storeSettings }) => {
+const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({ isOpen, onClose, invoice, onRecordPayment, onVoidPayment, storeSettings }) => {
+    const [voidingId, setVoidingId] = useState<string | null>(null);
     if (!isOpen) return null;
 
-    // Prefer payment records when present; guard against an empty array reading as 0 paid.
-    const paid = (invoice.payments && invoice.payments.length > 0)
-        ? invoice.payments.reduce((s, p) => s + p.amount, 0)
-        : (invoice.amountPaid || 0);
-    const balanceDue = invoice.amount - paid;
-    const isPaid = balanceDue <= 0.001;
-    const isOverdue = !isPaid && new Date(invoice.dueDate) < new Date();
-    const statusChip = isPaid
-        ? 'bg-green-500/15 text-green-700 dark:text-green-400'
-        : isOverdue ? 'bg-red-500/15 text-red-700 dark:text-red-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400';
-    const statusLabel = isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Outstanding';
+    // The server's figure: it is derived from the payment rows, the same rows
+    // the books were posted from, so this screen and the ledger always agree.
+    const paid = Number(invoice.amountPaid) || 0;
+    const balanceDue = Math.round((invoice.amount - paid) * 100) / 100;
+    const isOverpaid = balanceDue < -0.004;
+    const isPaid = !isOverpaid && balanceDue <= 0.004;
+    const isOverdue = !isPaid && !isOverpaid && new Date(invoice.dueDate) < new Date();
+    const statusChip = isOverpaid
+        ? 'bg-red-500/15 text-red-700 dark:text-red-400'
+        : isPaid
+            ? 'bg-green-500/15 text-green-700 dark:text-green-400'
+            : isOverdue ? 'bg-red-500/15 text-red-700 dark:text-red-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400';
+    const statusLabel = isOverpaid ? 'Overpaid' : isPaid ? 'Paid' : isOverdue ? 'Overdue' : 'Outstanding';
+
+    const voidPayment = async (p: SupplierPayment) => {
+        if (!onVoidPayment || voidingId) return;
+        setVoidingId(p.id);
+        try { await onVoidPayment(invoice, p); } finally { setVoidingId(null); }
+    };
 
     const InfoCard: React.FC<{ label: string; value: string; icon: React.FC<{ className?: string }>; danger?: boolean }> = ({ label, value, icon: Icon, danger }) => (
         <div className="bg-surface-variant border border-brand-border rounded-xl p-3">
@@ -57,7 +68,7 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                     icon={<ClipboardDocumentListIcon className="w-5 h-5 text-primary" />}
                     title="Invoice Details"
                     subtitle={<>Ref: {invoice.invoiceNumber}</>}
-                    badge={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>}
+                    badge={<span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusChip}`}>{statusLabel}</span>}
                     onClose={onClose}
                 />
 
@@ -70,14 +81,28 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                             <div className="text-base font-black text-brand-text mt-1">{formatCurrency(invoice.amount, storeSettings)}</div>
                         </div>
                         <div className="rounded-xl bg-success/10 border border-success/20 p-3 text-center">
-                            <div className="text-[11px] font-bold text-success uppercase tracking-wider">Paid</div>
+                            <div className="text-xs font-bold text-success uppercase tracking-wider">Paid</div>
                             <div className="text-base font-black text-success mt-1">{formatCurrency(paid, storeSettings)}</div>
                         </div>
-                        <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
-                            <div className="text-[11px] font-bold text-primary uppercase tracking-wider">Balance</div>
-                            <div className="text-base font-black text-primary mt-1">{formatCurrency(balanceDue, storeSettings)}</div>
-                        </div>
+                        {isOverpaid ? (
+                            <div className="rounded-xl bg-danger/10 border border-danger/30 p-3 text-center">
+                                <div className="text-xs font-bold text-danger uppercase tracking-wider">Overpaid</div>
+                                <div className="text-base font-black text-danger mt-1">{formatCurrency(-balanceDue, storeSettings)}</div>
+                            </div>
+                        ) : (
+                            <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">
+                                <div className="text-xs font-bold text-primary uppercase tracking-wider">Balance</div>
+                                <div className="text-base font-black text-primary mt-1">{formatCurrency(balanceDue, storeSettings)}</div>
+                            </div>
+                        )}
                     </div>
+
+                    {isOverpaid && (
+                        <div className="rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-brand-text">
+                            More was paid than this bill is for. If a payment was recorded twice, void the extra one below.
+                            If the money really went out twice, ask the supplier for it back.
+                        </div>
+                    )}
 
                     {/* Info */}
                     <div className="grid grid-cols-2 gap-3">
@@ -103,7 +128,20 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                                                 <p className="text-xs text-brand-text-muted truncate">{formatDocumentDate(p.date)} · {p.reference || 'No ref'}</p>
                                             </div>
                                         </div>
-                                        <p className="text-sm font-bold text-brand-text flex-shrink-0">{formatCurrency(p.amount, storeSettings)}</p>
+                                        <div className="flex items-center gap-3 flex-shrink-0">
+                                            <p className="text-sm font-bold text-brand-text">{formatCurrency(p.amount, storeSettings)}</p>
+                                            {onVoidPayment && p.id && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => voidPayment(p)}
+                                                    disabled={!!voidingId}
+                                                    className="px-2.5 py-1 rounded-lg text-xs font-bold text-danger border border-danger/30 hover:bg-danger/10 disabled:opacity-50 transition-colors"
+                                                    aria-label={`Void the ${formatCurrency(p.amount, storeSettings)} payment of ${formatDocumentDate(p.date)}`}
+                                                >
+                                                    {voidingId === p.id ? 'Voiding…' : 'Void'}
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>

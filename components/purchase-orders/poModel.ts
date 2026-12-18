@@ -42,7 +42,7 @@ export const thresholdFor = (p: Pick<Product, 'reorderPoint'>, settings?: Pick<S
 
 /** At or below its threshold, and still on sale. */
 export const isLow = (p: Product, settings?: Pick<StoreSettings, 'lowStockThreshold'> | null): boolean =>
-    p.status !== 'archived' && num(p.stock) <= thresholdFor(p, settings);
+    p.status !== 'archived' && (p as { trackStock?: boolean }).trackStock !== false && num(p.stock) <= thresholdFor(p, settings);
 
 /**
  * How much to buy: up to twice the threshold (or threshold + safety stock if

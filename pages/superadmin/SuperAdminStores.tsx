@@ -576,7 +576,7 @@ const SuperAdminStores: React.FC = () => {
             {pending && (
                 <Modal open onClose={() => setPending(null)} size="md" className="p-6">
                         <div className="flex items-start gap-3">
-                            <span className={`material-symbols-rounded w-11 h-11 rounded-xl flex items-center justify-center text-[22px] ${pending.status === 'suspended' ? 'bg-danger-muted text-danger' : 'bg-sp-amber-soft text-sp-amber'}`}>
+                            <span className={`material-symbols-rounded w-11 h-11 rounded-xl flex items-center justify-center text-2xl ${pending.status === 'suspended' ? 'bg-danger-muted text-danger' : 'bg-sp-amber-soft text-sp-amber'}`}>
                                 {pending.status === 'suspended' ? 'gpp_bad' : 'pause_circle'}
                             </span>
                             <div>

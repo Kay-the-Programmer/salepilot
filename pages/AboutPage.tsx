@@ -877,7 +877,7 @@ const AboutPage: React.FC = () => {
                         <button onClick={e => { blurAfter(e); next(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Next</button>
                         <button onClick={e => { blurAfter(e); restart(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Restart</button>
 
-                        <span className="tnum text-[11px] text-white/60 ml-1">
+                        <span className="tnum text-xs text-white/60 ml-1">
                             {fmtClock(elapsed)} / {fmtClock(runtime)}
                         </span>
 
@@ -887,7 +887,7 @@ const AboutPage: React.FC = () => {
                                     <button
                                         key={label}
                                         onClick={e => { blurAfter(e); setCut(want); }}
-                                        className={`text-[11px] px-2 py-1 rounded-full transition ${short === want ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
+                                        className={`text-xs px-2 py-1 rounded-full transition ${short === want ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
                                     >
                                         {label}
                                     </button>
@@ -896,7 +896,7 @@ const AboutPage: React.FC = () => {
                             <div className="flex rounded-full bg-white/10 p-0.5 mr-1">
                                 <button
                                     onClick={e => { blurAfter(e); setFmt(null); }}
-                                    className={`text-[11px] px-2 py-1 rounded-full transition ${forcedFormat === null ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:text-white'}`}
+                                    className={`text-xs px-2 py-1 rounded-full transition ${forcedFormat === null ? 'bg-white/20 text-white font-bold' : 'text-white/70 hover:text-white'}`}
                                     title="Match the shape to whoever is watching"
                                 >
                                     Auto
@@ -905,7 +905,7 @@ const AboutPage: React.FC = () => {
                                     <button
                                         key={f}
                                         onClick={e => { blurAfter(e); setFmt(f); }}
-                                        className={`text-[11px] px-2 py-1 rounded-full transition ${forcedFormat === f ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
+                                        className={`text-xs px-2 py-1 rounded-full transition ${forcedFormat === f ? 'bg-sp-orange text-sp-navy font-bold' : 'text-white/70 hover:text-white'}`}
                                     >
                                         {FORMATS[f].label}
                                     </button>
@@ -916,7 +916,7 @@ const AboutPage: React.FC = () => {
                             <button onClick={e => { blurAfter(e); fullscreen(); }} className="text-xs px-2 py-1.5 rounded hover:bg-white/10">Full screen</button>
                         </div>
                     </div>
-                    <p className="mx-auto max-w-2xl mt-1.5 text-center text-[10px] text-white/35 tnum">
+                    <p className="mx-auto max-w-2xl mt-1.5 text-center text-2xs text-white/35 tnum">
                         {shape.label} · frame {frameW}×{frameH}{forcedFormat ? '' : ' · auto'} · space play · ←→ scenes · h hide · s script · f full screen
                     </p>
                 </div>
@@ -925,7 +925,7 @@ const AboutPage: React.FC = () => {
                 {script && (
                     <div className="fixed bottom-[92px] inset-x-0 z-30 px-4">
                         <div className="mx-auto max-w-2xl rounded-2xl bg-black/80 backdrop-blur border border-white/10 p-4 text-white">
-                            <p className="text-[10px] uppercase tracking-[0.2em] text-sp-orange font-bold mb-1.5">
+                            <p className="text-2xs uppercase tracking-[0.2em] text-sp-orange font-bold mb-1.5">
                                 {scene.chapter} · say
                             </p>
                             <p className="text-sm leading-relaxed text-white/85">{scene.say}</p>
@@ -937,7 +937,7 @@ const AboutPage: React.FC = () => {
                 {!showChrome && (
                     <button
                         onClick={e => { blurAfter(e); setShowChrome(true); }}
-                        className="fixed top-3 right-3 z-30 text-[10px] text-white/40 hover:text-white px-2 py-1 rounded"
+                        className="fixed top-3 right-3 z-30 text-2xs text-white/40 hover:text-white px-2 py-1 rounded"
                     >
                         controls
                     </button>
@@ -945,7 +945,7 @@ const AboutPage: React.FC = () => {
                 <Link
                     to="/"
                     onClick={blurAfter}
-                    className={`fixed top-3 left-3 z-30 text-[10px] text-white/40 hover:text-white px-2 py-1 rounded transition-opacity duration-500 ${chromeOn ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                    className={`fixed top-3 left-3 z-30 text-2xs text-white/40 hover:text-white px-2 py-1 rounded transition-opacity duration-500 ${chromeOn ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
                 >
                     ← salepilot.space
                 </Link>

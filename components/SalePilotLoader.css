@@ -70,8 +70,8 @@
    ============================================ */
 
 .sp-minimal-text {
-    font-family: system-ui, -apple-system, sans-serif;
-    font-size: 14px;
+    font-family: inherit;
+    font-size: var(--fs-sm);
     font-weight: 500;
     color: var(--sp-navy);
     letter-spacing: 0.5px;

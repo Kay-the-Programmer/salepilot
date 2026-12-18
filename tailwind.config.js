@@ -8,6 +8,21 @@ export default {
         "./*.{js,ts,jsx,tsx}",
     ],
     theme: {
+        /* One fluid type scale — values live in index.css (--fs-*). */
+        fontSize: {
+            '2xs': ['var(--fs-2xs)',  { lineHeight: '1.35' }],
+            xs:    ['var(--fs-xs)',   { lineHeight: '1.4' }],
+            sm:    ['var(--fs-sm)',   { lineHeight: '1.45' }],
+            base:  ['var(--fs-base)', { lineHeight: '1.5' }],
+            lg:    ['var(--fs-md)',   { lineHeight: '1.45' }],
+            xl:    ['var(--fs-lg)',   { lineHeight: '1.4' }],
+            '2xl': ['var(--fs-xl)',   { lineHeight: '1.3' }],
+            '3xl': ['var(--fs-2xl)',  { lineHeight: '1.25' }],
+            '4xl': ['var(--fs-3xl)',  { lineHeight: '1.2' }],
+            '5xl': ['var(--fs-4xl)',  { lineHeight: '1.1' }],
+            '6xl': ['var(--fs-5xl)',  { lineHeight: '1.05' }],
+            '7xl': ['var(--fs-5xl)',  { lineHeight: '1.05' }],
+        },
         extend: {
             fontFamily: {
                 sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],

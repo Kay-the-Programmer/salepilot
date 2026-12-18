@@ -81,7 +81,7 @@ const SyncDemo: React.FC<{ className?: string; tone?: 'onNavy' | 'card' }> = ({
             <div className={`flex items-center gap-2 pb-3 border-b ${card ? 'border-brand-border' : 'border-white/10'}`}>
                 <span className={`text-sm font-bold ${card ? 'text-brand-text' : 'text-white'}`}>This device</span>
                 <span
-                    className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors duration-500 ${frame.online
+                    className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-colors duration-500 ${frame.online
                         ? (card ? 'bg-success/15 text-success' : 'bg-emerald-400/15 text-emerald-300')
                         : (card ? 'bg-warning/20 text-warning' : 'bg-amber-400/15 text-amber-300')
                         }`}
@@ -99,7 +99,7 @@ const SyncDemo: React.FC<{ className?: string; tone?: 'onNavy' | 'card' }> = ({
                     return (
                         <li key={r.id} className={`flex items-center gap-3 py-2.5 border-b last:border-0 ${card ? 'border-brand-border/60' : 'border-white/5'}`}>
                             <span
-                                className={`w-5 h-5 rounded-full grid place-items-center text-[10px] font-bold shrink-0 transition-colors duration-300 ${sent
+                                className={`w-5 h-5 rounded-full grid place-items-center text-2xs font-bold shrink-0 transition-colors duration-300 ${sent
                                     ? (card ? 'bg-success/20 text-success' : 'bg-emerald-400/20 text-emerald-300')
                                     : (card ? 'bg-surface-variant text-brand-text-muted' : 'bg-white/10 text-white/50')
                                     }`}
@@ -109,7 +109,7 @@ const SyncDemo: React.FC<{ className?: string; tone?: 'onNavy' | 'card' }> = ({
                             <span className={`text-sm font-semibold ${card ? 'text-brand-text' : 'text-white/90'}`}>{r.label}</span>
                             <span className={`text-sm tnum ml-auto ${card ? 'text-brand-text-muted' : 'text-white/60'}`}>{r.amount}</span>
                             <span
-                                className={`w-[86px] text-right text-[11px] font-bold transition-colors duration-300 ${sent
+                                className={`w-[86px] text-right text-xs font-bold transition-colors duration-300 ${sent
                                     ? (card ? 'text-success' : 'text-emerald-300')
                                     : (card ? 'text-brand-text-muted' : 'text-white/40')
                                     }`}

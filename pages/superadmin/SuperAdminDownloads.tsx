@@ -265,7 +265,7 @@ const SuperAdminDownloads: React.FC = () => {
                                             <div className="font-semibold text-on-surface">{r.version}</div>
                                             <div className="text-xs text-on-surface-variant">{r.fileName}</div>
                                             {r.checksumSha256 && (
-                                                <div className="text-[11px] font-mono text-on-surface-variant mt-1 break-all">
+                                                <div className="text-xs font-mono text-on-surface-variant mt-1 break-all">
                                                     sha256 {r.checksumSha256.slice(0, 16)}…
                                                 </div>
                                             )}

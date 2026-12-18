@@ -62,8 +62,8 @@ const StockDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
         >
             <div className="flex items-center gap-2 px-3 h-10 border-b border-brand-border bg-surface-variant/60">
                 <span className="w-2 h-2 rounded-full bg-sp-orange shrink-0" />
-                <span className="text-[11px] font-bold text-brand-text">Stock · today</span>
-                <span className="ml-auto text-[10px] font-semibold text-brand-text-muted">Counting as you sell</span>
+                <span className="text-xs font-bold text-brand-text">Stock · today</span>
+                <span className="ml-auto text-2xs font-semibold text-brand-text-muted">Counting as you sell</span>
             </div>
 
             <ul className="p-2.5 space-y-1.5">
@@ -75,13 +75,13 @@ const StockDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                     return (
                         <li key={it.name} className="rounded-lg bg-surface-variant/50 px-2.5 py-2">
                             <div className="flex items-baseline gap-2">
-                                <span className="text-[11px] font-semibold text-brand-text truncate flex-1 min-w-0">
+                                <span className="text-xs font-semibold text-brand-text truncate flex-1 min-w-0">
                                     {it.name}
                                 </span>
                                 <span className={`text-sm font-extrabold tnum ${low ? 'text-warning' : 'text-brand-text'}`}>
                                     {left}
                                 </span>
-                                <span className="text-[9px] text-brand-text-muted">left</span>
+                                <span className="text-2xs text-brand-text-muted">left</span>
                             </div>
                             <div className="mt-1.5 h-1.5 rounded-full bg-brand-border/60 overflow-hidden">
                                 <div
@@ -90,7 +90,7 @@ const StockDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
                                 />
                             </div>
                             {low && (
-                                <p className="mt-1.5 text-[10px] font-bold text-warning animate-[tdIn_300ms_ease-out]">
+                                <p className="mt-1.5 text-2xs font-bold text-warning animate-[tdIn_300ms_ease-out]">
                                     Below {it.reorder} — time to buy more
                                 </p>
                             )}
@@ -100,8 +100,8 @@ const StockDemo: React.FC<{ className?: string }> = ({ className = '' }) => {
             </ul>
 
             <div className="px-3 py-2.5 border-t border-brand-border bg-surface-variant/40 flex items-center gap-2">
-                <span className="text-[10px] text-brand-text-muted">No counting after hours.</span>
-                <span className="ml-auto text-[10px] font-bold text-primary">Buy stock →</span>
+                <span className="text-2xs text-brand-text-muted">No counting after hours.</span>
+                <span className="ml-auto text-2xs font-bold text-primary">Buy stock →</span>
             </div>
         </div>
     );

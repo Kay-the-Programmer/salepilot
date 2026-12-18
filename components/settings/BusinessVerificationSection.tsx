@@ -55,7 +55,7 @@ const BusinessVerificationSection: React.FC<BusinessVerificationSectionProps> = 
                             <li key={doc.id} className="m3-bg-surface-lowest rounded-xl border m3-border-outline-variant shadow-sm flex items-center justify-between gap-2 p-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <span className="w-9 h-9 rounded-lg m3-bg-primary-fixed m3-text-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined" style={{ fontSize: 20 }}>draft</span></span>
-                                    <div className="min-w-0"><p className="text-sm font-bold m3-text-on-surface truncate">{doc.name}</p><p className="text-[10px] m3-text-on-surface-variant uppercase tracking-wide">{new Date(doc.uploadedAt).toLocaleDateString()}</p></div>
+                                    <div className="min-w-0"><p className="text-sm font-bold m3-text-on-surface truncate">{doc.name}</p><p className="text-2xs m3-text-on-surface-variant uppercase tracking-wide">{new Date(doc.uploadedAt).toLocaleDateString()}</p></div>
                                 </div>
                                 <a href={buildAssetUrl(doc.url)} target="_blank" rel="noopener noreferrer" className="text-xs font-bold m3-text-primary m3-bg-primary-fixed px-3 py-1.5 rounded-lg transition">View</a>
                             </li>

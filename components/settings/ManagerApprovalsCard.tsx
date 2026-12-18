@@ -69,7 +69,7 @@ const ManagerApprovalsCard: React.FC<ManagerApprovalsCardProps> = ({
                 />
                 {suffix && <span className="text-sm m3-text-on-surface-variant">{suffix}</span>}
             </div>
-            <p className="text-[11px] m3-text-on-surface-variant mt-1">{hint}</p>
+            <p className="text-xs m3-text-on-surface-variant mt-1">{hint}</p>
         </div>
     );
 
@@ -77,7 +77,7 @@ const ManagerApprovalsCard: React.FC<ManagerApprovalsCardProps> = ({
         <div className="m3-card p-5 space-y-5">
             <div>
                 <h3 className="text-sm font-bold m3-text-on-surface">Manager approvals</h3>
-                <p className="text-[11px] m3-text-on-surface-variant mt-1">
+                <p className="text-xs m3-text-on-surface-variant mt-1">
                     Leave a box empty and that action never needs approval &mdash; which is how the
                     till behaves today. A manager working the register is never asked.
                 </p>
@@ -96,7 +96,7 @@ const ManagerApprovalsCard: React.FC<ManagerApprovalsCardProps> = ({
                 />
                 <span className="text-sm m3-text-on-surface">
                     Approval to open the drawer with no sale
-                    <span className="block text-[11px] m3-text-on-surface-variant">
+                    <span className="block text-xs m3-text-on-surface-variant">
                         Every opening is recorded either way.
                     </span>
                 </span>
@@ -105,12 +105,12 @@ const ManagerApprovalsCard: React.FC<ManagerApprovalsCardProps> = ({
             <div className="pt-4 border-t m3-border">
                 <h4 className="text-sm font-bold m3-text-on-surface">Your approval PIN</h4>
                 {!canApprove ? (
-                    <p className="text-[11px] m3-text-on-surface-variant mt-1">
+                    <p className="text-xs m3-text-on-surface-variant mt-1">
                         Only a manager can hold an approval PIN.
                     </p>
                 ) : (
                     <>
-                        <p className="text-[11px] m3-text-on-surface-variant mt-1 mb-3">
+                        <p className="text-xs m3-text-on-surface-variant mt-1 mb-3">
                             Six to twelve digits, and not a run or a repeat. Typed at the till by you,
                             not shared &mdash; every use is recorded against your name.
                         </p>

@@ -39,11 +39,11 @@ export const CrmLoyalty: React.FC<CrmLoyaltyProps> = ({ overview, ledger, storeS
                     <h3 className="crm-loy-banner__title" style={{ marginBottom: 16 }}>Points-per-spend</h3>
                     <div className="crm-loy-banner__stats" style={{ gap: 28, flexWrap: 'wrap' }}>
                         <div>
-                            <p className="crm-loy-banner__num" style={{ fontSize: 18 }}>{describeEarn(config, storeSettings)}</p>
+                            <p className="crm-loy-banner__num" style={{ fontSize: 'var(--fs-md)' }}>{describeEarn(config, storeSettings)}</p>
                             <p className="crm-loy-banner__cap">Earn rate</p>
                         </div>
                         <div>
-                            <p className="crm-loy-banner__num" style={{ fontSize: 18 }}>{describeRedeem(config, storeSettings)}</p>
+                            <p className="crm-loy-banner__num" style={{ fontSize: 'var(--fs-md)' }}>{describeRedeem(config, storeSettings)}</p>
                             <p className="crm-loy-banner__cap">Redemption rate</p>
                         </div>
                     </div>

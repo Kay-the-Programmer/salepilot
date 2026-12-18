@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import MetricStrip from '../ui/MetricStrip';
 import { Category, Product, StoreSettings, User } from '../../types';
 import { MenuShell, MenuSection } from './MenuShell';
 import MenuImport from './MenuImport';
@@ -336,6 +337,7 @@ export const MenuApp: React.FC<MenuAppProps> = ({
                 price: amount,
                 stock: 0,
                 trackStock: false,
+                itemKind: 'made_to_order',
                 imageUrls: [],
                 status: 'active',
                 unitOfMeasure: 'unit',
@@ -526,6 +528,9 @@ export const MenuApp: React.FC<MenuAppProps> = ({
     return (
         <MenuShell active="menu" user={user} onNavigate={onNavigate} onExit={onExit} onLogout={onLogout}>
             <div className="ak-page menu-app">
+                {/* The floor right now — open bills, QR orders waiting, what is
+                    selling — from GET /metrics. Each opens the till's list. */}
+                <MetricStrip scope="bar" storeSettings={storeSettings} compact />
                 <header className="ak-head">
                     <div className="ak-head__text">
                         <h1 className="ak-head__title">Your menu</h1>

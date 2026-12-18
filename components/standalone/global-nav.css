@@ -43,7 +43,7 @@
 
 @media (max-width: 767px) and (max-height: 700px) {
   .sp-bottomtabs__pill { height: 24px; }
-  .sp-bottomtabs__label { font-size: 10px; }
+  .sp-bottomtabs__label { font-size: var(--fs-2xs); }
   .sp-sectiontabs__tab { height: 42px; }
 }
 
@@ -65,3 +65,11 @@
   html[data-typing] .sp-formfoot { bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (prefers-reduced-motion: reduce) { .sp-formfoot { transition: none; } }
+
+/* A detail screen's own header (back + title) on a phone: sticks just under the
+   section tabs, and follows them up when the bars hide on scroll. */
+@media (max-width: 767px) {
+  .sp-detailhead { top: calc(var(--sp-topbar-h) + var(--sp-sectabs-h, 44px) + 1px); transition: top .25s var(--sp-chrome-ease); }
+  html[data-chrome="hidden"] .sp-detailhead { top: calc(var(--sp-sectabs-h, 36px) + 1px); }
+}
+@media (prefers-reduced-motion: reduce) { .sp-detailhead { transition: none; } }

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Product, Category, Supplier, StoreSettings, User, Account, PurchaseOrder } from '../types';
 
 import ProductList from '../components/ProductList';
@@ -29,6 +29,8 @@ import InventoryMobileShell, { buildInventoryActions } from '../components/inven
 import InventoryViewTabs, { InventoryView } from '../components/inventory/InventoryViewTabs';
 import { ExpiryScreen, VariantsScreen } from '../components/inventory-app/InventoryDepth';
 import InventoryEmptyState from '../components/inventory/InventoryEmptyState';
+import ProductFilterBar, { ProductSort, StockFilter } from '../components/inventory/ProductFilterBar';
+import { stockStatus, matchesInventoryFilter } from '../components/inventory/stockStatus';
 import InventoryOnboardingHelpers from '../components/inventory/InventoryOnboardingHelpers';
 
 
@@ -111,7 +113,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     const [searchTerm, setSearchTerm] = useState('');
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
     const [showArchived, setShowArchived] = useState(false);
-    const [categoryFilter, setCategoryFilter] = useState<string>('all'); // mobile category chip filter ('all' or category id)
+    const [categoryFilter, setCategoryFilter] = useState<string>('all'); // category filter, phone and desktop ('all' or a category id)
     const [isStockModalOpen, setIsStockModalOpen] = useState(false);
     const [stockAdjustProduct, setStockAdjustProduct] = useState<Product | null>(null);
     const [stockAdjustInitialReason, setStockAdjustInitialReason] = useState<string | undefined>(undefined);
@@ -182,10 +184,21 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      * once, because picking a second product from the palette while already on
      * this page changes the URL without remounting.
      */
-    const { search } = useLocation();
+    const { search, state: locationState } = useLocation();
+    const navigate = useNavigate();
+    // The product the URL last opened. When the URL loses it — the phone's
+    // back gesture, the browser's Back button — the detail closes with it,
+    // instead of Back throwing the user out of Inventory altogether.
+    const urlProductRef = useRef<string | null>(null);
     useEffect(() => {
         const id = new URLSearchParams(search).get('product');
-        if (id) setSelectedProductId(id);
+        if (id) {
+            urlProductRef.current = id;
+            setSelectedProductId(id);
+        } else if (urlProductRef.current) {
+            urlProductRef.current = null;
+            setSelectedProductId(null);
+        }
     }, [search]);
     const [detailedProduct, setDetailedProduct] = useState<Product | null>(null);
     const [detailIsLoading, setDetailIsLoading] = useState(false);
@@ -541,6 +554,13 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         setSelectedProductId(product.id);
         setIsEditingProduct(false);
         setEditingProduct(null);
+        // Give the detail its own history entry so Back returns to the list.
+        // Switching between products (desktop split view) replaces it instead
+        // of stacking one entry per product.
+        const params = new URLSearchParams(search);
+        const hadProduct = params.has('product');
+        params.set('product', product.id);
+        navigate({ search: `?${params}` }, { replace: hadProduct, state: { fromList: true } });
     };
 
     const handleSelectCategory = (categoryId: string) => {
@@ -548,6 +568,17 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     };
 
     const handleBackToList = () => {
+        const params = new URLSearchParams(search);
+        if (params.has('product')) {
+            urlProductRef.current = null;
+            if ((locationState as { fromList?: boolean } | null)?.fromList) {
+                navigate(-1); // pop the entry the list pushed, so Forward/Back stay sane
+            } else {
+                params.delete('product');
+                const rest = params.toString();
+                navigate({ search: rest ? `?${rest}` : '' }, { replace: true });
+            }
+        }
         setSelectedProductId(null);
         setSelectedCategoryId(null);
         setSearchTerm('');
@@ -605,37 +636,51 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         });
     }, [products, showArchived, categoryFilter, debouncedSearchTerm, categoryMap, supplierMap]);
 
-    type SortBy = 'name' | 'price' | 'stock' | 'category' | 'sku';
-    type SortOrder = 'asc' | 'desc';
-    const [sortBy] = useState<SortBy>('name');
-    const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+    const [sort, setSort] = useState<ProductSort>('name-asc');
+    // `?filter=low|out|unpriced` — a metric tile ("Running low", "Out of
+    // stock") opens this list already narrowed to what it counted.
+    const [stockFilter, setStockFilter] = useState<StockFilter>(() => {
+        const f = new URLSearchParams(window.location.search).get('filter');
+        return f === 'low' || f === 'out' || f === 'unpriced' ? f : 'all';
+    });
+    // …and follows it when a tile is tapped while this list is already open
+    // (same route, new query string, so the component is not remounted).
+    useEffect(() => {
+        const f = new URLSearchParams(search).get('filter');
+        if (f === 'low' || f === 'out' || f === 'unpriced') setStockFilter(f);
+    }, [search]);
+    // The legacy A–Z toggle some callers still use, derived from the one sort.
+    const sortOrder: 'asc' | 'desc' = sort === 'name-desc' ? 'desc' : 'asc';
+
+    // How many products sit under each stock chip, counted before that chip
+    // filters, so the numbers stay put while the user flips between them.
+    const stockCounts = useMemo(() => {
+        const c: Record<StockFilter, number> = { all: filteredProducts.length, low: 0, out: 0, unpriced: 0, made: 0, ingredient: 0 };
+        for (const p of filteredProducts) {
+            const k = stockStatus(p, storeSettings).key;
+            if (k !== 'ok') c[k]++;
+            if (p.itemKind === 'ingredient') c.ingredient++;
+        }
+        return c;
+    }, [filteredProducts, storeSettings]);
 
     const sortedProducts = useMemo(() => {
-        const arr = [...filteredProducts];
-        const getCategoryName = (p: Product) => (p.categoryId ? (categoryMap.get(p.categoryId)?.name || '') : '');
+        const arr = stockFilter === 'all'
+            ? [...filteredProducts]
+            : filteredProducts.filter(p => matchesInventoryFilter(p, stockFilter, storeSettings));
+        const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+        const byName = (a: Product, b: Product) => (a.name || '').localeCompare(b.name || '');
         arr.sort((a, b) => {
-            let cmp = 0;
-            switch (sortBy) {
-                case 'price':
-                    cmp = (a.price || 0) - (b.price || 0);
-                    break;
-                case 'stock':
-                    cmp = (Number(a.stock) || 0) - (Number(b.stock) || 0);
-                    break;
-                case 'category':
-                    cmp = getCategoryName(a).localeCompare(getCategoryName(b));
-                    break;
-                case 'sku':
-                    cmp = (a.sku || '').localeCompare(b.sku || '');
-                    break;
-                case 'name':
-                default:
-                    cmp = (a.name || '').localeCompare(b.name || '');
+            switch (sort) {
+                case 'name-desc': return byName(b, a);
+                case 'stock-asc': return num(a.stock) - num(b.stock) || byName(a, b);
+                case 'price-desc': return num(b.price) - num(a.price) || byName(a, b);
+                case 'price-asc': return num(a.price) - num(b.price) || byName(a, b);
+                default: return byName(a, b);
             }
-            return sortOrder === 'asc' ? cmp : -cmp;
         });
         return arr;
-    }, [filteredProducts, sortBy, sortOrder, categoryMap]);
+    }, [filteredProducts, stockFilter, sort, storeSettings]);
 
     /**
      * Writes the products currently in view to a CSV using the importer's own
@@ -773,7 +818,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
     useEffect(() => {
         setPage(1);
-    }, [debouncedSearchTerm, showArchived, sortBy, sortOrder]);
+    }, [debouncedSearchTerm, showArchived, sort, stockFilter, categoryFilter]);
 
     useEffect(() => {
         if (page > totalPages) setPage(totalPages);
@@ -813,6 +858,20 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      * inline so the phone cannot end up with a second, divergent one; that is
      * how the phone lost the rest of the toolbar in the first place.
      */
+    const productFilterBar = (
+        <ProductFilterBar
+            categories={categories}
+            categoryFilter={categoryFilter}
+            setCategoryFilter={setCategoryFilter}
+            stockFilter={stockFilter}
+            setStockFilter={setStockFilter}
+            counts={stockCounts}
+            sort={sort}
+            setSort={setSort}
+            total={sortedProducts.length}
+        />
+    );
+
     const categoriesPanel = (
         <CategoryList
             categories={categories}
@@ -829,7 +888,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     );
 
     return (
-        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col overflow-hidden relative selection:bg-primary/30`}>
+        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col max-md:overflow-clip md:overflow-hidden relative selection:bg-primary/30`}>
             {/* Skip to content link for accessibility */}
             <a
                 href="#inventory-content"
@@ -967,7 +1026,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     categoryFilter={categoryFilter}
                     setCategoryFilter={setCategoryFilter}
                     sortOrder={sortOrder}
-                    onToggleSort={() => setSortOrder(o => (o === 'asc' ? 'desc' : 'asc'))}
+                    onToggleSort={() => setSort(o => (o === 'name-asc' ? 'name-desc' : 'name-asc'))}
+                    filterBar={productFilterBar}
                     onSelectProduct={handleSelectProduct}
                     selectedProductId={selectedProductId}
                     onAddProduct={handleOpenAddModal}
@@ -991,7 +1051,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
 
 
-            <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 overflow-hidden w-full relative z-10`} id="inventory-content">
+            <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 max-md:overflow-clip md:overflow-hidden w-full relative z-10`} id="inventory-content">
                 {/* Left Panel: List View — a narrow column beside an open product on
                     wide screens; otherwise hidden while a product/category is open
                     (the back button returns here). */}
@@ -1003,7 +1063,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     <div className="flex-1 overflow-hidden relative">
                         {activeTab === 'products' ? (
                             <div className="h-full flex flex-col">
-                                <div className="flex-1 overflow-y-auto scroll-smooth p-2 md:p-4 pb-[100px] md:pb-24">
+                                <div className="flex-1 overflow-y-auto scroll-smooth p-2 md:p-4 lg:px-6 pb-[100px] md:pb-24">
+                                    {products.length > 0 && <div className="mb-3">{productFilterBar}</div>}
                                     <ProductList
                                         products={paginatedProducts}
                                         categories={categories}
@@ -1054,10 +1115,10 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                 {/* Detail View — full screen whenever a product/category is open;
                     fully hidden otherwise (the list owns the whole width). */}
                 <div
-                    className={`flex-col bg-surface h-full relative z-20 overflow-hidden transition-all duration-500 ease-out ${!selectedItem ? 'hidden' : 'flex flex-1 w-full'}`}
+                    className={`flex-col bg-surface h-full relative z-20 max-md:overflow-clip md:overflow-hidden transition-all duration-500 ease-out ${!selectedItem ? 'hidden' : 'flex flex-1 w-full'}`}
                 >
                     {selectedItem ? (
-                        <div className="h-full overflow-y-auto scroll-smooth">
+                        <div className="h-full md:overflow-y-auto scroll-smooth">
                             {activeTab === 'products' ? (
                                 <div className="h-full">
                                     {(isEditingProduct && editingProduct) ? (

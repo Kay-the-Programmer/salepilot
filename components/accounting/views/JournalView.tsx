@@ -20,11 +20,21 @@ const sourceLabel = (s?: string) => (s && (SOURCE_LABEL[s] || s.replace(/_/g, ' 
 interface Props {
     accounts: Account[];
     storeSettings: StoreSettings;
+    /** Open on one entry (a books-health link): searched by id, on its day. */
+    focus?: { id: string; day: string } | null;
 }
 
-const JournalView: React.FC<Props> = ({ accounts, storeSettings }) => {
+const JournalView: React.FC<Props> = ({ accounts, storeSettings, focus }) => {
     const money = (n: number) => formatCurrency(n, storeSettings);
     const period = usePeriod('this_month');
+    // A link to one entry: show that entry, on the day it was posted.
+    useEffect(() => {
+        if (!focus) return;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(focus.day)) period.setRange({ from: focus.day, to: focus.day });
+        setSearch(focus.id);
+        setQ(focus.id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [focus?.id]);
     const [accountId, setAccountId] = useState('');
     const [search, setSearch] = useState('');
     const [q, setQ] = useState('');

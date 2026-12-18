@@ -126,7 +126,7 @@ export const SupplierForm: React.FC<SupplierFormProps> = ({ isOpen, onClose, onS
                             <section className="crm-form-section">
                                 <div className="sup-sec-head">
                                     <span className="sup-sec-head__icon sup-sec-head__icon--s"><Icon name="payments" size={20} /></span>
-                                    <h2 className="crm-form-section__title" style={{ fontSize: 16 }}>Payment Terms</h2>
+                                    <h2 className="crm-form-section__title" style={{ fontSize: 'var(--fs-base)' }}>Payment Terms</h2>
                                 </div>
                                 <div className="crm-input-group">
                                     <label className="crm-input-group__label" htmlFor="sf-terms">Invoicing Cycle</label>

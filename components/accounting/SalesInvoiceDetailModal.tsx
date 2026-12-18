@@ -19,7 +19,7 @@ interface SalesInvoiceDetailModalProps {
     customerName?: string;
 }
 
-const LABEL = 'text-[11px] font-bold text-brand-text-muted uppercase tracking-wider';
+const LABEL = 'text-xs font-bold text-brand-text-muted uppercase tracking-wider';
 
 const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpen, onClose, invoice, onRecordPayment, storeSettings, customerName }) => {
     const { showToast } = useToast();
@@ -150,7 +150,7 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
                     icon={<ClipboardDocumentListIcon className="w-5 h-5 text-primary" />}
                     title="Invoice Details"
                     subtitle={<>#{invoice.transactionId}</>}
-                    badge={<span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusChip}`}>{statusLabel}</span>}
+                    badge={<span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusChip}`}>{statusLabel}</span>}
                     onClose={onClose}
                 />
 

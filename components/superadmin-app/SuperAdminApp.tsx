@@ -20,6 +20,7 @@ import WhatsAppSettingsPage from '../../pages/WhatsAppSettingsPage';
 import '../crm/crm.css';
 import SidebarBrand from '../standalone/SidebarBrand';
 import StandaloneTopBar from '../standalone/StandaloneTopBar';
+import { SectionTabs, useRoomyChrome } from '../standalone/GlobalNav';
 
 export type SuperSection = 'overview' | 'usage' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'settings';
 
@@ -79,6 +80,7 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
     user, subPath, storeId, onExit, onLogout, onStoreMode,
 }) => {
     const navigate = useNavigate();
+    useRoomyChrome('superadmin'); // bars slide away while reading, compact once scrolled
     const { openAppSwitcher } = useAppSwitcher();
     const active = sectionForSub(subPath);
 
@@ -180,6 +182,14 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
                     onExit={onExit}
                     onLogout={onLogout}
                 />
+
+                {/* Phones: the rail's sections as a scrolling tab row (desktop has the rail). */}
+                <div className="contents md:hidden">
+                    <SectionTabs
+                        label="Super Admin sections"
+                        tabs={NAV.map(n => ({ key: n.id, icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) }))}
+                    />
+                </div>
 
                 {content}
             </div>

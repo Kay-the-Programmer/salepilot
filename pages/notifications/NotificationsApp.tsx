@@ -88,10 +88,10 @@ const NotificationsApp: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className={`text-sm truncate ${unread ? 'font-bold m3-text-on-surface' : 'font-semibold m3-text-on-surface-variant'}`}>{n.title}</h3>
-                      <span className="text-[11px] m3-text-on-surface-variant shrink-0">{formatTimeAgo(n.createdAt)}</span>
+                      <span className="text-xs m3-text-on-surface-variant shrink-0">{formatTimeAgo(n.createdAt)}</span>
                     </div>
-                    <p className="text-[13px] m3-text-on-surface-variant mt-0.5 line-clamp-2">{n.message}</p>
-                    {n.senderName && <p className="text-[11px] m3-text-outline mt-1">{n.senderName}</p>}
+                    <p className="text-sm m3-text-on-surface-variant mt-0.5 line-clamp-2">{n.message}</p>
+                    {n.senderName && <p className="text-xs m3-text-outline mt-1">{n.senderName}</p>}
                   </div>
                   {unread && <span className="w-2.5 h-2.5 rounded-full m3-bg-primary shrink-0 mt-1.5" />}
                 </button>

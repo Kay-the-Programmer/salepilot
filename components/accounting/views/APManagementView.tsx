@@ -36,11 +36,9 @@ const FILTERS: { id: string; label: string }[] = [
     { id: 'paid', label: 'Paid' },
 ];
 
-// Prefer the payment records when present; fall back to the stored running
-// total. Guarding on length avoids an empty array reading as 0 paid.
-const paidAmount = (inv: SupplierInvoice) => (inv.payments && inv.payments.length > 0)
-    ? inv.payments.reduce((sum, p) => sum + p.amount, 0)
-    : (inv.amountPaid || 0);
+// The server's figure, derived from the payment rows the books were posted
+// from, so this list, the bill and the ledger all agree.
+const paidAmount = (inv: SupplierInvoice) => Number(inv.amountPaid) || 0;
 
 const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, suppliers, storeSettings, onRecordPayment, onViewInvoice, onOpenInvoiceForm, onSupplierPaid }) => {
     const [payOpen, setPayOpen] = useState(false);

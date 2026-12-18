@@ -34,13 +34,13 @@
 }
 
 .sd-letterhead__name {
-    font-size: .9375rem;
+    font-size: var(--fs-base);
     font-weight: 800;
     color: var(--c-on-surface);
 }
 
 .sd-letterhead__line {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     color: var(--c-on-surface-variant);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -56,7 +56,7 @@
     padding: 0 12px 0 8px;
     border: 1px solid var(--c-outline-variant);
     border-radius: 12px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface-variant);
     cursor: pointer;
@@ -86,7 +86,7 @@
 
 .sd-meta__value {
     margin-top: 4px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.6;
     color: var(--c-on-surface);
 }
@@ -136,7 +136,7 @@
 .sd-pick__opt-name {
     flex: 1;
     min-width: 0;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--c-on-surface);
     overflow: hidden;
@@ -145,7 +145,7 @@
 }
 
 .sd-pick__opt-sub {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     color: var(--c-on-surface-variant);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -153,7 +153,7 @@
 
 .sd-pick__none {
     padding: 10px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     color: var(--c-on-surface-variant);
 }
 
@@ -183,7 +183,7 @@
 .sd-line--head {
     padding: 8px 10px;
     background: var(--c-surface-container);
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -204,7 +204,7 @@
 .sd-line__total {
     grid-area: total;
     text-align: right;
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--c-on-surface);
@@ -213,7 +213,7 @@
 .sd-line__sku {
     display: block;
     margin-top: 2px;
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     color: var(--c-on-surface-variant);
 }
 
@@ -246,7 +246,7 @@
     border-radius: 12px;
     background: none;
     font-family: inherit;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--c-on-surface-variant);
     cursor: pointer;
@@ -291,7 +291,7 @@
     .sd-line__total {
         padding-top: 2px;
         border-top: 1px dashed var(--c-outline-variant);
-        font-size: .8125rem;
+        font-size: var(--fs-sm);
     }
 
     .sd-lines.is-unpriced .sd-line__total { display: none; }
@@ -301,7 +301,7 @@
     .sd-line__cap {
         display: block;
         margin-bottom: 2px;
-        font-size: .625rem;
+        font-size: var(--fs-2xs);
         font-weight: 800;
         text-transform: uppercase;
         letter-spacing: .05em;
@@ -327,6 +327,6 @@
     border-radius: 10px;
 }
 
-.sd-bank__row { display: flex; gap: 8px; font-size: .75rem; line-height: 1.6; }
+.sd-bank__row { display: flex; gap: 8px; font-size: var(--fs-xs); line-height: 1.6; }
 .sd-bank__row dt { width: 96px; flex: none; color: var(--c-on-surface-variant); }
 .sd-bank__row dd { font-weight: 700; color: var(--c-on-surface); word-break: break-all; }

@@ -68,7 +68,7 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 title={state.title}
                 icon={
                     <span
-                        className="material-symbols-rounded text-[22px]"
+                        className="material-symbols-rounded text-2xl"
                         style={{ color: state.danger ? 'rgb(var(--color-danger))' : 'rgb(var(--color-primary, 12 143 110))' }}
                     >
                         {state.danger ? 'warning' : 'help'}

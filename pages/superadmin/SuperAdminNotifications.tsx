@@ -502,7 +502,7 @@ const SuperAdminNotifications: React.FC = () => {
                                                                 <UsersIcon className="w-5 h-5 text-success" />
                                                             </div>
                                                             <div>
-                                                                <p className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wide leading-none mb-1">Read</p>
+                                                                <p className="text-xs font-bold text-brand-text-muted uppercase tracking-wide leading-none mb-1">Read</p>
                                                                 <p className="text-sm font-bold text-success leading-none tnum">
                                                                     {notification.readStores || 0} / {notification.totalStores}
                                                                 </p>
@@ -511,7 +511,7 @@ const SuperAdminNotifications: React.FC = () => {
 
                                                         <div className="w-full sm:w-64 space-y-2">
                                                             <div className="flex justify-between items-end">
-                                                                <p className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wide">Read rate</p>
+                                                                <p className="text-xs font-bold text-brand-text-muted uppercase tracking-wide">Read rate</p>
                                                                 <p className="text-xs font-bold text-sp-green-dark tnum">{readRate}%</p>
                                                             </div>
                                                             <div className="h-2.5 bg-surface-variant rounded-full overflow-hidden">
@@ -577,17 +577,17 @@ const SuperAdminNotifications: React.FC = () => {
 
                                     <div className="flex items-center gap-6">
                                         <div className="text-center">
-                                            <p className="text-[10px] font-bold text-brand-text-muted uppercase tracking-wide mb-1">Read</p>
+                                            <p className="text-2xs font-bold text-brand-text-muted uppercase tracking-wide mb-1">Read</p>
                                             <p className="text-sm font-extrabold text-success tnum">{selectedNotif.statuses.filter(s => s.isRead).length}</p>
                                         </div>
                                         <div className="w-px h-8 bg-brand-border"></div>
                                         <div className="text-center">
-                                            <p className="text-[10px] font-bold text-brand-text-muted uppercase tracking-wide mb-1">Pending</p>
+                                            <p className="text-2xs font-bold text-brand-text-muted uppercase tracking-wide mb-1">Pending</p>
                                             <p className="text-sm font-extrabold text-sp-amber tnum">{selectedNotif.statuses.filter(s => !s.isRead).length}</p>
                                         </div>
                                         <div className="w-px h-8 bg-brand-border"></div>
                                         <div className="text-center">
-                                            <p className="text-[10px] font-bold text-brand-text-muted uppercase tracking-wide mb-1">Total</p>
+                                            <p className="text-2xs font-bold text-brand-text-muted uppercase tracking-wide mb-1">Total</p>
                                             <p className="text-sm font-extrabold text-brand-text tnum">{selectedNotif.statuses.length}</p>
                                         </div>
                                     </div>
@@ -677,7 +677,7 @@ const SuperAdminNotifications: React.FC = () => {
                                         <ClockIcon className="w-4 h-4 text-brand-text-muted" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <p className="text-[11px] font-bold text-brand-text-muted uppercase tracking-wide leading-none mb-1">Sent</p>
+                                        <p className="text-xs font-bold text-brand-text-muted uppercase tracking-wide leading-none mb-1">Sent</p>
                                         <p className="text-xs font-semibold text-brand-text">{new Date(selectedNotif.notification.createdAt).toLocaleString('en-ZM', { dateStyle: 'long', timeStyle: 'short' })}</p>
                                     </div>
                                 </div>

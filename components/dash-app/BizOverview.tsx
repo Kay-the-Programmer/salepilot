@@ -6,6 +6,8 @@ import { DashboardOverview, DashRange } from './dashboardModel';
 import { TrendChart, DeltaChip } from './DashBits';
 import PeriodPicker from './PeriodPicker';
 import TodayChecks from './TodayChecks';
+import MetricStrip from '../ui/MetricStrip';
+import type { MetricsResponse } from '../../services/metrics';
 import { hasModule, MODULES } from '../../utils/entitlements';
 
 interface BizOverviewProps {
@@ -21,6 +23,13 @@ interface BizOverviewProps {
     onInventory: () => void;
     onOrders: () => void;
     children?: React.ReactNode;
+    /** No sales yet: the trend, activity and stock counts would all read zero,
+     *  so they stay hidden until there is something to show. */
+    firstRun?: boolean;
+    /** The "Needs attention" feed, rendered first: doing beats looking. */
+    attention?: React.ReactNode;
+    /** The /metrics response the figures came from, for the across-apps strip. */
+    metrics?: MetricsResponse | null;
 }
 
 const greeting = () => {
@@ -39,6 +48,9 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
     overview, storeSettings, user, range, onRange,
     onViewSales, onNewSale, onInventory, onOrders,
     children,
+    firstRun,
+    attention,
+    metrics,
 }) => {
     const firstName = user?.name?.split(' ')[0] || 'there';
     const stockAlerts = overview.lowStockCount + overview.outOfStockCount;
@@ -54,6 +66,8 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                 </div>
                 <PeriodPicker range={range} onRange={onRange} />
             </div>
+
+            {attention}
 
             {/* Top bento: sales highlights + quick actions panel */}
             <div className="dash-bento-top">
@@ -119,6 +133,15 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                 </div>
             </div>
 
+            {/* One headline from each app this shop has switched on — the same
+                metric keys the apps' own strips use, so they always agree. */}
+            <MetricStrip
+                data={metrics ?? null}
+                keys={['gross_profit', 'margin_pct', 'occupied_tonight', 'open_bills', 'vat_due', 'stock_value']}
+                storeSettings={storeSettings}
+            />
+
+            {!firstRun && <>
             {/* Lower bento: sales trend + recent activity */}
             <div className="dash-lower">
                 <section className="dash-card dash-trend-card">
@@ -188,6 +211,8 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                 </button>
                 {stockAlerts > 0 && <span className="sr-only">{stockAlerts} stock alerts</span>}
             </div>
+
+            </>}
 
             {(user?.role === 'superadmin' || hasModule(storeSettings, MODULES.AI_ASSISTANT)) && <TodayChecks />}
         </main>

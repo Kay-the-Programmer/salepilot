@@ -77,7 +77,7 @@ export const ProcureOrderReceive: React.FC<ProcureOrderReceiveProps> = ({ isOpen
                     <button type="button" className="crm-iconbtn" aria-label="Close" disabled={submitting} onClick={onClose}><Icon name="arrow_back" /></button>
                     <div>
                         <h2 className="crm-modal__title">Receive Stock</h2>
-                        <p style={{ fontSize: 12, color: 'var(--c-on-surface-variant)', margin: 0 }}>{po.poNumber} · {po.supplierName}</p>
+                        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)', margin: 0 }}>{po.poNumber} · {po.supplierName}</p>
                     </div>
                 </div>
 

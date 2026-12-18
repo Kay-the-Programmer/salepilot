@@ -102,6 +102,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
     const { showToast } = useToast();
     const [store, setStore] = useState<StoreDetails | null>(null);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    // One job per tab instead of six cards stacked on one long page.
+    const [tab, setTab] = useState<'overview' | 'features' | 'message'>('overview');
     const [payments, setPayments] = useState<PaymentRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -355,6 +357,15 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Main Info */}
                     <div className="md:col-span-2 space-y-6">
+                        <div role="tablist" className="flex gap-1 p-1 rounded-xl bg-surface border border-brand-border w-fit">
+                            {([['overview', 'Overview & payments'], ['features', 'Features & SMS'], ['message', 'Send message']] as const).map(([id, label]) => (
+                                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                                    className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${tab === id ? 'bg-primary text-on-primary shadow-sm' : 'text-brand-text-muted hover:text-brand-text'}`}>
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        {tab === 'overview' && <>
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-4 flex items-center gap-2">
                                 <BuildingStorefrontIcon className="w-5 h-5 text-brand-text-muted" />
@@ -436,6 +447,8 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                             )}
                         </div>
 
+                        </>}
+                        {tab === 'message' && <>
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-4 flex items-center gap-2">
                                 <EnvelopeIcon className="w-5 h-5 text-brand-text-muted" />
@@ -476,10 +489,12 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                             </form>
                         </div>
 
+                        </>}
+                        {tab === 'features' && <>
                         {/* SMS sender identity — approval, not self-serve */}
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-1 flex items-center gap-2">
-                                <span className="material-symbols-rounded text-sp-green text-[20px]">sms</span>
+                                <span className="material-symbols-rounded text-sp-green text-xl">sms</span>
                                 SMS Sender
                             </h2>
                             <p className="text-sm text-brand-text-muted mb-4">
@@ -535,7 +550,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                             kind of business it is. */}
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-1 flex items-center gap-2">
-                                <span className="material-symbols-rounded text-sp-green text-[20px]">apps</span>
+                                <span className="material-symbols-rounded text-sp-green text-xl">apps</span>
                                 Apps this shop runs
                             </h2>
                             <p className="text-sm text-brand-text-muted mb-4">
@@ -588,7 +603,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                         {/* Premium add-on grants */}
                         <div className="bg-surface border border-brand-border rounded-2xl shadow-sm p-6">
                             <h2 className="text-lg font-extrabold tracking-tight text-brand-text mb-1 flex items-center gap-2">
-                                <span className="material-symbols-rounded text-sp-green text-[20px]">extension</span>
+                                <span className="material-symbols-rounded text-sp-green text-xl">extension</span>
                                 Premium Add-ons
                             </h2>
                             <p className="text-sm text-brand-text-muted mb-4">Grant or revoke à-la-carte add-ons for this store — e.g. comp a customer or unlock after a manual payment. Changes take effect immediately.</p>
@@ -605,7 +620,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                                 <div className="min-w-0">
                                                     <div className="text-sm font-bold text-brand-text flex items-center gap-2">
                                                         {m.name}
-                                                        {!m.active && <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-surface-variant text-brand-text-muted">inactive</span>}
+                                                        {!m.active && <span className="text-2xs font-bold uppercase px-1.5 py-0.5 rounded bg-surface-variant text-brand-text-muted">inactive</span>}
                                                     </div>
                                                     <div className="text-xs text-brand-text-muted">{modMoney(m.price, m.currency)}/mo · {m.id}</div>
                                                 </div>
@@ -625,6 +640,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                 </div>
                             )}
                         </div>
+                        </>}
                     </div>
 
                     {/* Sidebar Stats */}
@@ -685,13 +701,13 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm text-brand-text-muted flex items-center gap-2">
-                                        <span className="material-symbols-rounded text-[18px]">inventory_2</span> Products
+                                        <span className="material-symbols-rounded text-lg">inventory_2</span> Products
                                     </span>
                                     <span className="text-sm font-semibold text-brand-text tnum">{store.productsCount ?? 0}</span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm text-brand-text-muted flex items-center gap-2">
-                                        <span className="material-symbols-rounded text-[18px]">receipt_long</span> Sales
+                                        <span className="material-symbols-rounded text-lg">receipt_long</span> Sales
                                     </span>
                                     <span className="text-sm font-semibold text-brand-text tnum">{store.salesCount ?? 0}</span>
                                 </div>
@@ -786,7 +802,7 @@ const SuperAdminStoreDetails: React.FC<SuperAdminStoreDetailsProps> = ({ storeId
             {store && (
                 <div className="mt-8 rounded-xl border border-danger/30 bg-danger/5 p-5">
                     <h3 className="text-sm font-bold text-danger">Delete this store</h3>
-                    <p className="text-[11px] text-brand-text-muted mt-1 max-w-prose">
+                    <p className="text-xs text-brand-text-muted mt-1 max-w-prose">
                         Removes the store and everything belonging to it &mdash; products, sales,
                         customers, the books. People keep their logins. This cannot be undone,
                         so you will be shown exactly what goes first.

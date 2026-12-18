@@ -67,7 +67,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
 
                     <div className="px-6 py-5 space-y-4">
                         <div className="space-y-1.5">
-                            <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">Account Name</label>
+                            <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">Account Name</label>
                             <input
                                 type="text"
                                 value={account.name}
@@ -80,7 +80,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">Account Number</label>
+                                <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">Account Number</label>
                                 <input
                                     type="text"
                                     value={account.number}
@@ -91,7 +91,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">Account Type</label>
+                                <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">Account Type</label>
                                 <select
                                     value={account.type}
                                     onChange={e => setAccount({ ...account, type: e.target.value as AccountType })}
@@ -107,7 +107,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="block text-[11px] font-black text-brand-text-muted uppercase tracking-widest px-1">Description</label>
+                            <label className="block text-xs font-black text-brand-text-muted uppercase tracking-widest px-1">Description</label>
                             <textarea
                                 value={account.description}
                                 onChange={e => setAccount({ ...account, description: e.target.value })}
@@ -120,7 +120,7 @@ const AccountFormModal: React.FC<AccountFormModalProps> = ({ isOpen, onClose, on
                         {accountToEdit?.subType && (
                             <div className="p-3 bg-primary/10/50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-900/30 flex items-start gap-3">
                                 <InformationCircleIcon className="w-4 h-4 text-primary mt-0.5" />
-                                <p className="text-[10px] sm:text-xs font-medium text-primary">
+                                <p className="text-2xs sm:text-xs font-medium text-primary">
                                     System Account: This account is used for automatic bookkeeping. Some core properties are protected.
                                 </p>
                             </div>

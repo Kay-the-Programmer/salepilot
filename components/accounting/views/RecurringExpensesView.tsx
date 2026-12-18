@@ -103,11 +103,11 @@ const RecurringExpensesView: React.FC<RecurringExpensesViewProps> = ({ expenses,
                                         <div className="text-sm font-medium">{exp.description}</div>
                                         <div className="flex flex-wrap gap-1 mt-1">
                                             {exp.category && (
-                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium m3-bg-primary-fixed m3-text-primary">
+                                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium m3-bg-primary-fixed m3-text-primary">
                                                     {exp.category}
                                                 </span>
                                             )}
-                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium m3-bg-surface-container m3-text-on-surface-variant">
+                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium m3-bg-surface-container m3-text-on-surface-variant">
                                                 {exp.expenseAccountName}
                                             </span>
                                         </div>
@@ -117,13 +117,13 @@ const RecurringExpensesView: React.FC<RecurringExpensesViewProps> = ({ expenses,
                                     </td>
                                     <td className="px-6 py-4 m3-text-on-surface-variant">
                                         <div className="text-xs font-medium capitalize">{exp.frequency}</div>
-                                        <div className="text-[10px] opacity-70">Started: {new Date(exp.startDate).toLocaleDateString()}</div>
+                                        <div className="text-2xs opacity-70">Started: {new Date(exp.startDate).toLocaleDateString()}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap m3-text-on-surface">
                                         <div className="text-xs font-medium">{new Date(exp.nextRunDate).toLocaleDateString()}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${exp.status === 'active' ? 'bg-green-500/15 text-green-600 dark:text-green-400' :
+                                        <span className={`px-2 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider ${exp.status === 'active' ? 'bg-green-500/15 text-green-600 dark:text-green-400' :
                                             exp.status === 'paused' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400' :
                                                 'bg-red-500/15 text-red-600 dark:text-red-400'
                                             }`}>

@@ -36,7 +36,7 @@
     min-width: 118px;
     padding: 0 6px;
     text-align: center;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--c-on-surface);
@@ -203,7 +203,7 @@
 .lodge-room__name {
     flex: 1;
     min-width: 0;
-    font-size: 1.0625rem;
+    font-size: var(--fs-md);
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--c-on-surface);
@@ -217,7 +217,7 @@
 
 .lodge-room__type,
 .lodge-room__guest {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     color: var(--c-on-surface-variant);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -232,7 +232,7 @@
 /* The rate reads as money, so it is set as money: the figure in the text
    colour and "a night" quiet beside it, rather than the whole phrase grey. */
 .lodge-room__rate {
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: var(--c-on-surface);
@@ -240,7 +240,7 @@
 }
 
 .lodge-room__per {
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--c-on-surface-variant);
 }
@@ -285,7 +285,7 @@
     border: 1px solid var(--c-primary);
     background: var(--c-surface-lowest);
     font-family: inherit;
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     color: var(--c-primary);
     cursor: pointer;
@@ -342,7 +342,7 @@
     gap: 8px;
     padding: 12px 14px;
     border-bottom: 1px solid var(--c-outline-variant);
-    font-size: .6875rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .05em;
@@ -362,7 +362,7 @@
 
 .lodge-desk__none {
     padding: 16px 14px;
-    font-size: .8125rem;
+    font-size: var(--fs-sm);
     line-height: 1.5;
     color: var(--c-on-surface-variant);
 }
@@ -489,14 +489,14 @@
 .lodge-switch span { display: grid; gap: 2px; min-width: 0; }
 
 .lodge-switch strong {
-    font-size: .875rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     color: var(--c-on-surface);
 }
 
 .lodge-switch em {
     font-style: normal;
-    font-size: .75rem;
+    font-size: var(--fs-xs);
     line-height: 1.45;
     color: var(--c-on-surface-variant);
 }

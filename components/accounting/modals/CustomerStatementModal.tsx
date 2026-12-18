@@ -80,7 +80,7 @@ const CustomerStatementModal: React.FC<CustomerStatementModalProps> = ({ isOpen,
         });
     };
 
-    const LABEL = 'text-[11px] font-bold text-brand-text-muted uppercase tracking-wider';
+    const LABEL = 'text-xs font-bold text-brand-text-muted uppercase tracking-wider';
 
     return (
         <Modal open onClose={onClose} size="2xl" sheet ariaLabel="Customer statement">
