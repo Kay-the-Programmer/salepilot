@@ -27,7 +27,7 @@ export const useShopActions = (
     const {
         showToast, products, setProducts, categories, setCategories, customers, setCustomers, suppliers,
         sales, setSales, purchaseOrders, supplierInvoices, setStockTakeSession, accounts, setStoreSettings,
-        expenses, recurringExpenses, currentUser, setCurrentUser, confirm, setSuperMode, setPendingSyncCount,
+        currentUser, setCurrentUser, confirm, setSuperMode, setPendingSyncCount,
         navigate, location, fetchData,
     } = shop;
 
@@ -358,52 +358,6 @@ export const useShopActions = (
 
     const handleSaveSupplierInvoice = createSaveHandler('Supplier Invoice', '/accounting/supplier-invoices', supplierInvoices);
 
-    const handleSaveExpense = createSaveHandler('Expense', '/expenses', expenses);
-
-    const handleSaveRecurringExpense = createSaveHandler('Recurring Expense', '/recurring-expenses', recurringExpenses);
-
-    const handleDeleteExpense = async (expenseId: string) => {
-        if (await confirm({
-            title: 'Delete expense?',
-            message: 'This also reverses the journal entry it posted.',
-            confirmLabel: 'Delete',
-            danger: true,
-        })) {
-            try {
-                const result = await api.delete(`/expenses/${expenseId}`);
-                if ((result as any).offline) {
-                    showToast('Offline: Expense deletion queued.', 'info');
-                } else {
-                    showToast('Expense deleted successfully.', 'success');
-                    fetchData();
-                }
-            } catch (err: any) {
-                showToast(err.message, 'error');
-            }
-        }
-    };
-
-    const handleDeleteRecurringExpense = async (expenseId: string) => {
-        if (await confirm({
-            title: 'Delete recurring expense?',
-            message: 'Expenses already recorded are kept; no new ones will be generated.',
-            confirmLabel: 'Delete',
-            danger: true,
-        })) {
-            try {
-                const result = await api.delete(`/recurring-expenses/${expenseId}`);
-                if ((result as any).offline) {
-                    showToast('Offline: Deletion queued.', 'info');
-                } else {
-                    showToast('Recurring expense deleted.', 'success');
-                    fetchData();
-                }
-            } catch (err: any) {
-                showToast(err.message, 'error');
-            }
-        }
-    };
-
     // CategoryList already confirms, and its dialog spells out the subtree and
     // the products about to be unfiled — so this asks the server to cascade
     // rather than putting a second, vaguer window.confirm in front of it.
@@ -716,8 +670,7 @@ export const useShopActions = (
         handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct, handleStockChange,
         refreshCatalog, handleStockAdjustment, handleProcessSale, handleRecordPayment, handleProcessReturn,
         handleSaveCategory, handleSaveCustomer, handleSaveSupplier, handleSavePurchaseOrder,
-        handleSaveAccount, handleSaveSupplierInvoice, handleSaveExpense, handleSaveRecurringExpense,
-        handleDeleteExpense, handleDeleteRecurringExpense, handleDeleteCategory, handleCreateCustomerAtTill, handleSetWholesaleBuyer,
+        handleSaveAccount, handleSaveSupplierInvoice, handleDeleteCategory, handleCreateCustomerAtTill, handleSetWholesaleBuyer,
         handleDeleteCustomer, handleDeleteSupplier, handleDeletePurchaseOrder, handleReceivePOItems,
         handleStartStockTake, handleUpdateStockTakeItem, handleCancelStockTake, handleFinalizeStockTake,
         handleUpdateProfile, handleChangePassword, handleDeleteAccount, handleAddManualJournalEntry,

@@ -41,7 +41,9 @@ export function useGuardedAction<A extends any[]>(
     const latest = useRef(action);
     latest.current = action;
 
-    useEffect(() => () => { alive.current = false; }, []);
+    // Set on mount as well as cleared on unmount: StrictMode mounts twice, and
+    // without this a dev build never saw `busy` go back to false.
+    useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
     const run = useCallback(async (...args: A) => {
         if (inFlight.current) return;

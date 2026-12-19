@@ -65,6 +65,8 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 open={state.open}
                 onClose={() => settle(false)}
                 size="sm"
+                // Above the app kit's sheets (2000): the question is often about one.
+                zIndexClass="z-[2100]"
                 title={state.title}
                 icon={
                     <span

@@ -134,7 +134,7 @@ export const presetDates = (p: PeriodPreset): { from: string; to: string } | nul
         default: return null;
     }
 };
-export const niceDate = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+export { niceDate } from '../../utils/date';
 
 /** Download rows as a CSV file (for the accountant). */
 /** Books exports go out through the app's one CSV path. */

@@ -41,6 +41,10 @@ export const formatDate = (input?: string | number | Date | null, fallback = 'â€
     return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : fallback;
 };
 
+/** A `YYYY-MM-DD` calendar day as "19 Dec 2026". Read at noon, so no timezone can move it. */
+export const niceDate = (day: string): string =>
+    new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
 /** Long date, e.g. "June 23, 2026". */
 export const formatLongDate = (input?: string | number | Date | null, fallback = 'â€”'): string => {
     const d = toDate(input);

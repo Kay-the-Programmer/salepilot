@@ -4,17 +4,9 @@ import { toDateInputValue } from '../../utils/date';
 /**
  * What recording an expense means, in one place.
  *
- * There are two expense surfaces and that is deliberate — the standalone
- * Expenses app is for a cashier with `expenses:record`, who may only see what
- * they recorded, while the Accounting Hub's Expenses view is the admin ledger.
- * What was not deliberate is that each had built its own answer to the same
- * three questions: what the POST body looks like, which ledger account the
- * money leaves, and what the quick categories are. They had already drifted —
- * one offered quick categories and the other did not, and they picked the
- * payment account by different rules — so the same expense recorded from the
- * till and from the books could post differently.
- *
- * The surfaces stay separate. The arithmetic and the posting rules live here.
+ * Expenses are recorded in the Expenses app and only reported on in Books.
+ * What the POST body looks like, which ledger account the money leaves and
+ * what the quick categories are live here, so both read an expense the same.
  */
 
 /** Not a tender: the expense is unpaid and posts to Accounts Payable. */
@@ -77,37 +69,18 @@ export const categoryForAccount = (account: ExpenseAccountChoice | undefined): s
         || CATEGORY_ACCOUNT[c].words.some(w => account.name.toLowerCase().includes(w)));
 };
 
-/** `1000 · Cash` where there is an account number, the bare name otherwise. */
-export const accountLabel = (a: ExpenseAccountChoice): string =>
-    a.number ? `${a.number} · ${a.name}` : a.name;
-
 /** The accounts an expense can be charged to. */
 export const expenseAccountsOf = <T extends ExpenseAccountChoice>(accounts: T[]): T[] =>
     accounts.filter(a => a.type === 'expense' && !(a.subType && SYSTEM_EXPENSE_SUB_TYPES.includes(a.subType)));
 
 /** Per-device memory of how expenses are usually paid, so it is not re-picked every time. */
-const LAST_PAYMENT_KEY = 'salepilot.expense.lastPaymentAccount';
-export const rememberPaymentAccount = (id: string) => {
-    try { if (id) localStorage.setItem(LAST_PAYMENT_KEY, id); } catch { /* storage off — fine */ }
+const LAST_METHOD_KEY = 'salepilot.expense.lastPaymentMethod';
+export const rememberPaymentMethod = (name: string) => {
+    try { if (name) localStorage.setItem(LAST_METHOD_KEY, name); } catch { /* storage off — fine */ }
 };
-export const lastPaymentAccount = <T extends ExpenseAccountChoice>(accounts: T[]): T | undefined => {
-    try {
-        const id = localStorage.getItem(LAST_PAYMENT_KEY);
-        return accounts.find(a => a.id === id);
-    } catch { return undefined; }
+export const lastPaymentMethod = (): string | null => {
+    try { return localStorage.getItem(LAST_METHOD_KEY); } catch { return null; }
 };
-
-/**
- * The accounts an expense can be paid from.
- *
- * The chart offers only Cash and Accounts Payable as ways to pay (the
- * backend's PAYMENT_SUB_TYPES), so every tender that moves money now — cash,
- * mobile money, bank — posts against Cash, and only "on account" posts to
- * Payables. The tender's own name rides along on the expense, so "paid by MTN"
- * survives that simplification.
- */
-export const paymentAccountsOf = <T extends ExpenseAccountChoice>(accounts: T[]): T[] =>
-    accounts.filter(a => ['cash', 'mobile_money', 'bank', 'accounts_payable'].includes(String(a.subType)));
 
 /** Which payment account a chosen tender posts against. */
 export const accountForMethod = (accounts: ExpenseAccountChoice[], method: string): string => {

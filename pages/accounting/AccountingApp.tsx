@@ -30,8 +30,6 @@ import useConfirm from '../../components/ui/useConfirm';
 import BooksHealthCard from '../../components/accounting/BooksHealthCard';
 
 // Modals (lazy — only loaded when opened).
-// One modal now handles both one-time and recurring expenses.
-const ExpenseFormModal = React.lazy(() => import('../../components/accounting/ExpenseFormModal'));
 const AccountAdjustmentModal = React.lazy(() => import('../../components/accounting/AccountAdjustmentModal'));
 const SupplierInvoiceFormModal = React.lazy(() => import('../../components/accounting/SupplierInvoiceFormModal'));
 const SupplierInvoiceDetailModal = React.lazy(() => import('../../components/accounting/SupplierInvoiceDetailModal'));
@@ -66,11 +64,9 @@ interface AccountingAppProps {
   onDataChanged?: () => void;
   onSaveSupplierInvoice: (invoice: SupplierInvoice) => void;
   onRecordSupplierPayment: (invoiceId: string, payment: Omit<SupplierPayment, 'id'>) => void;
-  onSaveExpense: (expense: Omit<Expense, 'id' | 'createdBy' | 'createdAt'> & { id?: string }) => void;
-  onDeleteExpense: (expenseId: string) => void;
-  onSaveRecurringExpense: (expense: Omit<RecurringExpense, 'id' | 'createdBy' | 'createdAt' | 'updatedAt' | 'nextRunDate' | 'status'> & { id?: string; status?: string }) => void;
-  onDeleteRecurringExpense: (expenseId: string) => void;
   user: User;
+  /** The store's people, to name who recorded what on the expense report. */
+  users: User[];
   onExit: () => void;
   onLogout: () => void;
 }
@@ -93,9 +89,8 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   accounts, journalEntries, sales, customers, suppliers, supplierInvoices, purchaseOrders,
   expenses, recurringExpenses, storeSettings, isLoading, error,
   onSaveAccount, onDeleteAccount, onRecordPayment, onDataChanged,
-  onSaveSupplierInvoice, onRecordSupplierPayment, onSaveExpense, onDeleteExpense,
-  onSaveRecurringExpense, onDeleteRecurringExpense,
-  user, onExit, onLogout,
+  onSaveSupplierInvoice, onRecordSupplierPayment,
+  user, users, onExit, onLogout,
 }) => {
   const { showToast } = useToast();
   const { confirm } = useConfirm();
@@ -122,11 +117,6 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   const [invoiceToPayAR, setInvoiceToPayAR] = useState<Sale | null>(null);
   const [isAdjustmentModalOpen, setIsAdjustmentModalOpen] = useState(false);
   const [accountToAdjust, setAccountToAdjust] = useState<Account | null>(null);
-  // Unified expense modal — one modal, two modes (one-time / recurring).
-  const [expenseModalOpen, setExpenseModalOpen] = useState(false);
-  const [expenseMode, setExpenseMode] = useState<'one-time' | 'recurring'>('one-time');
-  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [editingRecurringExpense, setEditingRecurringExpense] = useState<RecurringExpense | null>(null);
 
   // Deep-link support: /books#expenses selects the matching tab on load.
   const didHash = useRef(false);
@@ -314,15 +304,6 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
       showToast(err.message || 'Error adjusting account balance', 'error');
     }
   };
-  const openExpenseModal = (m: 'one-time' | 'recurring', expense: Expense | null = null, recurring: RecurringExpense | null = null) => {
-    setExpenseMode(m);
-    setEditingExpense(expense);
-    setEditingRecurringExpense(recurring);
-    setExpenseModalOpen(true);
-  };
-  const closeExpenseModal = () => { setExpenseModalOpen(false); setEditingExpense(null); setEditingRecurringExpense(null); };
-  const handleEditExpense = (expense: Expense) => openExpenseModal('one-time', expense);
-  const handleEditRecurringExpense = (expense: RecurringExpense) => openExpenseModal('recurring', null, expense);
 
   /* --------------------------------- content -------------------------------- */
   const renderContent = () => {
@@ -390,20 +371,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
         );
       case 'expenses':
         return (
-          <ExpensesView
-            expenses={expenses}
-            recurringExpenses={recurringExpenses}
-            accounts={accounts}
-            storeSettings={storeSettings}
-            onSave={(expense) => { logEvent('Accounting', expense.id ? 'edit_expense' : 'create_expense', expense.id); onSaveExpense(expense); }}
-            onDelete={(id) => { logEvent('Accounting', 'delete_expense', id); onDeleteExpense(id); }}
-            onEdit={handleEditExpense}
-            onOpenForm={() => openExpenseModal('one-time')}
-            onSaveRecurring={(expense) => { logEvent('Accounting', expense.id ? 'edit_recurring_expense' : 'create_recurring_expense', expense.id); onSaveRecurringExpense(expense); }}
-            onDeleteRecurring={(id) => { logEvent('Accounting', 'delete_recurring_expense', id); onDeleteRecurringExpense(id); }}
-            onEditRecurring={handleEditRecurringExpense}
-            onOpenRecurringForm={() => openExpenseModal('recurring')}
-          />
+          <ExpensesView accounts={accounts} recurringExpenses={recurringExpenses} users={users} storeSettings={storeSettings} />
         );
       case 'taxes':
         return <TaxReportView key={tabPeriod || 'default'} storeSettings={storeSettings} initialPeriod={(tabPeriod as PeriodPreset) || undefined} />;
@@ -600,19 +568,6 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             }}
             account={accountToAdjust}
             accounts={accounts}
-          />
-        )}
-        {expenseModalOpen && (
-          <ExpenseFormModal
-            isOpen={expenseModalOpen}
-            onClose={closeExpenseModal}
-            accounts={accounts}
-            storeSettings={storeSettings}
-            initialMode={expenseMode}
-            expenseToEdit={editingExpense}
-            recurringToEdit={editingRecurringExpense}
-            onSave={(e) => { logEvent('Accounting', e.id ? 'edit_expense' : 'create_expense', e.id); onSaveExpense(e); }}
-            onSaveRecurring={(r) => { logEvent('Accounting', r.id ? 'edit_recurring_expense' : 'create_recurring_expense', r.id); onSaveRecurringExpense(r); }}
           />
         )}
       </Suspense>

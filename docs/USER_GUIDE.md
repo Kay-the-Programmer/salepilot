@@ -33,11 +33,11 @@ Tap **Menu** to see where you can go. The list is short on purpose: the places a
 
 - **Till** — sell and take payment. **Quotes & invoices** live here too.
 - **Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.
-- **Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.
+- **Reports** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.
 - **Customers** and **Books** — these appear when your shop needs them (see below).
 - **Owner** — settings, staff, your plan, your shops, the activity log, help and feedback.
 
-**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot.
+**Something missing?** A new shop starts with Till, Stock and Reports. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot.
 
 ### Create your account and your shop
 
@@ -102,7 +102,7 @@ What you see depends on your role and your plan. A cashier sees the Till and lit
 - **Till** — sell and take payment.
 - **Stock** — what you have and what is running low.
 - **Customers** — the customer list, loyalty and WhatsApp.
-- **Sales Reports** — how the shop is doing.
+- **Reports** — how the shop is doing.
 - **Buy Stock** — suppliers and the orders you place.
 - **Books** — money in, money out, statements and VAT.
 - **Expenses** — record what you spend for the shop.
@@ -934,7 +934,7 @@ Change the period at the top of the **Reports** tab. *(android only)*
 
 *What sold, when, to whom, and by which cashier.* — SalePilot web app, SalePilot for Android
 
-Open **Sales Reports** for the detail behind the headline figures. *(web only)*
+Open **Reports** for the detail behind the headline figures. *(web only)*
 
 The **Reports** tab holds the detail behind the headline figures. *(android only)*
 
@@ -955,10 +955,15 @@ Reports can be exported as a PDF to share or print. *(android only)*
 
 Your takings minus the cost of your goods is not your profit, because the shop costs money to run. Recording expenses is what turns a sales figure into an answer to the question of whether the business is working.
 
-1. Open **Expenses** and choose to record one. *(web only)*
-2. Choose what kind of expense it is — rent, transport, wages, airtime, and so on.
-3. Type the amount and the date, and say how it was paid.
-4. Add a short note so that it still makes sense in three months. Save.
+1. Open **Expenses** and choose **Record expense**. *(web only)*
+2. Type the amount and choose what it was for — rent, transport, supplies, and so on.
+3. Add a short note so that it still makes sense in three months, check how it was paid, and save.
+
+The page shows what you spent in the period you pick, where it went, and every expense behind it. Tap a category to see only that one. The owner can open any expense to correct or delete it. *(web only)*
+
+Took something and will pay later? Record it as **On account (pay later)**. **Still to pay** shows what you owe, from any month. When you pay, open the expense and choose **Mark as paid**. *(web only)*
+
+For a printed or emailed copy choose **PDF report**, pick the period (a month, a quarter, a year or your own dates) and download it. *(web only)*
 
 1. Choose **Record expense** from the account menu. *(desktop only)*
 2. Choose what kind of expense it is, type the amount, and say how it was paid.
@@ -978,10 +983,10 @@ A cost that comes out of the till in cash — a delivery fee, a bag of ice — s
 
 *Rent and wages, entered once.* — SalePilot web app
 
-Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once as recurring expenses in **Books** and they are recorded for you each month instead of being forgotten.
+Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once in **Expenses** and they are recorded for you each month instead of being forgotten.
 
-1. Open **Books** and go to **Expenses**.
-2. Add a recurring expense: the amount, the account it belongs to, and how often it repeats.
+1. Open **Expenses** and go to **Monthly**.
+2. Choose **Add**: the amount, what it is for, and how often it comes: every month, or weekly, every 3 months or yearly.
 3. Save. It is recorded on schedule from then on.
 
 > **Good to know.** Review these twice a year. A recurring expense for something you stopped paying for quietly understates your profit for as long as nobody notices.
@@ -998,7 +1003,7 @@ You do not need to understand accounting to use the parts that matter. These are
 - **Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.
 - **Customers owe you** — everybody with an unpaid balance, oldest first.
 - **Bills to pay** — everybody you owe, with due dates.
-- **Expenses** — what you spend, including recurring costs.
+- **Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.
 - **Tax (VAT)** — the figures for your return.
 - **Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**.
 

@@ -37,7 +37,7 @@ export default [
                 apps: ['web', 'android'],
                 keywords: ['sales report', 'reports', 'history', 'cashier', 'daily', 'export'],
                 blocks: [
-                    { p: "Open **Sales Reports** for the detail behind the headline figures.", only: ['web'] },
+                    { p: "Open **Reports** for the detail behind the headline figures.", only: ['web'] },
                     { p: "The **Reports** tab holds the detail behind the headline figures.", only: ['android'] },
                     {
                         bullets: [
@@ -62,13 +62,15 @@ export default [
                     { p: "Your takings minus the cost of your goods is not your profit, because the shop costs money to run. Recording expenses is what turns a sales figure into an answer to the question of whether the business is working." },
                     {
                         steps: [
-                            "Open **Expenses** and choose to record one.",
-                            "Choose what kind of expense it is — rent, transport, wages, airtime, and so on.",
-                            "Type the amount and the date, and say how it was paid.",
-                            "Add a short note so that it still makes sense in three months. Save.",
+                            "Open **Expenses** and choose **Record expense**.",
+                            "Type the amount and choose what it was for — rent, transport, supplies, and so on.",
+                            "Add a short note so that it still makes sense in three months, check how it was paid, and save.",
                         ],
                         only: ['web'],
                     },
+                    { p: "The page shows what you spent in the period you pick, where it went, and every expense behind it. Tap a category to see only that one. The owner can open any expense to correct or delete it.", only: ['web'] },
+                    { p: "Took something and will pay later? Record it as **On account (pay later)**. **Still to pay** shows what you owe, from any month. When you pay, open the expense and choose **Mark as paid**.", only: ['web'] },
+                    { p: "For a printed or emailed copy choose **PDF report**, pick the period (a month, a quarter, a year or your own dates) and download it.", only: ['web'] },
                     {
                         steps: [
                             "Choose **Record expense** from the account menu.",
@@ -97,11 +99,11 @@ export default [
                 apps: ['web'],
                 keywords: ['recurring', 'monthly', 'rent', 'salary', 'subscription', 'standing'],
                 blocks: [
-                    { p: "Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once as recurring expenses in **Books** and they are recorded for you each month instead of being forgotten." },
+                    { p: "Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once in **Expenses** and they are recorded for you each month instead of being forgotten." },
                     {
                         steps: [
-                            "Open **Books** and go to **Expenses**.",
-                            "Add a recurring expense: the amount, the account it belongs to, and how often it repeats.",
+                            "Open **Expenses** and go to **Monthly**.",
+                            "Choose **Add**: the amount, what it is for, and how often it comes: every month, or weekly, every 3 months or yearly.",
                             "Save. It is recorded on schedule from then on.",
                         ],
                     },
@@ -123,7 +125,7 @@ export default [
                             "**Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.",
                             "**Customers owe you** — everybody with an unpaid balance, oldest first.",
                             "**Bills to pay** — everybody you owe, with due dates.",
-                            "**Expenses** — what you spend, including recurring costs.",
+                            "**Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.",
                             "**Tax (VAT)** — the figures for your return.",
                             "**Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**.",
                         ],

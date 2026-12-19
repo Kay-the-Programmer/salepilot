@@ -99,14 +99,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "items": [
                             "**Till** — sell and take payment. **Quotes & invoices** live here too.",
                             "**Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.",
-                            "**Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
+                            "**Reports** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
                             "**Customers** and **Books** — these appear when your shop needs them (see below).",
                             "**Owner** — settings, staff, your plan, your shops, the activity log, help and feedback."
                         ]
                     },
                     {
                         "type": "p",
-                        "text": "**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot."
+                        "text": "**Something missing?** A new shop starts with Till, Stock and Reports. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot."
                     }
                 ]
             },
@@ -249,7 +249,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Till** — sell and take payment.",
                             "**Stock** — what you have and what is running low.",
                             "**Customers** — the customer list, loyalty and WhatsApp.",
-                            "**Sales Reports** — how the shop is doing.",
+                            "**Reports** — how the shop is doing.",
                             "**Buy Stock** — suppliers and the orders you place.",
                             "**Books** — money in, money out, statements and VAT.",
                             "**Expenses** — record what you spend for the shop.",
@@ -1862,7 +1862,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "Open **Sales Reports** for the detail behind the headline figures."
+                        "text": "Open **Reports** for the detail behind the headline figures."
                     },
                     {
                         "type": "bullets",
@@ -1902,11 +1902,22 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open **Expenses** and choose to record one.",
-                            "Choose what kind of expense it is — rent, transport, wages, airtime, and so on.",
-                            "Type the amount and the date, and say how it was paid.",
-                            "Add a short note so that it still makes sense in three months. Save."
+                            "Open **Expenses** and choose **Record expense**.",
+                            "Type the amount and choose what it was for — rent, transport, supplies, and so on.",
+                            "Add a short note so that it still makes sense in three months, check how it was paid, and save."
                         ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "The page shows what you spent in the period you pick, where it went, and every expense behind it. Tap a category to see only that one. The owner can open any expense to correct or delete it."
+                    },
+                    {
+                        "type": "p",
+                        "text": "Took something and will pay later? Record it as **On account (pay later)**. **Still to pay** shows what you owe, from any month. When you pay, open the expense and choose **Mark as paid**."
+                    },
+                    {
+                        "type": "p",
+                        "text": "For a printed or emailed copy choose **PDF report**, pick the period (a month, a quarter, a year or your own dates) and download it."
                     },
                     {
                         "type": "p",
@@ -1937,13 +1948,13 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once as recurring expenses in **Books** and they are recorded for you each month instead of being forgotten."
+                        "text": "Rent, wages, a water bill and your own SalePilot subscription happen every month for the same amount. Set them up once in **Expenses** and they are recorded for you each month instead of being forgotten."
                     },
                     {
                         "type": "steps",
                         "items": [
-                            "Open **Books** and go to **Expenses**.",
-                            "Add a recurring expense: the amount, the account it belongs to, and how often it repeats.",
+                            "Open **Expenses** and go to **Monthly**.",
+                            "Choose **Add**: the amount, what it is for, and how often it comes: every month, or weekly, every 3 months or yearly.",
                             "Save. It is recorded on schedule from then on."
                         ]
                     },
@@ -1981,7 +1992,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.",
                             "**Customers owe you** — everybody with an unpaid balance, oldest first.",
                             "**Bills to pay** — everybody you owe, with due dates.",
-                            "**Expenses** — what you spend, including recurring costs.",
+                            "**Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.",
                             "**Tax (VAT)** — the figures for your return.",
                             "**Advanced** — the **Accounts** (the categories money is filed under; set up for you, change them only if you know why) and the **Journal** (every entry the system has made). Most shops never need these; they open out when you tap **Advanced**."
                         ]

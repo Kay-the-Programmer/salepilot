@@ -144,6 +144,52 @@ test('a shop that cannot hear WhatsApp replies is told', async () => {
     await expect(page.getByText('Replies not working')).toBeHidden();
 });
 
+test('an expense taken on account is paid later, and the books agree', async () => {
+    // What the books say is owed, and whether the records behind it agree.
+    const owed = () => page.evaluate(async url => {
+        const r = await fetch(`${url}/accounting/health`, { credentials: 'include' });
+        const c = (await r.json()).checks.find((x: any) => x.key === 'payables');
+        return `${c.ledger} ${c.ok}`;
+    }, API_URL);
+    const sheet = page.getByRole('dialog');
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/expenses?new');
+    await sheet.getByLabel('Amount').fill('150');
+    await sheet.getByLabel('What was it for?').selectOption('Transport');
+    await sheet.getByLabel('Paid by').selectOption('On account (pay later)');
+    await sheet.getByLabel('Details (optional)').fill('Delivery truck');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(sheet).toBeHidden();
+    const toPay = page.getByRole('button', { name: /Still to pay/ });
+    await expect(toPay).toContainText('K150.00');
+    expect(await owed()).toBe('150 true');
+
+    await toPay.click();
+    await page.getByRole('button', { name: /Delivery truck/ }).click();
+    await sheet.getByRole('button', { name: 'Mark as paid' }).click();
+    await sheet.getByRole('button', { name: 'Mark as paid' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(toPay).toContainText('K0.00');
+    expect(await owed()).toBe('0 true');
+
+    await toPay.click();
+    await expect(toPay).toBeHidden();
+    await page.getByRole('button', { name: /Delivery truck/ }).click();
+    await expect(sheet.getByText('Paid on')).toBeVisible();
+    // A slip of the thumb can be taken back.
+    await sheet.getByRole('button', { name: 'Undo' }).click();
+    await page.getByRole('button', { name: 'Not paid', exact: true }).click();
+    await expect(toPay).toContainText('K150.00');
+    expect(await owed()).toBe('150 true');
+    await page.getByRole('button', { name: /Delivery truck/ }).click();
+    await sheet.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('dialog', { name: 'Delete this expense?' }).getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByRole('button', { name: /Delivery truck/ })).toBeHidden();
+    expect(await owed()).toBe('0 true');
+    await page.setViewportSize({ width: 1280, height: 720 });
+});
+
 test('the dashboard pages fit a phone, figures included', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     for (const path of ['/dash', '/dash/sales', '/dash/products']) {

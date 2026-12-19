@@ -38,12 +38,12 @@ export default [
                         bullets: [
                             "**Till** — sell and take payment. **Quotes & invoices** live here too.",
                             "**Stock** — what you have and what is running low. **Buy stock** (suppliers and orders) lives here.",
-                            "**Today** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
+                            "**Reports** — how the shop is doing. Record **Spent money** here. Once you are selling, a **Things to look at** card lists what needs you.",
                             "**Customers** and **Books** — these appear when your shop needs them (see below).",
                             "**Owner** — settings, staff, your plan, your shops, the activity log, help and feedback.",
                         ],
                     },
-                    { p: "**Something missing?** A new shop starts with Till, Stock and Today. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot." },
+                    { p: "**Something missing?** A new shop starts with Till, Stock and Reports. **Customers** appears once you save your first customer at the till, and **Books** after two weeks of selling. To see everything straight away, tap **Show them now** at the bottom of the menu. Searching the menu always finds every part of SalePilot." },
                 ],
             },
             {
@@ -129,7 +129,7 @@ export default [
                             "**Till** — sell and take payment.",
                             "**Stock** — what you have and what is running low.",
                             "**Customers** — the customer list, loyalty and WhatsApp.",
-                            "**Sales Reports** — how the shop is doing.",
+                            "**Reports** — how the shop is doing.",
                             "**Buy Stock** — suppliers and the orders you place.",
                             "**Books** — money in, money out, statements and VAT.",
                             "**Expenses** — record what you spend for the shop.",

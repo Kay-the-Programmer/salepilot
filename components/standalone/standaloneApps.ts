@@ -64,7 +64,7 @@ export type AppDef = {
     shortName?: string;
     /**
      * Hidden from the launcher until the shop reaches the moment it needs it,
-     * so a brand-new shop starts with Till, Stock and Today only. See
+     * so a brand-new shop starts with Till, Stock and Reports only. See
      * {@link isUnlocked}. Search and direct links still reach it.
      */
     unlock?: 'firstCustomer' | 'twoWeeksSelling';
@@ -95,7 +95,7 @@ export const isUnlocked = (app: Pick<AppDef, 'unlock'>, progress?: LauncherProgr
 export const STANDALONE_APPS: AppDef[] = [
     { place: 'home', name: 'Super Admin', page: 'superadmin', route: 'superadmin', desc: 'Platform control centre', iconName: 'admin_panel_settings', requires: 'superadmin', group: 'Platform' },
     { place: 'home', name: 'Till', page: 'pos', route: 'pos', desc: 'Sell and take payment', iconName: 'point_of_sale', requires: 'sales', group: 'Sell' },
-    { place: 'home', name: 'Today', page: 'dash', route: 'dash', desc: 'Sales, profit and what to do next', iconName: 'monitoring', requires: 'reports', group: 'Money' },
+    { place: 'home', name: 'Reports', page: 'dash', route: 'dash', desc: 'Sales, profit and what to do next', iconName: 'monitoring', requires: 'reports', group: 'Money' },
     // Hustle POS is withheld from launch as a separate app — its keypad is the
     // POS's "Quick" mode. See HUSTLE_APP_ENABLED in utils/entitlements.
     // { name: 'Online Orders', page: 'orders', route: 'orders', desc: 'Orders customers placed online', iconName: 'shopping_bag', requires: 'orders', group: 'Sell' },

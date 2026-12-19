@@ -74,8 +74,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         handleLogout, handleSetWholesaleBuyer, handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct,
         handleStockChange, refreshCatalog, handleStockAdjustment, handleProcessSale, handleRecordPayment,
         handleProcessReturn, handleSaveCategory, handleSaveCustomer, handleSaveSupplier,
-        handleSavePurchaseOrder, handleSaveAccount, handleSaveSupplierInvoice, handleSaveExpense,
-        handleSaveRecurringExpense, handleDeleteExpense, handleDeleteRecurringExpense, handleDeleteCategory,
+        handleSavePurchaseOrder, handleSaveAccount, handleSaveSupplierInvoice, handleDeleteCategory,
         handleCreateCustomerAtTill, handleDeleteCustomer, handleDeleteSupplier, handleDeletePurchaseOrder,
         handleReceivePOItems, handleStartStockTake, handleUpdateStockTakeItem, handleCancelStockTake,
         handleFinalizeStockTake, handleUpdateProfile, handleChangePassword, handleDeleteAccount,
@@ -170,9 +169,9 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         );
     }
 
-    // ── Staff expense recording (/expenses) ──
-    // Deliberately separate from /books: staff hold `expenses:record`, so they
-    // get the recording form and their own history, not the ledger.
+    // ── Expenses (/expenses, /expenses/monthly) ──
+    // The one place an expense is recorded. Staff hold `expenses:record` and
+    // see their own; managers see the shop's. /books only reports on them.
     const expensesParts = location.pathname.split('/');
 
     if (expensesParts[1] === 'expenses' && currentUser) {
@@ -184,6 +183,8 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                     <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <ExpensesApp
                             user={currentUser}
+                            users={users}
+                            onDataChanged={fetchData}
                             storeSettings={storeSettings}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
@@ -224,10 +225,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                             onDataChanged={fetchData}
                             onSaveSupplierInvoice={handleSaveSupplierInvoice}
                             onRecordSupplierPayment={handleRecordSupplierPayment}
-                            onSaveExpense={handleSaveExpense as any}
-                            onDeleteExpense={handleDeleteExpense}
-                            onSaveRecurringExpense={handleSaveRecurringExpense as any}
-                            onDeleteRecurringExpense={handleDeleteRecurringExpense}
+                            users={users}
                             user={currentUser}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}

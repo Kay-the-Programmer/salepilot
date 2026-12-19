@@ -1,0 +1,184 @@
+/*
+ * Expenses — only what the app kit does not already have. Everything resolves
+ * against the --c-* tokens `.crm` defines, so light and dark both work.
+ */
+
+/* Controls in one row; on a phone it scrolls sideways rather than stacking up
+   three lines deep above the list. */
+.exp-pickers {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+    margin: -2px;
+}
+.exp-pickers::-webkit-scrollbar { display: none; }
+.exp-pickers > * { flex: none; max-width: 220px; }
+.exp-pickers--wrap { flex-wrap: wrap; }
+.exp-pickers:empty { display: none; }
+
+/* A filter that is narrowing the list says so. */
+.exp-pickers .ak-pick:has(option:checked:not(:first-child)) {
+    border-color: var(--c-primary);
+    color: var(--c-primary);
+}
+
+.exp-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; }
+.exp-dates .ak-input { min-width: 0; }
+
+.exp-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: var(--c-primary);
+    cursor: pointer;
+}
+.exp-link:hover { text-decoration: underline; }
+.exp-link:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; border-radius: 4px; }
+
+/* ------------------------------------------------------------- the page */
+
+.exp-period { margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+.exp-cols { display: grid; gap: 16px; align-items: start; }
+.exp-side, .exp-main { min-width: 0; }
+
+.exp-tools { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+
+@media (min-width: 900px) {
+    .exp-cols { grid-template-columns: minmax(0, 1fr) 320px; }
+    .exp-cols > .exp-side { order: 2; position: sticky; top: 12px; }
+}
+
+/* Two buttons the width of the thumb on a phone. */
+@media (max-width: 560px) {
+    .exp-page .ak-head__actions { width: 100%; flex-wrap: nowrap; }
+    .exp-page .ak-head__actions > * { flex: 1; }
+}
+
+/* ------------------------------------------------------- the list, by day */
+
+.exp-day + .exp-day { margin-top: 14px; }
+
+.exp-day__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px 6px;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--c-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Icon, two lines, amount — on one line at every width, unlike a kit row,
+   because there is nothing else on it to make room for. */
+.ak-row.exp-row { flex-wrap: nowrap; overflow: hidden; }
+.ak-row.exp-row .ak-row__main { flex: 1 1 0; }
+
+.exp-row__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--c-primary) 9%, transparent);
+    color: var(--c-primary);
+}
+
+.exp-row__end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+
+.exp-more { display: block; width: 100%; margin-top: 12px; }
+
+/* ----------------------------------------------------- where the money went */
+
+.exp-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.exp-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 10px;
+    row-gap: 6px;
+    align-items: center;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    font-family: inherit;
+    text-align: left;
+    color: var(--c-on-surface);
+}
+
+button.exp-bar { cursor: pointer; transition: background .12s; }
+button.exp-bar:hover { background: color-mix(in srgb, var(--c-primary) 5%, transparent); }
+button.exp-bar.is-on { background: color-mix(in srgb, var(--c-primary) 10%, transparent); }
+button.exp-bar:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+.exp-bar__name { font-size: var(--fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-bar__value { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exp-bar__share { font-size: var(--fs-xs); color: var(--c-on-surface-variant); font-variant-numeric: tabular-nums; }
+
+/* The whole width on every row: bars on tracks of different lengths cannot be compared. */
+.exp-bar__track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--c-surface-container); overflow: hidden; }
+.exp-bar__track > span { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--c-primary); }
+
+.exp-cardhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 6px; }
+.exp-cardbody { padding: 0 6px 8px; }
+
+/* On a phone the breakdown folds to one line, so the list is in reach. */
+.exp-foldbtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px 0 16px;
+    border: none;
+    border-radius: 16px;
+    background: none;
+    font-family: inherit;
+    font-size: var(--fs-sm);
+    text-align: left;
+    color: var(--c-on-surface);
+    cursor: pointer;
+}
+.exp-foldbtn > span:nth-child(2) { flex: 1; min-width: 0; text-align: right; color: var(--c-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-foldbtn > .msr { transition: transform .15s; }
+.exp-foldbtn[aria-expanded="true"] > .msr { transform: rotate(180deg); }
+.exp-foldbtn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+@media (min-width: 900px) { .exp-foldbtn { display: none; } }
+@media (max-width: 899px) {
+    .exp-side .exp-cardhead { display: none; }
+    .exp-side:not(.is-open) .exp-cardbody { display: none; }
+}
+
+/* ------------------------------------------------------------------ forms */
+
+.exp-amount .ak-input { min-height: 56px; font-size: var(--fs-xl); font-weight: 800; }
+.exp-amount .ak-money__unit { font-size: var(--fs-base); padding: 0 14px; }
+
+/* Pairs at every width: short fields do not each need a phone's whole line. */
+.exp-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.exp-fields .ak-input { width: 100%; min-width: 0; height: 46px; }
+
+.exp-check { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--c-on-surface); cursor: pointer; }
+.exp-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--c-primary); }
+.exp-check small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--c-on-surface-variant); }
+
+/* The facts of one expense. */
+.exp-facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; font-size: var(--fs-sm); }
+.exp-facts dt { color: var(--c-on-surface-variant); }
+.exp-facts dd { margin: 0; text-align: right; font-weight: 600; color: var(--c-on-surface); overflow-wrap: anywhere; }
+/* Easy to hit with a thumb without pushing its row apart. */
+.exp-facts .exp-link { margin: -12px 0 -12px 6px; padding: 12px 0; }
+.exp-total { margin-bottom: 16px; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--c-on-surface); }
+
+.exp-formfoot { display: flex; gap: 8px; }
+.exp-formfoot > * { flex: 1; }
