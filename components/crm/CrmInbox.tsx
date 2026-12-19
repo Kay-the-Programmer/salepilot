@@ -57,6 +57,35 @@ const windowHoursLeft = (lastInboundAt?: string | null): number | null => {
     return left > 0 ? left : null;
 };
 
+/**
+ * Run `load` now and every `ms` while the tab is visible. A hidden tab stops
+ * fetching (a shop leaves the inbox open all day); coming back refreshes at
+ * once instead of waiting out the interval.
+ */
+const useVisiblePolling = (load: () => void, ms: number, enabled: boolean) => {
+    useEffect(() => {
+        if (!enabled) return;
+        let timer: ReturnType<typeof setInterval> | null = null;
+        const start = () => { if (!timer) timer = setInterval(load, ms); };
+        const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+        const onVis = () => { if (document.hidden) stop(); else { load(); start(); } };
+        load();
+        if (!document.hidden) start();
+        document.addEventListener('visibilitychange', onVis);
+        return () => { stop(); document.removeEventListener('visibilitychange', onVis); };
+    }, [load, ms, enabled]);
+};
+
+type TemplateDraft = { name: string; language: string; params: string[] };
+const TEMPLATE_KEY = 'sp.wa.lastTemplate';
+const readLastTemplate = (): TemplateDraft => {
+    try {
+        const t = JSON.parse(localStorage.getItem(TEMPLATE_KEY) || 'null');
+        if (t && typeof t.name === 'string') return { name: t.name, language: t.language || 'en_US', params: [] };
+    } catch { /* ignore */ }
+    return { name: '', language: 'en_US', params: [] };
+};
+
 /** The tick a sent message wears, exactly as WhatsApp reads it. */
 const Ticks: React.FC<{ status?: WhatsAppMessage['status'] }> = ({ status }) => {
     if (status === 'failed') return <Icon name="error" size={14} fill={1} />;
@@ -93,6 +122,7 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
     const [loadingMsgs, setLoadingMsgs] = useState(false);
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
+    const [tplDraft, setTplDraft] = useState<TemplateDraft>(readLastTemplate);
     const threadRef = useRef<HTMLDivElement>(null);
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -103,43 +133,43 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         return Array.isArray(data) ? data : [];
     }, []);
 
-    useEffect(() => {
-        if (!ready) { setLoadingConvos(false); return; }
-        let active = true;
-        const load = async () => {
-            try {
-                const data = await loadConversations();
-                if (active) setConversations(data);
-            } catch {
-                /* transient — keep last good list */
-            } finally {
-                if (active) setLoadingConvos(false);
-            }
-        };
-        load();
-        const t = setInterval(load, 10000);
-        return () => { active = false; clearInterval(t); };
-    }, [ready, loadConversations]);
+    const activeRef = useRef(true);
+    useEffect(() => { activeRef.current = true; return () => { activeRef.current = false; }; }, []);
+
+    const pollConversations = useCallback(async () => {
+        try {
+            const data = await loadConversations();
+            if (activeRef.current) setConversations(data);
+        } catch {
+            /* transient — keep last good list */
+        } finally {
+            if (activeRef.current) setLoadingConvos(false);
+        }
+    }, [loadConversations]);
+    useEffect(() => { if (!ready) setLoadingConvos(false); }, [ready]);
+    useVisiblePolling(pollConversations, 10000, ready);
 
     // ── Message polling for the open thread ───────────────────────────────────
+    // A response for a thread the user has already left must not land.
+    const selectedRef = useRef<string | null>(null);
+    selectedRef.current = selectedId;
     useEffect(() => {
-        if (!ready || !selectedId) { setMessages([]); return; }
-        let active = true;
-        setLoadingMsgs(true);
-        const load = async () => {
-            try {
-                const data = await whatsappService.getMessages(selectedId);
-                if (active) setMessages(Array.isArray(data) ? data : []);
-            } catch {
-                /* transient */
-            } finally {
-                if (active) setLoadingMsgs(false);
-            }
-        };
-        load();
-        const t = setInterval(load, 4000);
-        return () => { active = false; clearInterval(t); };
+        setMessages([]);
+        if (ready && selectedId) setLoadingMsgs(true);
     }, [ready, selectedId]);
+    const pollMessages = useCallback(async () => {
+        const id = selectedId;
+        if (!id) return;
+        try {
+            const data = await whatsappService.getMessages(id);
+            if (activeRef.current && selectedRef.current === id) setMessages(Array.isArray(data) ? data : []);
+        } catch {
+            /* transient */
+        } finally {
+            if (activeRef.current && selectedRef.current === id) setLoadingMsgs(false);
+        }
+    }, [selectedId]);
+    useVisiblePolling(pollMessages, 4000, ready && !!selectedId);
 
     // Jump to the newest message, as a chat app does.
     useEffect(() => {
@@ -175,8 +205,10 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
     // a thread we opened ourselves is a first contact, not a late reply.
     const windowShut = !!selected?.last_inbound_at && hoursLeft === null;
 
-    const send = async (text: string) => {
-        const content = text.trim();
+    const send = async (text: string, template?: TemplateDraft) => {
+        const content = template
+            ? `[Template: ${template.name}]${template.params.length ? ' ' + template.params.join(' · ') : ''}`
+            : text.trim();
         if (!content || !selectedId || sending) return;
         setSending(true);
         // Optimistic echo so the reply appears instantly.
@@ -185,16 +217,22 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
             conversation_id: selectedId,
             store_id: selected?.store_id || '',
             direction: 'outbound',
-            message_type: 'text',
+            message_type: template ? 'template' : 'text',
             content,
             status: 'sent',
             is_ai_generated: false,
             created_at: new Date().toISOString(),
         };
         setMessages(prev => [...prev, optimistic]);
-        setDraft('');
+        if (!template) setDraft('');
         try {
-            await whatsappService.reply({ conversationId: selectedId, content });
+            await whatsappService.reply(template
+                ? { conversationId: selectedId, template }
+                : { conversationId: selectedId, content });
+            if (template) {
+                try { localStorage.setItem(TEMPLATE_KEY, JSON.stringify({ name: template.name, language: template.language })); } catch { /* ignore */ }
+                setTplDraft(d => ({ ...d, params: [] }));
+            }
             const data = await whatsappService.getMessages(selectedId);
             setMessages(Array.isArray(data) ? data : []);
             loadConversations().then(setConversations).catch(() => { /* list refreshes on its own */ });
@@ -210,8 +248,15 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
             onNotify(err?.message || 'Could not send the WhatsApp message.');
         } finally {
             setSending(false);
-            inputRef.current?.focus();
+            if (!template) inputRef.current?.focus();
         }
+    };
+
+    const tplValid = /^[a-z0-9_]+$/.test(tplDraft.name.trim()) && tplDraft.params.every(v => v.trim());
+    const sendTemplate = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!tplValid) return;
+        void send('', { name: tplDraft.name.trim(), language: tplDraft.language.trim() || 'en_US', params: tplDraft.params.map(v => v.trim()) });
     };
 
     const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); void send(draft); };
@@ -380,7 +425,7 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
                                                     </span>
                                                 )}
                                             </span>
-                                            {m.direction === 'outbound' && m.status === 'failed' && (
+                                            {m.direction === 'outbound' && m.status === 'failed' && m.message_type !== 'template' && !windowShut && (
                                                 <button
                                                     type="button"
                                                     className="crm-bubble__retry"
@@ -400,35 +445,72 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
                                 customer's last message; after that Meta accepts the send
                                 and never delivers it, so say so before they type. */}
                             {windowShut ? (
-                                <div className="crm-wachat__window crm-wachat__window--shut">
-                                    <Icon name="schedule" size={16} fill={1} />
-                                    <span>
-                                        It's been over 24 hours since {selected.customer_name?.split(' ')[0] || 'this customer'} last wrote.
-                                        WhatsApp only delivers a plain reply inside that window — use an approved template from Campaigns, or wait for their next message.
-                                    </span>
-                                </div>
-                            ) : hoursLeft !== null && hoursLeft < 4 ? (
-                                <div className="crm-wachat__window">
-                                    <Icon name="schedule" size={16} />
-                                    <span>{hoursLeft < 1 ? 'Less than an hour' : `About ${Math.round(hoursLeft)} hours`} left to reply freely.</span>
-                                </div>
-                            ) : null}
-
-                            <form className="crm-inbox__composer crm-wachat__composer" onSubmit={handleSubmit}>
-                                <textarea
-                                    ref={inputRef}
-                                    value={draft}
-                                    rows={1}
-                                    onChange={e => setDraft(e.target.value)}
-                                    onKeyDown={handleKeyDown}
-                                    placeholder="Type a message"
-                                    aria-label="Reply"
-                                    disabled={sending}
-                                />
-                                <button type="submit" className="crm-inbox__send" disabled={sending || !draft.trim()} aria-label="Send reply">
-                                    <Icon name={sending ? 'hourglass_top' : 'send'} size={20} fill={1} />
-                                </button>
-                            </form>
+                                <form className="crm-wachat__tpl" onSubmit={sendTemplate}>
+                                    <div className="crm-wachat__window crm-wachat__window--shut">
+                                        <Icon name="schedule" size={16} fill={1} />
+                                        <span>
+                                            It's been over 24 hours since {selected.customer_name?.split(' ')[0] || 'this customer'} last wrote,
+                                            so WhatsApp won't deliver a plain reply. Send an approved template instead — once they answer, you can chat freely again.
+                                        </span>
+                                    </div>
+                                    <div className="crm-wachat__tplrow">
+                                        <label className="crm-field crm-wachat__tplname">
+                                            <span className="crm-field__label">Template name (as approved in Meta)</span>
+                                            <input value={tplDraft.name} placeholder="e.g. order_update"
+                                                onChange={e => setTplDraft(d => ({ ...d, name: e.target.value.toLowerCase().replace(/\s+/g, '_') }))} />
+                                        </label>
+                                        <label className="crm-field crm-wachat__tpllang">
+                                            <span className="crm-field__label">Language</span>
+                                            <input value={tplDraft.language} placeholder="en_US"
+                                                onChange={e => setTplDraft(d => ({ ...d, language: e.target.value }))} />
+                                        </label>
+                                    </div>
+                                    {tplDraft.params.map((v, i) => (
+                                        <div className="crm-wachat__tplrow" key={i}>
+                                            <label className="crm-field crm-wachat__tplname">
+                                                <span className="crm-field__label">{`Value for {{${i + 1}}}`}</span>
+                                                <input value={v} onChange={e => setTplDraft(d => ({ ...d, params: d.params.map((p, j) => j === i ? e.target.value : p) }))} />
+                                            </label>
+                                            <button type="button" className="crm-iconbtn" aria-label={`Remove value ${i + 1}`}
+                                                onClick={() => setTplDraft(d => ({ ...d, params: d.params.filter((_, j) => j !== i) }))}>
+                                                <Icon name="close" size={18} />
+                                            </button>
+                                        </div>
+                                    ))}
+                                    <div className="crm-wachat__tplactions">
+                                        <button type="button" className="crm-btn" onClick={() => setTplDraft(d => ({ ...d, params: [...d.params, ''] }))}>
+                                            <Icon name="add" size={18} /> Add value
+                                        </button>
+                                        <button type="submit" className="crm-btn crm-btn--filled" disabled={sending || !tplValid}>
+                                            <Icon name={sending ? 'hourglass_top' : 'send'} size={18} fill={1} /> Send template
+                                        </button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <>
+                                    {hoursLeft !== null && hoursLeft < 4 && (
+                                        <div className="crm-wachat__window">
+                                            <Icon name="schedule" size={16} />
+                                            <span>{hoursLeft < 1 ? `${Math.max(1, Math.round(hoursLeft * 60))} min` : `About ${Math.round(hoursLeft)} hours`} left to reply freely — after that only an approved template is delivered.</span>
+                                        </div>
+                                    )}
+                                    <form className="crm-inbox__composer crm-wachat__composer" onSubmit={handleSubmit}>
+                                        <textarea
+                                            ref={inputRef}
+                                            value={draft}
+                                            rows={1}
+                                            onChange={e => setDraft(e.target.value)}
+                                            onKeyDown={handleKeyDown}
+                                            placeholder="Type a message"
+                                            aria-label="Reply"
+                                            disabled={sending}
+                                        />
+                                        <button type="submit" className="crm-inbox__send" disabled={sending || !draft.trim()} aria-label="Send reply">
+                                            <Icon name={sending ? 'hourglass_top' : 'send'} size={20} fill={1} />
+                                        </button>
+                                    </form>
+                                </>
+                            )}
                         </>
                     )}
                 </section>

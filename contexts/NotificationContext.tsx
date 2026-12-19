@@ -5,6 +5,8 @@ import { Announcement, User } from '../types';
 import { useToast } from './ToastContext';
 import { notificationService } from '../services/notificationService';
 import { loadMessaging } from '../firebase/lazyMessaging';
+import PriorityNotificationModal from '../components/PriorityNotificationModal';
+import { isBroadcast } from '../utils/broadcasts';
 import Logo from '../assets/logo.png';
 
 interface NotificationContextType {
@@ -36,7 +38,8 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
                     !n.isRead && !knownNotificationIds.current.has(n.id)
                 );
 
-                newUnread.forEach(n => {
+                // A broadcast gets its own dialog or strip; a toast would say it twice.
+                newUnread.filter(n => !isBroadcast(n)).forEach(n => {
                     showToast(n.title, 'info');
                 });
             }
@@ -67,9 +70,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     }, [notifications]);
 
     const markAsRead = useCallback(async (id: string) => {
+        // Now, not after the round trip: a dialog must close when told to. If the
+        // server never hears of it, the next poll brings it back.
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
         try {
             await api.patch(`/notifications/${id}/read`, {});
-            setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
         } catch (error) {
             console.error('Failed to mark notification as read:', error);
         }
@@ -160,6 +165,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     return (
         <NotificationContext.Provider value={{ notifications, unreadCount, markAsRead, markAllAsRead, refreshNotifications: fetchNotifications }}>
             {children}
+            {user && user.role !== 'superadmin' && user.role !== 'customer' && <PriorityNotificationModal />}
         </NotificationContext.Provider>
     );
 };

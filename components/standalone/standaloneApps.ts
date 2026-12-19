@@ -117,6 +117,9 @@ export const STANDALONE_APPS: AppDef[] = [
     { place: 'inside', parent: 'dash', shortName: 'Spent money', name: 'Expenses', page: 'expenses', route: 'expenses', desc: 'Record what you spend for the shop', iconName: 'receipt_long', requires: 'expenses', group: 'Money' },
     { place: 'inside', parent: 'pos', shortName: 'Quotes & invoices', name: 'Quotes & Invoices', page: 'sales-docs', route: 'quotes', desc: 'Price offers and bills for customers', iconName: 'description', requires: 'sales-docs', group: 'Sell' },
     { place: 'owner', name: 'Settings', page: 'config', route: 'config', desc: 'Shop details, till and receipts', iconName: 'settings', requires: 'settings', group: 'Setup' },
+    // Fiscal compliance: the owner connects the till to ZRA themselves. Not
+    // behind a tier, matching the server (zra.routes.ts).
+    { place: 'owner', name: 'ZRA Smart Invoice', page: 'zra', route: 'zra', desc: 'Send every sale to ZRA automatically', iconName: 'verified', requires: 'settings', group: 'Setup' },
     { place: 'owner', name: 'My Account', page: 'account', route: 'account', desc: 'Your name, password and preferences', iconName: 'account_circle', requires: 'profile', group: 'Setup' },
     // Every role can read the guide, so it is gated on the page every role has.
     { place: 'owner', name: 'Help & Guide', page: 'user-guide', route: 'user-guide', desc: 'How to use every part of SalePilot', iconName: 'menu_book', requires: 'user-guide', group: 'Setup' },

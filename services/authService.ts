@@ -46,8 +46,6 @@ const normalizeUser = (u: any): User => ({
     subscriptionEndsAt: u.subscriptionEndsAt || u.subscription_ends_at,
     subscriptionPlan: u.subscriptionPlan || u.subscription_plan,
     onboardingState: u.onboardingState || u.onboarding_state,
-    referralCode: u.referralCode || u.referral_code,
-    discountBalance: u.discountBalance || u.discount_balance,
 });
 
 const updateStoredUser = (updatedFields: Partial<User>): User | null => {

@@ -4,6 +4,8 @@ import { api } from '../../services/api';
 import { formatRelativeDate as formatDate } from '../../utils/date';
 import { INPUT_CLASS } from '../../utils/ui';
 import Modal from '../../components/ui/Modal';
+import { useConfirm } from '../../components/ui/useConfirm';
+import { useToast } from '../../contexts/ToastContext';
 import {
     ClockIcon,
     EyeIcon,
@@ -25,9 +27,13 @@ interface SystemNotification {
     message: string;
     createdAt: string;
     createdBy: string;
+    createdByName: string;
     type?: 'info' | 'warning' | 'urgent' | 'maintenance';
-    totalStores?: number;
-    readStores?: number;
+    totalStores: number;
+    readStores: number;
+    /** Devices reached. Null until known. */
+    pushSent?: number | null;
+    pushFailed?: number | null;
 }
 
 interface NotificationDetail {
@@ -36,7 +42,8 @@ interface NotificationDetail {
         storeId: string;
         storeName: string;
         isRead: boolean;
-        readAt?: string;
+        readAt?: string | null;
+        readers: string[];
         sentAt: string;
     }[];
 }
@@ -48,7 +55,12 @@ interface NotificationFilters {
 }
 
 const SuperAdminNotifications: React.FC = () => {
+    const { showToast } = useToast();
+    const { confirm } = useConfirm();
     const [notifications, setNotifications] = useState<SystemNotification[]>([]);
+    // Null until the server says. Unknown must not read as "0 stores".
+    const [activeStores, setActiveStores] = useState<number | null>(null);
+    const reach = activeStores === null ? 'every active store' : `${activeStores} ${activeStores === 1 ? 'store' : 'stores'}`;
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
@@ -78,10 +90,12 @@ const SuperAdminNotifications: React.FC = () => {
     const loadNotifications = async () => {
         setLoading(true);
         try {
-            const resp = await api.get<{ notifications: SystemNotification[] }>("/superadmin/notifications");
+            const resp = await api.get<{ notifications: SystemNotification[]; activeStores: number }>("/superadmin/notifications");
             setNotifications(resp.notifications || []);
+            setActiveStores(resp.activeStores ?? null);
         } catch (e: any) {
             console.error('Failed to load notifications:', e);
+            showToast('Could not load broadcasts', 'error');
         } finally {
             setLoading(false);
         }
@@ -91,35 +105,29 @@ const SuperAdminNotifications: React.FC = () => {
         e.preventDefault();
         if (!title.trim() || !message.trim()) return;
 
+        const ok = await confirm({
+            title: `Send to ${reach}?`,
+            message: `"${title.trim()}" goes to everyone in every active store, and to their phones. It cannot be taken back.`,
+            confirmLabel: 'Send broadcast',
+        });
+        if (!ok) return;
+
         setSending(true);
         try {
-            await api.post('/superadmin/notifications', {
+            const resp = await api.post<{ notification: SystemNotification }>('/superadmin/notifications', {
                 title,
                 message,
                 type: notificationType
-            });
+            }, { skipQueue: true }); // now or not at all: never sent hours later from the offline queue
             setTitle('');
             setMessage('');
             setNotificationType('info');
-
-            // Show success message
-            const event = new CustomEvent('notify', {
-                detail: {
-                    type: 'success',
-                    message: 'Broadcast sent successfully!'
-                }
-            });
-            window.dispatchEvent(event);
+            const n = resp.notification.totalStores;
+            showToast(n == null ? 'Broadcast sent' : `Broadcast sent to ${n} ${n === 1 ? 'store' : 'stores'}`, 'success');
 
             loadNotifications();
         } catch (error: any) {
-            const event = new CustomEvent('notify', {
-                detail: {
-                    type: 'error',
-                    message: error.message || 'Failed to send broadcast'
-                }
-            });
-            window.dispatchEvent(event);
+            showToast(error.message || 'Failed to send broadcast', 'error');
         } finally {
             setSending(false);
         }
@@ -132,13 +140,7 @@ const SuperAdminNotifications: React.FC = () => {
             setSelectedNotif(resp);
             setIsModalOpen(true);
         } catch (e) {
-            const event = new CustomEvent('notify', {
-                detail: {
-                    type: 'error',
-                    message: 'Failed to fetch delivery details'
-                }
-            });
-            window.dispatchEvent(event);
+            showToast('Could not load the delivery report', 'error');
         } finally {
             setModalLoading(false);
         }
@@ -150,7 +152,7 @@ const SuperAdminNotifications: React.FC = () => {
             const matchesSearch = !filters.search ||
                 notification.title.toLowerCase().includes(filters.search.toLowerCase()) ||
                 notification.message.toLowerCase().includes(filters.search.toLowerCase()) ||
-                notification.createdBy.toLowerCase().includes(filters.search.toLowerCase());
+                (notification.createdByName || '').toLowerCase().includes(filters.search.toLowerCase());
 
             const matchesType = filters.type === 'all' || notification.type === filters.type;
 
@@ -275,9 +277,9 @@ const SuperAdminNotifications: React.FC = () => {
                                 <UsersIcon className="w-6 h-6" />
                             </span>
                         </div>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Stores reached</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{notifications[0]?.totalStores || 0}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">Active receiving stores</p>
+                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Active stores</p>
+                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{activeStores ?? '—'}</p>
+                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">Will get the next broadcast</p>
                     </div>
                 </div>
 
@@ -357,7 +359,7 @@ const SuperAdminNotifications: React.FC = () => {
                                 <div className="inline-flex items-center gap-2 px-4 py-2 bg-sp-green-soft rounded-full">
                                     <UsersIcon className="w-4 h-4 text-sp-green-dark" />
                                     <span className="text-xs font-bold text-sp-green-dark">
-                                        Reaching {notifications[0]?.totalStores || 0} stores
+                                        Reaching {reach}
                                     </span>
                                 </div>
                             </div>
@@ -472,7 +474,7 @@ const SuperAdminNotifications: React.FC = () => {
                                                                 <div className="flex flex-wrap items-center gap-3 mt-1.5">
                                                                     <span className="flex items-center gap-1.5 px-2 py-0.5 bg-surface-variant rounded-full text-xs font-bold text-brand-text-muted">
                                                                         <UserCircleIcon className="w-3 h-3" />
-                                                                        {notification.createdBy}
+                                                                        {notification.createdByName}
                                                                     </span>
                                                                     <span className="text-xs text-brand-text-muted flex items-center gap-1">
                                                                         <ClockIcon className="w-3 h-3" />
@@ -491,7 +493,7 @@ const SuperAdminNotifications: React.FC = () => {
                                                     </div>
 
                                                     <div className="px-4 py-3 bg-surface-variant rounded-xl mb-5">
-                                                        <p className="text-sm text-brand-text leading-relaxed">
+                                                        <p className="text-sm text-brand-text leading-relaxed whitespace-pre-wrap break-words">
                                                             {notification.message}
                                                         </p>
                                                     </div>
@@ -504,8 +506,14 @@ const SuperAdminNotifications: React.FC = () => {
                                                             <div>
                                                                 <p className="text-xs font-bold text-brand-text-muted uppercase tracking-wide leading-none mb-1">Read</p>
                                                                 <p className="text-sm font-bold text-success leading-none tnum">
-                                                                    {notification.readStores || 0} / {notification.totalStores}
+                                                                    {notification.readStores} / {notification.totalStores}
                                                                 </p>
+                                                                {notification.pushSent != null && (
+                                                                    <p className="text-xs text-brand-text-muted mt-1.5 tnum">
+                                                                        Phones reached: {notification.pushSent}
+                                                                        {!!notification.pushFailed && ` (${notification.pushFailed} failed)`}
+                                                                    </p>
+                                                                )}
                                                             </div>
                                                         </div>
 
@@ -629,7 +637,11 @@ const SuperAdminNotifications: React.FC = () => {
                                                                 {status.isRead ? (
                                                                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-success-muted text-success rounded-full">
                                                                         <CheckCircleIcon className="w-3.5 h-3.5" />
-                                                                        <span className="text-xs font-bold">Read</span>
+                                                                        <span className="text-xs font-bold">
+                                                                            {status.readers.length > 0
+                                                                                ? `Read by ${status.readers[0]}${status.readers.length > 1 ? ` +${status.readers.length - 1}` : ''}`
+                                                                                : 'Read'}
+                                                                        </span>
                                                                     </div>
                                                                 ) : (
                                                                     <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-sp-amber-soft text-sp-amber rounded-full">

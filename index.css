@@ -177,6 +177,24 @@ h4, h5, h6 { font-weight: 700; }
   user-select: none;
 }
 
+/* The "outlined" class name draws with the same Rounded font (the only one
+   loaded). It used to be styled only inside .sp-assistant, so anywhere else the
+   icon's name showed as a word: "error", "warning". :where() keeps it at zero
+   specificity, so text-* sizes and the scoped rule still win. */
+:where(.material-symbols-outlined) {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  display: inline-block;
+  user-select: none;
+}
+
 /* Images and SVGs behave nicely by default */
 img,
 svg {

@@ -31,6 +31,10 @@
   align-self: flex-start;
 }
 
+/* The wordmark is navy ink, which vanishes on charcoal. Inverting lightness and
+   turning the hue back leaves it pale blue while the orange stays orange. */
+.dark .sp-brand__logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
+
 .sp-brand__label {
   font-size: var(--fs-xs);
   font-weight: 500;

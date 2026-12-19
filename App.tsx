@@ -190,6 +190,9 @@ export default function App() {
                                 {/* Customer quotations & invoices */}
                                 <Route path="/quotes" element={<Dashboard />} />
                                 <Route path="/config" element={<Dashboard />} />
+                                {/* ZRA Smart Invoice: self-service setup wizard + filing status */}
+                                <Route path="/zra" element={<Dashboard />} />
+                                <Route path="/zra/products" element={<Dashboard />} />
 
                                 {/* Standalone Inventory Manager app (own shell: Dashboard / Inventory / Stock Takes / Alerts / Closing Report) */}
                                 <Route path="/inv" element={<Dashboard />} />

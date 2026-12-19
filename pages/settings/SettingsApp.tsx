@@ -13,6 +13,7 @@ import { hasModule, MODULES } from '../../utils/entitlements';
 import { announceLogoUpdate } from '../../utils/pdfDocument';
 import { sanitizeSmsDisplayName, smsSegments, SMS_DISPLAY_NAME_MAX, SMS_SENDER_ID_MAX } from '../../utils/smsSegments';
 import '../assistant/assistant.css';
+import './settings.css';
 
 // Reused feature sections (logic unchanged)
 import ReceiptSetupWizard, { SAMPLE_SALE } from '../../components/receipts/ReceiptSetupWizard';
@@ -59,7 +60,7 @@ const BANK_FIELD_PLACEHOLDER: Partial<Record<keyof BankAccount, string>> = {
   branchSortCode: 'e.g. 010056',
 };
 
-const inputCls = 'w-full h-11 px-3.5 rounded-xl m3-bg-surface-lowest border m3-border-outline-variant outline-none focus:m3-border-primary text-sm m3-text-on-surface m3-placeholder transition';
+const inputCls = 'w-full h-11 px-3.5 rounded-xl sp-field border outline-none text-sm m3-text-on-surface m3-placeholder transition';
 
 // Apple-style coloured icon tiles per category.
 const tileTone: Record<Category, string> = {
@@ -270,7 +271,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
           />
 
           {/* Store banner row */}
-          <div className="px-4 mb-4">
+          <div className="px-4 mt-4 mb-4">
             <button onClick={() => openCategory('store')} className="w-full flex items-center gap-3 p-3 rounded-2xl m3-bg-surface-lowest shadow-sm active:scale-[0.99] transition">
               <span className="w-14 h-14 rounded-full m3-bg-primary-fixed m3-text-primary flex items-center justify-center shrink-0"><span className="material-symbols-outlined" style={{ fontSize: 28 }}>storefront</span></span>
               <span className="min-w-0 flex-1 text-left"><span className="block text-base font-bold m3-text-on-surface truncate">{currentSettings.name || 'Your store'}</span><span className="block text-sm m3-text-on-surface-variant">Store profile & configuration</span></span>
@@ -323,7 +324,8 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                 {/* Heads every quotation, invoice, receipt and delivery note. */}
                 <Field label="Company logo">
                   <div className="flex items-center gap-3">
-                    <span className="w-16 h-16 rounded-xl m3-bg-surface-high border m3-border-outline-variant flex items-center justify-center overflow-hidden shrink-0">
+                    {/* White plate under a real logo: most are dark ink on transparent. */}
+                    <span className={`w-16 h-16 rounded-xl border m3-border-outline-variant flex items-center justify-center overflow-hidden shrink-0 ${logoUrl ? 'bg-white' : 'm3-bg-surface-high'}`}>
                       {logoUrl ? (
                         <img src={buildAssetUrl(logoUrl)} alt="Company logo" className="w-full h-full object-contain" />
                       ) : (
@@ -500,16 +502,15 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                 ) : (
                   <Card>
                     <div className="text-center py-6 px-4">
-                      <div className="mx-auto w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'var(--m3-secondary-container, #ffe0c2)' }}>
-                        <span className="material-symbols-rounded" style={{ color: 'var(--m3-on-secondary-container, #b35300)' }}>lock</span>
+                      <div className="mx-auto w-12 h-12 rounded-xl m3-bg-secondary-fixed m3-text-secondary flex items-center justify-center">
+                        <span className="material-symbols-rounded">lock</span>
                       </div>
                       <h4 className="mt-3 text-base font-extrabold m3-text-on-surface">Accept Mobile Money</h4>
                       <p className="mt-1 text-sm m3-text-on-surface-variant max-w-sm mx-auto">
                         Unlock this add-on to connect your own Lenco account and take MTN / Airtel Money payments at checkout. Payments settle directly to your account.
                       </p>
                       <button type="button" onClick={unlockGateway}
-                        className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl text-white transition-all active:scale-95"
-                        style={{ background: 'var(--m3-primary, #FF7F27)' }}>
+                        className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl m3-bg-primary m3-text-on-primary transition-all active:scale-95">
                         <span className="material-symbols-rounded text-lg">auto_awesome</span>
                         Unlock add-on
                       </button>
@@ -625,7 +626,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                         const h = Number(e.target.value);
                         setCurrentSettings((prev) => ({ ...prev, dayStartHour: h }));
                       }}
-                      className="w-full rounded-xl m3-bg-surface-high px-3.5 py-3 text-sm font-semibold m3-text-on-surface"
+                      className={inputCls}
                     >
                       {Array.from({ length: 12 }, (_, h) => (
                         <option key={h} value={h}>
@@ -665,9 +666,9 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                   <Field label="Receipt footer message"><textarea className={`${inputCls} h-auto py-3`} rows={2} name="receiptMessage" value={currentSettings.receiptMessage || ''} onChange={handleChange} placeholder="Thank you for shopping with us!" /></Field>
                   <label className="flex items-center justify-between py-1 cursor-pointer">
                     <span className="text-sm font-semibold m3-text-on-surface">Enable store credit</span>
-                    <span className={`relative w-12 h-7 rounded-full transition-colors ${currentSettings.enableStoreCredit ? 'm3-bg-primary' : 'm3-bg-surface-high'}`}>
+                    <span className={`relative w-12 h-7 rounded-full transition-colors ${currentSettings.enableStoreCredit ? 'm3-bg-primary' : 'sp-track-off'}`}>
                       <input type="checkbox" name="enableStoreCredit" checked={!!currentSettings.enableStoreCredit} onChange={handleChange} className="sr-only" />
-                      <span className="absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all" style={{ left: currentSettings.enableStoreCredit ? 24 : 4 }} />
+                      <span className="absolute top-1 w-5 h-5 rounded-full sp-knob shadow transition-all" style={{ left: currentSettings.enableStoreCredit ? 24 : 4 }} />
                     </span>
                   </label>
                 </Card>
@@ -786,9 +787,9 @@ const AppToggle: React.FC<{
         aria-label={title}
         disabled={locked}
         onClick={() => (locked ? onUnlock?.() : onToggle(!on))}
-        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors ${on && !locked ? 'm3-bg-primary' : 'm3-bg-surface-high'} ${locked ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors ${on && !locked ? 'm3-bg-primary' : 'sp-track-off'} ${locked ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
-        <span className="block w-6 h-6 bg-white rounded-full shadow transition-transform" style={{ transform: on && !locked ? 'translateX(20px)' : 'translateX(0)' }} />
+        <span className="block w-6 h-6 sp-knob rounded-full shadow transition-transform" style={{ transform: on && !locked ? 'translateX(20px)' : 'translateX(0)' }} />
       </button>
     </div>
     <ul className="space-y-1.5 pl-1">

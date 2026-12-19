@@ -150,8 +150,8 @@ const ConfigureStep: React.FC<{ onNext: () => void; onBack: () => void }> = ({ o
             {/* Enable */}
             <div className="flex items-center justify-between p-4 m3-bg-surface-lowest rounded-xl border m3-border-outline-variant shadow-sm">
                 <div><p className="text-sm font-semibold m3-text-on-surface">Enable external scanner</p><p className="text-xs m3-text-on-surface-variant mt-0.5">Listen for USB/Bluetooth input on the till</p></div>
-                <button onClick={() => setConfig(c => ({ ...c, enabled: !c.enabled }))} role="switch" aria-checked={config.enabled} className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${config.enabled ? 'm3-bg-primary' : 'm3-bg-surface-high'}`}>
-                    <span className="absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all" style={{ left: config.enabled ? 24 : 4 }} />
+                <button onClick={() => setConfig(c => ({ ...c, enabled: !c.enabled }))} role="switch" aria-checked={config.enabled} className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${config.enabled ? 'm3-bg-primary' : 'sp-track-off'}`}>
+                    <span className="absolute top-1 w-5 h-5 rounded-full sp-knob shadow transition-all" style={{ left: config.enabled ? 24 : 4 }} />
                 </button>
             </div>
             {/* Min length */}

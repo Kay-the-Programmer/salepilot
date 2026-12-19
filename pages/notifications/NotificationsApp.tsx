@@ -8,6 +8,7 @@ import StandaloneShell from '../../components/standalone/StandaloneShell';
 
 const iconFor = (type?: string): { icon: string; tone: string } => {
   const t = (type || '').toLowerCase();
+  if (/^system_/.test(t)) return { icon: 'campaign', tone: 'm3-bg-primary-fixed m3-text-primary' };
   if (/warn|alert|stock|low/.test(t)) return { icon: 'warning', tone: 'm3-bg-error-container m3-text-error' };
   if (/success|paid|complete|approv/.test(t)) return { icon: 'check_circle', tone: 'm3-bg-primary-fixed m3-text-primary' };
   if (/order|sale|purchase|delivery|ship/.test(t)) return { icon: 'shopping_bag', tone: 'm3-bg-secondary-fixed m3-text-secondary' };
@@ -90,7 +91,8 @@ const NotificationsApp: React.FC = () => {
                       <h3 className={`text-sm truncate ${unread ? 'font-bold m3-text-on-surface' : 'font-semibold m3-text-on-surface-variant'}`}>{n.title}</h3>
                       <span className="text-xs m3-text-on-surface-variant shrink-0">{formatTimeAgo(n.createdAt)}</span>
                     </div>
-                    <p className="text-sm m3-text-on-surface-variant mt-0.5 line-clamp-2">{n.message}</p>
+                    {/* A message from SalePilot has nowhere else to be read in full. */}
+                    <p className={`text-sm m3-text-on-surface-variant mt-0.5 ${/^system_/.test(n.type || '') ? 'whitespace-pre-wrap break-words' : 'line-clamp-2'}`}>{n.message}</p>
                     {n.senderName && <p className="text-xs m3-text-outline mt-1">{n.senderName}</p>}
                   </div>
                   {unread && <span className="w-2.5 h-2.5 rounded-full m3-bg-primary shrink-0 mt-1.5" />}

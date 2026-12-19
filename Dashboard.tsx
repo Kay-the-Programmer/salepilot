@@ -26,6 +26,7 @@ const AccountingApp = lazy(() => import('@/pages/accounting/AccountingApp'));
 const ExpensesApp = lazy(() => import('@/components/expenses-app/ExpensesApp'));
 const SalesDocsApp = lazy(() => import('@/components/sales-docs/SalesDocsApp'));
 const SettingsApp = lazy(() => import('@/pages/settings/SettingsApp'));
+const ZraApp = lazy(() => import('@/components/zra-app/ZraApp'));
 const SalesPage = lazy(() => import('@/pages/SalesPage'));
 const StockTakePage = lazy(() => import('@/pages/StockTakePage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -48,7 +49,6 @@ import {
 } from './components/icons';
 import RouteSkeleton, { AuthSkeleton, ContentSkeleton, layoutForPath } from './components/ui/Skeleton';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
-import PriorityNotificationModal from './components/PriorityNotificationModal';
 import { OnboardingProvider } from './contexts/OnboardingContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { logEvent } from './src/utils/analytics';
@@ -95,6 +95,7 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
     quotes: 'sales-docs',
     po: 'purchase-orders',
     config: 'settings',
+    zra: 'settings',
     superadmin: 'superadmin',
 };
 
@@ -1316,10 +1317,9 @@ export default function Dashboard() {
 
 
     // ── Shared account overlays ──
-    // Email-verification banner + OTP modal + priority platform broadcasts.
-    // Mounted by the standalone page branches below (the ones that replaced the
-    // legacy sidebar shell, which used to own these). PriorityNotificationModal
-    // needs NotificationProvider, so this fragment must render inside one.
+    // Email-verification banner + OTP modal, mounted by the page branches below
+    // that replaced the legacy sidebar shell. Platform broadcasts are not here:
+    // NotificationProvider shows those itself, so no app can forget to.
     const accountOverlays = (
         <>
             {currentUser && !currentUser.isVerified && currentUser.role !== 'customer' && (
@@ -1373,7 +1373,6 @@ export default function Dashboard() {
                     showToast('Email verified successfully!', 'success');
                 }}
             />
-            <PriorityNotificationModal />
         </>
     );
 
@@ -1480,6 +1479,28 @@ export default function Dashboard() {
                 <NotificationProvider user={currentUser}>
                     <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <SettingsApp settings={storeSettings!} user={currentUser} onSave={handleSaveSettings} onSettingsSaved={setStoreSettings} />
+                    </Suspense>
+                </NotificationProvider>
+            </OnboardingProvider>
+        );
+    }
+
+    // ── ZRA Smart Invoice (/zra, /zra/products) — the owner's, like Settings ──
+    const zraParts = location.pathname.split('/');
+    if (zraParts[1] === 'zra' && currentUser) {
+        const allowed = currentUser.role === 'superadmin' ? PERMISSIONS['admin'] : PERMISSIONS[currentUser.role];
+        if (!allowed.includes('settings')) return <Navigate to="/" replace />;
+        return (
+            <OnboardingProvider user={currentUser}>
+                <NotificationProvider user={currentUser}>
+                    <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
+                        <ZraApp
+                            section={zraParts[2] === 'products' ? 'products' : 'overview'}
+                            user={currentUser}
+                            onNavigate={(s) => navigate(s === 'products' ? '/zra/products' : '/zra')}
+                            onExit={() => navigate('/')}
+                            onLogout={handleLogout}
+                        />
                     </Suspense>
                 </NotificationProvider>
             </OnboardingProvider>

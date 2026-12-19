@@ -299,10 +299,14 @@ honest shapes are to hold the print until the filing lands (slow, and impossible
 down) or to print a receipt the customer can re-fetch with the number on it. That decision needs
 making before the layout work.
 
-**2. The setup screen.** `GET /api/zra/setup` returns everything it needs in one call — the portal
-steps, the masked serial, the rates per bucket, the unclassified-product count, the queue health
-and the rejected filings each with its reason in words. Also needs a per-product field for the
-UNSPSC code and taxation type.
+**2. The setup screen — BUILT (2026-12-18).** `/zra` in the web app (Owner menu → ZRA Smart
+Invoice), `components/zra-app/`. A six-step wizard (register → install VSDC → TPIN/branch/serial →
+connect → product codes → go live) that resumes per shop, then a status screen (on/off switch,
+filed/waiting/refused, retry, rates). Connect posts the init request to the VSDC **from the
+browser** on the till PC; if the VSDC sends no CORS headers it falls back to a one-line PowerShell
+command and a paste box. Product codes are set many at a time via `GET /api/zra/products` and
+`POST /api/zra/products/classify`. Still open: the Windows till could run the init itself, which
+would remove the PowerShell fallback entirely.
 
 **3. Before going live:** run against ZRA's **sandbox** portal (sandboxportal.zra.org.zm) and pass
 their user acceptance testing. The five spec contradictions in the table above are the specific

@@ -271,7 +271,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                             // The preview already shows the name wrapping, but
                             // "why is my shop on three lines" is exactly where a
                             // first-time user needs the answer, not the symptom.
-                            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                            <p className="rounded-lg bg-amber-50 dark:bg-amber-400/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
                                 That name is longer than the paper. It still prints, but it will run onto
                                 more than one line — about {nameBudget} letters fit across the top.
                             </p>
@@ -356,7 +356,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                 return (
                     <div className="space-y-3">
                         {unsupported ? (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                            <div className="rounded-lg border border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-200">
                                 {unsupported === 'ios' ? (
                                     <>
                                         <p className="font-bold">iPhone and iPad cannot connect to a receipt printer</p>
@@ -381,7 +381,7 @@ const ReceiptSetupWizard: React.FC<ReceiptSetupWizardProps> = ({
                                 )}
                             </div>
                         ) : usbBlocked ? (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 space-y-2">
+                            <div className="rounded-lg border border-amber-200 dark:border-amber-400/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-sm text-amber-800 dark:text-amber-200 space-y-2">
                                 <p className="font-bold">This printer needs the desktop app</p>
                                 <p>
                                     Windows reserves receipt printers for itself, so no web browser can

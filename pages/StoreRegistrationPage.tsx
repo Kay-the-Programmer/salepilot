@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { checkReferralCode, rememberReferralCode, rememberedReferralCode } from '../services/referrals';
 import { registerStoreAndRefreshUser, checkStoreNameAvailability } from '../services/storesService';
 import { login, register, verifyRegistration } from '../services/authService';
 import { User } from '../types';
@@ -78,6 +79,7 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
     const [referralCode, setReferralCode] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showReferral, setShowReferral] = useState(false);
+    const [referralStatus, setReferralStatus] = useState<'valid' | 'invalid' | null>(null);
     const [isPendingOtp, setIsPendingOtp] = useState(false);
     const [emailOtp, setEmailOtp] = useState('');
 
@@ -93,9 +95,30 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
-        const ref = params.get('ref') || params.get('referral');
-        if (ref) setReferralCode(ref.toUpperCase());
+        // Remembered for the tab, because Google sign-in leaves this page and
+        // comes back without the invite link's query string.
+        const ref = params.get('ref') || params.get('referral') || rememberedReferralCode();
+        if (!ref) return;
+        const code = ref.trim().toUpperCase();
+        rememberReferralCode(code);
+        setReferralCode(code);
+        setShowReferral(true);
     }, []);
+
+    // A mistyped code must not stop anyone signing up, but it should not be
+    // silently thrown away either.
+    useEffect(() => {
+        const code = referralCode.trim();
+        setReferralStatus(null);
+        if (code.length < 6) return;
+        let current = true;
+        const timer = setTimeout(() => {
+            checkReferralCode(code)
+                .then(valid => { if (current) setReferralStatus(valid ? 'valid' : 'invalid'); })
+                .catch(() => { /* offline or an older server: say nothing */ });
+        }, 400);
+        return () => { current = false; clearTimeout(timer); };
+    }, [referralCode]);
 
     const trimmedName = useMemo(() => name.replace(/\s+/g, ' ').trim(), [name]);
 
@@ -186,7 +209,8 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
         setIsLoading(true);
         setError(null);
         try {
-            const { store, user } = await registerStoreAndRefreshUser(trimmedName, selectedTypes, phone, address);
+            const { store, user } = await registerStoreAndRefreshUser(trimmedName, selectedTypes, phone, address, referralCode.trim() || undefined);
+            rememberReferralCode(null);
             showToast(`Store "${store.name}" created successfully! 🎉`, 'success');
             onCompleted(user);
         } catch (err: any) {
@@ -222,6 +246,29 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
         }
         if (currentStep > 0) setCurrentStep(s => s - 1);
     };
+
+    const referralField = !showReferral ? (
+        <button type="button" className="text-xs text-primary hover:underline" onClick={() => setShowReferral(true)}>
+            Have a referral code?
+        </button>
+    ) : (
+        <div>
+            <label htmlFor="referral-code" className="block text-sm font-medium text-brand-text mb-1.5">
+                Referral Code <span className="text-brand-text-muted font-normal">(optional)</span>
+            </label>
+            <input
+                id="referral-code"
+                type="text"
+                autoComplete="off"
+                className="w-full px-3 py-2.5 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent"
+                placeholder="Enter referral code"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+            />
+            {referralStatus === 'valid' && <p className="mt-1 text-xs text-success">Code applied.</p>}
+            {referralStatus === 'invalid' && <p className="mt-1 text-xs text-warning">We don't know this code. Check it, or carry on without one.</p>}
+        </div>
+    );
 
     const progress = ((currentStep + 1) / steps.length) * 100;
 
@@ -345,24 +392,7 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                 </div>
                             </div>
 
-                            {!showReferral ? (
-                                <button type="button" className="text-xs text-primary hover:underline" onClick={() => setShowReferral(true)}>
-                                    Have a referral code?
-                                </button>
-                            ) : (
-                            <div>
-                                <label className="block text-sm font-medium text-brand-text mb-1.5">
-                                    Referral Code <span className="text-brand-text-muted font-normal">(optional)</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    className="w-full px-3 py-2.5 border border-brand-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent"
-                                    placeholder="Enter referral code"
-                                    value={referralCode}
-                                    onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                                />
-                            </div>
-                            )}
+                            {referralField}
                         </div>
                     )}
 
@@ -443,6 +473,9 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                 </div>
                                 {phoneError && <p className="mt-1 text-xs text-danger">{phoneError}</p>}
                             </div>
+
+                            {/* Google sign-ups skip the account step, so ask here. */}
+                            {!requireAccount && referralField}
                         </div>
                     )}
 

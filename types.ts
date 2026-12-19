@@ -112,8 +112,6 @@ export interface User {
     subscriptionStatus?: 'trial' | 'active' | 'past_due' | 'canceled';
     subscriptionEndsAt?: string;
     subscriptionPlan?: string;
-    referralCode?: string;
-    discountBalance?: number;
     /**
      * Does this person OWN the shop they are in, rather than merely holding
      * `admin` in it? Derived server-side from `stores.owner_id` on every
@@ -734,6 +732,8 @@ export interface Announcement {
     createdAt: string;
     senderName?: string;
     type?: string;
+    /** Super Admin broadcasts only: info | warning | urgent | maintenance. */
+    priority?: string;
     isRead?: boolean;
     link?: string;
 }

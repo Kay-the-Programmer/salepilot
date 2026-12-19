@@ -27,6 +27,8 @@ export interface SubscriptionHistoryItem {
     id: string;
     planName: string;
     amount: number;
+    /** Referral credit that came off this payment. */
+    discountApplied?: number;
     currency: string;
     status: 'active' | 'expired' | 'cancelled' | 'payment_failed' | 'pending' | 'succeeded';
     startDate: string;

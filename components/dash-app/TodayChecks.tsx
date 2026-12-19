@@ -10,6 +10,13 @@ import { getAgentMonitor, SEVERITY_STYLE, type Finding } from '../../services/ag
 const ruleLabel = (rule: string): string =>
     rule.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
+/** The shared severity classes are assistant-theme only; the dashboard wears the CRM palette. */
+const TONE: Record<Finding['severity'], string> = {
+    critical: 'var(--c-error)',
+    warning: 'var(--c-secondary)',
+    info: 'var(--c-on-surface-variant)',
+};
+
 const SHOWN = 6;
 
 export const TodayChecks: React.FC = () => {
@@ -44,7 +51,7 @@ export const TodayChecks: React.FC = () => {
                         const style = SEVERITY_STYLE[f.severity];
                         return (
                             <div key={f.key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                                <span className={`material-symbols-outlined ${style.className}`} style={{ fontSize: 20 }}>{style.icon}</span>
+                                <span className="material-symbols-outlined" role="img" aria-label={style.label} style={{ fontSize: 20, flexShrink: 0, color: TONE[f.severity] }}>{style.icon}</span>
                                 <div style={{ minWidth: 0 }}>
                                     <p style={{ margin: 0, fontSize: 'var(--fs-sm)', fontWeight: 500 }}>{f.title}</p>
                                     <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-xs)', opacity: 0.7 }}>{ruleLabel(f.rule)}</p>

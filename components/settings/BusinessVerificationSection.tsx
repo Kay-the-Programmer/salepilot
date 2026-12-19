@@ -82,7 +82,7 @@ const BusinessVerificationSection: React.FC<BusinessVerificationSectionProps> = 
                             <div className="flex items-center gap-2 px-4 py-2 m3-bg-primary-fixed m3-text-primary rounded-xl text-xs font-bold"><span className="material-symbols-outlined animate-spin" style={{ fontSize: 16 }}>progress_activity</span>Uploading…</div>
                         )}
                     </div>
-                    {error && <div className="mt-3 p-3 m3-bg-error-container rounded-xl"><span className="text-sm m3-text-error font-medium">{error}</span></div>}
+                    {error && <div className="mt-3 p-3 m3-bg-error-container rounded-xl"><span className="text-sm m3-text-on-error-container font-medium">{error}</span></div>}
                     <div className="mt-4 flex items-start gap-3 p-4 m3-bg-surface-container rounded-xl">
                         <span className="material-symbols-outlined m3-text-primary shrink-0" style={{ fontSize: 20 }}>info</span>
                         <p className="text-xs m3-text-on-surface-variant leading-relaxed">Documents should be clearly legible. Accepted formats: <strong className="m3-text-on-surface">PDF, PNG, JPG</strong>. Maximum size <strong className="m3-text-on-surface">5MB</strong>.</p>

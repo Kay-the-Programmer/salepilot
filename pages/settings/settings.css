@@ -1,0 +1,58 @@
+/* ============================================================
+   Settings — layered on the shared M3 theme (assistant.css).
+
+   Sections reused from elsewhere carry their own `.sp-assistant`
+   root, which re-declares every token, so dark overrides have to
+   name that nested root as well as the page.
+   ============================================================ */
+
+/* Dark elevation: the shared scheme makes `surface-lowest` the darkest
+   tone, which sinks cards below the page. Here cards sit above it. */
+html.dark .sp-assistant.sp-settings,
+html.dark .sp-settings .sp-assistant {
+  --m3-surface-low: #111418;
+  --m3-surface-lowest: #1c2024;
+  --m3-surface-container: #1c2024;
+  --m3-surface-high: #2d3236;
+  --m3-surface-highest: #3a3f44;
+}
+.sp-settings .sp-assistant { background-color: transparent; }
+
+/* Text fields: recessed into the card, with an edge that can be seen. */
+.sp-settings .sp-field {
+  background-color: var(--m3-surface-lowest);
+  border-color: var(--m3-outline-variant);
+}
+html.dark .sp-settings .sp-field { background-color: #12161a; border-color: #5c606c; }
+.sp-settings .sp-field:focus,
+html.dark .sp-settings .sp-field:focus { border-color: var(--m3-primary); }
+.sp-settings .sp-field:disabled { opacity: 0.6; }
+html.dark .sp-settings .sp-field:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #12161a inset; }
+html.dark .sp-settings input[type='checkbox'] { accent-color: var(--m3-primary); }
+
+/* Classes the settings cards use that the shared theme never defined. */
+.sp-settings .m3-card {
+  background-color: var(--m3-surface-lowest);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 1rem;
+  margin-top: 0.75rem;
+}
+.sp-settings .m3-border { border-color: var(--m3-outline-variant); }
+.sp-settings .m3-divide-outline-variant > * + * { border-color: var(--m3-outline-variant); }
+.sp-settings .m3-btn-filled,
+.sp-settings .m3-btn-text { border-radius: 0.75rem; font-weight: 600; }
+.sp-settings .m3-btn-filled { background-color: var(--m3-primary); color: var(--m3-on-primary); }
+.sp-settings .m3-btn-text { color: var(--m3-primary); }
+.sp-settings .m3-bg-error { background-color: var(--m3-error); }
+.sp-settings .m3-text-on-error { color: #ffffff; }
+html.dark .sp-settings .m3-text-on-error { color: #690005; }
+
+/* Tailwind cannot generate state variants of the hand-written m3-* classes,
+   so the ones this page asks for are spelled out. */
+@media (hover: hover) {
+  .sp-settings .hover\:m3-bg-surface-high:hover { background-color: var(--m3-surface-high); }
+  .sp-settings .hover\:m3-bg-error-container:hover { background-color: var(--m3-error-container); }
+  .sp-settings .hover\:m3-text-error:hover { color: var(--m3-on-error-container); }
+  .sp-settings .hover\:m3-border-primary:hover { border-color: var(--m3-primary); }
+}
+.sp-settings .active\:m3-bg-surface-high:active { background-color: var(--m3-surface-high); }

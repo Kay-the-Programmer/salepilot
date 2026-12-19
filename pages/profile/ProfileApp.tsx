@@ -118,7 +118,7 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
         {user.role === 'admin' && (
           <div className="mb-4">
             <p className="text-xs font-bold uppercase tracking-wide m3-text-on-surface-variant mb-2 px-1">Refer a shop</p>
-            <ReferralSection user={user} />
+            <ReferralSection />
           </div>
         )}
 

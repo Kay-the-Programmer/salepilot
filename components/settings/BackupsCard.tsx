@@ -186,9 +186,9 @@ const BackupsCard: React.FC<{ inputCls: string }> = ({ inputCls }) => {
             </div>
             <label className="flex items-center justify-between py-1 cursor-pointer">
               <span className="text-sm font-semibold m3-text-on-surface">Back up automatically</span>
-              <span className={`relative w-12 h-7 rounded-full transition-colors ${status.enabled ? 'm3-bg-primary' : 'm3-bg-surface-high'}`}>
+              <span className={`relative w-12 h-7 rounded-full transition-colors ${status.enabled ? 'm3-bg-primary' : 'sp-track-off'}`}>
                 <input type="checkbox" checked={status.enabled} onChange={toggle} disabled={!!busy} className="sr-only" />
-                <span className="absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all" style={{ left: status.enabled ? 24 : 4 }} />
+                <span className="absolute top-1 w-5 h-5 rounded-full sp-knob shadow transition-all" style={{ left: status.enabled ? 24 : 4 }} />
               </span>
             </label>
             <div className="flex flex-wrap gap-2">
@@ -259,8 +259,8 @@ const BackupsCard: React.FC<{ inputCls: string }> = ({ inputCls }) => {
       )}
 
       {pending && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" onClick={() => busy !== 'restore' && setPending(null)}>
-          <div className="w-full max-w-md rounded-2xl m3-bg-surface p-5 space-y-4" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" onClick={() => busy !== 'restore' && setPending(null)}>
+          <div className="w-full max-w-md rounded-2xl m3-bg-surface-lowest border m3-border-outline-variant shadow-xl p-5 space-y-4" onClick={e => e.stopPropagation()}>
             <p className="text-lg font-bold m3-text-on-surface">
               {pending.kind === 'undo' ? 'Undo this restore?' : 'Restore the whole shop?'}
             </p>

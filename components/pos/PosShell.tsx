@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { PlaceRail } from '../standalone/GlobalNav';
 import { User } from '../../types';
+import { BroadcastStrip } from '../PriorityNotificationModal';
 import PosIcon from '../sales/PosIcon';
 import AssistantLauncher from '../../pages/assistant/AssistantLauncher';
 import { recordAppUse } from '../standalone/appUsage';
@@ -77,6 +78,7 @@ export const PosShell: React.FC<PosShellProps> = ({
 
             {/* POS page content (SalesPage / Inventory / Dashboard / Discover) */}
             <main className="posshell__content">
+                <BroadcastStrip />
                 {children}
             </main>
 

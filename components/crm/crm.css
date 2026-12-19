@@ -1198,3 +1198,11 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
 .crm-wa-conn-result--bad { color: var(--c-error, #b3261e); }
 
 /* Room for the phone tab bar now lives in standalone/global-nav.css. */
+
+/* Template send, shown in place of the composer once the 24h window has shut. */
+.crm-wachat__tpl { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--c-outline-variant); }
+.crm-wachat__tpl .crm-wachat__window { margin: 0; }
+.crm-wachat__tplrow { display: flex; gap: 10px; align-items: flex-end; }
+.crm-wachat__tplname { flex: 1 1 auto; min-width: 0; }
+.crm-wachat__tpllang { flex: 0 0 110px; }
+.crm-wachat__tplactions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

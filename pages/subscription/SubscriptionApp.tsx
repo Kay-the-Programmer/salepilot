@@ -9,6 +9,7 @@ import type { BackendPlan, SubscriptionHistoryItem } from '../../types/subscript
 import { logEvent } from '../../src/utils/analytics';
 import '../assistant/assistant.css';
 import './subscription.css';
+import { getReferrals } from '../../services/referrals';
 import { formatMoneyByCode } from '../../utils/currency';
 import { errorText } from '../../services/apiErrorMessages';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
@@ -69,6 +70,14 @@ const SubscriptionApp: React.FC = () => {
   const [planToPay, setPlanToPay] = useState<BackendPlan | null>(null);
   const [currentReference, setCurrentReference] = useState<string | null>(null);
   const stopPollingRef = useRef(false);
+  /** Referral credit on this shop; the server takes it off the next payment. */
+  const [credit, setCredit] = useState(0);
+  const loadCredit = useCallback(() => {
+    getReferrals()
+      .then((r) => setCredit(r.storeId && r.storeId === getCurrentUser()?.currentStoreId ? r.balance : 0))
+      .catch(() => { /* the server still applies it; we just can't show it */ });
+  }, []);
+  useEffect(() => { loadCredit(); }, [loadCredit]);
   const historyRef = useRef<HTMLDivElement>(null);
 
   const [planAutoRenew, setPlanAutoRenew] = useState<boolean>(true);
@@ -162,9 +171,15 @@ const SubscriptionApp: React.FC = () => {
         logEvent('Subscription', 'Subscribe', planToPay?.name);
         setLoading(false);
         setIsPaymentModalOpen(false);
-        const u = getCurrentUser();
+        // The cached session still holds the plan and expiry from before this
+        // payment; showing those beside a live Pay button invites paying twice.
+        const cached = getCurrentUser();
+        const fresh = await verifySession().catch(() => null);
+        const u = cached && fresh ? { ...cached, ...fresh, token: (fresh as any).token || (cached as any).token } : cached;
+        if (u) { try { localStorage.setItem('salePilotUser', JSON.stringify(u)); } catch { /* private mode */ } }
         setUser(u);
         if (u?.currentStoreId) fetchHistory(u.currentStoreId);
+        loadCredit();
         setView('manage');
       } else if (data.pending) {
         if (retries < 20) setTimeout(() => pollVerification(reference, retries + 1), 3000);
@@ -177,7 +192,7 @@ const SubscriptionApp: React.FC = () => {
       if (retries < 20) setTimeout(() => pollVerification(reference, retries + 1), 3000);
       else { showToast('Failed to verify payment. If you were charged, please contact support.', 'error'); setLoading(false); setIsPaymentModalOpen(false); }
     }
-  }, [planToPay, showToast, fetchHistory]);
+  }, [planToPay, showToast, fetchHistory, loadCredit]);
 
   const handlePayment = useCallback(async (method: 'card' | 'mobile-money', phoneNumber?: string) => {
     // This takes money. `loading` only disables the button on the next render,
@@ -193,13 +208,18 @@ const SubscriptionApp: React.FC = () => {
       });
       const { reference, lencoResult } = response;
       // Use the backend-computed amount (authoritative for annual pricing + discounts).
-      const amount = (typeof response.amount === 'number' && response.amount > 0)
+      const amount = typeof response.amount === 'number'
         ? response.amount
         : planToPay.price;
       const currency = planToPay.currency || 'ZMW';
       setCurrentReference(reference);
       stopPollingRef.current = false;
 
+      // Referral credit paid for all of it: no gateway, just confirm.
+      if (response.status === 'completed') {
+        await pollVerification(reference);
+        return;
+      }
       if (method === 'mobile-money' && lencoResult?.status) {
         showToast('Payment prompt sent to your phone. Waiting for confirmation...', 'info');
         await pollVerification(reference);
@@ -361,6 +381,7 @@ const SubscriptionApp: React.FC = () => {
             onConfirm={({ method, phoneNumber }) => handlePayment(method, phoneNumber)}
             planName={`${planToPay?.name || ''}${planToPay && isAnnual ? ' — billed yearly' : ''}`}
             amount={planToPay ? planChargeAmount(planToPay) : 0}
+            credit={credit}
             currency={planToPay?.currency || 'ZMW'}
             loading={loading}
             onCancelTransaction={handleCancelTransaction}
@@ -470,7 +491,7 @@ const ManageView: React.FC<{
             <div>
               <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant">{planAutoRenew && isPaidActive ? 'Renews on' : 'Expires on'}</p>
               <p className="text-lg font-semibold m3-text-on-surface">{formatDate(user?.subscriptionEndsAt)}</p>
-              {lastMethod && <p className="text-xs m3-text-on-surface-variant mt-0.5 capitalize">Last paid by {lastMethod.replace(/[-_]/g, ' ')} via Lenco</p>}
+              {lastMethod && <p className="text-xs m3-text-on-surface-variant mt-0.5 capitalize">Last paid by {lastMethod.replace(/[-_]/g, ' ')}{lastMethod === 'referral-credit' ? '' : ' via Lenco'}</p>}
             </div>
             <div className="text-right">
               <p className="text-xs uppercase tracking-wide m3-text-on-surface-variant">Amount</p>
@@ -539,7 +560,7 @@ const ManageView: React.FC<{
                       <tr key={h.id} className="border-t m3-border-outline-variant hover:m3-bg-surface-low transition-colors">
                         <td className="px-5 py-3.5 m3-text-on-surface">{formatDate(h.createdAt || h.startDate)}</td>
                         <td className="px-5 py-3.5 m3-text-on-surface-variant">{h.planName}</td>
-                        <td className="px-5 py-3.5 font-semibold m3-text-on-surface">{money(h.amount, h.currency)}</td>
+                        <td className="px-5 py-3.5 font-semibold m3-text-on-surface">{money(h.amount, h.currency)}{!!h.discountApplied && <span className="block text-xs font-normal m3-text-on-surface-variant">{money(h.discountApplied, h.currency)} credit used</span>}</td>
                         <td className="px-5 py-3.5">
                           <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${ok ? 'm3-bg-primary-container m3-text-on-primary-container' : 'm3-bg-surface-high m3-text-on-surface-variant'}`}>{h.status}</span>
                         </td>

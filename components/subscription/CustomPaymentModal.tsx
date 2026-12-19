@@ -14,6 +14,8 @@ interface CustomPaymentModalProps {
     onConfirm: (data: { method: 'card' | 'mobile-money', phoneNumber?: string }) => void;
     planName: string;
     amount: number;
+    /** Referral credit the server will take off this payment. */
+    credit?: number;
     currency: string;
     loading: boolean;
     onCancelTransaction?: () => void;
@@ -39,6 +41,7 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
     onConfirm,
     planName,
     amount,
+    credit = 0,
     currency,
     loading,
     onCancelTransaction
@@ -46,9 +49,14 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
     const [method, setMethod] = useState<'card' | 'mobile-money'>('mobile-money');
     const [phoneNumber, setPhoneNumber] = useState('');
 
-    const price = formatMoneyByCode(amount, currency);
+    const applied = Math.min(credit, amount);
+    const due = amount - applied;
+    const price = formatMoneyByCode(due, currency);
+    /** Nothing to collect, so there is no phone or card to ask for. */
+    const covered = amount > 0 && due <= 0;
 
     const handleConfirm = () => {
+        if (covered) { onConfirm({ method: 'card' }); return; }
         onConfirm({ method, phoneNumber: method === 'mobile-money' ? phoneNumber : undefined });
     };
 
@@ -80,9 +88,14 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
                 <div>
                     <p className="text-sm text-brand-text-muted">{planName}</p>
                     <p className="text-3xl font-extrabold tracking-tight text-brand-text tnum">{price}</p>
+                    {applied > 0 && (
+                        <p className="mt-1 text-sm text-brand-text-muted">
+                            {formatMoneyByCode(amount, currency)} less <span className="font-semibold text-success">{formatMoneyByCode(applied, currency)} referral credit</span>
+                        </p>
+                    )}
                 </div>
 
-                <div className="space-y-2">
+                {!covered && <div className="space-y-2">
                     <span className="text-xs font-bold text-brand-text-muted">How are you paying?</span>
                     <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={() => setMethod('mobile-money')} className={choice(method === 'mobile-money')}>
@@ -94,9 +107,9 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
                             Card
                         </button>
                     </div>
-                </div>
+                </div>}
 
-                {method === 'mobile-money' && (
+                {!covered && method === 'mobile-money' && (
                     <div className="space-y-2">
                         <label htmlFor="pay-phone" className="text-xs font-bold text-brand-text-muted">Phone number</label>
                         <div className="flex items-center h-12 rounded-xl border border-brand-border bg-surface focus-within:border-primary transition-colors">
@@ -123,12 +136,12 @@ const CustomPaymentModal: React.FC<CustomPaymentModalProps> = ({
             <div className="px-6 py-5 border-t border-brand-border bg-surface-variant/40 space-y-2">
                 <Button
                     onClick={handleConfirm}
-                    disabled={loading || (method === 'mobile-money' && !phoneNumber)}
+                    disabled={loading || (!covered && method === 'mobile-money' && !phoneNumber)}
                     isLoading={loading}
                     loadingText="Waiting for approval…"
                     className="w-full h-12 text-base font-bold"
                 >
-                    {`Pay ${price}`}
+                    {covered ? 'Pay with my credit' : `Pay ${price}`}
                 </Button>
 
                 {loading && onCancelTransaction && (

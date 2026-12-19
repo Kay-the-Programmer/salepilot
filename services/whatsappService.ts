@@ -79,7 +79,9 @@ export const whatsappService = {
         api.get<WhatsAppMessage[]>(`/whatsapp/conversations/${conversationId}/messages`),
 
     /** Reply inside an existing conversation (used by the inbox chat window). */
-    reply: (payload: { conversationId: string; content: string }) =>
+    /** Either free text, or an approved template (the only send WhatsApp
+     *  delivers once 24h have passed since the customer last wrote). */
+    reply: (payload: { conversationId: string; content?: string; template?: { name: string; language: string; params: string[] } }) =>
         api.post<WhatsAppSendResponse>('/whatsapp/send', payload, { skipQueue: true }),
 
     /** Recent WhatsApp messages for one customer (profile timeline). */

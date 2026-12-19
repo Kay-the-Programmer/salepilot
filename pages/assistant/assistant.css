@@ -74,17 +74,19 @@ html.dark .sp-assistant {
   --m3-on-primary: #001944;
   --m3-primary-container: #1a428a;
   --m3-on-primary-container: #d9e2ff;
-  --m3-primary-fixed: #d9e2ff;
+  /* The "fixed" tints sit under m3-text-primary/secondary/tertiary, which are
+     pale in dark mode, so the tints have to go deep or the text vanishes. */
+  --m3-primary-fixed: #1f3766;
   --m3-primary-fixed-dim: #b0c6ff;
 
   --m3-secondary: #ffb68e;
   --m3-on-secondary: #4a2400;
-  --m3-secondary-fixed: #ffdbc9;
+  --m3-secondary-fixed: #4a2a14;
   --m3-secondary-container: #ff7f27;
 
   --m3-tertiary: #b7c6ee;
   --m3-on-tertiary: #091b3a;
-  --m3-tertiary-fixed: #d8e2ff;
+  --m3-tertiary-fixed: #2c3856;
 
   --m3-error: #ffb4ab;
   --m3-error-container: #93000a;
@@ -157,6 +159,13 @@ html.dark .sp-assistant {
 .sp-assistant .m3-border-outline-variant { border-color: var(--m3-outline-variant); }
 .sp-assistant .m3-border-secondary { border-color: var(--m3-secondary); }
 .sp-assistant .m3-border-primary { border-color: var(--m3-primary); }
+
+/* Switches. The knob takes the on-primary ink when on: white disappears on
+   dark mode's light-blue track. */
+.sp-assistant .sp-track-off { background-color: var(--m3-surface-high); }
+html.dark .sp-assistant .sp-track-off { background-color: #50555d; }
+.sp-assistant .sp-knob { background-color: #ffffff; }
+.sp-assistant .m3-bg-primary > .sp-knob { background-color: var(--m3-on-primary); }
 
 .sp-assistant .m3-placeholder::placeholder { color: var(--m3-outline); }
 

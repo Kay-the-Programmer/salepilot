@@ -22,7 +22,13 @@ interface ConnectForm {
     is_enabled: boolean;
 }
 
-const genToken = () => `sb_${Math.random().toString(36).slice(2, 11)}`;
+// The verify token gates who may register this store's webhook, so it must
+// not be guessable: crypto randomness, 128 bits.
+const genToken = () => {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return `sb_${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
+};
 
 const CALLBACK_URL = `${API_BASE_URL}/whatsapp/webhook`;
 
