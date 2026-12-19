@@ -77,7 +77,7 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-medium text-slate-900 dark:text-white break-words leading-snug">{item.name}</p>
                                     <div className="flex items-center gap-2 mt-1 text-xs text-slate-400 dark:text-slate-500">
-                                        <span className="tabular-nums">{item.quantity} × {formatCurrency(item.price, storeSettings)}</span>
+                                        <span className="tabular-nums">{item.soldAs ? `${item.soldAs} = ${item.quantity} units` : `${item.quantity} × ${formatCurrency(item.price, storeSettings)}`}</span>
                                         {item.returnedQuantity !== undefined && item.returnedQuantity > 0 && (
                                             <span className="text-amber-600 dark:text-amber-400 font-medium">
                                                 {item.returnedQuantity} returned
@@ -141,7 +141,7 @@ export default function SaleDetailContent({ sale, storeSettings, onEditDate }: S
                         <span className="text-sm font-medium text-slate-800 dark:text-slate-200 tabular-nums">{formatCurrency(sale.tax, storeSettings)}</span>
                     </div>
 
-                    {sale.storeCreditUsed && sale.storeCreditUsed > 0 && (
+                    {(sale.storeCreditUsed ?? 0) > 0 && (
                         <div className="flex justify-between py-2">
                             <span className="text-sm text-slate-500 dark:text-slate-400">Store Credit</span>
                             <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">−{formatCurrency(sale.storeCreditUsed, storeSettings)}</span>

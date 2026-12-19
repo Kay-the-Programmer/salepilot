@@ -5,6 +5,7 @@ import CameraCaptureModal from '../CameraCaptureModal';
 import SupplierForm from '../suppliers/SupplierForm';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
+import WholesaleFields from './WholesaleFields';
 import { useProductForm } from '../../hooks/useProductForm';
 import { formatCurrency } from '@/utils/currency';
 import { useToast } from '../../contexts/ToastContext';
@@ -495,6 +496,14 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                             </div>
                             )}
                         </section>
+
+                        {storeSettings.wholesaleEnabled && kind !== 'ingredient' && (
+                            <section className={cardCls}>
+                                <h2 className={sectionTitleCls}>Wholesale</h2>
+                                <WholesaleFields product={product} setProduct={setProduct} storeSettings={storeSettings} />
+                                <p className="text-xs text-brand-text-muted mt-4">Many products to price? Use the Wholesale tab in Stock to do them all on one screen.</p>
+                            </section>
+                        )}
 
                         {/* ── Everything else, folded away until wanted ── */}
                         <details

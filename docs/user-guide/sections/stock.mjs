@@ -309,6 +309,27 @@ export default [
                     { p: "You need this figure at the end of a period to work out what you really made, and it is normally the first thing an accountant asks for. SalePilot works it out from your cost prices and your stock levels, so it is only as good as those two — which is the real reason to keep cost prices current and to do stock takes." },
                 ],
             },
+            {
+                id: 'wholesale-prices',
+                title: 'Sell wholesale and by the carton',
+                summary: 'Wholesale prices, cheaper prices for larger quantities, and cartons sold whole.',
+                apps: ['web'],
+                keywords: ['wholesale', 'carton', 'dozen', 'bulk', 'pack', 'discount', 'price', 'quantity'],
+                blocks: [
+                    { p: "Switch this on if you also sell in bulk. The till then works out the right price by itself, from who is buying and how many they take." },
+                    {
+                        steps: [
+                            "Open **Stock**, tap **More**, then **Wholesale prices**, and tap **Start selling wholesale**. A **Wholesale** tab now stays in Stock.",
+                            "To price everything quickly, set a percentage off and tap **Fill empty boxes**. It skips any price that would not cover what you pay.",
+                            "Correct any price by typing over it. Enter goes to the next product. Tap **Save prices**.",
+                            "In **Customers**, or at the till, tick **Wholesale buyer** on the people who get your wholesale price. Only an owner or manager can do this.",
+                        ],
+                    },
+                    { p: "To charge less from a certain quantity, or give a carton its own barcode, tap the product's name and use its **Wholesale** section." },
+                    { p: "At the till, tap **Customer** and pick a wholesale buyer from the list. Type the quantity on the line and press Enter to carry on scanning, or tap **+ Carton** to add a whole one." },
+                    { p: "Stock is always counted in single units. A carton of 24 takes 24 off the shelf." },
+                ],
+            },
         ],
     },
 ];

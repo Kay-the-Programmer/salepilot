@@ -51,6 +51,7 @@ interface InventoryMobileShellProps {
     onExportCsv: () => void;
     onExportLowStock: () => void;
     onAddCategory?: () => void;
+    onWholesale?: () => void;
     /** Stock-health / category / sort filters, built by the page (shared with desktop). */
     filterBar?: React.ReactNode;
     /** When rendered inside the standalone Inventory app (which already has a top
@@ -70,9 +71,9 @@ const Glyph: React.FC<{ d: string }> = ({ d }) => (
  * Everything that is not search, scan or Add: the same list on a phone and on
  * desktop, behind one More button, so the toolbar holds three things.
  */
-export function buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, canManage }: {
+export function buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, canManage }: {
     onManualLookup: () => void; showArchived: boolean; setShowArchived: (v: boolean) => void;
-    onExportLowStock: () => void; onExportCsv: () => void; onImportCsv?: () => void; onAddCategory?: () => void; canManage: boolean;
+    onExportLowStock: () => void; onExportCsv: () => void; onImportCsv?: () => void; onAddCategory?: () => void; onWholesale?: () => void; canManage: boolean;
 }): InventoryAction[] {
 const actions: InventoryAction[] = [
     {
@@ -104,6 +105,16 @@ const actions: InventoryAction[] = [
         onClick: onExportCsv,
     },
 ];
+
+if (canManage && onWholesale) {
+    actions.unshift({
+        id: 'wholesale',
+        label: 'Wholesale prices',
+        hint: 'Set wholesale and carton prices for all products',
+        icon: <Glyph d="m20.25 7.5-8.25 4.5-8.25-4.5m16.5 0L12 3 3.75 7.5m16.5 0v9L12 21m0-9v9m0 0-8.25-4.5v-9" />,
+        onClick: onWholesale,
+    });
+}
 
 if (canManage && onImportCsv) {
     actions.push({
@@ -151,6 +162,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     onExportCsv,
     onExportLowStock,
     onAddCategory,
+    onWholesale,
     embedded = false,
     view,
     viewsInUse,
@@ -171,7 +183,7 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     // Everything the desktop toolbar offers that will not fit on a phone's
     // top row. The view-mode toggle is deliberately absent: the phone has one
     // view, cards, so there is nothing to toggle between.
-    const actions = buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, canManage });
+    const actions = buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, canManage });
 
     return (
         // ONE scroller for the whole view. The tabs and category chips scroll

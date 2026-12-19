@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Customer, StoreSettings } from '../../types';
 import LocationPickerModal from '../ui/LocationPickerModal';
 import { Icon } from './CrmBits';
+import { getCurrentUser } from '../../services/authService';
 import { initials, avatarColor, formatMoney } from './crmModel';
 
 interface CrmCustomerFormProps {
@@ -83,6 +84,8 @@ export const CrmCustomerForm: React.FC<CrmCustomerFormProps> = ({ isOpen, onClos
 
     if (!isOpen) return null;
 
+    // Who pays wholesale is a pricing decision; the server refuses it from a cashier too.
+    const mayPrice = ['admin', 'superadmin'].includes(getCurrentUser()?.role ?? '');
     const currency = storeSettings?.currency?.symbol ?? '$';
 
     return (
@@ -179,6 +182,25 @@ export const CrmCustomerForm: React.FC<CrmCustomerFormProps> = ({ isOpen, onClos
                                     </div>
                                     <p className="crm-input-group__hint">Prepaid balance the customer can spend in store.</p>
                                 </div>
+
+                                {storeSettings?.wholesaleEnabled && (
+                                    <div className="crm-input-group">
+                                        <label htmlFor="cf-wholesale" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontWeight: 600 }}>
+                                            <input
+                                                id="cf-wholesale" type="checkbox" style={{ width: 20, height: 20 }}
+                                                checked={customer.isWholesale === true}
+                                                disabled={!mayPrice}
+                                                onChange={e => setCustomer(prev => ({ ...prev, isWholesale: e.target.checked }))}
+                                            />
+                                            Wholesale buyer
+                                        </label>
+                                        <p className="crm-input-group__hint">
+                                            {mayPrice
+                                                ? 'The till charges them your wholesale prices.'
+                                                : 'Only an owner or manager can change this.'}
+                                        </p>
+                                    </div>
+                                )}
                             </section>
 
                             <section className="crm-form-section">

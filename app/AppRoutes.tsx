@@ -71,7 +71,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         accounts, journalEntries, auditLogs, storeSettings, setStoreSettings, expenses, recurringExpenses,
         isLoading, error, currentUser, setCurrentUser, showOtpModal, setShowOtpModal, installPrompt,
         posDrawerOpen, setPosDrawerOpen, superMode, handleInstall, navigate, location, fetchData,
-        handleLogout, handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct,
+        handleLogout, handleSetWholesaleBuyer, handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct,
         handleStockChange, refreshCatalog, handleStockAdjustment, handleProcessSale, handleRecordPayment,
         handleProcessReturn, handleSaveCategory, handleSaveCustomer, handleSaveSupplier,
         handleSavePurchaseOrder, handleSaveAccount, handleSaveSupplierInvoice, handleSaveExpense,
@@ -619,6 +619,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                         : invParts[2] === 'transfers' ? 'transfers'
                         : invParts[2] === 'sizes' ? 'sizes'
                         : invParts[2] === 'categories' ? 'categories'
+                        : invParts[2] === 'wholesale' ? 'wholesale'
                         // No separate overview page: the stock figures are a
                         // strip on top of the product list (services/metrics).
                         : 'items') as import('@/components/inventory-app/InventoryShell').InvSection;
@@ -649,6 +650,8 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
                             onGeneratePO={() => navigate('/procure/orders?buy=1')}
+                            onSettingsSaved={setStoreSettings}
+                            onOpenProduct={(id) => navigate(`/inv/items?product=${encodeURIComponent(id)}`)}
                             onDataChanged={() => { refreshCatalog?.(); fetchData(); }}
                             onUpgrade={() => navigate('/subscription')}
                         />
@@ -684,7 +687,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : posParts[2] === 'bills' ? 'tabs' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : posParts[2] === 'bills' ? 'tabs' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} onSetWholesaleBuyer={handleSetWholesaleBuyer} />
         );
 
         return (

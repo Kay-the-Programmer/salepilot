@@ -308,13 +308,26 @@ export const useProductForm = ({
         // priced or stocked (a supplier list you plan to carry, stock arriving
         // next week). It stays out of the POS until it has a price.
         if (Number.isFinite(priceNum) && priceNum < 0) return "Price cannot be negative.";
+        if (storeSettings.wholesaleEnabled) {
+            // A half-filled row would be dropped on save without a word.
+            const bad = (many: unknown, price: unknown) => {
+                const filled = [many, price].filter(v => v !== '' && v !== null && v !== undefined).length;
+                return filled > 0 && !(Number(many) > 1 && Number(price) > 0);
+            };
+            if ((product.priceTiers ?? []).some(t => bad(t.minQty, t.price))) {
+                return 'Each bulk price needs a quantity above 1 and a price.';
+            }
+            if ((product.sellPacks ?? []).some(p => bad(p.units, p.price))) {
+                return 'Each pack needs more than 1 unit in it and a selling price.';
+            }
+        }
         return null;
     };
 
     const prepareFormData = () => {
         const formData = new FormData();
         formData.append('name', product.name);
-        formData.append('description', product.description);
+        formData.append('description', product.description || '');
         formData.append('sku', product.sku);
         formData.append('barcode', product.barcode || '');
         formData.append('category_id', product.categoryId || '');
@@ -345,6 +358,13 @@ export const useProductForm = ({
         if (cartonMode && cartonsReceived) {
             formData.append('cartons_received', cartonsReceived);
         }
+        // Sent only by a shop that sells wholesale; left out, the server keeps
+        // what it has, so turning the switch off and on loses nothing.
+        if (storeSettings.wholesaleEnabled) {
+            formData.append('wholesale_price', product.wholesalePrice ? String(product.wholesalePrice) : '');
+            formData.append('price_tiers', JSON.stringify(product.priceTiers ?? []));
+            formData.append('sell_packs', JSON.stringify(product.sellPacks ?? []));
+        }
         // If carton mode is off, clear stored carton values
         if (!cartonMode) {
             formData.append('carton_price', '');
@@ -353,7 +373,7 @@ export const useProductForm = ({
         }
 
         const imagesToKeep = productToEdit
-            ? productToEdit.imageUrls.filter(url => !imagesToDelete.includes(url))
+            ? (productToEdit.imageUrls ?? []).filter(url => !imagesToDelete.includes(url))
             : [];
 
         formData.append('existing_images', JSON.stringify(imagesToKeep));

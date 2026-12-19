@@ -16,6 +16,12 @@ export interface ProductVariant {
     unitOfMeasure?: 'unit' | 'kg';
 }
 
+/** From this many units, each one costs this much. */
+export interface PriceTier { minQty: number; price: number }
+
+/** A carton, dozen or bale sold whole at its own price. */
+export interface SellPack { name: string; units: number; price: number; barcode?: string | null }
+
 export interface Product {
     id: string;
     /** Sizes/colours: siblings share a group id; see s-back init_inventory_depth.ts. */
@@ -92,6 +98,13 @@ export interface Product {
     cartonPrice?: number;     // Total price of one carton/box
     unitsPerCarton?: number;  // Number of sellable units per carton
     cartonsReceived?: number; // Total cartons received (for reference)
+    /**
+     * Wholesale selling (utils/wholesalePricing.ts). `cartonPrice` above is what
+     * the SUPPLIER charges; what a customer pays for a carton is in `sellPacks`.
+     */
+    wholesalePrice?: number | null;
+    priceTiers?: PriceTier[] | null;
+    sellPacks?: SellPack[] | null;
 }
 
 export interface User {
@@ -149,6 +162,16 @@ export interface CartItem {
      * charged at another.
      */
     taxClass?: 'standard' | 'zero' | 'exempt';
+    /**
+     * The shelf price this line was added at. Its presence means the till may
+     * work the price out again as the quantity or customer changes; a line from
+     * a bill or a table order has none, because its price was already agreed.
+     */
+    listPrice?: number;
+    /** "3 × Carton (24) + 5", when the line is sold by the pack. */
+    soldAs?: string | null;
+    /** Why the line is below the shelf price. */
+    priceReason?: 'wholesale' | 'break' | 'pack' | null;
 }
 
 export interface Customer {
@@ -166,6 +189,8 @@ export interface Customer {
     createdAt: string;
     storeCredit: number;
     accountBalance: number; // A/R Balance
+    /** Pays wholesale prices at the till. */
+    isWholesale?: boolean;
     /**
      * Membership, for customers who joined from a table code. Month and day
      * with no year: a birthday reward needs the date it falls on and nothing
@@ -567,6 +592,8 @@ export interface StoreSettings {
      * utils/hospitality.ts.
      */
     lodgeEnabled?: boolean;
+    /** The till offers wholesale prices, quantity breaks and packs. Off by default. */
+    wholesaleEnabled?: boolean;
     /**
      * The shop's tier and billing state, served READ-ONLY beside the settings
      * (they live on `stores`). `hasModule` needs them to work out what the tier

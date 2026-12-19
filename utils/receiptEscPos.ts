@@ -89,6 +89,13 @@ export const buildReceiptBytes = (
     // cannot hold all four on a 58mm roll without truncating the name.
     for (const item of sale.cart ?? []) {
         wrap(item.name, columns).forEach(l => b.line(l));
+        if (item.soldAs) {
+            // An averaged unit price would not multiply out on paper, so a pack
+            // line says what was bought instead.
+            wrap(`  ${item.soldAs.replace(/×/g, 'x')}`, columns).forEach(l => b.line(l));
+            b.columnsRow(`  ${item.quantity} units`, money(item.price * item.quantity));
+            continue;
+        }
         b.columnsRow(`  ${item.quantity} x ${money(item.price)}`, money(item.price * item.quantity));
     }
     b.rule();

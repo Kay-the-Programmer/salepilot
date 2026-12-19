@@ -437,13 +437,14 @@ export const useShopActions = (
      * when the sale lands, so queueing one too would make two records for the
      * same person.
      */
-    const handleCreateCustomerAtTill = async (details: { name: string; phone: string }): Promise<Customer | null> => {
+    const handleCreateCustomerAtTill = async (details: { name: string; phone: string; isWholesale?: boolean }): Promise<Customer | null> => {
         if (!navigator.onLine) return null;
         let result: any;
         try {
             result = await api.post<Customer>('/customers', {
                 name: details.name,
                 phone: details.phone || undefined,
+                ...(details.isWholesale ? { isWholesale: true } : {}),
             }, { skipQueue: true });
         } catch (err: any) {
             // A dead connection is not a refusal — the sale carries the details
@@ -459,6 +460,22 @@ export const useShopActions = (
             await dbService.bulkPut('customers', [{ ...created, storeId: currentUser?.currentStoreId } as Customer]);
         } catch { /* cache is best-effort */ }
         return created;
+    };
+
+    /** Mark (or unmark) a wholesale buyer from the till. The server allows owners and managers only. */
+    const handleSetWholesaleBuyer = async (customer: Customer, isWholesale: boolean): Promise<Customer | null> => {
+        try {
+            const result: any = await api.put<Customer>(`/customers/${customer.id}`, { isWholesale });
+            const saved: Customer = result?.offline ? { ...customer, isWholesale } : result;
+            setCustomers(prev => prev.map(c => (c.id === saved.id ? saved : c)));
+            try {
+                await dbService.bulkPut('customers', [{ ...saved, storeId: currentUser?.currentStoreId } as Customer]);
+            } catch { /* cache is best-effort */ }
+            return saved;
+        } catch (err: any) {
+            showToast(err.message, 'error');
+            return null;
+        }
     };
 
     const handleDeleteCustomer = async (customerId: string) => {
@@ -700,7 +717,7 @@ export const useShopActions = (
         refreshCatalog, handleStockAdjustment, handleProcessSale, handleRecordPayment, handleProcessReturn,
         handleSaveCategory, handleSaveCustomer, handleSaveSupplier, handleSavePurchaseOrder,
         handleSaveAccount, handleSaveSupplierInvoice, handleSaveExpense, handleSaveRecurringExpense,
-        handleDeleteExpense, handleDeleteRecurringExpense, handleDeleteCategory, handleCreateCustomerAtTill,
+        handleDeleteExpense, handleDeleteRecurringExpense, handleDeleteCategory, handleCreateCustomerAtTill, handleSetWholesaleBuyer,
         handleDeleteCustomer, handleDeleteSupplier, handleDeletePurchaseOrder, handleReceivePOItems,
         handleStartStockTake, handleUpdateStockTakeItem, handleCancelStockTake, handleFinalizeStockTake,
         handleUpdateProfile, handleChangePassword, handleDeleteAccount, handleAddManualJournalEntry,

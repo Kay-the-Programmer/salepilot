@@ -3,7 +3,7 @@ import { User } from '../../types';
 import { can } from '../../utils/rbac';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type InvSection = 'dashboard' | 'items' | 'autopilot' | 'stock-takes' | 'closing-report' | 'expiry' | 'transfers' | 'sizes' | 'categories';
+export type InvSection = 'dashboard' | 'items' | 'autopilot' | 'stock-takes' | 'closing-report' | 'expiry' | 'transfers' | 'sizes' | 'categories' | 'wholesale';
 
 /** Views that live inside the Inventory section rather than as tabs of their own. */
 export const ITEM_VIEWS = ['items', 'categories', 'sizes', 'expiry'] as const;
@@ -19,6 +19,8 @@ interface InventoryShellProps {
     onLogout: () => void;
     /** Transfers only make sense with somewhere to send to. */
     hasOtherShops?: boolean;
+    /** The shop sells wholesale, so its price list has a tab. */
+    wholesale?: boolean;
     children: React.ReactNode;
 }
 
@@ -29,6 +31,7 @@ interface InventoryShellProps {
 // anybody found it.
 const NAV: AppShellNavItem<InvSection>[] = [
     { id: 'items', label: 'Products', icon: 'list_alt' },
+    { id: 'wholesale', label: 'Wholesale', icon: 'sell' },
     { id: 'stock-takes', label: 'Stock count', icon: 'fact_check' },
     { id: 'autopilot', label: 'Stock helper', icon: 'tips_and_updates' },
     { id: 'transfers', label: 'Transfers', icon: 'local_shipping' },
@@ -36,12 +39,13 @@ const NAV: AppShellNavItem<InvSection>[] = [
 ];
 
 /** Standalone Inventory Manager frame. */
-export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, onNavigate, onExit, onLogout, hasOtherShops = false, children }) => {
+export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, onNavigate, onExit, onLogout, hasOtherShops = false, wholesale = false, children }) => {
     // Staff hold `inventory:read` — they look stock up but never count it, so
     // Stock Takes is not offered to them.
     // Stock helper changes reorder points and prices, so it is inventory:manage too.
     const nav = NAV.filter(n => (n.id !== 'stock-takes' && n.id !== 'autopilot') || can(user?.role, 'inventory:manage'))
-        .filter(n => n.id !== 'transfers' || hasOtherShops);
+        .filter(n => n.id !== 'transfers' || hasOtherShops)
+        .filter(n => n.id !== 'wholesale' || (wholesale && can(user?.role, 'inventory:manage')));
 
     return (
         <AppShell

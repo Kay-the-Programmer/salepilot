@@ -8,6 +8,7 @@ import { TransfersScreen } from './InventoryDepth';
 import { hasModule, MODULES } from '../../utils/entitlements';
 import MetricStrip from '../ui/MetricStrip';
 import InventoryAutopilot from './InventoryAutopilot';
+import WholesalePrices from './WholesalePrices';
 import ClosingStockReport from './ClosingStockReport';
 import { limitsForPlan } from '../../utils/entitlements';
 import { can } from '../../utils/rbac';
@@ -91,6 +92,9 @@ interface InventoryAppProps {
     /** Reload products after a write-off, transfer or new sizes. */
     onDataChanged?: () => void;
     onUpgrade?: () => void;
+    /** Takes the saved settings when wholesale is switched on from here. */
+    onSettingsSaved: (settings: StoreSettings) => void;
+    onOpenProduct: (id: string) => void;
 }
 
 /**
@@ -104,6 +108,7 @@ let otherShopsCache: boolean | null = null;
 export const InventoryApp: React.FC<InventoryAppProps> = ({
     section, user, products, categories, storeSettings,
     renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onGeneratePO, onDataChanged, onUpgrade,
+    onSettingsSaved, onOpenProduct,
 }) => {
     const [toast, setToast] = useState<string | null>(null);
     const notify = (msg: string) => setToast(msg);
@@ -154,6 +159,19 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
         // the rail, which already hides it, so this is the backstop for a
         // hand-typed route.
         content = canManageStock ? renderStockTakes() : <NoAccess />;
+    } else if (section === 'wholesale') {
+        content = !canManageStock ? <NoAccess /> : storeSettings && (
+            <WholesalePrices
+                key={user.currentStoreId}
+                products={products}
+                storeSettings={storeSettings}
+                user={user}
+                notify={notify}
+                onSettingsSaved={onSettingsSaved}
+                onSaved={onDataChanged}
+                onOpenProduct={onOpenProduct}
+            />
+        );
     } else if (section === 'autopilot') {
         content = canManageStock ? (
             <InventoryAutopilot
@@ -185,6 +203,7 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
         <InventoryShell
             active={section}
             hasOtherShops={hasOtherShops || section === 'transfers'}
+            wholesale={storeSettings?.wholesaleEnabled === true || section === 'wholesale'}
             user={user}
             onNavigate={onNavigate}
             onPos={onPos}

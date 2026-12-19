@@ -76,6 +76,7 @@ export const ONBOARDING_ACTIONS = {
 export const ONBOARDING_HELPERS = {
     ADD_FIRST_PRODUCT: 'helper_add_first_product',
     CREATE_CATEGORIES: 'helper_create_categories',
+    SELL_WHOLESALE: 'helper_sell_wholesale',
     ADD_SUPPLIERS: 'helper_add_suppliers',
     MAKE_FIRST_SALE: 'helper_make_first_sale',
     USE_BARCODE_SCANNER: 'helper_use_barcode_scanner',

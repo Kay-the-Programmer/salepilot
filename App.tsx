@@ -204,6 +204,7 @@ export default function App() {
                                 <Route path="/inv/transfers" element={<Dashboard />} />
                                 <Route path="/inv/sizes" element={<Dashboard />} />
                                 <Route path="/inv/categories" element={<Dashboard />} />
+                                <Route path="/inv/wholesale" element={<Dashboard />} />
 
                                 {/* Standalone User Manager app (own shell: Team / Roles) */}
                                 <Route path="/team" element={<Dashboard />} />

@@ -41,5 +41,7 @@ export interface SalesPageProps {
      * Answers with the saved record, or null when it could only be queued —
      * see CustomerSelect.
      */
-    onCreateCustomer?: (details: { name: string; phone: string }) => Promise<Customer | null>;
+    onCreateCustomer?: (details: { name: string; phone: string; isWholesale?: boolean }) => Promise<Customer | null>;
+    /** Marks or unmarks a wholesale buyer. Owners and managers only. */
+    onSetWholesaleBuyer?: (customer: Customer, isWholesale: boolean) => Promise<Customer | null>;
 }

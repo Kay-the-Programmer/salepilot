@@ -22,8 +22,18 @@ interface CustomerSelectProps {
      * resolving null) leaves the details riding on the sale instead, which the
      * server turns into a customer when the sale lands.
      */
-    onCreateCustomer?: (details: { name: string; phone: string }) => Promise<Customer | null>;
+    onCreateCustomer?: (details: { name: string; phone: string; isWholesale?: boolean }) => Promise<Customer | null>;
+    /** The shop sells wholesale: offer its wholesale buyers in one tap. */
+    wholesale?: boolean;
+    /** Present only for someone allowed to say who pays wholesale. */
+    onSetWholesaleBuyer?: (customer: Customer, isWholesale: boolean) => Promise<Customer | null>;
 }
+
+const QUICK_BUYERS = 6;
+const RECENT_KEY = 'sp_recent_wholesale_buyers';
+const recentBuyers = (): string[] => {
+    try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+};
 
 const digitsOnly = (v: string) => v.replace(/\D/g, '');
 
@@ -48,7 +58,11 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
     customerName = '',
     onCustomerNameChange,
     onCreateCustomer,
+    wholesale = false,
+    onSetWholesaleBuyer,
 }) => {
+    const [newIsWholesale, setNewIsWholesale] = useState(false);
+    const [marking, setMarking] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
@@ -98,6 +112,33 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [wrapperRef]);
 
+    // The shop's wholesale buyers, the ones served last on this till first.
+    const quickBuyers = useMemo(() => {
+        if (!wholesale || selectedCustomer) return [];
+        const recent = recentBuyers();
+        const rank = (c: Customer) => { const i = recent.indexOf(c.id); return i < 0 ? Infinity : i; };
+        return customers.filter(c => c.isWholesale)
+            .sort((a, b) => (rank(a) === rank(b) ? a.name.localeCompare(b.name) : rank(a) - rank(b)))
+            .slice(0, QUICK_BUYERS);
+    }, [wholesale, customers, selectedCustomer]);
+
+    // However they were attached, they are the most recent one now.
+    const selectedBuyerId = wholesale && selectedCustomer?.isWholesale ? selectedCustomer.id : null;
+    useEffect(() => {
+        if (!selectedBuyerId) return;
+        try {
+            localStorage.setItem(RECENT_KEY, JSON.stringify([selectedBuyerId, ...recentBuyers().filter(id => id !== selectedBuyerId)].slice(0, 20)));
+        } catch { /* only the order of the shortcuts */ }
+    }, [selectedBuyerId]);
+
+    const markWholesale = async (isWholesale: boolean) => {
+        if (!selectedCustomer || !onSetWholesaleBuyer || marking) return;
+        setMarking(true);
+        const saved = await onSetWholesaleBuyer(selectedCustomer, isWholesale);
+        setMarking(false);
+        if (saved) onSelectCustomer(saved);
+    };
+
     const handleSelect = (customer: Customer) => {
         onSelectCustomer(customer);
         onCustomerNameChange?.('');
@@ -145,8 +186,9 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
 
         setSaving(true);
         try {
-            const created = await onCreateCustomer({ name, phone });
+            const created = await onCreateCustomer({ name, phone, isWholesale: (wholesale && !!onSetWholesaleBuyer && newIsWholesale) || undefined });
             if (created) {
+                setNewIsWholesale(false);
                 onSelectCustomer(created);
                 onCustomerNameChange?.('');
                 setSavedNote(`${created.name} saved to Customers.`);
@@ -193,6 +235,25 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
                 </div>
             )}
 
+            {selectedCustomer && wholesale && onSetWholesaleBuyer && (
+                <label className="flex items-center gap-2.5 min-h-[44px] px-1 mt-1 text-sm font-medium text-slate-900 dark:text-white">
+                    <input type="checkbox" className="w-5 h-5" checked={selectedCustomer.isWholesale === true} disabled={marking}
+                        onChange={e => markWholesale(e.target.checked)} />
+                    Wholesale buyer
+                </label>
+            )}
+
+            {quickBuyers.length > 0 && phoneDigits.length === 0 && !typedName && (
+                <div className="mb-3" role="group" aria-label="Wholesale buyers">
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Wholesale buyers</p>
+                    <div className="flex flex-wrap gap-2">
+                        {quickBuyers.map(c => (
+                            <button key={c.id} type="button" className="cart__pack" onClick={() => handleSelect(c)}>{c.name}</button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {phoneFieldVisible && (
                 <div className={selectedCustomer ? 'mt-2' : ''}>
                     <input
@@ -235,6 +296,13 @@ const CustomerSelect: React.FC<CustomerSelectProps> = ({
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSave(); } }}
                         className="w-full px-4 py-3 border border-slate-200 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary/50 outline-none transition-all shadow-sm"
                     />
+
+                    {wholesale && onSetWholesaleBuyer && (
+                        <label className="flex items-center gap-2.5 min-h-[44px] px-1 mt-1 text-sm font-medium text-slate-900 dark:text-white">
+                            <input type="checkbox" className="w-5 h-5" checked={newIsWholesale} onChange={e => setNewIsWholesale(e.target.checked)} />
+                            Wholesale buyer
+                        </label>
+                    )}
 
                     <button
                         type="button"

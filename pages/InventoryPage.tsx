@@ -186,6 +186,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      */
     const { search, state: locationState } = useLocation();
     const navigate = useNavigate();
+    const offerWholesale = storeSettings.wholesaleEnabled !== true && ['admin', 'superadmin'].includes(currentUser?.role ?? '');
     // The product the URL last opened. When the URL loses it — the phone's
     // back gesture, the browser's Back button — the detail closes with it,
     // instead of Back throwing the user out of Inventory altogether.
@@ -987,6 +988,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     products={products}
                     suppliers={suppliers}
                     activeTab={activeTab}
+                    offerWholesale={offerWholesale}
                 />
             )}
 
@@ -1000,6 +1002,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                         onExportLowStock: handleExportLowStock, onExportCsv: handleExportCsv,
                         onImportCsv: canManageProducts ? () => setImportOpen(true) : undefined,
                         onAddCategory: canManageProducts ? handleOpenAddCategoryModal : undefined, canManage: canManageProducts,
+                        onWholesale: () => navigate('/inv/wholesale'),
                     })}
                 />
             )}
@@ -1016,7 +1019,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     depthSlot={isDepthView ? depthScreen : undefined}
                     // On a phone the nudge scrolls away with the list instead of
                     // holding a fifth of the screen above it.
-                    topSlot={<InventoryOnboardingHelpers products={products} suppliers={suppliers} activeTab={activeTab} />}
+                    topSlot={<InventoryOnboardingHelpers products={products} suppliers={suppliers} activeTab={activeTab} offerWholesale={offerWholesale} />}
                     products={sortedProducts}
                     categories={categories}
                     storeSettings={storeSettings}
@@ -1045,6 +1048,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     onExportCsv={handleExportCsv}
                     onExportLowStock={handleExportLowStock}
                     onAddCategory={canManageProducts ? handleOpenAddCategoryModal : undefined}
+                    onWholesale={() => navigate('/inv/wholesale')}
                     embedded={embedded}
                 />
             )}

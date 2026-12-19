@@ -303,7 +303,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                                     <div className="flex-1 pr-4">
                                         <p className="font-semibold text-slate-900">{item.name}</p>
                                         <p className="text-slate-500 mt-0.5">
-                                            {item.quantity} × {formatCurrency(item.price, storeSettings)}
+                                            {item.soldAs ? `${item.soldAs} = ${item.quantity} units` : `${item.quantity} × ${formatCurrency(item.price, storeSettings)}`}
                                             {item.returnedQuantity !== undefined && item.returnedQuantity > 0 && (
                                                 <span className="text-rose-500 ml-1 font-semibold">(Ret: {item.returnedQuantity})</span>
                                             )}
@@ -328,7 +328,7 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                                     <span className="font-medium text-slate-900">-{formatCurrency(discount, storeSettings)}</span>
                                 </div>
                             )}
-                            {storeCreditUsed && storeCreditUsed > 0 && (
+                            {(storeCreditUsed ?? 0) > 0 && (
                                 <div className="flex justify-between text-slate-600">
                                     <span>Store Credit</span>
                                     <span className="font-medium text-slate-900">-{formatCurrency(storeCreditUsed, storeSettings)}</span>

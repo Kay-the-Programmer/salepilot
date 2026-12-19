@@ -10,6 +10,7 @@ import { MEMBER_SCAN_PREFIX } from '@/utils/memberCardImage';
 import { api } from '@/services/api';
 import { setPendingNewProduct } from '@/utils/pendingProduct';
 import { UNCOUNTED_CAP, SalesPageProps } from '@/components/sales/till/tillTypes';
+import { packForCode } from '@/components/sales/till/priceCart';
 import type { TillScreen } from '@/components/sales/till/useTillScreen';
 import type { TillOrders } from '@/components/sales/till/useTillOrders';
 import type { TillDesk } from '@/components/sales/till/useTillDesk';
@@ -49,11 +50,14 @@ export const useTillCart = (
         try { navigator.vibrate?.(8); } catch { /* not supported */ }
     }, []);
 
-    const addToCart = useCallback((product: Product) => {
+    const wholesale = storeSettings?.wholesaleEnabled === true;
+
+    /** Add one of a product, or `units` of it at once (a scanned carton). */
+    const addToCart = useCallback((product: Product, units?: number) => {
         // Adding a product returns us to the cart-building view (hides held list / payment step).
         setCartView('cart');
         const existingItem = cart.find(item => item.productId === product.id);
-        const step = getStepFor(product.unitOfMeasure);
+        const step = units && units > 0 ? units : getStepFor(product.unitOfMeasure);
         const stockInCart = existingItem ? existingItem.quantity : 0;
         const realStock = typeof (product as any).stock === 'number'
             ? (product as any).stock
@@ -87,6 +91,7 @@ export const useTillCart = (
                         name: product.name,
                         sku: product.sku,
                         price: product.price,
+                        listPrice: product.price,
                         quantity: step,
                         stock: availableStock,
                         // Carried on the line so the clamp survives a reload:
@@ -101,12 +106,15 @@ export const useTillCart = (
                 ]);
                 markAdded(product.id, `${product.name} added`);
             }
+        } else if (units && availableStock - stockInCart > 0) {
+            // Some left, only not a whole carton: "out of stock" would be wrong.
+            showToast(`Only ${roundQty(availableStock - stockInCart)} more of ${product.name} in stock.`, 'warning');
         } else {
             // Show out-of-stock modal instead of just snackbar
             setOutOfStockProduct(product);
             setShowOutOfStockModal(true);
         }
-    }, [cart, getStepFor, roundQty, markAdded]);
+    }, [cart, getStepFor, roundQty, markAdded, showToast]);
 
     /**
      * Take a line off the sale, with a way back.
@@ -145,9 +153,8 @@ export const useTillCart = (
             removeFromCart(productId);
             return;
         }
-        if (clamped > ceiling + 1e-9) {
-            showToast(`Cannot exceed available stock of ${itemToUpdate.stock}`, 'error');
-            return;
+        if (newQuantity > ceiling + 1e-9) {
+            showToast(`Only ${ceiling} of ${itemToUpdate.name} in stock.`, 'warning');
         }
         setCart(prev => prev.map(item => item.productId === productId
             ? { ...item, quantity: clamped }
@@ -392,10 +399,11 @@ export const useTillCart = (
             return (
                 p.name.toLowerCase().includes(term) ||
                 (p.sku && p.sku.toLowerCase().includes(term)) ||
-                (p.barcode && p.barcode.toLowerCase().includes(term))
+                (p.barcode && p.barcode.toLowerCase().includes(term)) ||
+                (wholesale && !!p.sellPacks?.some(k => k.barcode?.toLowerCase() === term.trim()))
             );
         });
-    }, [products, searchTerm, activeCategory, categories, hospitality]);
+    }, [products, searchTerm, activeCategory, categories, hospitality, wholesale]);
 
     /**
      * How many product cards the grid will actually build.
@@ -431,7 +439,7 @@ export const useTillCart = (
         if (e.key === 'Enter' && !e.ctrlKey) {
             if (!searchPick) return;
             e.preventDefault();
-            addToCart(searchPick);
+            addToCart(searchPick, wholesale ? packForCode([searchPick], searchTerm)?.pack.units : undefined);
             setSearchTerm('');     // ready for the next item at once
         } else if (e.key === 'Escape' && searchTerm) {
             e.preventDefault();
@@ -469,10 +477,13 @@ export const useTillCart = (
             return;
         }
 
-        const product = products.find(p =>
+        const single = products.find(p =>
             p.status === 'active' &&
             (p.barcode === trimmed || p.sku === trimmed)
         );
+        // A carton carries its own barcode: scanning it rings up the whole carton.
+        const carton = !single && wholesale ? packForCode(products, trimmed) : null;
+        const product = single ?? carton?.product;
         if (product && !sellsAtTill(product)) {
             showToast(product.itemKind === 'ingredient'
                 ? `${product.name} is an ingredient — it is cooked, not sold. Sell the dish it goes into.`
@@ -487,7 +498,7 @@ export const useTillCart = (
             return;
         }
         if (product) {
-            addToCart(product);
+            addToCart(product, carton?.pack.units);
             // Modal popup removed for seamless continuous scanning
         } else {
             // Try external lookup
@@ -518,7 +529,7 @@ export const useTillCart = (
                 }
             }
         }
-    }, [products, addToCart, showToast, customers]);
+    }, [products, addToCart, showToast, customers, wholesale]);
 
     // Keep ref current so stableScanCallback always delegates to latest handleContinuousScan
     useEffect(() => {

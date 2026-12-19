@@ -559,6 +559,17 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                   onUnlock={unlockLodge}
                 />
 
+                <AppToggle
+                  icon="inventory_2"
+                  title="Wholesale selling"
+                  on={currentSettings.wholesaleEnabled === true}
+                  onToggle={(on) => setCurrentSettings((prev) => ({ ...prev, wholesaleEnabled: on }))}
+                  blurb="For a shop that also sells in bulk. Set a wholesale price, cheaper prices for larger quantities, and cartons or dozens sold whole. The till works out the right price as you sell."
+                  adds={['Wholesale, bulk and pack prices on each product', 'A wholesale buyer tick on each customer', 'Cartons added in one tap, or by scanning the carton']}
+                  next={settings.wholesaleEnabled && currentSettings.wholesaleEnabled ? { label: 'Set wholesale prices', onClick: () => navigate('/inv/wholesale') } : undefined}
+                  note="These prices apply on the web till. The Windows and Android apps still charge the normal selling price."
+                />
+
                 <Card>
                   <p className="text-sm font-semibold m3-text-on-surface">Not here?</p>
                   <p className="text-xs m3-text-on-surface-variant">
@@ -760,10 +771,12 @@ const AppToggle: React.FC<{
   on: boolean;
   onToggle: (on: boolean) => void;
   note?: string;
+  /** Where to go next, once it is on and saved. */
+  next?: { label: string; onClick: () => void };
   locked?: boolean;
   lockedLabel?: string;
   onUnlock?: () => void;
-}> = ({ icon, title, blurb, adds, on, onToggle, note, locked, lockedLabel, onUnlock }) => (
+}> = ({ icon, title, blurb, adds, on, onToggle, note, next, locked, lockedLabel, onUnlock }) => (
   <Card>
     <div className="flex items-start gap-3">
       <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${on && !locked ? 'm3-bg-primary m3-text-on-primary' : 'm3-bg-surface-high m3-text-on-surface-variant'}`}>
@@ -799,6 +812,11 @@ const AppToggle: React.FC<{
       ))}
     </ul>
     {note && <p className="text-xs m3-text-on-surface-variant">{note}</p>}
+    {next && (
+      <button type="button" onClick={next.onClick} className="w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-95 transition">
+        {next.label}
+      </button>
+    )}
     {locked && onUnlock && (
       <button type="button" onClick={onUnlock} className="w-full py-2.5 rounded-xl m3-bg-primary m3-text-on-primary text-sm font-semibold active:scale-95 transition">
         See what unlocks it

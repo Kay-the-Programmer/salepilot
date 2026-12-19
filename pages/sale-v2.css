@@ -894,6 +894,52 @@
   color: var(--v2-color-ink);
 }
 
+/* The quantity is typed as well as tapped. 16px stops iOS zooming the page. */
+.cart__qty-input {
+  height: 34px;
+  padding: 0 4px;
+  font-size: 16px;
+  background: var(--v2-color-surface);
+  border: 1px solid var(--v2-color-divider);
+  border-radius: var(--v2-radius-sm);
+}
+
+.cart__qty-input:focus {
+  outline: 2px solid rgb(var(--color-primary) / 0.45);
+  outline-offset: 1px;
+}
+
+.cart__reason {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: var(--v2-weight-bold);
+  color: rgb(var(--color-primary));
+}
+
+.cart__packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--v2-space-2);
+}
+
+.cart__pack {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: var(--v2-text-xs);
+  font-weight: var(--v2-weight-bold);
+  color: rgb(var(--color-primary));
+  background: rgb(var(--color-primary) / 0.08);
+  border: 1px solid rgb(var(--color-primary) / 0.25);
+  border-radius: var(--v2-radius-sm);
+  cursor: pointer;
+}
+
+.cart__pack:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .cart__remove {
   margin-left: auto;
   border: none;

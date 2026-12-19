@@ -281,3 +281,51 @@
 .dark .closing-missing-chip { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
 .dark .inv-insight__btn:hover { background: var(--c-surface-container-highest, #2d3133); color: var(--c-on-surface, #eef1f3); }
 .dark .inv-metric--alert { background: rgba(147, 0, 10, 0.28); border-color: rgba(255, 84, 73, 0.25); }
+
+/* Wholesale price list: a short spreadsheet on desktop, cards on a phone. */
+.wsp-start { max-width: 520px; margin: 24px auto; padding: 32px 24px; text-align: center; color: var(--c-on-surface-variant); }
+.wsp-start ul { list-style: none; margin: 20px auto 24px; padding: 0; display: grid; gap: 12px; text-align: left; max-width: 380px; }
+.wsp-start li { display: flex; gap: 10px; align-items: center; font-size: var(--fs-sm); color: var(--c-on-bg); }
+.wsp-fill { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.wsp-fill label { display: grid; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--c-on-surface-variant); }
+.wsp-fill input { width: 96px; }
+.wsp-fill p { flex-basis: 100%; margin: 0; font-size: var(--fs-sm); color: var(--c-on-bg); }
+.wsp input {
+  height: 44px; padding: 0 12px; border-radius: var(--c-radius-lg); border: 1px solid var(--c-outline-variant);
+  background: var(--c-surface-lowest); color: var(--c-on-bg); font-size: 16px; font-variant-numeric: tabular-nums; outline: none;
+}
+.wsp input:focus { border-color: var(--c-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 25%, transparent); }
+.wsp-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.wsp-tools input { flex: 1; min-width: 0; }
+.wsp-tools .crm-chip { flex-shrink: 0; }
+.wsp-panel { padding: 0; overflow: hidden; }
+.wsp-list { list-style: none; margin: 0; padding: 0; }
+.wsp-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px; border-top: 1px solid var(--c-surface-variant); }
+.wsp-head { display: none; }
+.wsp-name { grid-column: 1 / -1; min-width: 0; }
+.wsp-name button { font-weight: 700; color: var(--c-on-bg); text-align: left; padding: 0; background: none; border: 0; cursor: pointer; }
+.wsp-name button:hover { text-decoration: underline; text-underline-offset: 2px; }
+.wsp-name p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--c-on-surface-variant); font-variant-numeric: tabular-nums; }
+.wsp .wsp-warn, .wsp-warn { color: var(--c-error); font-weight: 600; }
+.wsp-cell { display: grid; gap: 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--c-on-surface-variant); min-width: 0; }
+.wsp-cell input { width: 100%; }
+.wsp-more { width: 100%; padding: 14px; }
+.wsp-foot {
+  position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 12px -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--c-surface-lowest); border-top: 1px solid var(--c-surface-variant);
+}
+.wsp-foot p { flex: 1; margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-on-bg); }
+.wsp-foot .crm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Above the phone tab bar, which is fixed over the bottom of the page. */
+@media (max-width: 767px) {
+  .wsp-foot { bottom: calc(var(--sp-tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: 12px; }
+  html[data-chrome="hidden"] .wsp-foot, html[data-typing] .wsp-foot { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .wsp-name button { margin-bottom: -10px; }
+}
+@media (min-width: 900px) {
+  .wsp-row { grid-template-columns: minmax(0, 1fr) 140px 110px 140px; align-items: center; gap: 12px; }
+  .wsp-name { grid-column: auto; }
+  .wsp-head { display: grid; border-top: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--c-on-surface-variant); }
+  .wsp-cell span { display: none; }
+}
+.wsp-note { margin: 16px 0 0; font-size: var(--fs-xs); }

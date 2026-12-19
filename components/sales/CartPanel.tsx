@@ -1,7 +1,8 @@
-import React from 'react';
-import { CartItem, StoreSettings } from '../../types';
+import React, { useState } from 'react';
+import { CartItem, Product, StoreSettings } from '../../types';
 import { buildAssetUrl } from '@/services/api';
 import { formatCurrency } from '../../utils/currency';
+import { cleanPacks } from '../../utils/wholesalePricing';
 import PosIcon from './PosIcon';
 
 interface CartPanelProps {
@@ -12,7 +13,57 @@ interface CartPanelProps {
     /** The line most recently added to, and a counter that changes on every add,
      *  so the same line can flash again for a second tap. */
     lastAdded?: { productId: string; tick: number } | null;
+    /** Passed when the shop sells wholesale: offers each line by the carton. */
+    products?: Product[];
+    /** Enter in a quantity box: the line is done, on to the next item. */
+    onQuantityDone?: () => void;
 }
+
+/** The most this line can hold: what is in stock, or no limit when nothing is counted. */
+const ceilingOf = (item: CartItem) => (item.trackStock === false ? Infinity : item.stock);
+
+const REASON = { wholesale: 'Wholesale price', break: 'Bulk price', pack: 'Pack price' } as const;
+
+/**
+ * The quantity, typed. 240 of something is one entry, not 240 taps.
+ *
+ * Each keystroke that makes a real quantity is applied at once, so the total is
+ * right even when the sale is taken with Ctrl+Enter while the box has focus.
+ * Clearing the box changes nothing; leaving it at 0 removes the line, with the
+ * usual Undo.
+ */
+const QtyInput: React.FC<{ item: CartItem; onSet: (q: number) => void; onDone?: () => void }> = ({ item, onSet, onDone }) => {
+    const [draft, setDraft] = useState<string | null>(null);
+    const byWeight = item.unitOfMeasure === 'kg';
+    const shown = draft ?? String(item.quantity);
+    return (
+        <input
+            className="cart__qty cart__qty-input tnum"
+            type="text"
+            inputMode={byWeight ? 'decimal' : 'numeric'}
+            aria-label={`Quantity of ${item.name}`}
+            style={{ width: `${Math.max(3, shown.length) + 2}ch` }}
+            value={shown}
+            onFocus={e => e.currentTarget.select()}
+            onChange={e => {
+                const text = byWeight ? e.target.value.replace(/[^\d.]/g, '') : e.target.value.replace(/\D/g, '');
+                const n = parseFloat(text);
+                // Past what is in stock, the line shows what it was held to.
+                setDraft(n > ceilingOf(item) ? null : text);
+                if (n > 0) onSet(n);
+            }}
+            onBlur={() => {
+                if (draft && parseFloat(draft) === 0) onSet(0);
+                setDraft(null);
+            }}
+            onKeyDown={e => {
+                if (e.key !== 'Escape' && (e.key !== 'Enter' || e.ctrlKey)) return;
+                e.currentTarget.blur();
+                if (e.key === 'Enter') onDone?.();
+            }}
+        />
+    );
+};
 
 /**
  * Cart line list — faithful port of the `.cart__lines` region from
@@ -24,6 +75,8 @@ export const CartPanel: React.FC<CartPanelProps> = ({
     updateQuantity,
     removeFromCart,
     lastAdded,
+    products,
+    onQuantityDone,
 }) => {
     const getStepFor = (uom?: 'unit' | 'kg') => (uom === 'kg' ? 0.1 : 1);
 
@@ -44,6 +97,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
             {cart.map(item => {
                 const step = getStepFor(item.unitOfMeasure);
                 const img = (item as any).imageUrls?.[0];
+                const packs = products ? cleanPacks(products.find(p => p.id === item.productId)?.sellPacks) : [];
                 return (
                     <div className="cart__line" key={item.productId}>
                         {/* A quiet "got it": a brief wash over the line that
@@ -64,8 +118,10 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                 </span>
                             </div>
                             <p className="cart__line-sub tnum">
+                                {item.soldAs && <>{item.soldAs} · avg </>}
                                 {formatCurrency(item.price, storeSettings)}
                                 {item.unitOfMeasure === 'kg' ? ' / kg' : ' each'}
+                                {item.priceReason && <span className="cart__reason">{REASON[item.priceReason]}</span>}
                             </p>
                             <div className="cart__stepper">
                                 <button
@@ -76,7 +132,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                 >
                                     <PosIcon name="remove" size={18} />
                                 </button>
-                                <span className="cart__qty tnum">{item.quantity}</span>
+                                <QtyInput item={item} onSet={q => updateQuantity(item.productId, q)} onDone={onQuantityDone} />
                                 <button
                                     type="button"
                                     className="v2-iconbtn v2-iconbtn--sm"
@@ -94,6 +150,21 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                     <PosIcon name="delete" size={18} />
                                 </button>
                             </div>
+                            {packs.length > 0 && (
+                                <div className="cart__packs">
+                                    {packs.map(p => (
+                                        <button
+                                            key={p.units}
+                                            type="button"
+                                            className="cart__pack tnum"
+                                            disabled={item.quantity + p.units > ceilingOf(item) + 1e-9}
+                                            onClick={() => updateQuantity(item.productId, item.quantity + p.units)}
+                                        >
+                                            + {p.name} ({p.units})
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                 );

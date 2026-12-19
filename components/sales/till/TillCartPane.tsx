@@ -3,6 +3,7 @@ import { ConfirmPaymentPanel } from '@/components/sales/ConfirmPaymentPanel';
 import { PaymentPanel } from '@/components/sales/PaymentPanel';
 import React, { useState } from 'react';
 import { formatCurrency } from '@/utils/currency';
+import { getCurrentUser } from '@/services/authService';
 import CustomerSelect from '@/components/sales/CustomerSelect';
 import { CartPanel } from '@/components/sales/CartPanel';
 import { CheckoutActions } from '@/components/sales/CheckoutActions';
@@ -75,7 +76,7 @@ const RewardCodeBar: React.FC<{
 /** The sale being rung up: cart, then payment, then confirmation. */
 export const TillCartPane = ({ till }: { till: Till }) => {
     const {
-        customers, storeSettings, onCreateCustomer, showToast, cart, hospitality, billNoun, discount,
+        customers, storeSettings, onCreateCustomer, onSetWholesaleBuyer, focusSearch, showToast, cart, hospitality, billNoun, discount,
         setDiscount, discountType, setDiscountType, heldSales, selectedCustomer, setSelectedCustomer,
         customerPhone, setCustomerPhone, customerNameInput, setCustomerNameInput, showCustomerPicker,
         setShowCustomerPicker, cartView, setCartView, mobileCartOpen, setMobileCartOpen, openTabs, activeTab,
@@ -83,7 +84,7 @@ export const TillCartPane = ({ till }: { till: Till }) => {
         clearRewardCode, setAppliedStoreCredit, selectedPaymentMethod, cashReceived, setCashReceived,
         isProcessing, todayStr, saleDate, setSaleDate, cashInputRef, mobileMoneyNumber, setMobileMoneyNumber,
         mobileMoneyTxnId, setMobileMoneyTxnId, lencoReference, isGatewayUnlocked, lastAdded, removeFromCart,
-        updateQuantity, resetSale, saveCartToBill, printBill, clearCart, handleHoldSale, handleRecallSale,
+        products, updateQuantity, resetSale, saveCartToBill, printBill, clearCart, handleHoldSale, handleRecallSale,
         subtotal, discountAmount, taxAmount, total, finalAppliedCredit, changeDue, handleApplyStoreCredit,
         processTransaction, handleLencoVerification, handleManualMobileMoneyConfirm, openPaymentPrompt,
     } = till;
@@ -243,6 +244,8 @@ export const TillCartPane = ({ till }: { till: Till }) => {
                                             customerName={customerNameInput}
                                             onCustomerNameChange={setCustomerNameInput}
                                             onCreateCustomer={onCreateCustomer}
+                                            wholesale={storeSettings.wholesaleEnabled === true}
+                                            onSetWholesaleBuyer={['admin', 'superadmin'].includes(getCurrentUser()?.role ?? '') ? onSetWholesaleBuyer : undefined}
                                         />
                                     </div>
                                 )}
@@ -254,6 +257,8 @@ export const TillCartPane = ({ till }: { till: Till }) => {
                                         updateQuantity={updateQuantity}
                                         removeFromCart={removeFromCart}
                                         lastAdded={lastAdded}
+                                        onQuantityDone={focusSearch}
+                                        products={storeSettings.wholesaleEnabled ? products : undefined}
                                     />
                                 ) : heldSales.length > 0 ? (
                                     <div className="cart__lines">
