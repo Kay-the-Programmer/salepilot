@@ -171,17 +171,37 @@ test('the top bar is the same on every screen that has it', async () => {
         await page.goto(path);
         const bar = page.locator('header.sp-topbar');
         await expect(bar, path).toBeVisible();
-        await expect(bar.getByRole('button'), path).toHaveCount(3);
+        await expect(bar.getByRole('button'), path).toHaveCount(4);
         expect((await bar.boundingBox())!.height, path).toBe(64);
         // An icon whose font is missing shows as its name, far wider than the button.
         for (const icon of await bar.locator('button > span').all()) expect((await icon.boundingBox())!.width, path).toBeLessThanOrEqual(40);
         expect(await bar.getByRole('button').evaluateAll(all => all.map(b => b.getAttribute('aria-label')!.split(',')[0])), path)
-            .toEqual(['My account', 'Notifications', 'Menu']);
+            .toEqual(['My account', 'Switch to dark mode', 'Notifications', 'Menu']);
     }
     await page.getByRole('button', { name: 'My account' }).click();
     await expect(page).toHaveURL(/\/account/);
     await page.goto('/dash');
-    await page.locator('header.sp-topbar').getByRole('button', { name: 'Menu' }).click();
+    const bar = page.locator('header.sp-topbar');
+    await bar.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await bar.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/light/);
+    // The app follows the device, and a tap does not stop it doing so.
+    const html = page.locator('html');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(html).toHaveClass(/dark/);
+    await bar.getByRole('button', { name: 'Switch to light mode' }).click();
+    await expect(html).toHaveClass(/light/);
+    await page.reload();
+    await expect(html).toHaveClass(/light/);
+    await page.emulateMedia({ colorScheme: 'light' }); // morning: the device agrees
+    await expect(html).toHaveClass(/light/);
+    await page.waitForFunction(() => !localStorage.getItem('themeTapped'));
+    await page.emulateMedia({ colorScheme: 'dark' }); // evening: the app goes with it
+    await expect(html).toHaveClass(/dark/);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(html).toHaveClass(/light/);
+    await bar.getByRole('button', { name: 'Menu' }).click();
     const more = page.getByRole('dialog', { name: 'SalePilot apps' });
     const theme = more.getByTitle(/Switch theme/);
     const before = await theme.innerText();

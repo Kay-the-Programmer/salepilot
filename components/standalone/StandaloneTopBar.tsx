@@ -5,6 +5,7 @@ import { getCurrentUser } from '../../services/authService';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import NotificationsButton from './NotificationsButton';
 import SidebarBrand from './SidebarBrand';
+import ThemeToggle from './ThemeToggle';
 import { recordAppUse } from './appUsage';
 import './global-nav.css'; // --sp-topbar-h, the bar's height
 
@@ -41,14 +42,14 @@ const AccountButton: React.FC<{ user: User }> = ({ user }) => {
 };
 
 /**
- * The one top bar, the same on every screen that has one: your account on the
- * left, the SalePilot signature in the middle, the bell and the menu on the
+ * The one top bar, the same on every screen that has one: your account and
+ * the light/dark switch on the left, the SalePilot signature in the middle, the bell and the menu on the
  * right.
  *
  * It takes no extra controls on purpose. Each app used to add its own, so the
  * bar changed from screen to screen and filled up. An app's sections are tabs
- * under the bar, its actions belong on its page, and the theme switch and Log
- * out live in the menu.
+ * under the bar, its actions belong on its page, and Log out lives in the
+ * menu.
  */
 export const StandaloneTopBar: React.FC<StandaloneTopBarProps> = ({ label, currentRoute, user, phoneOnly }) => {
     const { openAppSwitcher } = useAppSwitcher();
@@ -60,6 +61,7 @@ export const StandaloneTopBar: React.FC<StandaloneTopBarProps> = ({ label, curre
         <header className={`sp-topbar${phoneOnly ? ' crm-bar crm-bar--mobile' : ''}`}>
             <div className="sp-bar__side">
                 {currentUser && <AccountButton user={currentUser} />}
+                <ThemeToggle />
             </div>
             <SidebarBrand label={label} className="sp-brand--bar" />
             <div className="sp-bar__side sp-bar__side--end">

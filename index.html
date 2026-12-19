@@ -71,7 +71,9 @@
       try {
         var pref = localStorage.getItem('themePreference');
         var system = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        var theme = (pref === 'light' || pref === 'dark') ? pref : system;
+        var tapped = localStorage.getItem('themeTapped');
+        var theme = (pref === 'light' || pref === 'dark') ? pref
+          : (tapped === 'light' || tapped === 'dark') ? tapped : system;
         var root = document.documentElement;
         root.classList.remove('light', 'dark');
         root.classList.add(theme);

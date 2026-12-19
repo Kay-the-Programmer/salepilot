@@ -29,11 +29,22 @@ interface ThemeContextType {
     setPreference: (p: ThemePreference) => void;
     /** Cycle System → Light → Dark → System. */
     cycleTheme: () => void;
-    /** Toggle light/dark as an explicit override. Kept for existing in-app switches. */
+    /** Flip light/dark for now. The device takes over again once it reaches the same theme. */
     toggleTheme: () => void;
 }
 
 const STORAGE_KEY = 'themePreference';
+// A tap on the sun/moon button, kept apart from the choice above so that one
+// tap does not stop the app following the device. index.html reads both too.
+const TAPPED_KEY = 'themeTapped';
+
+const readTapped = (): Theme | null => {
+    try {
+        const saved = localStorage.getItem(TAPPED_KEY);
+        if (saved === 'light' || saved === 'dark') return saved;
+    } catch { /* storage off: follow the device */ }
+    return null;
+};
 
 const getSystemTheme = (): Theme =>
     typeof window !== 'undefined'
@@ -57,6 +68,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [preference, setPreferenceState] = useState<ThemePreference>(readStoredPreference);
+    const [tapped, setTapped] = useState<Theme | null>(readTapped);
     const [systemTheme, setSystemTheme] = useState<Theme>(getSystemTheme);
 
     // Live-follow the device: update instantly when the OS light/dark setting
@@ -80,7 +92,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
     }, []);
 
-    const theme: Theme = preference === 'system' ? systemTheme : preference;
+    const theme: Theme = preference === 'system' ? tapped ?? systemTheme : preference;
+
+    // The device now shows what was tapped for, so the tap has done its job:
+    // from here the app changes with the device again.
+    useEffect(() => { if (tapped === systemTheme) setTapped(null); }, [tapped, systemTheme]);
+    useEffect(() => {
+        try {
+            if (tapped) localStorage.setItem(TAPPED_KEY, tapped);
+            else localStorage.removeItem(TAPPED_KEY);
+        } catch { /* ignore */ }
+    }, [tapped]);
 
     // Apply to <html> + native color-scheme (so scrollbars / form controls match too).
     useEffect(() => {
@@ -96,9 +118,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         try { localStorage.setItem(STORAGE_KEY, preference); } catch (e) { /* ignore */ }
     }, [preference]);
 
-    const setPreference = (p: ThemePreference) => setPreferenceState(p);
-    const cycleTheme = () => setPreferenceState(p => (p === 'system' ? 'light' : p === 'light' ? 'dark' : 'system'));
-    const toggleTheme = () => setPreferenceState(theme === 'dark' ? 'light' : 'dark');
+    const setPreference = (p: ThemePreference) => { setTapped(null); setPreferenceState(p); };
+    const cycleTheme = () => setPreference(preference === 'system' ? 'light' : preference === 'light' ? 'dark' : 'system');
+    const toggleTheme = () => {
+        setPreferenceState('system');
+        setTapped(theme === 'dark' ? 'light' : 'dark');
+    };
 
     return (
         <ThemeContext.Provider value={{ theme, preference, setPreference, cycleTheme, toggleTheme }}>

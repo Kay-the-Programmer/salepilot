@@ -7,6 +7,7 @@ import { AppDef } from './standaloneApps';
 import { useLauncherApps } from './useLauncherApps';
 import { recordAppUse, getSuggestedRoutes } from './appUsage';
 import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
+import ThemeToggle from './ThemeToggle';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import salepilotlogo from '../../assets/salepilot.png';
 
@@ -204,9 +205,7 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
         <div className="fixed inset-0 z-[300] bg-background flex flex-col animate-fade-in" role="dialog" aria-modal="true" aria-label="SalePilot apps">
             <header className="relative flex-shrink-0 flex items-center justify-between px-5 h-16 bg-surface border-b border-brand-border">
                 <div className="flex items-center gap-2.5 min-w-0 z-10">
-                    <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                        <span className="material-symbols-rounded" style={{ fontSize: 22 }} aria-hidden="true">apps</span>
-                    </span>
+                    <ThemeToggle />
                 </div>
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
                     <img src={salepilotlogo} alt="SalePilot" className="h-7 sm:h-8 w-auto object-contain" />
@@ -292,7 +291,7 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
                                     </button>
                                 </p>
                             )}
-                            {/* Used now and then, so they live here and not in every top bar. */}
+                            {/* Used now and then: following the device's theme, and leaving. */}
                             <section className="grid grid-cols-2 gap-3">
                                 <button
                                     type="button"
