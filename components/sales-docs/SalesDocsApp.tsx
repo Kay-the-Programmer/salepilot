@@ -3,7 +3,7 @@ import { User, StoreSettings, Customer, Product, Sale } from '../../types';
 import { api } from '../../services/api';
 import { formatCurrency } from '../../utils/currency';
 import { toDateInputValue } from '../../utils/date';
-import { announceLogoUpdate } from '../../utils/pdfDocument';
+import { announceLogoUpdate } from '../../utils/storeEvents';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';

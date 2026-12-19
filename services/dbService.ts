@@ -183,6 +183,39 @@ class DBService {
         });
     }
 
+    /**
+     * Make a store hold exactly `items` for one shop. Other shops' rows are left
+     * alone, and so are changes made offline that the server has not seen yet.
+     */
+    async replaceForStore(storeName: string, storeId: string, items: any[]): Promise<void> {
+        const keyPath = STORE_KEY_PATHS[storeName] || 'id';
+        const keep = new Set(items.map(i => i[keyPath]));
+        await this.deleteWhere(storeName, row => row.storeId === storeId && !row._pending && !keep.has(row[keyPath]), items);
+    }
+
+    /** Empty a store, apart from changes that are still waiting to be sent. */
+    async clearSaved(storeName: string): Promise<void> {
+        await this.deleteWhere(storeName, row => !row._pending);
+    }
+
+    /** One transaction, so a reader never sees the list half replaced. */
+    private async deleteWhere(storeName: string, match: (row: any) => boolean, put: any[] = []): Promise<void> {
+        const store = await this.getStore(storeName, 'readwrite');
+        return new Promise((resolve, reject) => {
+            const transaction = store.transaction;
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+            put.forEach(item => store.put(item));
+            store.openCursor().onsuccess = (e) => {
+                const cursor = (e.target as IDBRequest<IDBCursorWithValue | null>).result;
+                if (!cursor) return;
+                if (match(cursor.value)) cursor.delete();
+                cursor.continue();
+            };
+        });
+    }
+
     async get<T>(storeName: string, key: any): Promise<T | undefined> {
         const store = await this.getStore(storeName, 'readonly');
         const request = store.get(key);

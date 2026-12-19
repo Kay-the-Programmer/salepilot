@@ -10,7 +10,7 @@ import type { BankAccount, StoreSettings, User } from '../../types';
 import { BANK_ACCOUNT_FIELDS } from '../../types';
 import { api, buildAssetUrl } from '../../services/api';
 import { hasModule, MODULES } from '../../utils/entitlements';
-import { announceLogoUpdate } from '../../utils/pdfDocument';
+import { announceLogoUpdate } from '../../utils/storeEvents';
 import { sanitizeSmsDisplayName, smsSegments, SMS_DISPLAY_NAME_MAX, SMS_SENDER_ID_MAX } from '../../utils/smsSegments';
 import '../assistant/assistant.css';
 import './settings.css';

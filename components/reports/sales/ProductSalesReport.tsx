@@ -4,10 +4,10 @@ import { formatCurrency } from '../../../utils/currency';
 import { downloadCsv } from '../../../utils/csv';
 import { StoreSettings } from '../../../types';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import {
-    createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
-    pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
-} from '../../../utils/pdfDocument';
+import { useNavigate } from 'react-router-dom';
+import { getCurrentUser } from '../../../services/authService';
+import { can } from '../../../utils/rbac';
+import FixPastSalesSheet from '../../products/FixPastSales';
 import {
     ChevronLeftIcon,
     ChevronRightIcon,
@@ -127,6 +127,16 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     // the part pushed off the edge. Each product becomes a row of its own there.
     const compact = useMediaQuery('(max-width: 1023px)');
     const [pageSize, setPageSize] = useState(compact ? 10 : 25);
+    const navigate = useNavigate();
+    const [fixing, setFixing] = useState<string | null>(null);
+    const canFixCosts = can(getCurrentUser()?.role, 'inventory:manage');
+    /** A loss on stock is usually a cost typed wrong: the way to put it right, beside it. */
+    const fixButton = (r: ProductSalesRow) => canFixCosts && r.profit < 0 && (!r.costBasis || r.costBasis === 'actual') && (
+        <button type="button" onClick={() => setFixing(r.productId)} aria-label={`Fix the cost of ${r.name}`}
+            className="ml-2 px-2.5 py-1.5 rounded-lg border border-brand-border text-xs font-bold text-primary hover:bg-surface-variant">
+            Fix cost
+        </button>
+    );
 
     // Sorting and filtering are server-side so they cover the whole catalogue,
     // not just the rows currently paged into view.
@@ -188,6 +198,10 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
      */
     const exportPdf = async () => {
         if (!rows || rows.length === 0) return;
+        const {
+            createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
+            pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
+        } = await import('../../../utils/pdfDocument');
         const doc = createPdf();
         const longDate = (d: string) =>
             new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
@@ -262,6 +276,15 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
 
     return (
         <div className="bg-surface rounded-2xl p-4 sm:p-6 border border-brand-border">
+            {fixing && (
+                <FixPastSalesSheet
+                    productId={fixing}
+                    storeSettings={storeSettings}
+                    onClose={() => setFixing(null)}
+                    onFixed={fetchRows}
+                    onOpenProduct={(id) => navigate(`/inv/items?product=${encodeURIComponent(id)}`)}
+                />
+            )}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-4 lg:mb-6 gap-4">
                 <div>
                     <h3 className="text-lg font-bold text-brand-text tracking-tight">Units Sold by Product</h3>
@@ -359,7 +382,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                                 {` in ${r.transactionCount.toLocaleString()} sale${r.transactionCount === 1 ? '' : 's'}`}
                                                 {r.returnedQuantity > 0 && ` · ${r.returnedQuantity} returned`}
                                             </span>
-                                            <span className="shrink-0">Profit <ProfitCell r={r} storeSettings={storeSettings} /></span>
+                                            <span className="shrink-0">Profit <ProfitCell r={r} storeSettings={storeSettings} />{fixButton(r)}</span>
                                         </div>
                                     </li>
                                 ))}
@@ -415,7 +438,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                         <td className="py-2.5 px-3 text-right text-brand-text-muted tnum">{r.transactionCount.toLocaleString()}</td>
                                         <td className="py-2.5 px-3 text-right text-brand-text tnum">{formatCurrency(r.revenue, storeSettings)}</td>
                                         <td className="py-2.5 px-3 text-right tnum">
-                                            <ProfitCell r={r} storeSettings={storeSettings} />
+                                            <ProfitCell r={r} storeSettings={storeSettings} />{fixButton(r)}
                                         </td>
                                     </tr>
                                 ))}

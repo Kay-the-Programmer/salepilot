@@ -29,12 +29,9 @@
   <meta property="og:url" content="https://salepilot.space/">
   <link rel="canonical" href="https://salepilot.space/">
   <meta name="twitter:card" content="summary">
-  <!-- Plus Jakarta Sans — app typeface -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-  <!-- Material Symbols Rounded, only the icons in use. Written by npm run icons:build. -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&icon_names=2d,abc,account_balance,account_balance_wallet,account_circle,add,add_a_photo,add_business,add_circle,add_comment,add_photo_alternate,add_shopping_cart,adjust,admin_panel_settings,alt_route,analytics,android,apartment,api,approval,apps,archive,arrow_back,arrow_circle_right,arrow_downward,arrow_forward,arrow_upward,assessment,assignment_return,assistant,auto_awesome,backup,badge,balance,bar_chart,barcode,barcode_scanner,bed,bento,block,bluetooth,bolt,brightness_auto,build,business,cable,cake,calendar_month,calendar_today,call,camera,campaign,cancel,card_membership,cards,category,chat,chat_paste_go,check,check_circle,checklist,chevron_left,chevron_right,circle,class,close,cloud_off,cloud_upload,code,contact_phone,content_copy,cookie,create,credit_card,csv,cut,dark_mode,dashboard,delete,description,details,devices,diamond,difference,diversity_3,docs,domain,done,done_all,download,draft,drafts,edit,edit_note,egg_alt,email,error,error_outline,event,event_available,event_seat,expand,expand_less,expand_more,extension,fact_check,favorite,feedback,fiber_new,filter,filter_alt_off,finance,flag,folder_open,forum,function,gpp_bad,group,group_off,groups,handshake,hardware,height,help,history,history_toggle_off,home,hotel,hourglass_top,how_to_reg,html,http,icecream,image,inbox,info,input,insights,install_mobile,inventory,inventory_2,ios,join,key,kitchen,label,language,light,light_mode,lightbulb,link,link_off,liquor,list,list_alt,lists,local_activity,local_bar,local_cafe,local_drink,local_mall,local_pizza,local_shipping,location_on,lock,lock_clock,lock_open,login,logout,loop,loyalty,mail,manage_accounts,manage_search,margin,menu,menu_book,message,mic,mobile,mode,money,monitoring,mood,navigation,network_check,note,notes,notifications,notifications_active,notifications_off,numbers,opacity,open_in_new,orders,outbound,output,overview,pages,pageview,paid,park,password,pause,pause_circle,payment,payments,pending,pending_actions,percent,person,person_add,person_search,phone,photo_camera,picture_as_pdf,pie_chart,pill,pin,play_arrow,playlist_add,point_of_sale,portrait,post,preview,print,priority,privacy,problem,production_quantity_limits,productivity,progress_activity,public,qr_code,qr_code_2,queue,radio,radio_button_unchecked,receipt,receipt_long,recommend,redeem,refresh,reminder,remove,remove_circle_outline,reorder,repeat,reply,report,request_quote,resize,restart_alt,restaurant,restaurant_menu,restore,reviews,rocket_launch,room,route,rule_settings,running_with_errors,save,savings,scale,scan,scanner,schedule,script,search,search_off,security,segment,sell,send,settings,share,shield_person,shift,shop,shopping_bag,shopping_basket,shopping_cart,shopping_cart_checkout,show_chart,smartphone,sms,soap,space_dashboard,sports_bar,ssid_chart,stack,star,start,step,steps,stop,store,storefront,strategy,style,subject,subscriptions,support,switch,switch_account,sync,tab,table,table_restaurant,table_view,tabs,tapas,task_alt,terminal,thumb_up,timer_off,tips_and_updates,title,today,token,transform,translate,trending_down,trending_up,tune,tv,undo,unfold_less,unfold_more,update,upgrade,upload,upload_file,uppercase,usb,verified,verified_user,visibility,visibility_off,warning,warning_amber,water,web,weight,width,wifi,wifi_off,window,wine_bar,workspace_premium&display=block" rel="stylesheet">
+  <!-- Our own copies (styles/fonts.css): nothing here waits for another site. -->
+  <link rel="preload" href="/styles/fonts/plus-jakarta-sans-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/styles/fonts/material-symbols-rounded.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Lenco inline widget: sandbox on local dev, live everywhere else
        (mirrors the backend, which picks its Lenco API base per key type). -->
   <script>
@@ -88,35 +85,21 @@
   <div id="root"></div>
   <script type="module" src="/index.tsx"></script>
   <script>
+    // Keeps the app on the device and receives push notifications. It stays out
+    // of the way in development (see the localhost rule in sw.js).
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        // Unregister SW in development to prevent caching interfering with HMR
-        const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-
-        /* 
-        // TEMPORARILY DISABLED TO TEST PUSH NOTIFICATIONS IN DEV
-        if (isDev) {
-          navigator.serviceWorker.getRegistrations().then(registrations => {
-            for (let registration of registrations) {
-              registration.unregister();
-              console.log('Service Worker unregistered for development');
-            }
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (registration) {
+          // A till stays open for days, and a new version is otherwise only
+          // looked for when a page opens.
+          var last = Date.now();
+          document.addEventListener('visibilitychange', function () {
+            if (document.hidden || Date.now() - last < 3600000) return;
+            last = Date.now();
+            registration.update().catch(function () { });
           });
-          // Also clear caches to prevent ERR_CACHE_READ_FAILURE
-          if ('caches' in window) {
-            caches.keys().then(names => {
-              for (let name of names) caches.delete(name);
-              console.log('Caches cleared for development');
-            });
-          }
-          return;
-        }
-        */
-
-        navigator.serviceWorker.register('/sw.js?v=12').then(registration => {
-          console.log('SW registered: ', registration);
-        }).catch(registrationError => {
-          console.log('SW registration failed: ', registrationError);
+        }).catch(function (error) {
+          console.log('SW registration failed: ', error);
         });
       });
     }

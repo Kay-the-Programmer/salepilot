@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { StoreSettings } from '../types';
 import { formatCurrency } from '../utils/currency';
+import { PAST_COSTS_FIXED_EVENT } from '../utils/storeEvents';
 
 export type MetricScope = 'home' | 'sales' | 'inventory' | 'procure' | 'crm' | 'lodge' | 'bar' | 'books';
 export type MetricPeriod = 'today' | 'week' | 'month' | 'last_month' | 'quarter' | 'year' | 'all';
@@ -123,9 +124,11 @@ export const useMetrics = (q: MetricsQuery | null, refreshMs = 60_000) => {
         const tick = () => { if (document.visibilityState === 'visible') load(); };
         const timer = refreshMs > 0 ? window.setInterval(tick, refreshMs) : undefined;
         document.addEventListener('visibilitychange', tick);
+        window.addEventListener(PAST_COSTS_FIXED_EVENT, tick);
         return () => {
             if (timer) window.clearInterval(timer);
             document.removeEventListener('visibilitychange', tick);
+            window.removeEventListener(PAST_COSTS_FIXED_EVENT, tick);
         };
     }, [url, load, refreshMs]);
 

@@ -16,6 +16,7 @@ import { User } from '../types';
 import { api, API_BASE_URL, cookieSessionWorks, getCsrfHeader } from './api';
 import { forgetBusinessMode } from '../utils/hospitality';
 import { setErrorUser } from './errorReporting';
+import { forgetAllSaved } from './savedLists';
 
 const CURRENT_USER_KEY = 'salePilotUser';
 
@@ -160,6 +161,9 @@ export const loginWithGoogle = async (
 export const logout = (): void => {
     localStorage.removeItem(CURRENT_USER_KEY);
     setErrorUser(null);
+    // The shop's lists go with the person who could see them. Sales still
+    // waiting to be sent are kept and go up at the next sign-in.
+    forgetAllSaved().catch(() => { /* the owner check still hides them */ });
     // The remembered till style belongs to the shop that just signed out, not
     // to whoever signs in next on this machine.
     forgetBusinessMode();

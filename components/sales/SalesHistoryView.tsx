@@ -9,10 +9,6 @@ import PosIcon from './PosIcon';
 import { invalidateDashboardCache } from '../reports/reportsData';
 import PeriodPicker from '../dash-app/PeriodPicker';
 import { DashRange, presetRange, rangeDates, rangeDaysOf, rangeLabel, windowFor } from '../dash-app/dashboardModel';
-import {
-    createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
-    pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
-} from '../../utils/pdfDocument';
 import { useToast } from '../../contexts/ToastContext';
 import { computeRefund } from '../../utils/refund';
 
@@ -231,6 +227,11 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
         if (exporting) return;
         setExporting(true);
         try {
+            // Only when somebody exports: this is 400 KB the till never needs to sell.
+            const {
+                createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
+                pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
+            } = await import('../../utils/pdfDocument');
             const PAGE = 200;
             const rows: Sale[] = [];
             let page = 1;

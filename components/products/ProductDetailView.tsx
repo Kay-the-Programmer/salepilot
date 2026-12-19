@@ -18,6 +18,9 @@ import {
 } from '@/components/icons';
 import { ProductPlaceholderIcon, productImageUrl } from './productImage';
 import InlineNumberEdit from './detail/InlineNumberEdit';
+import { CostSheet } from './CostEntry';
+import { PastCostNotice } from './FixPastSales';
+import { kindOf } from '../../utils/itemKind';
 import { thresholdFor } from '../purchase-orders/poModel';
 
 const asNumber = (val: any) => {
@@ -230,6 +233,8 @@ const ProductDetailView: React.FC<{
     // Superadmin counts as a manager — in Store Mode they act as the store's admin.
     const canManage = user.role === 'admin' || user.role === 'inventory_manager' || user.role === 'superadmin';
     const canQuickEdit = !!onQuickEdit && canManage;
+    const [costOpen, setCostOpen] = React.useState(false);
+    const isDish = kindOf(product) === 'made_to_order';
 
     const price = asNumber(product.price);
     const cost = asNumber(product.costPrice);
@@ -391,14 +396,27 @@ const ProductDetailView: React.FC<{
                       display={<span className="text-lg font-bold text-primary tabular-nums">{formatCurrency(price, storeSettings)}</span>}
                     />
                   </StatTile>
-                  <StatTile label="Cost price">
-                    <InlineNumberEdit
-                      label="Cost price"
-                      value={cost}
-                      disabled={!canQuickEdit}
-                      onSave={(v) => onQuickEdit!({ costPrice: v })}
-                      display={<span className="text-lg font-bold text-brand-text tabular-nums">{cost > 0 ? formatCurrency(cost, storeSettings) : '—'}</span>}
-                    />
+                  <StatTile label={isDish ? 'Plate cost' : product.unitOfMeasure === 'kg' ? 'Cost of 1 kg' : 'Cost of one'}>
+                    {isDish ? (
+                      <InlineNumberEdit
+                        label="Plate cost"
+                        value={cost}
+                        disabled={!canQuickEdit}
+                        onSave={(v) => onQuickEdit!({ costPrice: v })}
+                        display={<span className="text-lg font-bold text-brand-text tabular-nums">{cost > 0 ? formatCurrency(cost, storeSettings) : '—'}</span>}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setCostOpen(true)}
+                        disabled={!canQuickEdit}
+                        aria-label="Cost price: tap to change"
+                        className="inline-flex items-center gap-1.5 text-left rounded-md -mx-1 px-1 hover:bg-surface/70 disabled:cursor-default"
+                      >
+                        <span className="text-lg font-bold text-brand-text tabular-nums">{cost > 0 ? formatCurrency(cost, storeSettings) : '—'}</span>
+                        {canQuickEdit && <PencilIcon className="w-3.5 h-3.5 text-brand-text-muted" />}
+                      </button>
+                    )}
                   </StatTile>
                   <StatTile label="Margin" hint={potentialProfit !== null ? `${formatCurrency(price - cost, storeSettings)} per ${product.unitOfMeasure === 'kg' ? 'kg' : 'unit'}` : undefined}>
                     <span className={`text-lg font-bold tabular-nums ${marginTone}`}>{margin !== null ? `${margin}%` : '—'}</span>
@@ -415,10 +433,15 @@ const ProductDetailView: React.FC<{
                   </StatTile>
                 </section>
 
+                {canQuickEdit && !isDish && <PastCostNotice productId={product.id} cost={cost} storeSettings={storeSettings} />}
+                {costOpen && (
+                  <CostSheet product={product} storeSettings={storeSettings} onClose={() => setCostOpen(false)} onSave={onQuickEdit!} />
+                )}
+
                 {canQuickEdit && (
                   <p className="text-xs text-brand-text-muted -mt-2 flex items-center gap-1.5">
                     <PencilIcon className="w-3 h-3" />
-                    Tap a price or the reorder level to edit it in place.
+                    Tap a price or the reorder level to change it.
                   </p>
                 )}
 

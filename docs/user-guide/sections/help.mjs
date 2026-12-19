@@ -90,6 +90,7 @@ export default [
                         ],
                     },
                     { p: "Work through them in that order. In practice the first two explain almost every case." },
+                    { p: "**A product shows a loss because its cost was typed wrong?** Correct the cost on the product. SalePilot then asks whether the old cost was a mistake: choose **Yes, fix past sales** and the reports are put right. If your supplier really changed the price, choose **No, the price changed** and past sales stay as they were. You can also tap **Fix cost** beside the loss in the sales report.", only: ['web'] },
                 ],
             },
             {

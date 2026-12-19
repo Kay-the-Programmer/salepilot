@@ -74,11 +74,13 @@ export default function Dashboard() {
     const isStoreAgnosticRoute = location.pathname.split('/')[1] === 'businesses';
     const isStoreScoped = !isStoreAgnosticRoute && ((currentUser.role !== 'superadmin' && currentUser.role !== 'customer') || (currentUser.role === 'superadmin' && superMode === 'store'));
     if (isStoreScoped) {
-        if (!storeSettings && isLoading) {
+        // Until this screen has its lists. Saved copies count, so on a device that
+        // has been used before this passes almost at once.
+        if (isLoading) {
             return <RouteSkeleton pathname={location.pathname} label="Loading store settings" />;
         }
 
-        if (!storeSettings && !isLoading) {
+        if (!storeSettings) {
             if (currentUser.role === 'superadmin' && !currentUser.currentStoreId) {
                 // Functional store picker — this gate renders before the app shell
                 // (no sidebar/top bar exists yet), so it must let the superadmin

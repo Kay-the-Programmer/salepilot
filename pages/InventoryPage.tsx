@@ -18,6 +18,7 @@ import ReorderSheet from '../components/purchase-orders/ReorderSheet';
 import LabelPrintModal from '../components/LabelPrintModal';
 import ProductDetailView from '../components/products/ProductDetailView';
 import ProductEditForm from '../components/products/ProductEditForm';
+import FixPastSalesSheet from '../components/products/FixPastSales';
 import ProductImportModal from '../components/products/ProductImportModal';
 import { buildProductCsv, downloadCsv } from '../components/products/csv';
 import { takePendingNewProduct } from '../utils/pendingProduct';
@@ -328,6 +329,13 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      * local state for a product that already has an id (the full edit form
      * saves itself first), so it must not be the write.
      */
+    /** A cost was just corrected: ask whether past sales were rung up at the wrong one. */
+    const [costFixed, setCostFixed] = useState<{ id: string; from: number } | null>(null);
+    const askAboutPastSales = (before: Product | undefined | null, after: Product) => {
+        const from = Number(before?.costPrice) || 0, to = Number(after.costPrice) || 0;
+        if (before?.id && to > 0 && Math.abs(from - to) > 0.004 && !(after as any).offline) setCostFixed({ id: before.id, from });
+    };
+
     const saveProductPatch = async (product: Product, patch: Partial<Product>): Promise<Product> => {
         const res = await api.put<Product>(`/products/${product.id}`, patch);
         const saved: Product = (res as any)?.offline || !(res as any)?.id
@@ -335,6 +343,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             : { ...product, ...(res as Product) };
         await onSaveProduct(saved);
         setDetailedProduct(prev => (prev && prev.id === product.id ? saved : prev));
+        if (patch.costPrice !== undefined && !(res as any)?.offline) askAboutPastSales(product, saved);
         return saved;
     };
 
@@ -362,6 +371,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             if (detailedProduct && detailedProduct.id === savedProduct.id) {
                 setDetailedProduct(savedProduct);
             }
+            askAboutPastSales(editingProduct, savedProduct);
             const eventType = 'id' in productData ? 'update_product' : 'create_product';
             logEvent('Inventory', eventType, savedProduct.name);
         } catch (error) {
@@ -1200,6 +1210,15 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             </div>
 
             {/* Modals */}
+            {canManageProducts && costFixed && (
+                <FixPastSalesSheet
+                    key={`${costFixed.id}:${costFixed.from}`}
+                    productId={costFixed.id}
+                    replacedCost={costFixed.from}
+                    storeSettings={storeSettings}
+                    onClose={() => setCostFixed(null)}
+                />
+            )}
             {canManageProducts && isStockModalOpen && (
                 <StockAdjustmentModal
                     isOpen={isStockModalOpen}

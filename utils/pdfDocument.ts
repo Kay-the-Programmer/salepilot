@@ -4,6 +4,7 @@ import { StoreSettings } from '../types';
 import { api, buildAssetUrl } from '../services/api';
 import { formatDocumentDate } from './date';
 import { formatCurrency } from './currency';
+import { STORE_LOGO_UPDATED_EVENT } from './storeEvents';
 import SalePilotMarkUrl from '../assets/salepilot.png';
 
 /**
@@ -82,20 +83,8 @@ export const loadPdfStoreSettings = async (): Promise<PdfSettings> => {
     return cachedSettings;
 };
 
-/**
- * Announce a freshly uploaded logo.
- *
- * Drops the cached settings so the next export re-reads them, and tells the rest
- * of the app (Dashboard holds the `storeSettings` every screen is handed) so the
- * new logo shows up without a page reload.
- */
-import { STORE_LOGO_UPDATED_EVENT } from './storeEvents';
-export { STORE_LOGO_UPDATED_EVENT };
-
-export const announceLogoUpdate = (logoUrl: string) => {
-    cachedSettings = undefined;
-    window.dispatchEvent(new CustomEvent(STORE_LOGO_UPDATED_EVENT, { detail: { logoUrl } }));
-};
+// A freshly uploaded logo: the next export must re-read the settings.
+window.addEventListener(STORE_LOGO_UPDATED_EVENT, () => { cachedSettings = undefined; });
 
 /**
  * Fetch the store logo and turn it into a data URL.

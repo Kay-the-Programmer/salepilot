@@ -1,13 +1,15 @@
-import { useState, FormEvent } from 'react';
+import { useEffect, useState, FormEvent } from 'react';
 import { User } from '../types';
 import { login, loginWithGoogle } from '../services/authService';
-import { signInWithGoogle } from '../services/firebase/auth';
 import VerifyEmailOtpModal from '../components/VerifyEmailOtpModal';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
 import { FcGoogle } from 'react-icons/fc';
 import Logo from '../assets/logo.png';
 import { useToast } from '../contexts/ToastContext';
+
+/** Firebase is ~290 KB that only the Google button needs, so it stays out of the first paint. */
+const loadGoogleSignIn = () => import('../services/firebase/auth');
 
 interface LoginPageProps {
     onLogin: (user: User) => void;
@@ -35,6 +37,14 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
 
     const anyLoading = isLoading || isGoogleLoading;
+
+    // Fetched once the form is up rather than on the tap: a browser only allows
+    // the Google window straight after a tap, and waiting for a download then
+    // would get it blocked.
+    useEffect(() => {
+        const timer = setTimeout(() => { loadGoogleSignIn().catch(() => { /* the tap tries again */ }); }, 1000);
+        return () => clearTimeout(timer);
+    }, []);
 
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
@@ -67,6 +77,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         setIsGoogleLoading(true);
         setError(null);
         try {
+            const { signInWithGoogle } = await loadGoogleSignIn();
             const firebaseUser = await signInWithGoogle();
             const token = await firebaseUser.getIdToken();
             // Sign-ins from this page are business accounts. A first-time Google

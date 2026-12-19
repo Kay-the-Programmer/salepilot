@@ -1,5 +1,6 @@
 
 import { dbService, genClientRequestId, STORE_KEY_PATHS } from './dbService';
+import { currentViewer, forgetSavedList, readSavedList, readSavedSettings, saveList, saveSettings } from './savedLists';
 
 // Determine API base URL
 // Priority:
@@ -145,6 +146,18 @@ export const getAuthHeaders = (): Record<string, string> => {
   return {};
 };
 
+const hasStoredUser = (): boolean => {
+  try { return !!localStorage.getItem(CURRENT_USER_KEY); } catch { return false; }
+};
+
+/**
+ * Goes up each time a write to the shop's data succeeds. A list that was asked
+ * for before a write and arrives after it is already out of date.
+ */
+let shopWrites = 0;
+export const shopWriteCount = (): number => shopWrites;
+const NOT_SHOP_DATA = /^\/?(auth|analytics|onboarding|notifications|push|feedback)(\/|$)/;
+
 // Error wording lives in its own module so it is pure and testable.
 export { OFFLINE_MESSAGE, NetworkError, messageForStatus } from './apiErrorMessages';
 import { NetworkError, messageForStatus, isNetworkError } from './apiErrorMessages';
@@ -165,9 +178,14 @@ export class HttpError extends Error {
 async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyKey?: string): Promise<T> {
   const url = `${BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
   const isFormData = typeof FormData !== 'undefined' && (init.body as any) instanceof FormData;
+  const isRead = !init.method || init.method.toUpperCase() === 'GET';
+  // A read sends nothing it does not need. The API is on another host, so any
+  // extra header makes the browser ask permission first — a whole round trip
+  // before every request. The server checks the CSRF token on writes only, and
+  // a read has no body to describe.
   const headers: Record<string, string> = {
     ...getAuthHeaders(),
-    ...getCsrfHeader(),
+    ...(isRead ? {} : getCsrfHeader()),
     ...(init.headers as Record<string, string> | undefined),
   };
   // Idempotency key lets the server dedupe a mutation that is retried after an
@@ -175,7 +193,7 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
   if (idempotencyKey) headers['X-Idempotency-Key'] = idempotencyKey;
   // Dev-only: never logged in production, and never includes the bearer token.
   devLog('[api] Request to', url, '(auth:', headers.Authorization ? 'yes' : 'no', ')');
-  if (!isFormData && !('Content-Type' in headers) && !('content-type' in headers)) {
+  if (!isRead && !isFormData && !('Content-Type' in headers) && !('content-type' in headers)) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -247,13 +265,14 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
     // Without this the user is left on a screen where every action fails with
     // a toast and nothing explains why or offers a way back.
     //
-    // Only for a request that actually carried a token — an unauthenticated
+    // Only for somebody who is signed in, by token or by session cookie (which
+    // script cannot see, so the stored user stands in for it) — an unauthenticated
     // call is not an expiry — and never for /auth itself, where a 401 is a
     // wrong password being reported to someone already on the login screen.
     if (
       resp.status === 401
       && !endpoint.startsWith('/auth')
-      && headers.Authorization
+      && (headers.Authorization || hasStoredUser())
       && typeof window !== 'undefined'
     ) {
       try {
@@ -263,6 +282,7 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
     throw new HttpError(resp.status, message, body);
   }
   // Try parse JSON, allow empty
+  if (!isRead && !NOT_SHOP_DATA.test(endpoint)) shopWrites++;
   const ct = resp.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
     return (await resp.json()) as T;
@@ -408,7 +428,7 @@ async function applyOptimisticUpdate(endpoint: string, method: string, body: any
 }
 
 // Stores that should not be filtered by storeId (global data)
-const GLOBAL_IDB_STORES = ['marketStores', 'marketProducts', 'marketRequests', 'users'];
+const GLOBAL_IDB_STORES = ['marketStores', 'marketProducts', 'marketRequests'];
 
 // Mapping of API endpoints to IndexedDB stores for automatic caching
 const ENDPOINT_TO_STORE: Record<string, string> = {
@@ -492,74 +512,43 @@ const liveApi = {
     const isOnline = getOnlineStatus();
     const cacheStore = options.store || ENDPOINT_TO_STORE[endpoint.split('?')[0]];
 
+    /** The copy on this device, if this user may see it. Empty counts as none. */
+    const savedCopy = async (): Promise<T | undefined> => {
+      if (!cacheStore) return undefined;
+      if (cacheStore === 'settings') return readSavedSettings<T>();
+      const rows = await readSavedList(cacheStore);
+      return rows?.length ? rows as unknown as T : undefined;
+    };
+
     if (!isOnline && cacheStore) {
       devLog(`Offline: loading ${endpoint} from cache store ${cacheStore}`);
-      if (cacheStore === 'settings') {
-        const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-        const settings = await dbService.get<T>('settings', currentUser?.currentStoreId || 'default');
-        if (settings) return settings;
-      } else {
-        let cached = await dbService.getAll<any>(cacheStore);
-
-        // Filter by storeId for store-specific collections
-        const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-        const currentStoreId = currentUser?.currentStoreId;
-
-        if (currentStoreId && cached && !GLOBAL_IDB_STORES.includes(cacheStore)) {
-          cached = cached.filter(item => item.storeId === currentStoreId);
-        }
-
-        if (cached && cached.length > 0) return cached as unknown as T;
-      }
+      const saved = await savedCopy();
+      if (saved) return saved;
     }
 
+    const askedFor = currentViewer();
     try {
       const data = await request<T>(endpoint, { method: 'GET' });
 
-      // Background update cache if we have a match
-      if (cacheStore && data) {
-        if (cacheStore === 'settings') {
-          const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-          dbService.put('settings', data, currentUser?.currentStoreId || 'default');
-        } else if (Array.isArray(data)) {
-          // Identify current store to tag data
-          const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-          const currentStoreId = currentUser?.currentStoreId;
-
-          let dataToCache: any = data;
-
-          // Inject storeId if we are in a specific store context and not a global store
-          if (currentStoreId && !GLOBAL_IDB_STORES.includes(cacheStore)) {
-            dataToCache = (data as any[]).map(item => ({ ...item, storeId: currentStoreId }));
-          }
-
-          dbService.bulkPut(cacheStore, dataToCache);
-        }
+      // Keep a copy in the background; the caller does not wait for it.
+      if (cacheStore === 'settings' && data) {
+        saveSettings(data, askedFor).catch(() => { /* best-effort */ });
+      } else if (cacheStore && Array.isArray(data)) {
+        // With a query string it is a filtered view, not the whole list.
+        saveList(cacheStore, data, !endpoint.includes('?'), askedFor).catch(() => { /* best-effort */ });
       }
 
       return data;
     } catch (err) {
-      // If network request fails but we have cache, fallback
-      if (cacheStore) {
-        if (cacheStore === 'settings') {
-          const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-          const settings = await dbService.get<T>('settings', currentUser?.currentStoreId || 'default');
-          if (settings) return settings;
-        } else {
-          let cached = await dbService.getAll<any>(cacheStore);
-
-          // Filter by storeId for store-specific collections to avoid mixing data
-          // GLOBAL_IDB_STORES are excluded from filtering
-          const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || '{}');
-          const currentStoreId = currentUser?.currentStoreId;
-
-          if (currentStoreId && cached && !GLOBAL_IDB_STORES.includes(cacheStore)) {
-            cached = cached.filter(item => item.storeId === currentStoreId);
-          }
-
-          if (cached && cached.length > 0) return cached as unknown as T;
-        }
+      // Refused is not the same as unreachable. Falling back to the saved copy
+      // here would show somebody the very list the server just denied them.
+      const status = (err as HttpError)?.status;
+      if (status === 401 || status === 403) {
+        if (cacheStore) await forgetSavedList(cacheStore).catch(() => { /* best-effort */ });
+        throw err;
       }
+      const saved = await savedCopy();
+      if (saved) return saved;
       throw err;
     }
   },

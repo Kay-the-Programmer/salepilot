@@ -6,6 +6,9 @@ import SupplierForm from '../suppliers/SupplierForm';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 import WholesaleFields from './WholesaleFields';
+import CostEntry from './CostEntry';
+import { costsTooMuch } from '../../utils/costEntry';
+import { useConfirm } from '../ui/useConfirm';
 import { useProductForm } from '../../hooks/useProductForm';
 import { formatCurrency } from '@/utils/currency';
 import { useToast } from '../../contexts/ToastContext';
@@ -42,6 +45,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
     onDirtyChange
 }) => {
     const { showToast } = useToast();
+    const { confirm } = useConfirm();
     const {
         product,
         setProduct, // Still needed for some direct updates
@@ -69,7 +73,9 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
         cartonPrice,
         unitsPerCarton,
         cartonsReceived,
+        looseUnits,
         handleCartonChange,
+        moveCostToCarton,
     } = useProductForm({
         productToEdit,
         categories,
@@ -187,6 +193,14 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
             setError(validationError);
             return;
         }
+        // Asked only when this save is what makes it a loss, never on every edit.
+        const pricesChanged = Number(product.costPrice) !== Number(productToEdit.costPrice) || Number(product.price) !== Number(productToEdit.price);
+        if (counted && kind !== 'ingredient' && pricesChanged && costsTooMuch(product.costPrice, product.price) && !(await confirm({
+            title: 'Sell this at a loss?',
+            message: `One costs ${formatCurrency(Number(product.costPrice), storeSettings)} but sells for ${formatCurrency(Number(product.price), storeSettings)}. If that cost is for a whole crate, go back and choose "By the crate".`,
+            confirmLabel: 'Save anyway',
+            cancelLabel: 'Go back',
+        }))) return;
 
         setError('');
         setIsSaving(true);
@@ -242,18 +256,6 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
 
     const heroImage = images[0] ? (images[0].startsWith('data:') ? images[0] : buildAssetUrl(images[0])) : null;
     const sym = storeSettings.currency?.symbol || '';
-
-    /** One tap from Cost Price to the carton fields, which live in the folded "More details". */
-    const goToCartonPrice = () => {
-        setShowMore(true);
-        if (!cartonMode) toggleCartonMode(true);
-        // After the fold opens and the carton panel expands.
-        setTimeout(() => {
-            const el = document.getElementById('cartonPrice') as HTMLInputElement | null;
-            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el?.focus({ preventScroll: true });
-        }, 320);
-    };
 
     return (
         <>
@@ -394,38 +396,32 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         {/* ── Price & stock — the essentials ── */}
                         <section className={`${cardCls} space-y-4`}>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div className={`transition-all duration-300 ${cartonMode ? 'opacity-80' : ''}`}>
-                                        <label htmlFor="costPrice" className={`${labelCls} flex items-center justify-between`}>
-                                            <span>{kind === 'made_to_order' ? 'Plate cost (optional)' : 'Cost Price'}</span>
-                                            {cartonMode && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-success-muted text-primary">
-                                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                                                    Auto
-                                                </span>
-                                            )}
-                                        </label>
+                                    {kind === 'made_to_order' ? (
+                                    <div>
+                                        <label htmlFor="costPrice" className={labelCls}>Plate cost (optional)</label>
                                         <div className="relative">
                                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">{sym}</span>
-                                            <input type="number" name="costPrice" id="costPrice" value={product.costPrice === 0 ? '' : product.costPrice || ''} onChange={handleChange} readOnly={cartonMode} min="0" step="0.01" placeholder="0.00"
-                                                className={`w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border outline-none transition-colors ${cartonMode ? 'border-brand-border bg-surface-variant text-brand-text-muted cursor-not-allowed' : 'border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20'}`} />
-                                            {cartonMode && <div className="absolute inset-0 z-10 cursor-not-allowed" title="Disable Carton Mode to edit manually" />}
+                                            <input type="number" name="costPrice" id="costPrice" value={product.costPrice === 0 ? '' : product.costPrice || ''} onChange={handleChange} min="0" step="0.01" placeholder="0.00"
+                                                className="w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
                                         </div>
-                                        {kind === 'made_to_order' ? (
-                                            <p className="text-xs text-brand-text-muted mt-1.5">
-                                                Roughly what one costs to make. Used only to estimate your margin — it is never posted to your books, because the ingredients already were.
-                                            </p>
-                                        ) : product.unitOfMeasure !== 'kg' ? (
-                                            <button type="button" onClick={goToCartonPrice}
-                                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-2">
-                                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
-                                                {cartonMode && parseFloat(cartonPrice) > 0 && parseInt(unitsPerCarton, 10) > 0
-                                                    ? `From ${formatCurrency(parseFloat(cartonPrice), storeSettings)} a carton of ${parseInt(unitsPerCarton, 10)} · change`
-                                                    : 'Bought by the carton? Enter the carton price'}
-                                            </button>
-                                        ) : (
-                                            <p className="text-xs text-brand-text-muted mt-1.5">What you paid for this item.</p>
-                                        )}
+                                        <p className="text-xs text-brand-text-muted mt-1.5">
+                                            Roughly what one costs to make. Used only to estimate your margin — it is never posted to your books, because the ingredients already were.
+                                        </p>
                                     </div>
+                                    ) : (
+                                    <CostEntry
+                                        byCrate={cartonMode} onByCrate={toggleCartonMode}
+                                        cost={product.costPrice} onCost={v => setProduct(prev => ({ ...prev, costPrice: v as any }))}
+                                        cratePrice={cartonPrice} onCratePrice={v => handleCartonChange('cartonPrice', v)}
+                                        perCrate={unitsPerCarton} onPerCrate={v => handleCartonChange('unitsPerCarton', v)}
+                                        onMoveToCrate={() => {
+                                            moveCostToCarton();
+                                            setTimeout(() => document.getElementById('unitsPerCarton')?.focus(), 50);
+                                        }}
+                                        sellingPrice={kind === 'ingredient' ? 0 : product.price}
+                                        storeSettings={storeSettings} kg={product.unitOfMeasure === 'kg'}
+                                    />
+                                    )}
                                     {kind === 'ingredient' ? (
                                     <div>
                                         <p className={labelCls}>Selling Price</p>
@@ -435,7 +431,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                     </div>
                                     ) : (
                                     <div>
-                                        <label htmlFor="price" className={labelCls}>Selling Price {product.unitOfMeasure === 'kg' ? '(per kg)' : ''}</label>
+                                        <label htmlFor="price" className={labelCls}>Selling price of {product.unitOfMeasure === 'kg' ? '1 kg' : <strong className="text-brand-text">ONE</strong>}</label>
                                         <div className="relative">
                                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-medium">{sym}</span>
                                             <input type="number" name="price" id="price" value={product.price} onChange={handleChange} min="0" step="0.01" placeholder="0.00"
@@ -468,31 +464,43 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                 </p>
                             ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className={`transition-all duration-300 ${(cartonMode || productToEdit.id) ? 'opacity-80' : ''}`}>
+                                {isNew && cartonMode ? (
+                                    <div className="sm:col-span-2">
+                                        <p className={labelCls}>How many do you have now?</p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <div>
+                                                <label htmlFor="cartonsReceived" className="block text-xs text-brand-text-muted mb-1">Full crates</label>
+                                                <input id="cartonsReceived" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={cartonsReceived} onChange={e => handleCartonChange('cartonsReceived', e.target.value)} className={fieldCls} />
+                                            </div>
+                                            <div>
+                                                <label htmlFor="looseUnits" className="block text-xs text-brand-text-muted mb-1">Loose ones</label>
+                                                <input id="looseUnits" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={looseUnits} onChange={e => handleCartonChange('looseUnits', e.target.value)} className={fieldCls} />
+                                            </div>
+                                        </div>
+                                        <p aria-live="polite" className="mt-1.5 text-sm text-brand-text">
+                                            <strong className="tabular-nums">{Number(product.stock).toLocaleString()}</strong> in stock, counted one by one.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className={isNew ? '' : 'opacity-80'}>
                                         <label htmlFor="stock" className={`${labelCls} flex items-center justify-between`}>
-                                            <span>{productToEdit.id ? 'Stock' : 'Opening Stock *'}</span>
-                                            {productToEdit.id ? (
+                                            <span>{isNew ? 'Opening Stock *' : 'Stock'}</span>
+                                            {!isNew && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-surface-variant text-brand-text-muted">
                                                     Adjust Stock only
                                                 </span>
-                                            ) : cartonMode && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-success-muted text-primary">
-                                                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                                                    Auto-sync
-                                                </span>
                                             )}
                                         </label>
-                                        <div className="relative">
-                                            <input type="number" name="stock" id="stock" value={product.stock} onChange={handleChange} required min="0" readOnly={cartonMode || !!productToEdit.id} step={product.unitOfMeasure === 'kg' ? '0.01' : '1'}
-                                                className={`${fieldCls} ${(cartonMode || productToEdit.id) ? '!bg-surface-variant text-brand-text-muted cursor-not-allowed' : ''}`} />
-                                            {(cartonMode || productToEdit.id) && <div className="absolute inset-0 z-10 cursor-not-allowed" title={productToEdit.id ? 'Stock moves only through Adjust Stock, purchase orders, sales and stock takes.' : 'Update Cartons Received to change stock'} />}
-                                        </div>
-                                        {!!productToEdit.id && (
+                                        <input type="number" name="stock" id="stock" value={product.stock} onChange={handleChange} required min="0" readOnly={!isNew} step={product.unitOfMeasure === 'kg' ? '0.01' : '1'}
+                                            title={isNew ? undefined : 'Stock moves only through Adjust Stock, purchase orders, sales and stock takes.'}
+                                            className={`${fieldCls} ${isNew ? '' : '!bg-surface-variant text-brand-text-muted cursor-not-allowed'}`} />
+                                        {!isNew && (
                                             <p className="mt-1.5 text-xs text-brand-text-muted">
                                                 Use <strong>Adjust Stock</strong> on the product page to change stock — every change is audited and posted to your books.
                                             </p>
                                         )}
                                     </div>
+                                )}
                             </div>
                             )}
                         </section>
@@ -514,7 +522,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                             <summary className="list-none cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4 rounded-lg border border-brand-border bg-surface hover:bg-surface-variant transition-colors [&::-webkit-details-marker]:hidden">
                                 <span>
                                     <span className="block text-sm font-bold text-brand-text">More details</span>
-                                    <span className="block text-xs text-brand-text-muted mt-0.5">Supplier, barcode &amp; SKU, cartons, tax, reorder level, photos</span>
+                                    <span className="block text-xs text-brand-text-muted mt-0.5">Supplier, barcode &amp; SKU, tax, reorder level, photos</span>
                                 </span>
                                 <svg className="w-5 h-5 text-brand-text-muted transition-transform group-open/more:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                             </summary>
@@ -617,84 +625,6 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         <section className={cardCls}>
                             <h2 className={sectionTitleCls}>Pricing</h2>
                             <div className="space-y-4">
-
-                                {/* Carton / Bulk Pricing Premium Toggle */}
-                                <div className={`rounded-lg overflow-hidden border ${cartonMode ? 'border-primary' : 'border-brand-border'} bg-surface`}>
-                                    <button
-                                        type="button"
-                                        id="carton-mode-toggle"
-                                        onClick={() => toggleCartonMode(!cartonMode)}
-                                        className="w-full flex items-center justify-between px-5 py-4 hover:bg-surface-variant transition-colors"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center bg-surface-variant ${cartonMode ? 'text-primary' : 'text-brand-text-muted'}`}>
-                                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                                                </svg>
-                                            </div>
-                                            <div className="text-left">
-                                                <p className="text-sm font-bold text-brand-text">Receive by Carton / Box?</p>
-                                                <p className="text-xs mt-0.5 text-brand-text-muted">
-                                                    {cartonMode ? 'Unit cost is calculated from carton data' : 'Enter carton details to auto-calculate unit costs'}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className={`relative w-11 h-6 rounded-full transition-colors duration-200 shrink-0 ${cartonMode ? 'bg-primary' : 'bg-surface-variant'}`}>
-                                            <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ${cartonMode ? 'translate-x-5' : 'translate-x-0'}`} />
-                                        </div>
-                                    </button>
-
-                                    <div className={`transition-all duration-300 overflow-hidden ${cartonMode ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                                        <div className="p-5 space-y-4 bg-surface-variant border-t border-brand-border">
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <label htmlFor="cartonPrice" className={labelCls}>Carton Price *</label>
-                                                    <div className="relative">
-                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">{sym}</span>
-                                                        <input type="number" id="cartonPrice" value={cartonPrice} onChange={e => handleCartonChange('cartonPrice', e.target.value)} min="0.01" step="0.01" placeholder="0.00" className="w-full pl-8 pr-3 py-2.5 text-sm rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
-                                                    </div>
-                                                </div>
-                                                <div>
-                                                    <label htmlFor="unitsPerCarton" className={labelCls}>Units per Carton *</label>
-                                                    <div className="relative">
-                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">#</span>
-                                                        <input type="number" id="unitsPerCarton" value={unitsPerCarton} onChange={e => handleCartonChange('unitsPerCarton', e.target.value)} min="1" step="1" placeholder="24" className="w-full pl-8 pr-3 py-2.5 text-sm rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <label htmlFor="cartonsReceived" className={`${labelCls} flex justify-between items-end`}>
-                                                    <span>Cartons Received</span>
-                                                    <span className="text-2xs text-primary normal-case font-medium tracking-normal bg-success-muted px-2 py-0.5 rounded">auto-syncs to stock</span>
-                                                </label>
-                                                <div className="relative">
-                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">📦</span>
-                                                    <input type="number" id="cartonsReceived" value={cartonsReceived} onChange={e => handleCartonChange('cartonsReceived', e.target.value)} min="0" step="1" placeholder="e.g. 5" className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
-                                                </div>
-                                            </div>
-                                            {parseFloat(cartonPrice) > 0 && parseInt(unitsPerCarton, 10) > 0 && (
-                                                <div className="flex items-center gap-3 p-4 bg-surface border border-brand-border rounded-lg">
-                                                    <div className="w-10 h-10 rounded-full bg-success-muted flex items-center justify-center shrink-0">
-                                                        <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <div className="flex items-baseline justify-between">
-                                                            <p className="text-xs text-brand-text-muted font-bold uppercase tracking-wider">Unit Cost Price</p>
-                                                            <span className="font-bold text-primary text-base">{formatCurrency(parseFloat(cartonPrice) / parseInt(unitsPerCarton, 10), storeSettings)}</span>
-                                                        </div>
-                                                        {cartonsReceived && parseInt(cartonsReceived, 10) > 0 && parseInt(unitsPerCarton, 10) > 0 && (
-                                                            <div className="flex items-baseline justify-between mt-1.5 pt-1.5 border-t border-brand-border">
-                                                                <p className="text-xs text-brand-text-muted font-semibold">Total Stock Added</p>
-                                                                <span className="font-bold text-primary text-sm bg-success-muted px-2 rounded">+{parseInt(cartonsReceived, 10) * parseInt(unitsPerCarton, 10)} units</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-
 
                                 <div>
                                     <label htmlFor="taxClass" className={labelCls}>Tax treatment</label>

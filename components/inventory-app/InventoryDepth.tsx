@@ -1,3 +1,4 @@
+import { costsTooMuch } from '../../utils/costEntry';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Product, Category, StoreSettings } from '../../types';
 import { api } from '../../services/api';
@@ -388,7 +389,7 @@ const VariantSheet: React.FC<{ categories: Category[]; groupId?: string; groupNa
                 {!groupId && <>
                     <Field label="Product name" wide><input className="ak-input" placeholder="e.g. Polo shirt" value={name} onChange={e => setName(e.target.value)} /></Field>
                     <Field label="Selling price"><input className="ak-input ak-input--num" inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} /></Field>
-                    <Field label="Cost price" hint="Optional"><input className="ak-input ak-input--num" inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} /></Field>
+                    <Field label="Cost of one" hint={costsTooMuch(cost, price) ? 'More than it sells for. Enter the cost of one, not a whole carton.' : 'Optional. One piece, not a whole carton.'}><input className="ak-input ak-input--num" inputMode="decimal" value={cost} onChange={e => setCost(e.target.value)} /></Field>
                     <Field label="Category" wide>
                         <select className="ak-input" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
                             <option value="">No category</option>

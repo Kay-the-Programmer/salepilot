@@ -3,6 +3,7 @@ import { Product, Category, StoreSettings, CustomAttribute } from '../types';
 import { generateDescription as fetchAIDescription } from '../services/geminiService';
 import { api } from '../services/api';
 import { blankProduct } from '../components/products/productModel';
+import { costCameFromCrate, crateProblem, unitCostOf } from '../utils/costEntry';
 
 interface UseProductFormProps {
     productToEdit?: Product | null;
@@ -36,6 +37,8 @@ export const useProductForm = ({
     const [cartonPrice, setCartonPrice] = useState('');
     const [unitsPerCarton, setUnitsPerCarton] = useState('');
     const [cartonsReceived, setCartonsReceived] = useState('');
+    /** Opening stock beyond the full crates. */
+    const [looseUnits, setLooseUnits] = useState('');
 
     // Pre-calculate profit margin
     const profitMargin = useMemo(() => {
@@ -57,18 +60,12 @@ export const useProductForm = ({
         if (productToEdit) {
             setProduct({ ...getInitialProductState(), ...productToEdit });
             setImages(productToEdit.imageUrls || []);
-            // Restore carton mode if the product was previously saved with carton data
-            if (productToEdit.cartonPrice && productToEdit.unitsPerCarton) {
-                setCartonMode(true);
-                setCartonPrice(productToEdit.cartonPrice.toString());
-                setUnitsPerCarton(productToEdit.unitsPerCarton.toString());
-                setCartonsReceived(productToEdit.cartonsReceived?.toString() || '');
-            } else {
-                setCartonMode(false);
-                setCartonPrice('');
-                setUnitsPerCarton('');
-                setCartonsReceived('');
-            }
+            // Open on the crate only while the crate price still explains the cost.
+            const fromCrate = costCameFromCrate(productToEdit);
+            setCartonMode(fromCrate);
+            setCartonPrice(fromCrate ? String(productToEdit.cartonPrice) : '');
+            setUnitsPerCarton(Number(productToEdit.unitsPerCarton) > 1 ? String(productToEdit.unitsPerCarton) : '');
+            setCartonsReceived('');
         } else if (initialValues) {
             setProduct({ ...getInitialProductState(), ...initialValues });
             setImages(initialValues.imageUrls || []);
@@ -84,6 +81,7 @@ export const useProductForm = ({
             setUnitsPerCarton('');
             setCartonsReceived('');
         }
+        setLooseUnits('');
         setImageFiles([]);
         setImagesToDelete([]);
         setError('');
@@ -120,47 +118,45 @@ export const useProductForm = ({
         }
     };
 
-    const handleCartonChange = (field: 'cartonPrice' | 'unitsPerCarton' | 'cartonsReceived', value: string) => {
+    /** Opening stock is typed only for a new product; after that it moves through Adjust Stock. */
+    const isNewProduct = !(productToEdit as Product | null | undefined)?.id;
+
+    const handleCartonChange = (field: 'cartonPrice' | 'unitsPerCarton' | 'cartonsReceived' | 'looseUnits', value: string) => {
         if (field === 'cartonPrice') setCartonPrice(value);
         if (field === 'unitsPerCarton') setUnitsPerCarton(value);
         if (field === 'cartonsReceived') setCartonsReceived(value);
+        if (field === 'looseUnits') setLooseUnits(value);
 
-        const cp = field === 'cartonPrice' ? value : cartonPrice;
-        const upc = field === 'unitsPerCarton' ? value : unitsPerCarton;
-        const cr = field === 'cartonsReceived' ? value : cartonsReceived;
+        const per = field === 'unitsPerCarton' ? value : unitsPerCarton;
+        const crates = field === 'cartonsReceived' ? value : cartonsReceived;
+        const loose = field === 'looseUnits' ? value : looseUnits;
+        const cost = unitCostOf(field === 'cartonPrice' ? value : cartonPrice, per);
 
-        const cpNum = parseFloat(cp);
-        const upcNum = parseInt(upc, 10);
-        const crNum = parseInt(cr, 10);
-
-        setProduct(prev => {
-            const updates: any = {};
-            if (cpNum > 0 && upcNum > 0) {
-                const unitCost = cpNum / upcNum;
-                updates.costPrice = parseFloat(unitCost.toFixed(4));
-            } else if (cp === '' || upc === '') {
-                updates.costPrice = 0;
-            }
-            
-            if (crNum >= 0 && upcNum > 0 && cr !== '') {
-                updates.stock = crNum * upcNum;
-            } else if (cr === '') {
-                updates.stock = 0;
-            }
-            
-            return Object.keys(updates).length > 0 ? { ...prev, ...updates } : prev;
-        });
+        setProduct(prev => ({
+            ...prev,
+            ...(field === 'cartonPrice' || field === 'unitsPerCarton' ? { costPrice: cost } : {}),
+            ...(isNewProduct && field !== 'cartonPrice'
+                ? { stock: (parseInt(crates, 10) || 0) * (parseInt(per, 10) || 0) + (parseInt(loose, 10) || 0) }
+                : {}),
+        }));
     };
 
     const toggleCartonMode = (enabled: boolean) => {
         setCartonMode(enabled);
-        if (!enabled) {
-            // Reset carton fields and restore manual cost price editing
-            setCartonPrice('');
-            setUnitsPerCarton('');
-            setCartonsReceived('');
-            setProduct(prev => ({ ...prev, cartonPrice: undefined, unitsPerCarton: undefined, cartonsReceived: undefined }));
+        if (enabled) {
+            // What was already typed as stock carries over as loose units.
+            if (isNewProduct && Number(product.stock) > 0 && !cartonsReceived) setLooseUnits(String(product.stock));
+            const cost = unitCostOf(cartonPrice, unitsPerCarton);
+            if (cost > 0) setProduct(prev => ({ ...prev, costPrice: cost }));
         }
+    };
+
+    /** The number typed as the cost of one was the price of a whole crate. */
+    const moveCostToCarton = () => {
+        const typed = String(product.costPrice ?? '');
+        toggleCartonMode(true);
+        setCartonPrice(typed);
+        setProduct(prev => ({ ...prev, costPrice: unitCostOf(typed, unitsPerCarton) }));
     };
 
     const handleGenerateDescription = async () => {
@@ -308,6 +304,10 @@ export const useProductForm = ({
         // priced or stocked (a supplier list you plan to carry, stock arriving
         // next week). It stays out of the POS until it has a price.
         if (Number.isFinite(priceNum) && priceNum < 0) return "Price cannot be negative.";
+        if (cartonMode) {
+            const problem = crateProblem(cartonPrice, unitsPerCarton);
+            if (problem) return problem;
+        }
         if (storeSettings.wholesaleEnabled) {
             // A half-filled row would be dropped on save without a word.
             const bad = (many: unknown, price: unknown) => {
@@ -365,11 +365,10 @@ export const useProductForm = ({
             formData.append('price_tiers', JSON.stringify(product.priceTiers ?? []));
             formData.append('sell_packs', JSON.stringify(product.sellPacks ?? []));
         }
-        // If carton mode is off, clear stored carton values
-        if (!cartonMode) {
-            formData.append('carton_price', '');
-            formData.append('units_per_carton', '');
-            formData.append('cartons_received', '');
+        // Cost typed for one: an old crate price no longer explains it. Blank
+        // means "keep" to the server, so it is cleared with a 0.
+        if (!cartonMode && productToEdit?.cartonPrice) {
+            formData.append('carton_price', '0');
         }
 
         const imagesToKeep = productToEdit
@@ -440,6 +439,8 @@ export const useProductForm = ({
         cartonPrice,
         unitsPerCarton,
         cartonsReceived,
+        looseUnits,
         handleCartonChange,
+        moveCostToCarton,
     };
 };

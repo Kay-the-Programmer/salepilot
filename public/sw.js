@@ -1,73 +1,74 @@
-// sw.js (improved)
-const CACHE_VERSION = 'v12';
-const CACHE_NAME = `salepilot-cache-${CACHE_VERSION}`;
-const ASSET_CACHE = `salepilot-assets-${CACHE_VERSION}`;
-const IMAGE_CACHE_NAME = `salepilot-image-cache-${CACHE_VERSION}`;
+// sw.js — opens SalePilot from the device, with or without a network.
+//
+// Every build gets its own cache holding the page and the files that build was
+// made of. The page is always answered from that cache, so opening the app never
+// waits for the network; a new build downloads behind it and takes over on the
+// next open. The API is never touched here: no shop data passes through or is
+// kept by this file.
 
-// Minimal shell to precache. Vite will generate hashed assets we cache at runtime.
-const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/vite.svg',
-];
+// Filled in by the build (see swPrecache in vite.config.ts).
+const BUILD = /*__BUILD__*/'dev';
+const PRECACHE = /*__PRECACHE__*/[];
 
-const CDN_URLS = [
-  'https://cdn.tailwindcss.com',
-  'https://esm.sh/react@^19.1.0',
-  'https://esm.sh/react@^19.1.0/',
-  'https://esm.sh/react-dom@^19.1.0/',
-  'https://esm.sh/jsbarcode@^3.11.6',
-  'https://esm.sh/qrcode@^1.5.3',
-  'https://esm.sh/html5-qrcode@^2.3.8',
-  'https://esm.sh/jspdf@2.5.1',
-  'https://esm.sh/jspdf-autotable@3.8.2',
-  'https://esm.sh/express@^5.1.0',
-  'https://esm.sh/cors@^2.8.5',
-  'https://esm.sh/dotenv@^17.2.1',
-  'https://esm.sh/jsonwebtoken@^9.0.2',
-  'https://esm.sh/@google/genai@^1.11.0',
-];
+const BUILD_PREFIX = 'sp-build-';
+const BUILD_CACHE = BUILD_PREFIX + BUILD;
+const IMAGE_CACHE = 'sp-images-v1';
+// Built files the precache leaves out (see vite.config.ts), kept once used.
+const EXTRA_CACHE = 'sp-extra-v1';
+const PAGE = '/index.html';
+
+const isHtml = (response) => (response.headers.get('content-type') || '').includes('text/html');
+
+/** Fetch one file of this build into its cache. Throws when it is not that file. */
+async function store(cache, path) {
+  // Already here: an install cut off by a bad connection carries on from there.
+  if (path !== PAGE && await cache.match(path)) return;
+  if (path.startsWith('/assets/')) {
+    // The name changes with the content, so an older build's copy is the same file.
+    const existing = await caches.match(path);
+    if (existing && !isHtml(existing)) return cache.put(path, existing);
+  }
+  const response = await fetch(path, { cache: path.startsWith('/assets/') ? 'default' : 'no-cache' });
+  if (!response.ok || (path !== PAGE && isHtml(response))) throw new Error(`Not in this build: ${path}`);
+  if (path === PAGE) {
+    // A deploy may land between this file and the page. A page from another
+    // build would ask for files this cache does not have.
+    const html = await response.clone().text();
+    if (!PRECACHE.some(p => p.endsWith('.js') && html.includes(p))) throw new Error('Page is from another build');
+  }
+  await cache.put(path, response);
+}
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      try {
-        await cache.addAll(SHELL_ASSETS);
-      } catch (e) {
-        // Add individually to tolerate CORS/opaque responses
-        await Promise.all(
-          SHELL_ASSETS.map(url => cache.add(url).catch(() => undefined))
-        );
-      }
-      // Warm CDN/cache for critical external scripts (best-effort)
-      await Promise.all(
-        CDN_URLS.map(url => cache.add(url).catch(() => undefined))
-      );
-    })
-  );
+  event.waitUntil((async () => {
+    if (PRECACHE.length) {
+      const cache = await caches.open(BUILD_CACHE);
+      const queue = [...PRECACHE];
+      // Most of these are small, so the round trips cost more than the bytes: enough
+      // at a time to finish within a short first visit, not so many as to starve it.
+      await Promise.all(Array.from({ length: 8 }, async () => {
+        while (queue.length) await store(cache, queue.shift());
+      }));
+      // Last: while the page is missing, this build is not complete.
+      await store(cache, PAGE);
+    }
+    // Safe while an older page is open: its files stay (see activate).
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Speed up subsequent navigations while offline-first caching settles.
     if (self.registration.navigationPreload) {
-      try { await self.registration.navigationPreload.enable(); } catch (_) { }
+      try { await self.registration.navigationPreload.disable(); } catch (_) { }
     }
-    // Claim control immediately so new SW works without reload
-    await self.clients.claim();
-    const keep = new Set([CACHE_NAME, ASSET_CACHE, IMAGE_CACHE_NAME]);
     const names = await caches.keys();
+    // This build and the one before it, for tabs still running that one.
+    const previous = names.filter(n => n.startsWith(BUILD_PREFIX) && n !== BUILD_CACHE).pop();
+    const keep = new Set([BUILD_CACHE, previous, IMAGE_CACHE, EXTRA_CACHE]);
     await Promise.all(names.map(name => keep.has(name) ? undefined : caches.delete(name)));
+    await self.clients.claim();
   })());
-});
-
-// Allow the page to activate a freshly installed worker on demand.
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
 });
 
 // Background Sync: when the platform regains connectivity it fires this even if
@@ -86,138 +87,69 @@ self.addEventListener('sync', (event) => {
   }
 });
 
-// Keep the runtime asset cache from growing without bound.
-async function trimCache(cacheName, maxEntries) {
-  try {
-    const cache = await caches.open(cacheName);
-    const keys = await cache.keys();
-    if (keys.length <= maxEntries) return;
-    for (let i = 0; i < keys.length - maxEntries; i++) {
-      await cache.delete(keys[i]);
-    }
-  } catch (_) { /* best-effort */ }
+// Keep a runtime cache from growing without bound.
+async function trimCache(cache, maxEntries) {
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - maxEntries; i++) await cache.delete(keys[i]);
 }
 
-function isNavigationRequest(request) {
-  return request.mode === 'navigate' || (request.destination === '' && request.headers.get('accept')?.includes('text/html'));
+/** Cache first; what is fetched is kept for next time. */
+async function fromCache(request, cacheName, maxEntries, usable) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (usable(response)) {
+    const copy = response.clone();
+    caches.open(cacheName)
+      .then(async (cache) => { await cache.put(request, copy); await trimCache(cache, maxEntries); })
+      .catch(() => { /* storage full: still served */ });
+  }
+  return response;
 }
 
-function shouldHandleAsAsset(request) {
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return false;
-  return (
-    url.pathname.startsWith('/assets/') ||
-    /\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|woff2?|ttf|otf)$/i.test(url.pathname)
-  );
+async function openPage(request) {
+  const cache = await caches.open(BUILD_CACHE);
+  return (await cache.match(PAGE)) || fetch(request);
 }
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
 
-  // Do not interfere with API calls or non-GET
-  if (request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
-
-  // Local development (Vite dev server): never serve from cache. Let every
-  // request hit the network so freshly-built modules load after a `git checkout`
-  // or restart. The SW stays registered (push notifications still work here) — it
-  // just doesn't cache or serve a stale build in dev.
+  // Local development: always the network, so a rebuilt module is never stale.
   if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
+  // The API's answers are private to a user and never belong in a shared cache.
+  if (url.pathname.startsWith('/api/')) return;
 
-  // 1) SPA navigation: network-first with offline fallback to cached index.html
-  if (isNavigationRequest(request)) {
-    event.respondWith((async () => {
-      try {
-        const network = (await event.preloadResponse) || await fetch(request);
-        // Fresh copy of index.html to cache for offline
-        if ((url.pathname === '/' || url.pathname.endsWith('.html')) && request.url.startsWith('http')) {
-          const copy = network.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('/index.html', copy)).catch(() => { });
-        }
-        return network;
-      } catch (_) {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match('/index.html');
-        if (cached) return cached;
-        // As last resort try any cached shell
-        const match = await caches.match(request);
-        return match || new Response('Offline', { status: 503, statusText: 'Offline' });
-      }
-    })());
-    return;
-  }
+  const sameOrigin = url.origin === self.location.origin;
 
-  // 2) Same-origin built assets: stale-while-revalidate
-  if (shouldHandleAsAsset(request)) {
-    event.respondWith((async () => {
-      const cache = await caches.open(ASSET_CACHE);
-      const cached = await cache.match(request);
-      const fetchPromise = fetch(request).then(response => {
-        if (response && response.ok && request.url.startsWith('http')) {
-          cache.put(request, response.clone()).then(() => trimCache(ASSET_CACHE, 120));
-        }
-        return response;
-      }).catch(() => undefined);
-      return cached || fetchPromise || fetch(request);
-    })());
-    return;
-  }
-
-  // 3) Images (any origin): cache-first
-  if (request.destination === 'image') {
-    event.respondWith((async () => {
-      const cache = await caches.open(IMAGE_CACHE_NAME);
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      try {
-        const response = await fetch(request, { mode: request.mode });
-        if (response && (response.ok || response.type === 'opaque') && request.url.startsWith('http')) {
-          cache.put(request, response.clone());
-          // Optional: prune old entries (best-effort)
-          cache.keys().then(keys => { if (keys.length > 200) cache.delete(keys[0]); });
-        }
-        return response;
-      } catch (_) {
-        return new Response('', { status: 404 });
-      }
-    })());
-    return;
-  }
-
-  // 4) External CDN requests: cache-first best-effort
-  if (CDN_URLS.some(prefix => request.url.startsWith(prefix))) {
-    event.respondWith((async () => {
-      const cached = await caches.match(request);
-      if (cached) return cached;
-      try {
-        const response = await fetch(request);
-        if (response && (response.ok || response.type === 'opaque') && request.url.startsWith('http')) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(request, response.clone());
-        }
-        return response;
-      } catch (_) {
-        return cached || new Response('Offline CDN resource', { status: 503 });
-      }
-    })());
-    return;
-  }
-
-  // 5) Default: try cache first then network, and cache successful responses
-  event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response && response.ok && request.url.startsWith('http')) {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone());
-      }
-      return response;
-    } catch (_) {
-      return new Response('Offline', { status: 503 });
+  if (request.mode === 'navigate') {
+    // A real file opened in a tab (a sample CSV, say) is not a page of the app.
+    if (sameOrigin && (url.pathname === PAGE || !/\.[a-z0-9]+$/i.test(url.pathname)) && !url.pathname.startsWith('/.well-known/')) {
+      event.respondWith(openPage(request));
     }
-  })());
+    return;
+  }
+
+  // Built files are named after their content, so a saved copy is never stale.
+  if (sameOrigin && url.pathname.startsWith('/assets/')) {
+    event.respondWith(fromCache(request, EXTRA_CACHE, 60, r => r.ok && !isHtml(r)));
+    return;
+  }
+
+  if (request.destination === 'image') {
+    event.respondWith(
+      fromCache(request, IMAGE_CACHE, 200, r => (r.ok && !isHtml(r)) || r.type === 'opaque')
+        .catch(() => new Response('', { status: 404 })));
+    return;
+  }
+
+  // Other files of ours (manifest, sample files): fresh when possible.
+  if (sameOrigin && url.pathname !== '/sw.js') {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request)) || Response.error()));
+  }
+  // Anything else is another site's business and goes straight to the network.
 });
 
 // --- Push Notification Handlers ---
@@ -227,7 +159,6 @@ self.addEventListener('push', (event) => {
 
   try {
     const rawData = event.data.json();
-    console.log('[sw.js] Received push event:', rawData);
 
     // Handle FCM format (nested notification object) or direct format
     const notification = rawData.notification || rawData;

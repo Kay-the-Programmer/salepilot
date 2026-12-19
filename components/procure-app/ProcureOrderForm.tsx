@@ -1,3 +1,5 @@
+import { costsTooMuch } from '../../utils/costEntry';
+import { kindOf } from '../../utils/itemKind';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SubNav } from '../standalone/SubNav';
 import { Supplier, Product, PurchaseOrder, POItem, StoreSettings } from '../../types';
@@ -432,6 +434,20 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
                                                 </label>
                                                 <p className="pof-line__total">{formatMoney(lineTotal, storeSettings)}</p>
                                             </div>
+                                            {p && !kg && kindOf(p) !== 'ingredient' && costsTooMuch(it.costPrice, p.price) && (
+                                                <div role="alert" className="pof-line__loss">
+                                                    <span>One costs {formatMoney(num(it.costPrice), storeSettings)} but sells for {formatMoney(num(p.price), storeSettings)}.</span>
+                                                    {!ctn && (per > 1 || onSaveProduct) && (
+                                                        <button type="button" className="pof-carton-edit" onClick={() => {
+                                                            if (per > 1) {
+                                                                setCost(it.productId, num(it.costPrice) / per);
+                                                                setCartonLines(prev => ({ ...prev, [it.productId]: true }));
+                                                                setQty(it.productId, Math.max(per, Math.ceil(num(it.quantity) / per) * per));
+                                                            } else setCartonSheetFor({ ...p, cartonPrice: num(it.costPrice) });
+                                                        }}>That is the price of a whole carton</button>
+                                                    )}
+                                                </div>
+                                            )}
                                             {/* Shops buy by the carton and sell by the unit: switch per line, and say both. */}
                                             {!kg && (
                                                 <div className="pof-line__carton">

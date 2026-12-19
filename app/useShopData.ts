@@ -1,6 +1,6 @@
 import { useMenuLogOut } from '../contexts/AppSwitcherContext';
 import { useToast } from '@/contexts/ToastContext';
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
     Product,
     Category,
@@ -23,12 +23,13 @@ import { kindOf, isPurchasable, isCounted, sellsAtTill } from '@/utils/itemKind'
 import { getCurrentUser, verifySession, logout } from '@/services/authService';
 import { useLogoutModal } from '@/contexts/LogoutModalContext';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { getOnlineStatus, api, getPendingMutationCount, syncOfflineMutations } from '@/services/api';
+import { getOnlineStatus, api, getPendingMutationCount, syncOfflineMutations, shopWriteCount, SESSION_EXPIRED_EVENT } from '@/services/api';
+import { readSavedList, readSavedSettings } from '@/services/savedLists';
 import { logEvent } from '@/src/utils/analytics';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { rememberBusinessMode } from '@/utils/hospitality';
 import { dbService } from '@/services/dbService';
-import { STORE_LOGO_UPDATED_EVENT } from '@/utils/storeEvents';
+import { STORE_LOGO_UPDATED_EVENT, PAST_COSTS_FIXED_EVENT } from '@/utils/storeEvents';
 import { getLastPageKey, getSuperModeKey, PERMISSIONS, DEFAULT_PAGES } from '@/app/access';
 
 // Standalone app shells launched from the app switcher. Each opens in its own
@@ -55,6 +56,41 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
     zra: 'settings',
     superadmin: 'superadmin',
 };
+
+type ListKey =
+    | 'settings' | 'products' | 'categories' | 'customers' | 'suppliers' | 'sales' | 'purchaseOrders'
+    | 'accounts' | 'journalEntries' | 'supplierInvoices' | 'users' | 'returns' | 'auditLogs'
+    | 'stockTake' | 'expenses' | 'recurringExpenses';
+
+/**
+ * What each app has to have before it may draw. A list missing here shows as
+ * empty until it arrives, so anything a screen adds up (balances, totals) must
+ * be listed: a till can open without the ledger, the books cannot.
+ */
+const APP_NEEDS: Record<string, ListKey[]> = {
+    pos: ['settings', 'products', 'categories', 'customers'],
+    quotes: ['settings', 'products', 'customers'],
+    expenses: ['settings', 'users'],
+    dash: ['settings', 'sales', 'products', 'customers'],
+    crm: ['settings', 'customers', 'sales'],
+    menu: ['settings', 'products', 'categories'],
+    procure: ['settings', 'products', 'categories', 'suppliers', 'purchaseOrders', 'supplierInvoices'],
+    inv: ['settings', 'products', 'categories', 'suppliers', 'sales', 'accounts', 'purchaseOrders'],
+    team: ['settings', 'users', 'auditLogs'],
+    books: [
+        'settings', 'accounts', 'journalEntries', 'sales', 'customers', 'suppliers', 'supplierInvoices',
+        'purchaseOrders', 'expenses', 'recurringExpenses', 'users',
+    ],
+};
+
+const needsOf = (pathname: string): ListKey[] => {
+    // The count in progress is only ever asked for live, and only this page shows it.
+    if (pathname.startsWith('/inv/stock-takes')) return [...APP_NEEDS.inv, 'stockTake'];
+    return APP_NEEDS[pathname.split('/')[1]] || ['settings'];
+};
+
+/** The other lists wait this long at most for the ones on screen. */
+const HEAD_START_MS = 4000;
 
 /**
  * Everything the signed-in shop's screens read: who is signed in, the shop's
@@ -122,13 +158,11 @@ export const useShopData = () => {
 
     const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>([]);
 
-    const [isLoading, setIsLoading] = useState(true);
-
-    const [error, setError] = useState<string | null>(null);
-
     const [currentUser, setCurrentUser] = useState<User | null>(() => getCurrentUser());
 
-    const [isAuthLoading, setIsAuthLoading] = useState(true);
+    // Somebody already signed in on this device starts from their saved session;
+    // the server confirms it behind the screen (see checkSession).
+    const [isAuthLoading, setIsAuthLoading] = useState(() => !getCurrentUser());
 
     const [showOtpModal, setShowOtpModal] = useState(false);
 
@@ -236,71 +270,127 @@ export const useShopData = () => {
         return PERMISSIONS[effectiveRole].includes(page);
     };
 
+    const storeId = currentUser?.currentStoreId;
+
+    /** Where each list comes from, and where it goes. */
+    const lists = useMemo((): Record<ListKey, { endpoint: string; saved?: string; set: (value: any) => void }> => {
+        const rows = (set: (v: any[]) => void) => (v: any) => set(Array.isArray(v) ? v : []);
+        return {
+            settings: {
+                endpoint: '/settings',
+                set: (v) => {
+                    setStoreSettings(v || null);
+                    // Remember whether this is a restaurant till, for the components
+                    // mounted above this fetch (the app switcher) that have no settings
+                    // to read. See utils/hospitality.ts.
+                    if (v) rememberBusinessMode(v, storeId);
+                },
+            },
+            products: { endpoint: '/products', saved: 'products', set: rows(setProducts) },
+            categories: { endpoint: '/categories', saved: 'categories', set: rows(setCategories) },
+            customers: { endpoint: '/customers', saved: 'customers', set: rows(setCustomers) },
+            suppliers: { endpoint: '/suppliers', saved: 'suppliers', set: rows(setSuppliers) },
+            sales: { endpoint: '/sales', saved: 'sales', set: rows(setSales) },
+            purchaseOrders: { endpoint: '/purchase-orders', saved: 'purchaseOrders', set: rows(setPurchaseOrders) },
+            accounts: { endpoint: '/accounting/accounts', saved: 'accounts', set: rows(setAccounts) },
+            journalEntries: { endpoint: '/accounting/journal-entries', saved: 'journalEntries', set: rows(setJournalEntries) },
+            supplierInvoices: { endpoint: '/accounting/supplier-invoices', saved: 'supplierInvoices', set: rows(setSupplierInvoices) },
+            users: { endpoint: '/users', saved: 'users', set: rows(setUsers) },
+            returns: { endpoint: '/returns', saved: 'returns', set: rows(setReturns) },
+            auditLogs: { endpoint: '/audit', saved: 'auditLogs', set: rows(setAuditLogs) },
+            stockTake: { endpoint: '/stock-takes/active', set: (v) => setStockTakeSession(v || null) },
+            expenses: { endpoint: '/expenses', set: (v) => setExpenses(v?.items || []) },
+            recurringExpenses: { endpoint: '/recurring-expenses', set: rows(setRecurringExpenses) },
+        };
+    }, [storeId]);
+
+    /** The shop on screen, and which of its lists have something to show. */
+    const [ready, setReady] = useState<{ storeId?: string; keys: ReadonlySet<ListKey> }>({ keys: new Set() });
+
+    const markReady = useCallback((keys: ListKey[]) => setReady(prev =>
+        prev.storeId === storeId && keys.every(k => prev.keys.has(k))
+            ? prev
+            : { storeId, keys: new Set([...(prev.storeId === storeId ? prev.keys : []), ...keys]) }), [storeId]);
+
+    // Only until this screen has its lists once, saved or fetched. A refresh
+    // after a sale must not take the till away from the cashier again.
+    const isLoading = !!storeId && !(ready.storeId === storeId && needsOf(location.pathname).every(k => ready.keys.has(k)));
+
+    // The shop these lists are for, and the newest refresh of it. An answer that
+    // belongs to another shop, or to an older refresh, is dropped.
+    const openStore = useRef<string | undefined>(undefined);
+    const latestRun = useRef(0);
+    const answered = useRef<Set<ListKey>>(new Set());
+
     const fetchData = useCallback(async () => {
-        setIsLoading(true);
-        setError(null);
+        if (!storeId) return;
+        const run = ++latestRun.current;
+        const isCurrent = () => latestRun.current === run && openStore.current === storeId;
+
+        const load = async (key: ListKey) => {
+            const { endpoint, set } = lists[key];
+            try {
+                let value: any;
+                // Saved while the list was on its way: the answer predates it, and
+                // showing it would put the old price or stock back. Ask again.
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    const writes = shopWriteCount();
+                    value = await api.get<any>(endpoint);
+                    if (!isCurrent()) return;
+                    if (writes === shopWriteCount()) break;
+                }
+                answered.current.add(key);
+                set(value);
+            } catch (err: any) {
+                if (!isCurrent()) return;
+                // Refused: what was showing is no longer theirs to see. Any other
+                // failure leaves what is on the screen alone.
+                if (err?.status === 401 || err?.status === 403) {
+                    answered.current.add(key);
+                    set(null);
+                }
+            }
+            markReady([key]);
+        };
+
+        // What is on the screen first; the rest must not compete with it for a
+        // slow connection.
+        const first = needsOf(window.location.pathname);
+        const rest = (Object.keys(lists) as ListKey[]).filter(k => !first.includes(k));
+        const firstDone = Promise.all(first.map(load));
+        await Promise.race([firstDone, new Promise(r => setTimeout(r, HEAD_START_MS))]);
+        if (!isCurrent()) return;
+        await Promise.all([firstDone, ...rest.map(load)]);
+        if (!isCurrent()) return;
+
         try {
-            // Using api.get which now handles automatic IndexedDB fallback and caching
-            const results = await Promise.allSettled([
-                api.get<Product[]>('/products'),
-                api.get<Category[]>('/categories'),
-                api.get<Customer[]>('/customers'),
-                api.get<Supplier[]>('/suppliers'),
-                api.get<Sale[]>('/sales'),
-                api.get<PurchaseOrder[]>('/purchase-orders'),
-                api.get<Account[]>('/accounting/accounts'),
-                api.get<JournalEntry[]>('/accounting/journal-entries'),
-                api.get<SupplierInvoice[]>('/accounting/supplier-invoices'),
-                api.get<User[]>('/users'),
-                api.get<StoreSettings>('/settings'),
-                api.get<Return[]>('/returns'),
-                api.get<AuditLog[]>('/audit'),
-                api.get<StockTakeSession | null>('/stock-takes/active'),
-                api.get<Expense[]>('/expenses'),
-                api.get<RecurringExpense[]>('/recurring-expenses'),
-                currentUser?.currentStoreId ? api.get<any[]>('/audit') : Promise.resolve([] as any[]) // Placeholder for aligned indexing if needed
-            ]);
+            await dbService.updateLastSync();
+            setLastSync(await dbService.getLastSync());
+        } catch { /* only a timestamp */ }
+    }, [storeId, lists, markReady]);
 
-            const mapResult = <T,>(res: PromiseSettledResult<T>, fallback: T): T =>
-                res.status === 'fulfilled' ? res.value : fallback;
-
-            setProducts(mapResult(results[0], [] as Product[]));
-            setCategories(mapResult(results[1], [] as Category[]));
-            setCustomers(mapResult(results[2], [] as Customer[]));
-            setSuppliers(mapResult(results[3], [] as Supplier[]));
-            setSales(mapResult(results[4], [] as Sale[]));
-            setPurchaseOrders(mapResult(results[5], [] as PurchaseOrder[]));
-            setAccounts(mapResult(results[6], [] as Account[]));
-            setJournalEntries(mapResult(results[7], [] as JournalEntry[]));
-            setSupplierInvoices(mapResult(results[8], [] as SupplierInvoice[]));
-            setUsers(mapResult(results[9], [] as User[]));
-            const loadedSettings = mapResult(results[10], null as any);
-            setStoreSettings(loadedSettings);
-            // Remember whether this is a restaurant till, for the components
-            // mounted above this fetch (the app switcher) that have no settings
-            // to read. See utils/hospitality.ts.
-            rememberBusinessMode(loadedSettings, currentUser?.currentStoreId);
-            setReturns(mapResult(results[11], [] as Return[]));
-            setAuditLogs(mapResult(results[12], [] as AuditLog[]));
-            setStockTakeSession(mapResult(results[13], null as any));
-            setExpenses(mapResult(results[14], { items: [] as Expense[] } as any).items || []);
-            setRecurringExpenses(mapResult(results[15], [] as RecurringExpense[]));
-
-            if (dbService && typeof dbService.updateLastSync === 'function') {
-                await dbService.updateLastSync();
-            }
-            if (dbService && typeof dbService.getLastSync === 'function') {
-                const ts = await dbService.getLastSync();
-                setLastSync(ts);
-            }
-
-        } catch (err: any) {
-            console.error("Critical fetch error:", err);
-            setError(err.message || 'Failed to load data');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [currentUser?.currentStoreId]);
+    /** Show what this device saved last time, until the server's answer replaces it. */
+    const showSaved = useCallback(async () => {
+        const show = async (keys: ListKey[]) => {
+            const found = await Promise.all(keys.map(async key => {
+                try {
+                    const { saved } = lists[key];
+                    const value = key === 'settings' ? await readSavedSettings(true)
+                        : saved ? await readSavedList(saved, true) : undefined;
+                    return { key, value };
+                } catch {
+                    return { key, value: undefined };
+                }
+            }));
+            if (openStore.current !== storeId) return;
+            const usable = found.filter(f => f.value !== undefined && !answered.current.has(f.key));
+            usable.forEach(f => lists[f.key].set(f.value));
+            if (usable.length) markReady(usable.map(f => f.key));
+        };
+        const first = needsOf(window.location.pathname);
+        await show(first);
+        await show((Object.keys(lists) as ListKey[]).filter(k => !first.includes(k)));
+    }, [storeId, lists, markReady]);
 
     // Replay the offline queue. `silent` suppresses the "Syncing…" toast for
     // automatic background runs (startup, retry timer) so only user-meaningful
@@ -401,74 +491,75 @@ export const useShopData = () => {
 
     // Notification Polling logic removed as it is now handled in NotificationContext.tsx
 
+    /** Close the shop on screen: nothing of it may show under another shop or user. */
+    const closeShop = useCallback(() => {
+        openStore.current = undefined;
+        latestRun.current++;
+        answered.current = new Set();
+        setReady({ keys: new Set() });
+        Object.values(lists).forEach(l => l.set(null));
+    }, [lists]);
+
+    // The server ended this session (revoked, or the password changed). Dropping
+    // the stored user is not enough: the screens hold their own copy.
+    useEffect(() => {
+        const onExpired = () => { closeShop(); setCurrentUser(null); };
+        window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+        return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    }, [closeShop]);
+
     useEffect(() => {
         const checkSession = async () => {
-            // Preload stores for superadmin convenience
-            try {
-                const u = getCurrentUser();
-                if (u?.role === 'superadmin') {
-                    const resp = await api.get<{ stores: { id: string; name: string }[] }>("/superadmin/stores");
-                    setSystemStores(resp.stores || []);
-                }
-            } catch { }
             const localUser = getCurrentUser();
+            // Preload stores for superadmin convenience
+            if (localUser?.role === 'superadmin') {
+                api.get<{ stores: { id: string; name: string }[] }>("/superadmin/stores")
+                    .then(resp => setSystemStores(resp.stores || []))
+                    .catch(() => { /* the store picker asks again */ });
+            }
             if (localUser && localUser.token) {
+                // Where to land is known from the saved session, so go now and let
+                // the server confirm it behind the screen.
+                landOn(localUser);
                 try {
                     const verifiedUser = await verifySession();
+                    // Signed out, or signed in as somebody else, in the meantime.
+                    if (getCurrentUser()?.token !== localUser.token) return;
                     const authedUser = { ...verifiedUser, token: localUser.token } as User;
                     setCurrentUser(authedUser);
                     try { localStorage.setItem('salePilotUser', JSON.stringify(authedUser)); } catch { }
-                    // Check if current path is already valid before redirecting to 'desired'
-                    const currentPath = location.pathname.substring(1);
-                    if (!currentPath || !hasAccess(currentPath, authedUser.role)) {
-                        const key = getLastPageKey(authedUser.id);
-                        const saved = localStorage.getItem(key) || localStorage.getItem(getLastPageKey());
-                        const fallback = DEFAULT_PAGES[authedUser.role];
-                        let desired = fallback;
-                        if (authedUser.role === 'superadmin') {
-                            const savedMode = localStorage.getItem(getSuperModeKey(authedUser.id));
-                            const mode = (savedMode === 'store' || savedMode === 'superadmin') ? savedMode : 'superadmin';
-                            setSuperMode(mode as any);
-                            desired = mode === 'superadmin' ? 'superadmin' : (saved && hasAccess(saved, 'admin') ? saved : DEFAULT_PAGES['admin']);
-                        } else {
-                            desired = (saved && hasAccess(saved, authedUser.role) ? saved : fallback);
-                        }
-                        navigate(`/${desired}`, { replace: true });
-                    }
+                    landOn(authedUser);
                 } catch (error) {
                     console.log("Session verification failed, running in offline mode.");
-                    setCurrentUser(localUser as User); // Assume user is valid offline
-                    // Check if current path is already valid before redirecting
-                    const currentPath = location.pathname.substring(1);
-                    if (!currentPath || !hasAccess(currentPath, localUser.role)) {
-                        const key = getLastPageKey(localUser.id);
-                        const saved = localStorage.getItem(key) || localStorage.getItem(getLastPageKey());
-                        const fallback = DEFAULT_PAGES[localUser.role];
-                        let desired = fallback;
-                        if (localUser.role === 'superadmin') {
-                            const savedMode = localStorage.getItem(getSuperModeKey(localUser.id));
-                            const mode = (savedMode === 'store' || savedMode === 'superadmin') ? savedMode : 'superadmin';
-                            setSuperMode(mode as any);
-                            desired = mode === 'superadmin' ? 'superadmin' : (saved && hasAccess(saved, 'admin') ? saved : DEFAULT_PAGES['admin']);
-                        } else {
-                            desired = (saved && hasAccess(saved, localUser.role) ? saved : fallback);
-                        }
-                        navigate(`/${desired}`, { replace: true });
-                    }
                 }
             }
             setIsAuthLoading(false);
+        };
+        /** Send a user who is nowhere, or somewhere they may not be, to their last page. */
+        const landOn = (user: User) => {
+            const currentPath = window.location.pathname.substring(1);
+            if (currentPath && hasAccess(currentPath, user.role)) return;
+            const saved = localStorage.getItem(getLastPageKey(user.id)) || localStorage.getItem(getLastPageKey());
+            let desired = saved && hasAccess(saved, user.role) ? saved : DEFAULT_PAGES[user.role];
+            if (user.role === 'superadmin') {
+                const savedMode = localStorage.getItem(getSuperModeKey(user.id));
+                const mode = (savedMode === 'store' || savedMode === 'superadmin') ? savedMode : 'superadmin';
+                setSuperMode(mode as any);
+                desired = mode === 'superadmin' ? 'superadmin' : (saved && hasAccess(saved, 'admin') ? saved : DEFAULT_PAGES['admin']);
+            }
+            navigate(`/${desired}`, { replace: true });
         };
         checkSession();
     }, []);
 
     useEffect(() => {
-        if (currentUser?.currentStoreId) {
-            fetchData();
-        } else {
-            setIsLoading(false);
-        }
-    }, [currentUser?.currentStoreId, fetchData]);
+        if (!storeId) return;
+        // Another shop's figures must not stand in while this one loads.
+        if (openStore.current && openStore.current !== storeId) closeShop();
+        openStore.current = storeId;
+        showSaved();
+        fetchData();
+    }, [storeId, showSaved, fetchData, closeShop]);
 
     // Superadmin store mode needs the store list (picker gate + top-bar select);
     // reload it here in case the mount-time preload failed or hasn't run.
@@ -522,6 +613,7 @@ export const useShopData = () => {
 
     const handleConfirmLogout = () => {
         logout();
+        closeShop();
         setCurrentUser(null);
         logEvent('Auth', 'Logout');
         showToast('You have been logged out.', 'info');
@@ -545,11 +637,18 @@ export const useShopData = () => {
         return () => window.removeEventListener(STORE_LOGO_UPDATED_EVENT, onLogo);
     }, []);
 
+    // The sales and ledger lists carry the cost each sale was made at.
+    useEffect(() => {
+        const refetch = () => { fetchData(); };
+        window.addEventListener(PAST_COSTS_FIXED_EVENT, refetch);
+        return () => window.removeEventListener(PAST_COSTS_FIXED_EVENT, refetch);
+    }, [fetchData]);
+
     return {
         showToast, products, setProducts, stockProducts, purchasableProducts, countedProducts, menuProducts,
         categories, setCategories, customers, setCustomers, suppliers, sales, setSales, purchaseOrders,
         supplierInvoices, stockTakeSession, setStockTakeSession, users, setUsers, accounts, journalEntries,
-        auditLogs, storeSettings, setStoreSettings, expenses, recurringExpenses, isLoading, error,
+        auditLogs, storeSettings, setStoreSettings, expenses, recurringExpenses, isLoading, error: null as string | null,
         currentUser, setCurrentUser, isAuthLoading, showOtpModal, setShowOtpModal, confirm, installPrompt,
         posDrawerOpen, setPosDrawerOpen, superMode, setSuperMode, systemStores, setPendingSyncCount,
         handleInstall, navigate, location, fetchData, handleLogin, finishRegistration, handleLogout,

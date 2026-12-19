@@ -1,4 +1,5 @@
 import { api } from '../../services/api';
+import { PAST_COSTS_FIXED_EVENT } from '../../utils/storeEvents';
 
 const TTL_MS = 60_000;
 const cache = new Map<string, { at: number; promise: Promise<any> }>();
@@ -28,3 +29,4 @@ export const fetchDashboardRange = (startDate: string, endDate: string): Promise
 export const invalidateDashboardCache = (): void => {
     cache.clear();
 };
+window.addEventListener(PAST_COSTS_FIXED_EVENT, invalidateDashboardCache);
