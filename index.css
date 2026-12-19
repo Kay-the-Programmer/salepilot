@@ -72,6 +72,9 @@ body,
   --sp-cool-gray:    #ebeef0;
 
   /* Semantic color tokens — space-separated RGB for Tailwind alpha support */
+  /* The height a full-screen page may fill: the window, less the subscription
+     reminder when it is showing (TrialBanner measures itself into this). */
+  --sp-app-h: calc(100dvh - var(--sp-notice-h, 0px));
   --color-primary:        0 43 107;     /* #002B6B Deep Navy */
   --color-primary-dark:   0 25 68;      /* #001944 darker navy (hover/pressed) */
   /* What goes ON the primary fill. In dark mode primary becomes the light

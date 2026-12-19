@@ -66,7 +66,7 @@
   --c-ease: cubic-bezier(0.2, 0, 0, 1);
 
   position: relative;
-  min-height: 100dvh;
+  min-height: var(--sp-app-h);
   background: var(--c-bg);
   color: var(--c-on-bg);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -78,7 +78,7 @@
 .crm *::after { box-sizing: border-box; }
 
 /* Content column — wraps the mobile top bar, page content and bottom nav. */
-.crm-body { display: flex; flex-direction: column; min-height: 100dvh; }
+.crm-body { display: flex; flex-direction: column; min-height: var(--sp-app-h); }
 
 /* Desktop navigation rail (mirrors the standalone POS rail). Hidden on mobile. */
 .crm-rail { display: none; }
@@ -638,16 +638,16 @@
 
 /* ---------- Desktop layout: side rail + scrolling content ---------- */
 @media (min-width: 768px) {
-  .crm { display: flex; height: 100dvh; }
+  .crm { display: flex; height: var(--sp-app-h); }
   .crm-rail {
     display: flex; flex-direction: column; flex-shrink: 0;
-    width: 256px; height: 100dvh; position: sticky; top: 0;
+    width: 256px; height: var(--sp-app-h); position: sticky; top: 0;
     padding: 20px 14px;
     background: var(--c-surface-low);
     border-right: 1px solid var(--c-outline-variant);
   }
   .crm-bar--mobile { display: none; }
-  .crm-body { flex: 1; min-width: 0; height: 100dvh; overflow-y: auto; }
+  .crm-body { flex: 1; min-width: 0; height: var(--sp-app-h); overflow-y: auto; }
   .crm-main { padding: 28px 28px 40px; }
 }
 
@@ -854,7 +854,7 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
 .crm-inbox {
   display: grid;
   grid-template-columns: 1fr;
-  height: calc(100dvh - 250px);
+  height: calc(var(--sp-app-h) - 250px);
   min-height: 420px;
   background: var(--c-surface-lowest);
   border: 1px solid rgba(189,201,194,0.3);
@@ -953,7 +953,7 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
   .crm-wa-status { padding: 6px; }
   .crm-wa-status__label { display: none; }
   /* Chats: size the inbox to the viewport minus the hub chrome (no double scroll). */
-  .crm-wa .crm-inbox { height: calc(100dvh - 252px); min-height: 320px; }
+  .crm-wa .crm-inbox { height: calc(var(--sp-app-h) - 252px); min-height: 320px; }
   /* Compose/Broadcast: shorter customer list so the composer stays reachable. */
   .crm-wa .crm-wa-picker { max-height: 40vh; }
 }

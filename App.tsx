@@ -122,6 +122,9 @@ export default function App() {
                 <ConfirmProvider>
                 <div className="flex flex-col h-screen overflow-hidden dark:bg-slate-950 transition-colors duration-200">
                     <TitleBar />
+                    {/* Warns before the trial/subscription runs out, and through grace.
+                        On top, where a phone's bottom tab bar cannot cover it. */}
+                    <TrialBanner />
                     <div className="flex-1 overflow-auto">
                       <LogoutModalProvider>
                       <AppSwitcherProvider>
@@ -296,9 +299,6 @@ export default function App() {
 
                     {/* Lapsed trial/subscription takeover + plan-ceiling nudge */}
                     <SubscriptionRequiredHost />
-
-                    {/* Warns before the trial/subscription runs out, and through grace */}
-                    <TrialBanner />
 
                     {/* Ctrl/Cmd+K search across every app, product and customer */}
                     <CommandPalette />

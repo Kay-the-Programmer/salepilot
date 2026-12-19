@@ -889,7 +889,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     );
 
     return (
-        <div className={`${embedded ? 'h-full min-h-0' : 'h-[100dvh]'} w-full bg-background flex flex-col max-md:overflow-clip md:overflow-hidden relative selection:bg-primary/30`}>
+        <div className={`${embedded ? 'h-full min-h-0' : 'h-[var(--sp-app-h)]'} w-full bg-background flex flex-col max-md:overflow-clip md:overflow-hidden relative selection:bg-primary/30`}>
             {/* Skip to content link for accessibility */}
             <a
                 href="#inventory-content"

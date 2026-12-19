@@ -18,7 +18,7 @@ const FeedbackApp: React.FC = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="sp-assistant flex flex-col h-[100dvh] bg-background">
+        <div className="sp-assistant flex flex-col h-[var(--sp-app-h)] bg-background">
             <StandaloneTopBar
                 label="Feedback"
                 currentRoute="feedback"

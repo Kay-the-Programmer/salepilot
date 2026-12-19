@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentUser } from '../services/authService';
 
@@ -11,6 +11,9 @@ import { getCurrentUser } from '../services/authService';
  * mobile-money payment can take a day to clear, so the warning has to start
  * before the date and keep going through the grace period.
  *
+ * Full-height pages shrink by its height (--sp-app-h in index.css), so nothing at
+ * the foot of a page, such as the till's Pay button, is pushed off the screen.
+ *
  * Deliberately not a modal — it must not interrupt someone serving a customer.
  * The hard stop is `SubscriptionRequiredHost`, and only after grace.
  */
@@ -19,6 +22,8 @@ import { getCurrentUser } from '../services/authService';
 const GRACE_DAYS = 3;
 /** Start warning this many days before the end date. */
 const WARN_WITHIN_DAYS = 3;
+
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
 const dayDiff = (from: number, to: number) => Math.ceil((to - from) / 86400000);
 
@@ -45,8 +50,9 @@ const TrialBanner: React.FC = () => {
             return {
                 tone: 'urgent' as const,
                 text: status === 'trial'
-                    ? `Your free trial ended. ${graceLeft} day${graceLeft === 1 ? '' : 's'} left before your till stops.`
-                    : `Your subscription expired. ${graceLeft} day${graceLeft === 1 ? '' : 's'} left before your till stops.`,
+                    ? `Your free trial ended. ${days(graceLeft)} left before your till stops.`
+                    : `Your subscription expired. ${days(graceLeft)} left before your till stops.`,
+                short: `${status === 'trial' ? 'Trial ended' : 'Expired'}. Till stops in ${days(graceLeft)}.`,
                 cta: status === 'trial' ? 'Choose a plan' : 'Renew now',
             };
         }
@@ -56,8 +62,9 @@ const TrialBanner: React.FC = () => {
             return {
                 tone: 'warn' as const,
                 text: status === 'trial'
-                    ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left of your free trial.`
-                    : `Your subscription renews in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`,
+                    ? `${days(daysLeft)} left of your free trial.`
+                    : `Your subscription renews in ${days(daysLeft)}.`,
+                short: status === 'trial' ? `${days(daysLeft)} left of your trial.` : `Renews in ${days(daysLeft)}.`,
                 cta: status === 'trial' ? 'Choose a plan' : 'Manage billing',
             };
         }
@@ -69,35 +76,56 @@ const TrialBanner: React.FC = () => {
     const hidden = dismissed
         || path.startsWith('/subscription')
         || path.startsWith('/login')
-        || path.startsWith('/register');
+        || path.startsWith('/register')
+        // A customer's menu, opened on a phone the owner is signed in on.
+        || path.startsWith('/order/');
 
-    if (!state || hidden) return null;
+    const showing = !!state && !hidden;
+    const strip = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const el = strip.current;
+        if (!showing || !el) return;
+        const root = document.documentElement.style;
+        const measure = () => root.setProperty('--sp-notice-h', `${el.getBoundingClientRect().height}px`);
+        measure();
+        const seen = new ResizeObserver(measure);
+        seen.observe(el);
+        return () => { seen.disconnect(); root.removeProperty('--sp-notice-h'); };
+    }, [showing]);
+
+    if (!state || !showing) return null;
 
     const urgent = state.tone === 'urgent';
     return (
         <div
+            ref={strip}
             role="status"
-            className={`w-full flex items-center justify-center gap-3 px-4 py-2 text-xs font-semibold ${
-                urgent ? 'bg-sp-orange text-white' : 'bg-warm-100 text-brand-text'
-            }`}
+            // Orange stays orange in both themes, so it carries navy ink in both:
+            // white on it is too faint to read.
+            className={`flex-shrink-0 w-full flex items-center md:justify-center gap-2 sm:gap-3 pl-3 sm:pl-4 py-1.5 text-sm font-semibold ${urgent ? 'pr-3 sm:pr-4 bg-secondary text-sp-navy-dark' : 'pr-1 bg-warning-muted text-brand-text'}`}
         >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={`material-symbols-rounded flex-shrink-0 ${urgent ? '' : 'text-brand-text-muted'}`} style={{ fontSize: 20 }} aria-hidden="true">
                 {urgent ? 'warning' : 'schedule'}
             </span>
-            <span>{state.text}</span>
+            <span className="flex-1 md:flex-none min-w-0 leading-snug">
+                <span className="sm:hidden">{state.short}</span>
+                <span className="hidden sm:inline">{state.text}</span>
+            </span>
             <button
+                type="button"
                 onClick={() => navigate('/subscription')}
-                className={`px-3 py-1 rounded-lg font-bold ${urgent ? 'bg-white text-sp-orange' : 'bg-sp-navy text-white'}`}
+                className={`flex-shrink-0 min-h-[36px] px-3 rounded-lg font-bold whitespace-nowrap active:scale-95 transition ${urgent ? 'bg-sp-navy-dark text-white' : 'bg-primary text-on-primary'}`}
             >
                 {state.cta}
             </button>
             {!urgent && (
                 <button
+                    type="button"
                     onClick={() => setDismissed(true)}
                     aria-label="Dismiss"
-                    className="ml-1 opacity-70 hover:opacity-100"
+                    className="flex-shrink-0 w-10 h-9 inline-flex items-center justify-center rounded-lg text-brand-text-muted hover:text-brand-text"
                 >
-                    <span className="material-symbols-outlined text-base" aria-hidden="true">close</span>
+                    <span className="material-symbols-rounded" style={{ fontSize: 20 }} aria-hidden="true">close</span>
                 </button>
             )}
         </div>

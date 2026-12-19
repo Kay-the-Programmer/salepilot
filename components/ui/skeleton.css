@@ -34,8 +34,8 @@
 /* ---------- shells ---------- */
 .sk-shell {
     display: flex;
-    min-height: 100dvh;
-    height: 100dvh;
+    min-height: var(--sp-app-h);
+    height: var(--sp-app-h);
     background: rgb(var(--color-background));
     overflow: hidden;
 }

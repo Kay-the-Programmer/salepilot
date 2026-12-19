@@ -181,7 +181,7 @@
 .sale {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--sp-app-h);
   overflow: hidden;
   background: var(--v2-color-bg);
   color: var(--v2-color-text);
@@ -2179,7 +2179,7 @@
 
 @media (max-width: 860px) {
   .sale {
-    height: 100dvh;
+    height: var(--sp-app-h);
     overflow: hidden;
   }
 

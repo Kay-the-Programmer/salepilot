@@ -100,7 +100,7 @@ const DownloadsApp: React.FC = () => {
         .filter(p => releases.some(r => r.platform === p));
 
     return (
-        <div className="sp-assistant downloads-app flex flex-col h-screen bg-brand-bg">
+        <div className="sp-assistant downloads-app flex flex-col h-[var(--sp-app-h)] bg-brand-bg">
             <StandaloneTopBar
                 label="Desktop App"
                 currentRoute="downloads"

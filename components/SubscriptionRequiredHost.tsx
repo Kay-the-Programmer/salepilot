@@ -93,8 +93,8 @@ const SubscriptionRequiredHost: React.FC = () => {
                 aria-labelledby="sub-required-title"
                 className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
             >
-                <div className="w-full max-w-md rounded-2xl bg-surface border border-brand-border shadow-xl p-6 text-center">
-                    <span className="material-symbols-outlined text-4xl text-sp-orange" aria-hidden="true">
+                <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl bg-surface border border-brand-border shadow-xl p-6 text-center">
+                    <span className="material-symbols-rounded text-4xl text-secondary" aria-hidden="true">
                         lock_clock
                     </span>
                     <h2 id="sub-required-title" className="mt-3 text-xl font-bold text-brand-text">
@@ -111,7 +111,7 @@ const SubscriptionRequiredHost: React.FC = () => {
                     </p>
                     <button
                         onClick={toBilling}
-                        className="mt-5 w-full py-3 rounded-xl font-semibold bg-sp-navy text-white active:scale-[0.98] transition"
+                        className="mt-5 w-full py-3 rounded-xl font-semibold bg-primary text-on-primary active:scale-[0.98] transition"
                     >
                         {wasTrial ? 'Choose a plan' : 'Renew now'}
                     </button>
@@ -129,7 +129,7 @@ const SubscriptionRequiredHost: React.FC = () => {
                 aria-labelledby="plan-limit-title"
                 className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
             >
-                <div className="w-full max-w-md rounded-2xl bg-surface border border-brand-border shadow-xl p-6">
+                <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl bg-surface border border-brand-border shadow-xl p-6">
                     <h2 id="plan-limit-title" className="text-lg font-bold text-brand-text">
                         You’ve used all your {what}
                     </h2>
@@ -137,16 +137,16 @@ const SubscriptionRequiredHost: React.FC = () => {
                         {limit.message || `Your plan includes ${limit.allowed} ${what}.`}
                         {' '}A larger plan raises this ceiling — nothing you have already set up changes.
                     </p>
-                    <div className="mt-5 flex gap-2">
+                    <div className="mt-5 flex flex-wrap gap-2">
                         <button
                             onClick={() => setLimit(null)}
-                            className="flex-1 py-3 rounded-xl font-semibold border border-brand-border text-brand-text"
+                            className="flex-1 min-w-[8rem] py-3 rounded-xl font-semibold border border-brand-border text-brand-text"
                         >
                             Not now
                         </button>
                         <button
                             onClick={toBilling}
-                            className="flex-1 py-3 rounded-xl font-semibold bg-sp-navy text-white active:scale-[0.98] transition"
+                            className="flex-1 min-w-[8rem] py-3 rounded-xl font-semibold bg-primary text-on-primary active:scale-[0.98] transition"
                         >
                             See plans
                         </button>
@@ -166,7 +166,7 @@ const SubscriptionRequiredHost: React.FC = () => {
                 aria-labelledby="feature-locked-title"
                 className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
             >
-                <div className="w-full max-w-md rounded-2xl bg-surface border border-brand-border shadow-xl p-6">
+                <div className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl bg-surface border border-brand-border shadow-xl p-6">
                     <h2 id="feature-locked-title" className="text-lg font-bold text-brand-text">
                         {what} {tier ? `is on ${tier}` : 'is on a larger plan'}
                     </h2>
@@ -174,16 +174,16 @@ const SubscriptionRequiredHost: React.FC = () => {
                         {locked.message
                             || 'Your plan does not include this yet. Everything else in your shop carries on as normal.'}
                     </p>
-                    <div className="mt-5 flex gap-2">
+                    <div className="mt-5 flex flex-wrap gap-2">
                         <button
                             onClick={() => setLocked(null)}
-                            className="flex-1 py-3 rounded-xl font-semibold border border-brand-border text-brand-text"
+                            className="flex-1 min-w-[8rem] py-3 rounded-xl font-semibold border border-brand-border text-brand-text"
                         >
                             Not now
                         </button>
                         <button
                             onClick={toBilling}
-                            className="flex-1 py-3 rounded-xl font-semibold bg-sp-navy text-white active:scale-[0.98] transition"
+                            className="flex-1 min-w-[8rem] py-3 rounded-xl font-semibold bg-primary text-on-primary active:scale-[0.98] transition"
                         >
                             {tier ? `See ${tier}` : 'See plans'}
                         </button>
