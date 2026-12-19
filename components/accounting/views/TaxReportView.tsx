@@ -52,6 +52,7 @@ const TaxReportView: React.FC<{ storeSettings: StoreSettings; initialPeriod?: Pe
             ...data.output.map(o => [`${CLASS_LABEL[o.taxClass] || o.taxClass}${o.taxClass === 'standard' && o.ratePct ? ` (${o.ratePct}%)` : ''}`, o.net, o.tax]),
             ['VAT charged on sales', '', data.outputTax],
             ['Less: VAT refunded to customers', data.refundsNet, -data.refundsTax],
+            ['Less: VAT on cancelled sales', data.cancelledNet ?? 0, -(data.cancelledTax ?? 0)],
             ['Less: VAT paid on purchases', '', -data.inputTax],
             [data.netPayable >= 0 ? 'VAT to pay' : 'VAT to reclaim', '', data.netPayable],
         ]);
@@ -84,6 +85,9 @@ const TaxReportView: React.FC<{ storeSettings: StoreSettings; initialPeriod?: Pe
                         ))}
                         <Row label="VAT charged on sales" value={money(data.outputTax)} strong />
                         <Row label="Less: VAT refunded to customers" hint={data.refundsNet ? `On ${money(data.refundsNet)} of refunds` : undefined} value={`− ${money(data.refundsTax)}`} />
+                        {!!data.cancelledTax && (
+                            <Row label="Less: VAT on cancelled sales" hint={`On ${money(data.cancelledNet ?? 0)} of sales cancelled in this period`} value={`− ${money(data.cancelledTax)}`} />
+                        )}
                         <Row label="Less: VAT paid on purchases" hint="From supplier bills that show VAT" value={`− ${money(data.inputTax)}`} />
                         <Row label={owe ? 'VAT to pay' : 'VAT to reclaim'} value={money(Math.abs(data.netPayable))} strong />
                     </Card>
@@ -96,7 +100,7 @@ const TaxReportView: React.FC<{ storeSettings: StoreSettings; initialPeriod?: Pe
                             </div>
                         </div>
                         <p className="text-xs m3-text-on-surface-variant px-1">
-                            Cancelled sales are left out. Once you have filed this return, close the period under Reports so these figures can't change.
+                            A cancelled sale stays in the month it was made, and its VAT is taken off in the month it was cancelled. Once you have filed this return, close the period under Reports so these figures can't change.
                         </p>
                     </div>
                 </div>

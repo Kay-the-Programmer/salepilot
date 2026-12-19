@@ -19,9 +19,24 @@ export interface WhatsAppStatus {
      * and drops every incoming message.
      */
     appSecretSet?: boolean;
+    /**
+     * Why customers' replies are being dropped: no App Secret saved, or the
+     * saved one is not the one Meta signs with. Null when they arrive; absent
+     * from older servers.
+     */
+    inboundProblem?: 'no_secret' | 'wrong_secret' | null;
     /** The business number shown to customers (E.164), if known. */
     displayPhoneNumber?: string | null;
 }
+
+/** What to tell the shop when it can send but never hears back, or null. */
+export const repliesProblem = (s: WhatsAppStatus | null): string | null => {
+    if (!s?.configured || !s.enabled) return null;
+    const why = s.inboundProblem === undefined ? (s.appSecretSet === false ? 'no_secret' : null) : s.inboundProblem;
+    if (why === 'no_secret') return "Customers' replies can't reach you yet. You can send, but your App Secret isn't saved, so every reply is turned away.";
+    if (why === 'wrong_secret') return "Customers' replies are being turned away. The App Secret you saved doesn't match your Meta app. Copy it again and save it.";
+    return null;
+};
 
 /** Result of an outbound WhatsApp send (mirrors the Meta Cloud API response shape). */
 export interface WhatsAppSendResponse {

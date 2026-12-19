@@ -249,6 +249,24 @@ export default [
                 ],
             },
             {
+                id: 'stock-helper',
+                title: 'Let the Stock helper check your stock',
+                summary: 'Reorder levels, prices and stock problems, worked out from your own sales.',
+                apps: ['web'],
+                keywords: ['autopilot', 'stock helper', 'reorder point', 'suggestion', 'price', 'margin', 'not selling', 'dead stock'],
+                blocks: [
+                    { p: "You do not have to work out reorder levels yourself. Open **Stock**, then **Stock helper**. It goes through your sales and shows you three lists:" },
+                    {
+                        bullets: [
+                            "**Stock problems** — items that have run out, are not selling, or whose count looks wrong, with a button to put each one right.",
+                            "**Reorder points** — a better level for each item, based on how fast it sells and how long your supplier takes.",
+                            "**Prices** — items whose cost has gone up while the price stayed the same.",
+                        ],
+                    },
+                    { note: "Nothing changes by itself. Tick the suggestions you agree with and confirm, and leave the rest." },
+                ],
+            },
+            {
                 id: 'bulk-changes',
                 title: 'Change many products at once',
                 summary: 'Reprice a whole category, move products, archive what you no longer sell.',

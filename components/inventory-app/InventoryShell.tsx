@@ -22,13 +22,15 @@ interface InventoryShellProps {
     children: React.ReactNode;
 }
 
-// Four places. There is no Overview page: its figures are the metric strip on
-// top of Products (one number source, services/metrics), each tile opening the
-// filtered list. Autopilot is reached from the "Not selling" tile; sizes,
-// expiry and categories are views inside Products.
+// There is no Overview page: its figures are the metric strip on top of
+// Products (one number source, services/metrics), each tile opening the
+// filtered list. Sizes, expiry and categories are views inside Products. Stock
+// helper has its own place: reached only from the "Not selling" tile, hardly
+// anybody found it.
 const NAV: AppShellNavItem<InvSection>[] = [
     { id: 'items', label: 'Products', icon: 'list_alt' },
     { id: 'stock-takes', label: 'Stock count', icon: 'fact_check' },
+    { id: 'autopilot', label: 'Stock helper', icon: 'tips_and_updates' },
     { id: 'transfers', label: 'Transfers', icon: 'local_shipping' },
     { id: 'closing-report', label: 'Closing report', icon: 'assessment' },
 ];
@@ -37,8 +39,8 @@ const NAV: AppShellNavItem<InvSection>[] = [
 export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, onNavigate, onExit, onLogout, hasOtherShops = false, children }) => {
     // Staff hold `inventory:read` — they look stock up but never count it, so
     // Stock Takes is not offered to them.
-    // Autopilot changes reorder points and prices, so it is inventory:manage too.
-    const nav = NAV.filter(n => n.id !== 'stock-takes' || can(user?.role, 'inventory:manage'))
+    // Stock helper changes reorder points and prices, so it is inventory:manage too.
+    const nav = NAV.filter(n => (n.id !== 'stock-takes' && n.id !== 'autopilot') || can(user?.role, 'inventory:manage'))
         .filter(n => n.id !== 'transfers' || hasOtherShops);
 
     return (
@@ -48,7 +50,7 @@ export const InventoryShell: React.FC<InventoryShellProps> = ({ active, user, on
             navLabel="Inventory navigation"
             brandLabel="Stock"
             nav={nav}
-            active={isItemView(active) || active === 'autopilot' || active === 'dashboard' ? 'items' : active}
+            active={isItemView(active) || active === 'dashboard' ? 'items' : active}
             onNavigate={onNavigate}
             onExit={onExit}
             onLogout={onLogout}

@@ -1228,6 +1228,39 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 ]
             },
             {
+                "id": "stock-helper",
+                "title": "Let the Stock helper check your stock",
+                "summary": "Reorder levels, prices and stock problems, worked out from your own sales.",
+                "keywords": [
+                    "autopilot",
+                    "stock helper",
+                    "reorder point",
+                    "suggestion",
+                    "price",
+                    "margin",
+                    "not selling",
+                    "dead stock"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "You do not have to work out reorder levels yourself. Open **Stock**, then **Stock helper**. It goes through your sales and shows you three lists:"
+                    },
+                    {
+                        "type": "bullets",
+                        "items": [
+                            "**Stock problems** — items that have run out, are not selling, or whose count looks wrong, with a button to put each one right.",
+                            "**Reorder points** — a better level for each item, based on how fast it sells and how long your supplier takes.",
+                            "**Prices** — items whose cost has gone up while the price stayed the same."
+                        ]
+                    },
+                    {
+                        "type": "note",
+                        "text": "Nothing changes by itself. Tick the suggestions you agree with and confirm, and leave the rest."
+                    }
+                ]
+            },
+            {
                 "id": "bulk-changes",
                 "title": "Change many products at once",
                 "summary": "Reprice a whole category, move products, archive what you no longer sell.",
@@ -1476,6 +1509,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "p",
                         "text": "**The two-way inbox** needs your shop's WhatsApp Business number connected. Once it is, messages customers send arrive in the inbox, anybody with permission can answer, and the whole conversation is kept against that customer."
+                    },
+                    {
+                        "type": "warn",
+                        "text": "If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one."
                     },
                     {
                         "type": "note",
@@ -1976,6 +2013,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Input tax** — the VAT in the purchases and expenses you were charged.",
                             "**The difference** — what you owe, or what you are owed back."
                         ]
+                    },
+                    {
+                        "type": "note",
+                        "text": "A month you have already declared does not change when you cancel one of its sales later. The VAT on that sale comes off in the month you cancelled it, and the report shows it on its own line."
                     },
                     {
                         "type": "p",

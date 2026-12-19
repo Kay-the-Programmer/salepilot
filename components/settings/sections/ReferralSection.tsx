@@ -45,7 +45,7 @@ const ReferralSection: React.FC = () => {
 
     const steps = [
         'Send your link or code to another business owner.',
-        'They sign up with it and open their shop.',
+        'They sign up with it and make their first payment.',
         `You get ${reward}, taken off your next subscription payment.`,
     ];
 
@@ -57,7 +57,7 @@ const ReferralSection: React.FC = () => {
                 <p className="text-sm m3-text-on-surface-variant mt-1">
                     {data.balance > 0
                         ? `Comes off ${data.storeName ? `${data.storeName}'s` : 'your'} next subscription payment.`
-                        : `Earn ${reward} for every business you bring to SalePilot.`}
+                        : `Earn ${reward} for every business you bring to SalePilot, once it makes its first payment.`}
                 </p>
                 {data.waiting > 0 && (
                     <p className="text-sm m3-text-on-surface mt-2">{money(data.waiting)} more is waiting for you to open a shop of your own.</p>
@@ -104,7 +104,7 @@ const ReferralSection: React.FC = () => {
                                     {r.at && <p className="text-xs m3-text-on-surface-variant">{formatDate(r.at)}</p>}
                                 </div>
                                 <span className={`text-sm shrink-0 ${r.status === 'rewarded' ? 'font-bold m3-text-primary' : 'm3-text-on-surface-variant'}`}>
-                                    {r.status === 'rewarded' ? `+${money(r.reward)}` : 'No shop yet'}
+                                    {r.status === 'rewarded' ? `+${money(r.reward)}` : 'Not paid yet'}
                                 </span>
                             </li>
                         ))}

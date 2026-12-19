@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from './CrmBits';
-import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
+import { whatsappService, repliesProblem, WhatsAppStatus } from '../../services/whatsappService';
 import { API_BASE_URL } from '../../services/api';
 
 interface CrmWhatsAppConnectProps {
@@ -111,6 +111,8 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
      * secrets need not be retyped.
      */
     const connected = tokenSet || !!status?.configured;
+    // What the server has seen, unless a secret was saved since it looked.
+    const deaf = status?.inboundProblem === 'no_secret' && secretSet ? null : repliesProblem(status);
 
     const save = async () => {
         if (!canManage) return;
@@ -145,7 +147,9 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
             // browser-generated stand-in and registering it with Meta would
             // fail — the warning above has to stay up.
             if (payload.webhook_verify_token) setTokenStored(true);
-            onNotify('WhatsApp connection saved.');
+            onNotify(secretSet || form.app_secret.trim()
+                ? 'WhatsApp connection saved.'
+                : 'Saved. You can send, but add the App Secret too or replies will not reach you.');
             onSaved?.();
         } catch (e: any) {
             onNotify(e?.message || 'Failed to save WhatsApp settings.');
@@ -279,12 +283,12 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                 </span>
             </label>
 
-            {status?.configured && !secretSet && (
-                <div className="crm-channel-note crm-channel-note--warn">
+            {deaf && (
+                <div className="crm-channel-note crm-channel-note--warn" role="alert">
                     <Icon name="warning" size={16} fill={1} />
                     <span>
-                        You can send, but customers' replies are being rejected: no App Secret is saved for this store.
-                        Paste it above and press Save — nothing else needs re-entering.
+                        {deaf} In Meta, open your app, then App settings, then Basic, and copy the App Secret. Paste it
+                        above and press Save. Nothing else needs re-entering.
                     </span>
                 </div>
             )}

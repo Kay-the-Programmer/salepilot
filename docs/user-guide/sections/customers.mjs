@@ -94,6 +94,7 @@ export default [
                     { p: "Most customers would rather have a receipt on WhatsApp than on paper, and most would rather ask a question there than ring. The **WhatsApp** section of **Customers** is a shared inbox for exactly that." },
                     { p: "**Sending a receipt** needs nothing set up: finish a sale with a phone number on it and choose the WhatsApp option on the receipt screen." },
                     { p: "**The two-way inbox** needs your shop's WhatsApp Business number connected. Once it is, messages customers send arrive in the inbox, anybody with permission can answer, and the whole conversation is kept against that customer." },
+                    { warn: "If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one." },
                     { note: "Because the conversation hangs off the customer record, the next person to serve them can see what was already discussed. That is the point of a shared inbox rather than somebody's personal phone." },
                 ],
             },

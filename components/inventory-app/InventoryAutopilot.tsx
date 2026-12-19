@@ -50,7 +50,7 @@ const Empty: React.FC<{ icon: string; title: string; text: string }> = ({ icon, 
 );
 
 /**
- * Autopilot — the shop's own numbers, checked for it. Everything here is a
+ * Stock helper (route `/inv/autopilot`) — the shop's own numbers, checked for it. Everything here is a
  * fixed rule on the store's sales and stock (no AI): learned reorder points,
  * stock problems, prices that keep the margin, and today's summary. Changes
  * apply only to what the owner ticks, and the server recomputes each one.
@@ -129,7 +129,7 @@ export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSumma
     return (
         <main className="crm-main crm-section-fade">
             <div className="crm-pagehead">
-                <h2 className="crm-pagehead__title">Autopilot</h2>
+                <h2 className="crm-pagehead__title">Stock helper</h2>
                 <p className="crm-pagehead__sub">Your stock and prices, checked against your own sales. Nothing changes until you tick it and confirm.</p>
             </div>
 
@@ -139,7 +139,7 @@ export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSumma
                 <div className={`crm-stat${prices?.length ? ' ap-stat--alert' : ''}`}><div><p className="crm-stat__label">Prices losing margin</p><p className="crm-stat__value">{prices ? prices.length : '–'}</p></div></div>
             </div>
 
-            <SubNav items={tabs} value={tab} onChange={setTab} ariaLabel="Autopilot checks" />
+            <SubNav items={tabs} value={tab} onChange={setTab} ariaLabel="Stock helper checks" />
 
             {error && (
                 <div className="crm-panel">

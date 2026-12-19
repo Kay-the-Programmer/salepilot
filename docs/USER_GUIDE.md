@@ -672,6 +672,18 @@ Anything at or below its reorder point is flagged in **Inventory** and on your r
 
 > **Tip.** Set reorder points on your top twenty lines and leave the rest alone. Twenty useful alerts beat four hundred you learn to ignore.
 
+### Let the Stock helper check your stock
+
+*Reorder levels, prices and stock problems, worked out from your own sales.* — SalePilot web app
+
+You do not have to work out reorder levels yourself. Open **Stock**, then **Stock helper**. It goes through your sales and shows you three lists:
+
+- **Stock problems** — items that have run out, are not selling, or whose count looks wrong, with a button to put each one right.
+- **Reorder points** — a better level for each item, based on how fast it sells and how long your supplier takes.
+- **Prices** — items whose cost has gone up while the price stayed the same.
+
+> **Good to know.** Nothing changes by itself. Tick the suggestions you agree with and confirm, and leave the rest.
+
 ### Change many products at once
 
 *Reprice a whole category, move products, archive what you no longer sell.* — SalePilot web app
@@ -773,6 +785,8 @@ Most customers would rather have a receipt on WhatsApp than on paper, and most w
 **Sending a receipt** needs nothing set up: finish a sale with a phone number on it and choose the WhatsApp option on the receipt screen.
 
 **The two-way inbox** needs your shop's WhatsApp Business number connected. Once it is, messages customers send arrive in the inbox, anybody with permission can answer, and the whole conversation is kept against that customer.
+
+> **Careful.** If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one.
 
 > **Good to know.** Because the conversation hangs off the customer record, the next person to serve them can see what was already discussed. That is the point of a shared inbox rather than somebody's personal phone.
 
@@ -998,6 +1012,8 @@ If your shop is registered for VAT, **Tax (VAT)** in **Books** adds up the perio
 - **Output tax** — the VAT in the sales you made.
 - **Input tax** — the VAT in the purchases and expenses you were charged.
 - **The difference** — what you owe, or what you are owed back.
+
+> **Good to know.** A month you have already declared does not change when you cancel one of its sales later. The VAT on that sale comes off in the month you cancelled it, and the report shows it on its own line.
 
 These come from the same tax calculation the till used on each sale, so the figure you declare is the one your customers were actually charged.
 

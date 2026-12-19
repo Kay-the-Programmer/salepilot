@@ -36,6 +36,9 @@ export interface TaxReport {
     outputTax: number;
     refundsTax: number;
     refundsNet: number;
+    /** VAT taken back by sales cancelled in this period. Absent from older servers. */
+    cancelledTax?: number;
+    cancelledNet?: number;
     inputTax: number;
     netPayable: number;
 }

@@ -161,6 +161,7 @@ export default [
                             "**The difference** — what you owe, or what you are owed back.",
                         ],
                     },
+                    { note: "A month you have already declared does not change when you cancel one of its sales later. The VAT on that sale comes off in the month you cancelled it, and the report shows it on its own line." },
                     { p: "These come from the same tax calculation the till used on each sale, so the figure you declare is the one your customers were actually charged." },
                     { warn: "SalePilot works out the numbers; it does not file your return. Check them against your own records and file through the proper channel." },
                     { tip: "The figures are only right if products carry the correct tax treatment and your expenses are recorded. A shop that never records a purchase will overstate what it owes." },

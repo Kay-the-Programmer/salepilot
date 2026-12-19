@@ -6,7 +6,7 @@ import { useConfirm } from '../ui/useConfirm';
 import CrmInbox from './CrmInbox';
 import CrmWhatsAppConnect from './CrmWhatsAppConnect';
 import CrmWhatsAppCampaigns from './CrmWhatsAppCampaigns';
-import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
+import { whatsappService, repliesProblem, WhatsAppStatus } from '../../services/whatsappService';
 import whatsappTemplates, { WaTemplate, applyTemplate } from './whatsappTemplates';
 
 interface CrmWhatsAppProps {
@@ -78,6 +78,8 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
     );
 
     const goConnect = () => setTool('connect');
+    // "Connected" used to be all a shop saw while every reply was dropped.
+    const deaf = ready ? repliesProblem(status) : null;
 
     // ── Why a tool can't send right now (null = good to go) ───────────────────
     const blockReason: { tone: 'info' | 'warn'; text: string; cta?: () => void; ctaLabel?: string } | null = (() => {
@@ -99,9 +101,9 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
                     <h1 className="crm-pagehead__title">Messaging</h1>
                     <p className="crm-pagehead__sub">Chat, send and broadcast to your customers on WhatsApp{status?.displayPhoneNumber ? ` · ${status.displayPhoneNumber}` : ''}.</p>
                 </div>
-                <span className={`crm-wa-status crm-wa-status--${ready ? 'on' : status?.entitled === false ? 'lock' : 'off'}`}>
-                    <Icon name={ready ? 'check_circle' : status?.entitled === false ? 'lock' : 'error'} size={16} fill={1} />
-                    <span className="crm-wa-status__label">{ready ? 'Connected' : status?.entitled === false ? 'Premium' : 'Not connected'}</span>
+                <span className={`crm-wa-status crm-wa-status--${deaf ? 'off' : ready ? 'on' : status?.entitled === false ? 'lock' : 'off'}`}>
+                    <Icon name={deaf ? 'error' : ready ? 'check_circle' : status?.entitled === false ? 'lock' : 'error'} size={16} fill={1} />
+                    <span className="crm-wa-status__label">{deaf ? 'Replies not working' : ready ? 'Connected' : status?.entitled === false ? 'Premium' : 'Not connected'}</span>
                 </span>
             </div>
 
@@ -113,6 +115,14 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
                     <Icon name={blockReason.tone === 'warn' ? 'warning' : 'info'} size={16} fill={1} />
                     <span>{blockReason.text}</span>
                     {blockReason.cta && <button type="button" className="crm-link" onClick={blockReason.cta}>{blockReason.ctaLabel}</button>}
+                </div>
+            )}
+
+            {deaf && tool !== 'connect' && (
+                <div className="crm-channel-note crm-channel-note--warn crm-wa-banner" role="alert">
+                    <Icon name="warning" size={16} fill={1} />
+                    <span>{deaf}{canManage ? '' : ' Ask a store admin to fix it.'}</span>
+                    {canManage && <button type="button" className="crm-link" onClick={goConnect}>Fix it</button>}
                 </div>
             )}
 
