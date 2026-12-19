@@ -40,8 +40,8 @@ export const BizSales: React.FC<BizSalesProps> = ({ overview, storeSettings, ran
     const endDay = serverPeriod?.endDay ?? localDays.endDay;
 
     return (
-    <main className="crm-main crm-section-fade">
-        <div className="crm-pagehead" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+    <main className="crm-main crm-section-fade dash-sales">
+        <div className="crm-pagehead dash-sales__head">
             <div>
                 <h2 className="crm-pagehead__title">Sales Performance</h2>
                 <p className="crm-pagehead__sub">Revenue, orders and recent transactions.</p>

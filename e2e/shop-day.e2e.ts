@@ -143,3 +143,24 @@ test('a shop that cannot hear WhatsApp replies is told', async () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Replies not working')).toBeHidden();
 });
+
+test('the dashboard pages fit a phone, figures included', async () => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const path of ['/dash', '/dash/sales', '/dash/products']) {
+        await page.goto(path);
+        await expect(page.getByText(ITEM).or(page.getByText('Recent Activity')).first()).toBeVisible();
+        const cutOff = await page.evaluate(() => [...document.querySelectorAll('main *')]
+            // Icons are words until their font arrives, so they are not measured.
+            .filter(e => !e.classList.contains('msr') && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+            .map(e => e.className || e.tagName));
+        expect(cutOff, path).toEqual([]);
+    }
+    await page.goto('/dash/sales');
+    await page.getByRole('button', { name: /This Week/ }).click();
+    // Opens over the bottom bar, not behind it.
+    await page.getByRole('dialog', { name: 'Choose reporting period' }).getByRole('button', { name: 'Today' }).click();
+    await expect(page.getByRole('button', { name: /Today/ }).and(page.locator('.dash-period__btn'))).toBeVisible();
+    // The figures beside the product, which a table used to push off the edge.
+    await expect(page.getByRole('listitem').filter({ hasText: ITEM })).toContainText(/K200\.00\s*2 sold in 1 sale · 1 returned\s*Profit K40\.00/);
+    await page.setViewportSize({ width: 1280, height: 720 });
+});

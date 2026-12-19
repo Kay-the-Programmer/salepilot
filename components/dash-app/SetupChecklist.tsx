@@ -153,6 +153,7 @@ export const SetupChecklist: React.FC<SetupChecklistProps> = ({
                     return (
                         <li
                             key={step.id}
+                            className="dash-setup__step"
                             style={{
                                 display: 'flex', alignItems: 'center', gap: 12, padding: 12,
                                 borderRadius: 'var(--c-radius-lg)',
@@ -173,7 +174,7 @@ export const SetupChecklist: React.FC<SetupChecklistProps> = ({
                                 <Icon name={step.done ? 'check' : step.icon} size={20} fill={step.done ? 1 : 0} />
                             </span>
 
-                            <span style={{ flex: 1, minWidth: 0 }}>
+                            <span className="dash-setup__text" style={{ flex: 1, minWidth: 0 }}>
                                 <span style={{
                                     display: 'block', fontSize: 'var(--fs-sm)', fontWeight: 600,
                                     textDecoration: step.done ? 'line-through' : 'none',

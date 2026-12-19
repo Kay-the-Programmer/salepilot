@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Icon } from '../crm/CrmBits';
 import { DashRange, DashPeriod, PERIOD_LABEL, presetRange, rangeLabel } from './dashboardModel';
 // Self-contained styles: this control is used outside the dashboard (POS Sales
@@ -23,6 +25,10 @@ interface PeriodPickerProps {
 export const PeriodPicker: React.FC<PeriodPickerProps> = ({ range, onRange }) => {
     const [open, setOpen] = useState(false);
     const wrapRef = useRef<HTMLDivElement>(null);
+    const popRef = useRef<HTMLDivElement>(null);
+    // On a phone the calendar does not fit under the button: it ran behind the
+    // bottom bar. There it opens as a sheet from the bottom edge instead.
+    const phone = useMediaQuery('(max-width: 640px)');
 
     const seed = range.kind === 'custom' ? range.start : Date.now();
     const [viewMonth, setViewMonth] = useState(() => { const d = new Date(seed); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); });
@@ -32,12 +38,18 @@ export const PeriodPicker: React.FC<PeriodPickerProps> = ({ range, onRange }) =>
 
     useEffect(() => {
         if (!open) return;
-        const onDoc = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
+        const onDoc = (e: MouseEvent) => { 
+            const t = e.target as Node;
+            if (!wrapRef.current?.contains(t) && !popRef.current?.contains(t)) setOpen(false);
+        };
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
         document.addEventListener('mousedown', onDoc);
         document.addEventListener('keydown', onKey);
         return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey); };
     }, [open]);
+
+    // The sheet lives at the end of the page, so bring the keyboard to it.
+    useEffect(() => { if (open && phone) popRef.current?.focus(); }, [open, phone]);
 
     const choosePreset = (p: DashPeriod) => { setSelStart(null); setSelEnd(null); onRange(presetRange(p)); setOpen(false); };
 
@@ -79,6 +91,51 @@ export const PeriodPicker: React.FC<PeriodPickerProps> = ({ range, onRange }) =>
     };
     const activePreset = range.kind === 'preset' ? range.preset : null;
 
+    const popover = (
+        <div className={`dash-period__pop${phone ? ' dash-period__pop--sheet' : ''}`} ref={popRef} tabIndex={-1} role="dialog" aria-modal={phone || undefined} aria-label="Choose reporting period">
+            <div className="dash-period__presets">
+                {PRESETS.map(p => (
+                    <button key={p} type="button" className={`dash-period__preset${activePreset === p ? ' is-active' : ''}`} onClick={() => choosePreset(p)}>
+                        {PERIOD_LABEL[p]}
+                    </button>
+                ))}
+            </div>
+
+            <div className="dash-period__calhead">
+                <button type="button" className="dash-period__nav" aria-label="Previous month" onClick={() => setViewMonth(new Date(year, month - 1, 1).getTime())}>
+                    <Icon name="chevron_left" size={20} />
+                </button>
+                <span className="dash-period__month">{monthLabel}</span>
+                <button type="button" className="dash-period__nav" aria-label="Next month" onClick={() => setViewMonth(new Date(year, month + 1, 1).getTime())}>
+                    <Icon name="chevron_right" size={20} />
+                </button>
+            </div>
+
+            <div className="dash-period__grid dash-period__grid--dow">
+                {WEEKDAYS.map(w => <span key={w} className="dash-period__dow">{w}</span>)}
+            </div>
+            <div className="dash-period__grid">
+                {cells.map((ts, i) => ts === null ? <span key={i} /> : (
+                    <button
+                        key={i}
+                        type="button"
+                        disabled={ts > now}
+                        className={`dash-period__day${inSel(ts) ? ' is-sel' : ''}${startOfDay(ts) === todayTs ? ' is-today' : ''}`}
+                        onClick={() => clickDay(ts)}
+                    >
+                        {new Date(ts).getDate()}
+                    </button>
+                ))}
+            </div>
+
+            <p className="dash-period__hint">
+                {selStart !== null && selEnd === null
+                    ? 'Now pick an end date (or the same day for one day).'
+                    : 'Pick a day, or a start then end date.'}
+            </p>
+        </div>
+    );
+
     return (
         <div className="dash-period" ref={wrapRef}>
             <button type="button" className={`dash-period__btn${open ? ' is-open' : ''}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
@@ -87,50 +144,9 @@ export const PeriodPicker: React.FC<PeriodPickerProps> = ({ range, onRange }) =>
                 <Icon name="expand_more" size={18} />
             </button>
 
-            {open && (
-                <div className="dash-period__pop" role="dialog" aria-label="Choose reporting period">
-                    <div className="dash-period__presets">
-                        {PRESETS.map(p => (
-                            <button key={p} type="button" className={`dash-period__preset${activePreset === p ? ' is-active' : ''}`} onClick={() => choosePreset(p)}>
-                                {PERIOD_LABEL[p]}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="dash-period__calhead">
-                        <button type="button" className="dash-period__nav" aria-label="Previous month" onClick={() => setViewMonth(new Date(year, month - 1, 1).getTime())}>
-                            <Icon name="chevron_left" size={20} />
-                        </button>
-                        <span className="dash-period__month">{monthLabel}</span>
-                        <button type="button" className="dash-period__nav" aria-label="Next month" onClick={() => setViewMonth(new Date(year, month + 1, 1).getTime())}>
-                            <Icon name="chevron_right" size={20} />
-                        </button>
-                    </div>
-
-                    <div className="dash-period__grid dash-period__grid--dow">
-                        {WEEKDAYS.map(w => <span key={w} className="dash-period__dow">{w}</span>)}
-                    </div>
-                    <div className="dash-period__grid">
-                        {cells.map((ts, i) => ts === null ? <span key={i} /> : (
-                            <button
-                                key={i}
-                                type="button"
-                                disabled={ts > now}
-                                className={`dash-period__day${inSel(ts) ? ' is-sel' : ''}${startOfDay(ts) === todayTs ? ' is-today' : ''}`}
-                                onClick={() => clickDay(ts)}
-                            >
-                                {new Date(ts).getDate()}
-                            </button>
-                        ))}
-                    </div>
-
-                    <p className="dash-period__hint">
-                        {selStart !== null && selEnd === null
-                            ? 'Now pick an end date (or the same day for one day).'
-                            : 'Pick a day, or a start then end date.'}
-                    </p>
-                </div>
-            )}
+            {open && (phone
+                ? createPortal(<div className="dash-period dash-period__scrim">{popover}</div>, document.body)
+                : popover)}
         </div>
     );
 };

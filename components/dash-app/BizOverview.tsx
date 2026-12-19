@@ -56,7 +56,7 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
     const stockAlerts = overview.lowStockCount + overview.outOfStockCount;
 
     return (
-        <main className="crm-main crm-section-fade">
+        <main className="crm-main crm-section-fade dash-home">
             {children}
             {/* Welcome + period picker */}
             <div className="dash-welcome">

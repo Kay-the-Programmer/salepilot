@@ -77,7 +77,23 @@
   border-radius: var(--pp-radius-xl); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
   padding: 14px; animation: sp-period-fade 0.16s var(--pp-ease) both;
 }
-@media (max-width: 420px) { .dash-period__pop { left: 0; right: auto; } }
+
+/* Phones: a sheet on the bottom edge, above the tab bar, with days big enough
+   for a thumb. */
+.dash-period__scrim {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: flex-end;
+  background: rgba(0, 0, 0, 0.45); touch-action: none;
+}
+.dash-period__pop--sheet {
+  position: static; width: 100%; max-width: none; max-height: 92dvh;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none;
+  border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.dash-period__pop--sheet .dash-period__preset { min-height: 44px; font-size: var(--fs-sm); }
+.dash-period__pop--sheet .dash-period__nav { width: 44px; height: 44px; }
+.dash-period__pop--sheet .dash-period__day { aspect-ratio: auto; height: 44px; }
 
 @keyframes sp-period-fade {
   from { opacity: 0; transform: translateY(10px); }

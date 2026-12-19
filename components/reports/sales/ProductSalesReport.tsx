@@ -3,6 +3,7 @@ import { api } from '../../../services/api';
 import { formatCurrency } from '../../../utils/currency';
 import { downloadCsv } from '../../../utils/csv';
 import { StoreSettings } from '../../../types';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import {
     createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
     pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
@@ -97,6 +98,17 @@ const SORT_LABEL: Record<SortKey, string> = {
     profit: 'profit',
 };
 
+/** Sorting on a phone, where there are no column headings to tap. */
+const PHONE_SORTS: { key: SortKey; order: 'asc' | 'desc'; label: string }[] = [
+    { key: 'quantity', order: 'desc', label: 'Most units' },
+    { key: 'quantity', order: 'asc', label: 'Fewest units' },
+    { key: 'revenue', order: 'desc', label: 'Highest revenue' },
+    { key: 'profit', order: 'desc', label: 'Highest profit' },
+    { key: 'profit', order: 'asc', label: 'Lowest profit' },
+    { key: 'transactions', order: 'desc', label: 'Most sales' },
+    { key: 'name', order: 'asc', label: 'Name A to Z' },
+];
+
 const PAGE_SIZES = [10, 25, 50];
 
 export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSettings, startDate, endDate, startDay, endDay, preparedBy }) => {
@@ -111,7 +123,10 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     const [sortBy, setSortBy] = useState<SortKey>('quantity');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(25);
+    // Below a laptop's width the five columns do not fit, and the figures were
+    // the part pushed off the edge. Each product becomes a row of its own there.
+    const compact = useMediaQuery('(max-width: 1023px)');
+    const [pageSize, setPageSize] = useState(compact ? 10 : 25);
 
     // Sorting and filtering are server-side so they cover the whole catalogue,
     // not just the rows currently paged into view.
@@ -246,8 +261,8 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     };
 
     return (
-        <div className="bg-surface rounded-2xl p-6 border border-brand-border">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6 gap-4">
+        <div className="bg-surface rounded-2xl p-4 sm:p-6 border border-brand-border">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-4 lg:mb-6 gap-4">
                 <div>
                     <h3 className="text-lg font-bold text-brand-text tracking-tight">Units Sold by Product</h3>
                     <p className="text-sm text-brand-text-muted mt-0.5">
@@ -263,21 +278,39 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                         onChange={e => setSearch(e.target.value)}
                         placeholder="Search product or SKU"
                         aria-label="Search products"
-                        className="text-sm bg-surface text-brand-text border border-brand-border rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-sp-orange focus:border-sp-orange transition-all"
+                        className="w-full lg:w-auto min-h-[44px] lg:min-h-0 text-base lg:text-sm bg-surface text-brand-text border border-brand-border rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-sp-orange focus:border-sp-orange transition-all"
                     />
-                    <select
+                    {compact && (
+                        <select
+                            className="flex-1 min-w-0 min-h-[44px] text-sm bg-surface text-brand-text border border-brand-border rounded-lg px-3 py-2 font-medium outline-none focus:ring-1 focus:ring-sp-orange focus:border-sp-orange"
+                            value={`${sortBy}:${sortOrder}`}
+                            onChange={e => {
+                                const [key, order] = e.target.value.split(':');
+                                setSortBy(key as SortKey);
+                                setSortOrder(order as 'asc' | 'desc');
+                            }}
+                            aria-label="Sort products"
+                        >
+                            {/* A heading tapped on a wide screen can leave an order this list does not offer. */}
+                            {!PHONE_SORTS.some(s => s.key === sortBy && s.order === sortOrder) && (
+                                <option value={`${sortBy}:${sortOrder}`}>By {SORT_LABEL[sortBy]}</option>
+                            )}
+                            {PHONE_SORTS.map(s => <option key={s.label} value={`${s.key}:${s.order}`}>{s.label}</option>)}
+                        </select>
+                    )}
+                    {!compact && <select
                         className="text-sm bg-surface text-brand-text border border-brand-border rounded-lg px-3 py-2 font-medium outline-none focus:ring-1 focus:ring-sp-orange focus:border-sp-orange transition-all cursor-pointer"
                         value={pageSize}
                         onChange={e => setPageSize(parseInt(e.target.value))}
                         aria-label="Rows per page"
                     >
                         {PAGE_SIZES.map(n => <option key={n} value={n}>{n} rows</option>)}
-                    </select>
+                    </select>}
                     <button
                         type="button"
                         onClick={exportPdf}
                         disabled={!rows || rows.length === 0}
-                        className="text-sm font-semibold px-3 py-2 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="min-h-[44px] lg:min-h-0 text-sm font-semibold px-4 lg:px-3 py-2 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         PDF
                     </button>
@@ -285,7 +318,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                         type="button"
                         onClick={exportCsv}
                         disabled={!rows || rows.length === 0}
-                        className="text-sm font-semibold px-3 py-2 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="min-h-[44px] lg:min-h-0 text-sm font-semibold px-4 lg:px-3 py-2 rounded-lg border border-brand-border text-brand-text hover:bg-surface-variant transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         CSV
                     </button>
@@ -311,6 +344,40 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                 </p>
             ) : (
                 <>
+                    {compact ? (
+                        <>
+                            <ul className="divide-y divide-brand-border/60">
+                                {visible.map(r => (
+                                    <li key={r.productId} className="py-3">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="min-w-0 font-semibold text-sm text-brand-text line-clamp-2">{r.name}</span>
+                                            <span className="shrink-0 font-bold text-sm text-brand-text tnum">{formatCurrency(r.revenue, storeSettings)}</span>
+                                        </div>
+                                        <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-brand-text-muted tnum">
+                                            <span className="min-w-0">
+                                                <strong className="font-bold text-brand-text">{r.quantity.toLocaleString()} sold</strong>
+                                                {` in ${r.transactionCount.toLocaleString()} sale${r.transactionCount === 1 ? '' : 's'}`}
+                                                {r.returnedQuantity > 0 && ` · ${r.returnedQuantity} returned`}
+                                            </span>
+                                            <span className="shrink-0">Profit <ProfitCell r={r} storeSettings={storeSettings} /></span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                            {totals && (
+                                <div className="pt-3 border-t-2 border-brand-border text-brand-text tnum">
+                                    <div className="flex items-baseline justify-between gap-3 text-sm font-bold">
+                                        <span>Total</span>
+                                        <span>{formatCurrency(totals.revenue, storeSettings)}</span>
+                                    </div>
+                                    <div className="mt-1 flex items-baseline justify-between gap-3 text-xs font-semibold">
+                                        <span>{totals.quantity.toLocaleString()} sold</span>
+                                        <span>Profit {formatCurrency(totals.profit, storeSettings)}</span>
+                                    </div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
@@ -366,11 +433,12 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                             )}
                         </table>
                     </div>
+                    )}
 
                     {pageCount > 1 && (
                         <div className="flex items-center justify-center gap-3 mt-6">
                             <button
-                                className="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-variant text-brand-text-muted hover:bg-surface-variant/70 hover:text-brand-text transition-colors active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-11 h-11 lg:w-9 lg:h-9 flex items-center justify-center rounded-lg bg-surface-variant text-brand-text-muted hover:bg-surface-variant/70 hover:text-brand-text transition-colors active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 disabled={page === 1}
                                 aria-label="Previous page"
@@ -379,7 +447,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                             </button>
                             <span className="text-sm font-medium text-brand-text-muted tnum">{page} / {pageCount}</span>
                             <button
-                                className="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-variant text-brand-text-muted hover:bg-surface-variant/70 hover:text-brand-text transition-colors active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-11 h-11 lg:w-9 lg:h-9 flex items-center justify-center rounded-lg bg-surface-variant text-brand-text-muted hover:bg-surface-variant/70 hover:text-brand-text transition-colors active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
                                 onClick={() => setPage(p => Math.min(pageCount, p + 1))}
                                 disabled={page >= pageCount}
                                 aria-label="Next page"

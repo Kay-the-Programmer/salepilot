@@ -91,32 +91,14 @@
 
 /* ---------- Performance pulse (glass metric cards) ---------- */
 .crm .dash-pulse {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-left: -16px;
-  margin-right: -16px;
-  padding: 0 16px 6px;
-}
-
-.crm .dash-pulse::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .crm .dash-pulse {
-    margin-left: 0;
-    margin-right: 0;
-    padding: 0 0 4px;
-    overflow-x: visible;
-  }
 }
 
 .crm .dash-metric {
-  min-width: 240px;
-  flex: 1;
+  min-width: 0;
   background: color-mix(in srgb, var(--c-surface-lowest) 82%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -179,6 +161,54 @@
   letter-spacing: -0.02em;
   color: var(--c-on-bg);
   margin: 0;
+}
+
+/* Phones and small tablets: every figure on screen at once, the takings across
+   the top and the other two side by side. The change sits under its figure. */
+@media (max-width: 1023px) {
+  .crm .dash-pulse {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .crm .dash-metric {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .crm .dash-metric:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+  }
+
+  .crm .dash-metric__icon { display: none; }
+  .crm .dash-metric__value { font-size: var(--fs-xl); overflow-wrap: anywhere; }
+  .crm .dash-metric:first-child .dash-metric__value { font-size: var(--fs-3xl); }
+}
+
+/* ---------- Sales and Products pages ---------- */
+.crm .dash-sales__head {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+@media (max-width: 640px) {
+  .crm-main.dash-sales { padding-top: 16px; }
+  .crm .dash-sales__head { align-items: center; gap: 10px; margin-bottom: 14px; }
+  .crm .dash-sales__head .crm-pagehead__title { font-size: var(--fs-xl); }
+  /* The title and the period fit on one line without it. */
+  .crm .dash-sales__head .crm-pagehead__sub { display: none; }
+  .crm .dash-sales .dash-card { padding: 16px; }
+  .crm .dash-sales .crm-panel__head { padding: 14px 16px; }
+  .crm .dash-sales .crm-panel__head .crm-link { min-height: 44px; flex-shrink: 0; }
+  .crm .dash-sales .crm-activity__row { padding: 12px 16px; gap: 12px; }
 }
 
 /* ---------- Delta chips ---------- */
@@ -289,13 +319,16 @@
 .crm .dash-chart {
   position: relative;
   width: 100%;
+  height: var(--dash-chart-h, 220px);
 }
 
+/* Starts below the peak label, which the line used to run behind. */
 .crm .dash-chart__svg {
   position: absolute;
-  inset: 0 0 24px;
+  inset: 28px 0 24px;
   width: 100%;
-  height: calc(100% - 24px);
+  height: calc(100% - 52px);
+  overflow: visible;
 }
 
 .crm .dash-chart__peak {
@@ -315,10 +348,20 @@
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  justify-content: space-between;
+  height: 16px;
   font-size: var(--fs-xs);
+  line-height: 16px;
   color: var(--c-on-surface-variant);
+}
+
+.crm .dash-chart__x span {
+  position: absolute;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .crm .dash-chart { height: min(var(--dash-chart-h, 220px), 200px); }
+  .crm .dash-chart__x .is-extra { display: none; }
 }
 
 .crm .dash-chart__empty {
@@ -509,6 +552,37 @@
 
   .crm .dash-strip__value {
     font-size: var(--fs-lg);
+  }
+
+  /* Three small counts fit side by side, leaving room for the best sellers. */
+  .crm .dash-products .dash-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .crm .dash-products .dash-strip__item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .crm .dash-products .dash-strip__icon { width: 32px; height: 32px; }
+  .crm .dash-products .dash-sales__head .crm-pagehead__eyebrow { display: none; }
+
+  /* The rank sits on the picture's corner, which gives the name its width. */
+  .crm .dash-products .dash-rank { position: relative; padding: 14px 16px; gap: 12px; }
+  .crm .dash-products .dash-rank .dash-product__art { width: 44px; height: 44px; }
+  .crm .dash-products .dash-rank__no {
+    position: absolute; left: 8px; top: 8px; z-index: 1;
+    width: 22px; height: 22px;
+    box-shadow: 0 0 0 2px var(--c-surface-lowest);
+  }
+  .crm .dash-products .dash-product__name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
 
@@ -1053,4 +1127,45 @@
   font-weight: 700;
   color: var(--c-on-bg);
   margin: 2px 0 0;
+}
+
+/* ---------- Main dashboard on phones and small tablets ----------
+   Last in the file so it wins over the wider layouts above. */
+@media (max-width: 1023px) {
+  /* Beside the sidebar a tablet has a phone's width left, not three columns'. */
+  .crm .dash-home .dash-bento-top { grid-template-columns: minmax(0, 1fr); }
+  .crm .dash-home .dash-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .crm .dash-home .dash-stat { min-height: 0; min-width: 0; padding: 14px; gap: 10px; }
+  .crm .dash-home .dash-stat--feature { grid-column: 1 / -1; }
+  .crm .dash-home .dash-stat__value { overflow-wrap: anywhere; }
+  .crm .dash-home .dash-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+}
+
+@media (max-width: 640px) {
+  .crm-main.dash-home { padding-top: 16px; }
+
+  .crm .dash-home .dash-bento-top { gap: 10px; margin-bottom: 16px; }
+
+  /* The three buttons say what they are; the heading only pushed them down. */
+  .crm .dash-home .dash-quick { padding: 12px; gap: 10px; }
+  .crm .dash-home .dash-quick__head { display: none; }
+
+  .crm .dash-home .dash-card:not(.dash-activity) { padding: 16px; }
+  .crm .dash-home .dash-lower { gap: 10px; margin-bottom: 16px; }
+
+  /* One scroll, the page's: a list scrolling inside it traps the thumb. */
+  .crm .dash-home .dash-activity__list { max-height: none; overflow: visible; }
+  .crm .dash-home .dash-activity__head { padding: 8px 16px; }
+  .crm .dash-home .dash-activity__row { padding: 12px 16px; gap: 12px; }
+  .crm .dash-home .dash-activity__viewall { min-height: 44px; }
+
+  .crm .dash-home .dash-metrics { gap: 8px; }
+  .crm .dash-home .dash-mini { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .crm .dash-home .dash-mini__icon { width: 32px; height: 32px; }
+
+  /* The step's button drops under its text, which it had squeezed into a
+     column two words wide. */
+  .crm .dash-setup__step { flex-wrap: wrap; }
+  .crm .dash-setup__text { flex-basis: calc(100% - 110px) !important; }
+  .crm .dash-setup__step > .crm-btn { flex: 1 0 100%; min-height: 44px; }
 }

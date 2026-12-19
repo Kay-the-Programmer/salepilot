@@ -48,7 +48,11 @@ button.mstrip__tile:active { background: rgb(var(--color-primary) / .04); }
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
+    /* A long amount wraps rather than running over the next tile. */
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
+@media (max-width: 640px) { .mstrip__value { font-size: var(--fs-md, 16px); } }
 .mstrip__note {
     font-size: var(--fs-2xs, 11px);
     color: rgb(var(--color-text-muted));

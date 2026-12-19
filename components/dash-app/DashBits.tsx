@@ -76,9 +76,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({ points, max, storeSettin
         : '';
 
     const hasData = max > 0;
+    // A phone has room for about seven labels, so past that it shows every nth.
+    const step = Math.ceil(n / 7);
 
     return (
-        <div className="dash-chart" style={{ height }}>
+        <div className="dash-chart" style={{ '--dash-chart-h': `${height}px` } as React.CSSProperties}>
             {hasData ? (
                 <>
                     <svg className="dash-chart__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -90,8 +92,10 @@ export const TrendChart: React.FC<TrendChartProps> = ({ points, max, storeSettin
                         </defs>
                         <path d={areaPath} fill="url(#dashTrendGrad)" />
                         <path d={linePath} fill="none" stroke="var(--c-primary-container)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                        {/* Zero-length round strokes, not circles: the drawing is
+                            stretched to fit, which squashes a circle into an oval. */}
                         {coords.map((c, i) => (
-                            <circle key={i} cx={c.x} cy={c.y} r="1.6" fill="var(--c-primary)" vectorEffect="non-scaling-stroke" />
+                            <path key={i} d={`M${c.x},${c.y}h0`} stroke="var(--c-primary)" strokeWidth="7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                         ))}
                     </svg>
                     <div className="dash-chart__peak">Peak {formatMoney(max, storeSettings)}</div>
@@ -103,7 +107,15 @@ export const TrendChart: React.FC<TrendChartProps> = ({ points, max, storeSettin
                 </div>
             )}
             <div className="dash-chart__x">
-                {points.map((p, i) => <span key={i}>{p.label}</span>)}
+                {points.map((p, i) => {
+                    // Each label sits under its own point; the end ones tuck inward.
+                    const at = n > 1 ? (i / (n - 1)) * 100 : 50;
+                    return (
+                        <span key={i} className={i % step ? 'is-extra' : undefined} style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}>
+                            {p.label}
+                        </span>
+                    );
+                })}
             </div>
         </div>
     );

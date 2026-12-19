@@ -21,8 +21,8 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
     const alerts = overview.lowStockCount + overview.outOfStockCount;
 
     return (
-        <main className="crm-main crm-section-fade">
-            <div className="crm-pagehead" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <main className="crm-main crm-section-fade dash-sales dash-products">
+            <div className="crm-pagehead dash-sales__head">
                 <div>
                     <p className="crm-pagehead__eyebrow">Products · {overview.rangeLabel}</p>
                     <h2 className="crm-pagehead__title">Product Insights</h2>
