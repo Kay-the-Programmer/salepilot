@@ -41,3 +41,48 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  # A shop's first day in a real browser: sign up, sell, refund, close the till.
+  # Runs against the backend's main branch, which is its own repository. If that
+  # is ever made private, this checkout needs a token that can read it.
+  e2e:
+    name: Browser journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the backend
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/s-back
+          path: s-back
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci && npm ci --prefix s-back
+
+      - name: Run the journeys
+        env:
+          SP_BACKEND_DIR: s-back
+        run: npm run test:e2e

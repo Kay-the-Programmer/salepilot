@@ -1,0 +1,145 @@
+/**
+ * A shop's first day, start to finish: sign up, stock one item, open the till,
+ * sell, refund, close the till. If one of these breaks, a shop cannot trade.
+ *
+ * One browser page all the way through, because that is how it happens, so the
+ * steps run in order and a failure skips what follows.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { API_URL, BACKEND_DIR, DATABASE_URL } from './env.mjs';
+
+const pg = createRequire(path.join(BACKEND_DIR, 'package.json'))('pg');
+const RUN = Date.now();
+const EMAIL = `e2e-${RUN}@test.local`;
+const PASSWORD = 'shop-day-pass';
+const ITEM = 'Mealie meal 10kg';
+
+test.describe.configure({ mode: 'serial' });
+
+let page: Page;
+let db: any;
+
+test.beforeAll(async ({ browser }) => {
+    db = new pg.Client({ connectionString: DATABASE_URL });
+    await db.connect();
+    page = await browser.newPage();
+});
+test.afterAll(async () => { await page?.close(); await db?.end(); });
+
+const stock = async () => Number((await db.query(
+    `SELECT p.stock FROM products p JOIN stores s ON s.id = p.store_id WHERE s.name = $1 AND p.name = $2`,
+    [`E2E Shop ${RUN}`, ITEM])).rows[0]?.stock);
+
+test('sign up and open a shop', async () => {
+    await page.goto('/register');
+    await page.getByPlaceholder('Your name').fill('Test Owner');
+    await page.getByPlaceholder('you@example.com').fill(EMAIL);
+    await page.getByPlaceholder('Minimum 8 characters').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    // The code is emailed; nothing here sends mail, so read it where it is kept.
+    await expect(page.getByPlaceholder('000000')).toBeVisible();
+    const code = (await db.query('SELECT verification_token FROM users WHERE email = $1', [EMAIL])).rows[0].verification_token;
+    await page.getByPlaceholder('000000').fill(code);
+    await page.getByRole('button', { name: 'Verify & Continue' }).click();
+
+    await page.getByPlaceholder('Your store name').fill(`E2E Shop ${RUN}`);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Grocery & Supermarket' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    // An address, so the till does not stop to offer receipt setup.
+    await page.getByPlaceholder('e.g. 123 Cairo Road, Lusaka').fill('1 Test Road, Lusaka');
+    await page.getByRole('button', { name: 'Create Store' }).click();
+
+    await expect(page).not.toHaveURL(/register/);
+});
+
+test('add a product', async () => {
+    await page.goto('/inv/items');
+    await page.getByRole('button', { name: /new product|add product|add your first/i }).first().click();
+    await page.getByLabel('Product Name *').fill(ITEM);
+    await page.locator('#costPrice').fill('80');
+    await page.locator('#price').fill('100');
+    await page.locator('#stock').fill('10');
+    await page.getByRole('button', { name: /^(save|create|add)/i }).last().click();
+    await expect.poll(stock).toBe(10);
+});
+
+test('open the till', async () => {
+    await page.goto('/pos');
+    // First visit walks the cashier round the till.
+    await page.getByRole('button', { name: /skip/i }).click();
+    await page.getByRole('button', { name: /Till closed/ }).click();
+    await page.getByLabel('Cash in the drawer to start (float)').fill('200');
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: 'Open till' }).click();
+    await expect(sheet.getByText('Opening float')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+});
+
+test('sell two for cash', async () => {
+    const card = page.locator('#pos-product-list').getByRole('button', { name: ITEM });
+    await card.click();
+    await card.click();
+    await page.getByRole('button', { name: /Process payment .*200/ }).click();
+    await page.getByRole('button', { name: /^Exact cash/ }).click();
+    // No dialog to dismiss: the till is ready for the next customer.
+    await expect(page.getByText('Add items to start a sale')).toBeVisible();
+    await expect.poll(stock).toBe(8);
+});
+
+test('refund one of them', async () => {
+    await page.goto('/pos/history');
+    await page.locator('.histcard').first().click();
+    const details = page.getByRole('complementary', { name: 'Sale details' });
+    await details.getByRole('button', { name: 'Refund', exact: true }).click();
+    await details.getByRole('button', { name: 'Increase' }).click();
+    await details.getByRole('button', { name: /Process Refund .*100/ }).click();
+    await expect.poll(stock).toBe(9);
+    await expect(page.locator('.histcard').first()).toContainText(/refund/i);
+});
+
+test('close the till and the drawer balances', async () => {
+    await page.goto('/pos');
+    await page.locator('#pos-menu-btn').click();
+    await page.getByRole('menuitem', { name: 'Cash drawer' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: 'Close till' }).click();
+    // 200 float + 200 sold - 100 refunded.
+    await sheet.getByRole('button', { name: 'Type the total instead' }).click();
+    await sheet.getByLabel('Counted total').fill('300');
+    await sheet.getByRole('button', { name: 'Submit count' }).click();
+    await expect(sheet.getByText('Drawer balanced')).toBeVisible();
+});
+
+test('the profit figure is what was made', async () => {
+    const figures = await page.evaluate(async url => {
+        const r = await fetch(`${url}/metrics?keys=gross_profit`, { credentials: 'include' });
+        return r.json();
+    }, API_URL);
+    // One kept, sold at 100, cost 80.
+    expect(figures.metrics.gross_profit.value).toBe(20);
+});
+
+test('the stock helper is one tap from stock', async () => {
+    await page.goto('/inv/items');
+    await page.getByRole('button', { name: 'Stock helper' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Stock helper' })).toBeVisible();
+});
+
+test('a shop that cannot hear WhatsApp replies is told', async () => {
+    await page.goto('/crm/whatsapp');
+    await page.getByRole('button', { name: 'Connect' }).first().click();
+    await page.getByLabel(/Phone Number ID/).fill(String(RUN));
+    await page.getByLabel(/Access Token/).fill('not-a-real-token');
+    await page.getByRole('button', { name: 'Save connection' }).click();
+    await expect(page.getByText('Replies not working')).toBeVisible();
+    await page.getByRole('tab', { name: 'Chats' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: "replies can't reach you" })).toBeVisible();
+    await page.getByRole('button', { name: 'Fix it' }).click();
+    await page.getByLabel(/App Secret/).fill('a-secret');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Replies not working')).toBeHidden();
+});
