@@ -1,3 +1,4 @@
+import { useMenuLogOut } from '../contexts/AppSwitcherContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
@@ -529,6 +530,7 @@ export const useShopData = () => {
     const handleLogout = () => {
         requestLogout(handleConfirmLogout);
     };
+    useMenuLogOut(handleLogout);
 
     // The logo is uploaded by its own endpoint, so a `storeSettings` fetched at
     // startup would keep the old value for the rest of the session — and every

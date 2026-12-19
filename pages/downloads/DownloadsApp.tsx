@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { SubNav } from '../../components/standalone/SubNav';
-import { useNavigate } from 'react-router-dom';
+import { withNotifications } from '../../components/standalone/withNotifications';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import { useToast } from '../../contexts/ToastContext';
 import { getCurrentUser } from '../../services/authService';
@@ -53,7 +53,6 @@ const formatDate = (iso: string) => {
 };
 
 const DownloadsApp: React.FC = () => {
-    const navigate = useNavigate();
     const { showToast } = useToast();
     const user = getCurrentUser();
 
@@ -104,10 +103,7 @@ const DownloadsApp: React.FC = () => {
         <div className="sp-assistant downloads-app flex flex-col h-screen bg-brand-bg">
             <StandaloneTopBar
                 label="Desktop App"
-                className="relative flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-4 md:px-8 z-20"
                 currentRoute="downloads"
-                navItems={[{ icon: 'download', label: 'Desktop App', active: true, onClick: () => {} }]}
-                onExit={() => navigate('/')}
             />
 
             <main className="flex-1 overflow-y-auto">
@@ -246,4 +242,4 @@ const DownloadsApp: React.FC = () => {
     );
 };
 
-export default DownloadsApp;
+export default withNotifications(DownloadsApp);

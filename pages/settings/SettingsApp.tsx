@@ -265,9 +265,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
         <div className={`md:hidden flex-1 min-h-0 overflow-y-auto sp-scroll m3-bg-surface-low ${mobileDetail ? 'hidden' : 'block'}`}>
           <StandaloneTopBar
             label="Store Settings"
-            className="relative flex-shrink-0 flex items-center justify-between border-b border-brand-border bg-surface px-3 h-16 z-20"
             currentRoute="config"
-            onExit={() => navigate('/')}
           />
 
           {/* Store banner row */}

@@ -58,7 +58,7 @@
 .sp-brand--inset { padding: 20px 20px 16px; }
 
 /* ---------- The same signature in a mobile top bar ----------
-   Centred between the app switcher and the sections menu, with the logo over
+   Centred between the account badge and the bell and menu, with the logo over
    the label rather than beside it.
 
    It is a plain flex child, not absolutely centred as the bare logo used to
@@ -107,3 +107,24 @@
 }
 .sp-bar__side--end { justify-content: flex-end; }
 .sp-bar__side > * { flex-shrink: 0; }
+
+/* ---------- The bar itself ----------
+   Drawn here so it is the same whichever app's stylesheet is loaded. Apps with
+   a sidebar add .crm-bar--mobile, which hides it from 768px and slides it away
+   on scroll. */
+.sp-topbar.sp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+  height: var(--sp-topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px;
+  background: rgb(var(--color-surface));
+  border-bottom: 1px solid rgb(var(--color-border));
+  box-shadow: none;
+}
+@media (min-width: 768px) { .sp-topbar.crm-bar--mobile { display: none; } }

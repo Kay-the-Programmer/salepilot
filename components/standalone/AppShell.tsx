@@ -69,7 +69,7 @@ export interface AppShellProps<Id extends string = string> {
 
 export function AppShell<Id extends string = string>({
     user, route, brandLabel, navLabel, nav, active,
-    onNavigate, onExit, onLogout,
+    onNavigate, onLogout,
     actions = [], assistant = true, contentClassName, children,
 }: AppShellProps<Id>) {
     const navigateTo = useNavigate();
@@ -106,13 +106,10 @@ export function AppShell<Id extends string = string>({
             {/* Content column (with mobile top bar) */}
             <div className="crm-body crm-body--tabs">
                 <StandaloneTopBar
-                    className="crm-bar crm-bar--mobile"
-                    iconClassName="crm-iconbtn"
+                    phoneOnly
                     label={brandLabel}
                     user={user}
                     currentRoute={route}
-                    onExit={onExit}
-                    onLogout={onLogout}
                 />
 
                 <SectionTabs tabs={allTabs} label={`${brandLabel} sections`} />

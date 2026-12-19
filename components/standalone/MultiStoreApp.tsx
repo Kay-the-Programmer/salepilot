@@ -454,14 +454,10 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
             {/* Content column */}
             <div className="crm-body">
                 <StandaloneTopBar
-                    className="crm-bar crm-bar--mobile"
-                    iconClassName="crm-iconbtn"
+                    phoneOnly
                     label="Business Manager"
                     user={user}
                     currentRoute="businesses"
-                    navItems={NAV.map(n => ({ icon: n.icon, label: n.label, active: section === n.id, onClick: () => setSection(n.id) }))}
-                    onExit={() => navigate('/')}
-                    onLogout={onLogout}
                 />
 
                 {/* Phones: the rail's sections as a tab row (desktop has the rail). */}

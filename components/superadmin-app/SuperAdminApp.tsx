@@ -77,7 +77,7 @@ const sectionForSub = (subPath?: string): SuperSection => {
  * with its own navigation.
  */
 export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
-    user, subPath, storeId, onExit, onLogout, onStoreMode,
+    user, subPath, storeId, onLogout, onStoreMode,
 }) => {
     const navigate = useNavigate();
     useRoomyChrome('superadmin'); // bars slide away while reading, compact once scrolled
@@ -170,24 +170,20 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
             {/* Content column */}
             <div className="crm-body">
                 <StandaloneTopBar
-                    className="crm-bar crm-bar--mobile"
-                    iconClassName="crm-iconbtn"
+                    phoneOnly
                     label="Super Admin"
                     user={user}
                     currentRoute="superadmin"
-                    navItems={[
-                        ...NAV.map(n => ({ icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) })),
-                        ...(onStoreMode ? [{ icon: 'storefront', label: 'Store Mode', onClick: onStoreMode }] : []),
-                    ]}
-                    onExit={onExit}
-                    onLogout={onLogout}
                 />
 
                 {/* Phones: the rail's sections as a scrolling tab row (desktop has the rail). */}
                 <div className="contents md:hidden">
                     <SectionTabs
                         label="Super Admin sections"
-                        tabs={NAV.map(n => ({ key: n.id, icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) }))}
+                        tabs={[
+                            ...NAV.map(n => ({ key: n.id, icon: n.icon, label: n.label, active: active === n.id, onClick: () => navigate(n.route) })),
+                            ...(onStoreMode ? [{ key: 'store-mode', icon: 'storefront', label: 'Store Mode', onClick: onStoreMode }] : []),
+                        ]}
                     />
                 </div>
 

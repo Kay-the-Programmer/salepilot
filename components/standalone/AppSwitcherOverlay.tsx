@@ -6,6 +6,8 @@ import { User } from '../../types';
 import { AppDef } from './standaloneApps';
 import { useLauncherApps } from './useLauncherApps';
 import { recordAppUse, getSuggestedRoutes } from './appUsage';
+import { useTheme, THEME_PREFERENCE_ICON, THEME_PREFERENCE_LABEL } from '../../contexts/ThemeContext';
+import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import salepilotlogo from '../../assets/salepilot.png';
 
 
@@ -158,6 +160,8 @@ interface AppSwitcherOverlayProps {
  */
 export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, onClose, user, currentRoute }) => {
     const navigate = useNavigate();
+    const { preference, cycleTheme } = useTheme();
+    const { logOut } = useAppSwitcher();
     const [filter, setFilter] = useState('');
 
     useEffect(() => {
@@ -288,6 +292,28 @@ export const AppSwitcherOverlay: React.FC<AppSwitcherOverlayProps> = ({ open, on
                                     </button>
                                 </p>
                             )}
+                            {/* Used now and then, so they live here and not in every top bar. */}
+                            <section className="grid grid-cols-2 gap-3">
+                                <button
+                                    type="button"
+                                    onClick={cycleTheme}
+                                    title="Switch theme — auto, light or dark"
+                                    className="flex items-center justify-center gap-2 h-12 px-3 rounded-2xl border border-brand-border bg-surface text-sm font-semibold text-brand-text hover:bg-surface-variant transition"
+                                >
+                                    <span className="material-symbols-rounded" style={{ fontSize: 20 }} aria-hidden="true">{THEME_PREFERENCE_ICON[preference]}</span>
+                                    {THEME_PREFERENCE_LABEL[preference]}
+                                </button>
+                                {logOut && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { onClose(); logOut(); }}
+                                        className="flex items-center justify-center gap-2 h-12 px-3 rounded-2xl border border-brand-border bg-surface text-sm font-semibold text-danger hover:bg-danger-muted transition"
+                                    >
+                                        <span className="material-symbols-rounded" style={{ fontSize: 20 }} aria-hidden="true">logout</span>
+                                        Log out
+                                    </button>
+                                )}
+                            </section>
                         </>
                     )}
                 </div>

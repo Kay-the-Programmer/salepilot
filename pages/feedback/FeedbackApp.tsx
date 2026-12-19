@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { withNotifications } from '../../components/standalone/withNotifications';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import FeedbackForm from '../../components/feedback/FeedbackForm';
 import '../assistant/assistant.css';
@@ -20,10 +21,7 @@ const FeedbackApp: React.FC = () => {
         <div className="sp-assistant flex flex-col h-[100dvh] bg-background">
             <StandaloneTopBar
                 label="Feedback"
-                className="relative flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-4 md:px-8 z-20"
                 currentRoute="feedback"
-                navItems={[{ icon: 'chat', label: 'Send feedback', active: true, onClick: () => { } }]}
-                onExit={() => navigate('/')}
             />
 
             <main className="flex-1 overflow-y-auto px-4 py-6 md:py-10">
@@ -45,4 +43,4 @@ const FeedbackApp: React.FC = () => {
     );
 };
 
-export default FeedbackApp;
+export default withNotifications(FeedbackApp);

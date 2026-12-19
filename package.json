@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "guide:build": "node scripts/build-user-guide.mjs",
     "guide:check": "node scripts/build-user-guide.mjs --check",
+    "icons:build": "node scripts/icons.mjs",
+    "icons:check": "node scripts/icons.mjs --check",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "preview": "vite preview",

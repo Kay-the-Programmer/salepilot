@@ -164,3 +164,31 @@ test('the dashboard pages fit a phone, figures included', async () => {
     await expect(page.getByRole('listitem').filter({ hasText: ITEM })).toContainText(/K200\.00\s*2 sold in 1 sale · 1 returned\s*Profit K40\.00/);
     await page.setViewportSize({ width: 1280, height: 720 });
 });
+
+test('the top bar is the same on every screen that has it', async () => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const path of ['/inv/items', '/crm', '/books', '/config', '/subscription', '/businesses', '/downloads', '/feedback', '/notify', '/account', '/support', '/dash']) {
+        await page.goto(path);
+        const bar = page.locator('header.sp-topbar');
+        await expect(bar, path).toBeVisible();
+        await expect(bar.getByRole('button'), path).toHaveCount(3);
+        expect((await bar.boundingBox())!.height, path).toBe(64);
+        // An icon whose font is missing shows as its name, far wider than the button.
+        for (const icon of await bar.locator('button > span').all()) expect((await icon.boundingBox())!.width, path).toBeLessThanOrEqual(40);
+        expect(await bar.getByRole('button').evaluateAll(all => all.map(b => b.getAttribute('aria-label')!.split(',')[0])), path)
+            .toEqual(['My account', 'Notifications', 'Menu']);
+    }
+    await page.getByRole('button', { name: 'My account' }).click();
+    await expect(page).toHaveURL(/\/account/);
+    await page.goto('/dash');
+    await page.locator('header.sp-topbar').getByRole('button', { name: 'Menu' }).click();
+    const more = page.getByRole('dialog', { name: 'SalePilot apps' });
+    const theme = more.getByTitle(/Switch theme/);
+    const before = await theme.innerText();
+    await theme.click();
+    await expect(theme).not.toHaveText(before);
+    await more.getByRole('button', { name: 'Log out' }).click();
+    // It still asks first; then you are out.
+    await page.getByRole('button', { name: /log ?out/i }).last().click();
+    await expect(page.getByPlaceholder('you@example.com').or(page.getByRole('button', { name: 'Log in' })).first()).toBeVisible();
+});

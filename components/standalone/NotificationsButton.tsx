@@ -6,13 +6,13 @@ import { Icon } from '../crm/CrmBits';
 /**
  * The bell in every app's chrome. Notifications used to be a launcher tile of
  * their own; a bell with an unread count is where people look for them.
- * Renders nothing outside a NotificationProvider.
+ * Outside a NotificationProvider the bar still shows it, without a count.
  */
 export const NotificationsButton: React.FC<{ variant: 'rail' | 'bar'; className?: string }> = ({ variant, className }) => {
     const ctx = useOptionalNotifications();
     const navigate = useNavigate();
-    if (!ctx) return null;
-    const n = ctx.unreadCount;
+    if (!ctx && variant === 'rail') return null;
+    const n = ctx?.unreadCount ?? 0;
     const badge = n > 0 && (
         <span
             aria-hidden="true"
@@ -33,7 +33,10 @@ export const NotificationsButton: React.FC<{ variant: 'rail' | 'bar'; className?
             aria-label={label}
             style={{ position: 'relative' }}
         >
-            <Icon name="notifications" size={22} />
+            {variant === 'rail'
+                ? <Icon name="notifications" size={22} />
+                // The bar is on pages that do not load the CRM styles Icon needs.
+                : <span className="material-symbols-rounded" aria-hidden="true">notifications</span>}
             {variant === 'rail' && 'Notifications'}
             {badge}
         </button>

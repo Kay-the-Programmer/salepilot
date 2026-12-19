@@ -39,6 +39,10 @@ jobs:
       - name: User guide is in sync
         run: npm run guide:check
 
+      # An icon missing from the cut-down font shows as a word on screen.
+      - name: Every icon is in the icon font
+        run: npm run icons:check
+
       - name: Production build
         run: npm run build
 

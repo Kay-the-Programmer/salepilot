@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getCurrentUser, verifySession } from '../../services/authService';
+import { withNotifications } from '../../components/standalone/withNotifications';
 import StandaloneTopBar from '../../components/standalone/StandaloneTopBar';
 import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
@@ -12,6 +13,7 @@ import './subscription.css';
 import { getReferrals } from '../../services/referrals';
 import { formatMoneyByCode } from '../../utils/currency';
 import { errorText } from '../../services/apiErrorMessages';
+import { SectionTabs } from '../../components/standalone/GlobalNav';
 import SidebarBrand from '../../components/standalone/SidebarBrand';
 
 const CustomPaymentModal = React.lazy(() => import('../../components/subscription/CustomPaymentModal'));
@@ -49,9 +51,6 @@ const tierLabel = (planId: string, index: number, total: number) =>
 
 const SubscriptionApp: React.FC = () => {
   const navigate = useNavigate();
-  // No `openAppSwitcher` here: StandaloneTopBar owns the app-switcher button
-  // and opens it itself, so holding a second handle on it only invited the two
-  // to drift apart.
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -315,15 +314,19 @@ const SubscriptionApp: React.FC = () => {
       {/* Top app bar */}
       <StandaloneTopBar
         label="Billing & Plans"
-        className="relative flex-shrink-0 h-16 bg-surface border-b border-brand-border shadow-sm flex items-center justify-between px-4 md:px-8 z-20"
         currentRoute="subscription"
-        navItems={[
-          { icon: 'card_membership', label: 'Plan', active: view === 'manage', onClick: goManage },
-          { icon: 'upgrade', label: 'Plans', active: view === 'plans', onClick: goPlans },
-          { icon: 'receipt_long', label: 'Billing', active: false, onClick: goBilling },
-        ]}
-        onExit={() => navigate('/')}
       />
+      {/* Below the width where the sidebar shows, its sections are tabs. */}
+      <div className="contents lg:hidden">
+        <SectionTabs
+          label="Billing sections"
+          tabs={[
+            { key: 'manage', icon: 'card_membership', label: 'Plan', active: view === 'manage', onClick: goManage },
+            { key: 'plans', icon: 'upgrade', label: 'Plans', active: view === 'plans', onClick: goPlans },
+            { key: 'billing', icon: 'receipt_long', label: 'Billing', onClick: goBilling },
+          ]}
+        />
+      </div>
 
       <div className="flex-1 min-h-0 flex">
         {/* Desktop sidebar */}
@@ -721,4 +724,4 @@ const PlansView: React.FC<{
 );
 
 
-export default SubscriptionApp;
+export default withNotifications(SubscriptionApp);
