@@ -4,6 +4,7 @@ import {
     byDueThenIssued,
     isOpen,
     outstanding,
+    owedOnSale,
     settlementInvalid,
     totalOutstanding,
 } from './settlement';
@@ -139,5 +140,18 @@ describe('settlementInvalid', () => {
     it('allows the half-cent of rounding slack, so a balance can be cleared exactly', () => {
         expect(settlementInvalid('sup_1', 100.004, 100)).toBe(false);
         expect(settlementInvalid('sup_1', 100.02, 100)).toBe(true);
+    });
+});
+
+describe('owedOnSale', () => {
+    it('takes goods returned on account off the debt', () => {
+        expect(owedOnSale({ total: 200, amountPaid: 40, returnedOnAccount: '50.00' })).toBe(110);
+    });
+    it('owes nothing once everything came back, and never less than nothing', () => {
+        expect(owedOnSale({ total: 90, amountPaid: 0, returnedOnAccount: 90 })).toBe(0);
+        expect(owedOnSale({ total: 90, amountPaid: 90, returnedOnAccount: 30 })).toBe(0);
+    });
+    it('reads a sale from an older server, which does not send it', () => {
+        expect(owedOnSale({ total: 90, amountPaid: 20 })).toBe(70);
     });
 });

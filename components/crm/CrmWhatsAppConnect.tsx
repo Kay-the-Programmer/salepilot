@@ -20,6 +20,7 @@ interface ConnectForm {
     app_secret: string;
     webhook_verify_token: string;
     is_enabled: boolean;
+    auto_reply_enabled: boolean;
 }
 
 // The verify token gates who may register this store's webhook, so it must
@@ -48,7 +49,7 @@ const copy = (value: string, onNotify: (m: string) => void) => {
 export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, canManage, onNotify, onSaved }) => {
     const [form, setForm] = useState<ConnectForm>({
         phone_number_id: '', business_account_id: '', display_phone_number: '',
-        access_token: '', app_secret: '', webhook_verify_token: genToken(), is_enabled: true,
+        access_token: '', app_secret: '', webhook_verify_token: genToken(), is_enabled: true, auto_reply_enabled: false,
     });
     const [tokenSet, setTokenSet] = useState(false);
     const [secretSet, setSecretSet] = useState(false);
@@ -93,6 +94,7 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                     app_secret: '',
                     webhook_verify_token: cfg.webhook_verify_token || genToken(),
                     is_enabled: cfg.is_enabled ?? true,
+                    auto_reply_enabled: cfg.auto_reply_enabled === true,
                 });
                 setTokenSet(!!cfg.access_token_set);
                 setSecretSet(!!cfg.app_secret_set);
@@ -135,7 +137,10 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
             put('phone_number_id', form.phone_number_id);
             put('business_account_id', form.business_account_id);
             put('display_phone_number', form.display_phone_number);
-            if (serverKnown || !connected) put('webhook_verify_token', form.webhook_verify_token);
+            if (serverKnown || !connected) {
+                put('webhook_verify_token', form.webhook_verify_token);
+                payload.auto_reply_enabled = form.auto_reply_enabled;
+            }
             if (form.access_token.trim()) payload.access_token = form.access_token.trim();
             if (form.app_secret.trim()) payload.app_secret = form.app_secret.trim();
             await whatsappService.saveConfig(payload);
@@ -204,6 +209,28 @@ export const CrmWhatsAppConnect: React.FC<CrmWhatsAppConnectProps> = ({ status, 
                     disabled={ro}
                     className={`crm-switch${form.is_enabled ? ' is-on' : ''}`}
                     onClick={() => set('is_enabled', !form.is_enabled)}
+                >
+                    <span className="crm-switch__dot" />
+                </button>
+            </div>
+
+            <div className="crm-wa-conn-row">
+                <div>
+                    <h3 className="crm-wa-conn-title">Automatic replies</h3>
+                    <p className="crm-wa-conn-sub">
+                        {form.auto_reply_enabled
+                            ? 'An AI assistant answers every text customers send, using your shop details and their recent orders. Check its answers in Chats.'
+                            : 'Off. Messages wait in Chats for you or your staff.'}
+                    </p>
+                </div>
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={form.auto_reply_enabled}
+                    aria-label="Automatic replies"
+                    disabled={ro || (connected && !serverKnown)}
+                    className={`crm-switch${form.auto_reply_enabled ? ' is-on' : ''}`}
+                    onClick={() => set('auto_reply_enabled', !form.auto_reply_enabled)}
                 >
                     <span className="crm-switch__dot" />
                 </button>

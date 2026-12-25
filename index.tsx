@@ -3,7 +3,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles/fonts.css';
-import './styles/stats.css';
 import './styles/metric-strip.css';
 // Before React mounts: a crash in the first render is the one you most
 // need to hear about, and the one nobody reports.

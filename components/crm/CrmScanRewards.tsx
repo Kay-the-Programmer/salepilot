@@ -4,6 +4,8 @@ import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../services/apiErrorMessages';
 import { formatDate } from '../../utils/date';
 import { Icon, CrmMain } from './CrmBits';
+import { isHospitality, isLodgeEnabled } from '../../utils/hospitality';
+import type { StoreSettings } from '../../types';
 
 /**
  * Scan & rewards — what a customer reads when they scan a code, and what they
@@ -83,7 +85,10 @@ const STATUS_WORD: Record<Reward['status'], string> = {
     void: 'Withdrawn',
 };
 
-const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+const CrmScanRewards: React.FC<{ embedded?: boolean; storeSettings?: StoreSettings | null }> = ({ embedded = false, storeSettings }) => {
+    // Codes are printed from the Menu and Rooms apps, and both are optional.
+    const menuOn = isHospitality(storeSettings);
+    const roomsOn = isLodgeEnabled(storeSettings);
     const { showToast } = useToast();
     const [settings, setSettings] = useState<ScanSettings>(BLANK);
     const [saved, setSaved] = useState<ScanSettings>(BLANK);
@@ -135,6 +140,8 @@ const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) 
         return <div className="crm-main crm-section-fade"><p className="crm-scan-card__sub">Loading…</p></div>;
     }
 
+    if (!menuOn && !roomsOn && !settings.enabled && rewards.length === 0) return null;
+
     return (
         <CrmMain embedded={embedded} label="Scan and welcome offer">
             <div className={`crm-pagehead${embedded ? ' crm-pagehead--section' : ''}`}>
@@ -159,7 +166,7 @@ const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) 
                 )}
             </div>
 
-            {!settings.enabled && (
+            {menuOn && !settings.enabled && (
                 <div className="crm-card crm-card--pad crm-scan-note">
                     <Icon name="info" size={18} />
                     <p>
@@ -249,14 +256,13 @@ const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) 
                     <div>
                         <h2 className="crm-scan-card__title">What a scan says</h2>
                         <p className="crm-scan-card__sub">
-                            The line at the top of the page, before the menu or the rooms.
-                            One for each kind of code you print.
+                            The line at the top of the page a scan opens.
                         </p>
                     </div>
                 </div>
 
                 <label className="crm-input-group">
-                    <span className="crm-input-group__label">Scanning a table code</span>
+                    <span className="crm-input-group__label">{menuOn ? 'Scanning a table code' : 'Scanning a code'}</span>
                     <textarea
                         className="crm-input crm-scan-area"
                         rows={2}
@@ -268,20 +274,22 @@ const CrmScanRewards: React.FC<{ embedded?: boolean }> = ({ embedded = false }) 
                     <p className="crm-input-group__hint">Opening hours, the night's special, where the toilets are.</p>
                 </label>
 
-                <label className="crm-input-group">
-                    <span className="crm-input-group__label">Scanning a rooms code</span>
-                    <textarea
-                        className="crm-input crm-scan-area"
-                        rows={2}
-                        maxLength={240}
-                        value={settings.roomsWelcomeMessage ?? ''}
-                        placeholder={SUGGESTED_ROOMS}
-                        onChange={e => set('roomsWelcomeMessage', e.target.value)}
-                    />
-                    <p className="crm-input-group__hint">
-                        Check-in time, what breakfast costs. Left empty, a guest reads the table line instead.
-                    </p>
-                </label>
+                {roomsOn && (
+                    <label className="crm-input-group">
+                        <span className="crm-input-group__label">Scanning a rooms code</span>
+                        <textarea
+                            className="crm-input crm-scan-area"
+                            rows={2}
+                            maxLength={240}
+                            value={settings.roomsWelcomeMessage ?? ''}
+                            placeholder={SUGGESTED_ROOMS}
+                            onChange={e => set('roomsWelcomeMessage', e.target.value)}
+                        />
+                        <p className="crm-input-group__hint">
+                            Check-in time, what breakfast costs. Left empty, a guest reads the line above instead.
+                        </p>
+                    </label>
+                )}
             </section>
 
             {/* ---- what has gone out ---- */}

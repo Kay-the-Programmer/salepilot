@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { User, StoreSettings, Customer, Product, Sale } from '../../types';
 import { api } from '../../services/api';
 import { formatCurrency } from '../../utils/currency';
-import { toDateInputValue } from '../../utils/date';
+import { niceDate, toDateInputValue } from '../../utils/date';
 import { announceLogoUpdate } from '../../utils/storeEvents';
 import { useToast } from '../../contexts/ToastContext';
 import { useConfirm } from '../ui/useConfirm';
@@ -209,9 +209,16 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
      * twice — and the link step is idempotent.
      */
     const convertToSale = async (doc: SalesDocument) => {
+        // The customer owes from today, so the date they must pay by cannot be
+        // missing or already gone. Straight to the editor, where it is changed.
+        if (!doc.validUntil || doc.validUntil.slice(0, 10) < toDateInputValue(new Date())) {
+            showToast(doc.validUntil ? 'The due date has passed. Choose a new one, then issue it.' : 'Choose a due date, then issue it.', 'warning');
+            setEditing(doc);
+            return;
+        }
         const ok = await confirm({
             title: `Issue ${doc.number}?`,
-            message: `${doc.customerName} will owe ${money(doc.total)}. `
+            message: `${doc.customerName} will owe ${money(doc.total)}, due ${niceDate(doc.validUntil.slice(0, 10))}. `
                 + 'The goods come off stock, the amount shows under Customers owe you, and the invoice can no longer be edited.',
             confirmLabel: 'Issue invoice',
         });
@@ -241,7 +248,7 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
                 paymentStatus: 'unpaid',
                 customerId: doc.customerId || undefined,
                 customerName: doc.customerName,
-                dueDate: doc.validUntil || undefined,
+                dueDate: doc.validUntil,
             };
 
             try {
@@ -249,7 +256,7 @@ export const SalesDocsApp: React.FC<SalesDocsAppProps> = ({
             } catch (e: any) {
                 // 409 = this document's sale is already recorded (a retry after a
                 // lost response). Fall through and link it.
-                const already = /already exists/i.test(e?.message || '');
+                const already = e?.body?.code === 'ALREADY_RECORDED';
                 if (!already) throw e;
             }
 

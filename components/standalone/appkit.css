@@ -595,32 +595,6 @@ textarea.ak-input { min-height: 68px; resize: vertical; line-height: 1.5; }
 
 .ak-tender:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ----------------------------------------------------------------- metrics */
-
-.ak-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
-    gap: 12px;
-}
-
-.ak-metric { padding: 16px; }
-
-.ak-metric__value {
-    margin-top: 6px;
-    font-size: var(--fs-xl);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    color: var(--c-on-surface);
-}
-
-.ak-metric__note {
-    margin-top: 2px;
-    font-size: var(--fs-xs);
-    line-height: 1.45;
-    color: var(--c-on-surface-variant);
-}
-
 /* ------------------------------------------------------------------ tables */
 
 .ak-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }

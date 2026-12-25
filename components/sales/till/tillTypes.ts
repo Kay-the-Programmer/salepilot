@@ -12,8 +12,8 @@ import { User, Product, Customer, Sale, StoreSettings, Category, Return } from '
  */
 export const UNCOUNTED_CAP = 9999;
 
-/** The till's places: selling, open bills, orders coming in, sales history. */
-export type PosView = 'sell' | 'history' | 'tabs' | 'orders';
+/** The till's places: selling, open bills, orders coming in, money owed, sales history. */
+export type PosView = 'sell' | 'history' | 'tabs' | 'orders' | 'collect';
 
 export interface SalesPageProps {
     user: User;
@@ -30,7 +30,7 @@ export interface SalesPageProps {
     onSaleChanged?: () => void;
     /** Open on a specific view — /pos/history deep-links Sales History & Refunds. */
     /** 'tabs' = open bills, reached at /pos/bills (the Open bills metric links there). */
-    initialView?: 'sell' | 'history' | 'orders' | 'tabs';
+    initialView?: PosView;
     /** Which Orders tab to open on (/pos/orders?tab=online). */
     initialOrdersTab?: 'table' | 'online';
     /** Receipt setup writes store settings; this keeps the app's copy in step

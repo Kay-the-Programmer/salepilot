@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { useScrollEdges, scrollChildIntoView } from './SubNav';
 import './global-nav.css';
+import './nav-rail.css';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../../types';
 import AppTile from '../ui/AppTile';
 import SidebarBrand from './SidebarBrand';
+import { RailOpenContext } from './NavRail';
 import { AppDef } from './standaloneApps';
 import { useLauncherApps, placeOf } from './useLauncherApps';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
@@ -49,10 +51,23 @@ const RAIL_ITEM = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-le
 const RAIL_IDLE = 'text-brand-text-muted hover:bg-surface-variant hover:text-brand-text';
 const RAIL_ON = 'bg-primary/10 text-primary';
 
+/** A smaller entry under a place: its icon lines up below the place's own. */
+const RailSubItem: React.FC<{ app: AppDef; label: string; on: boolean; onClick: () => void }> = ({ app, label, on, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-current={on ? 'page' : undefined}
+        className={`w-full flex flex-shrink-0 items-center gap-3 px-3 h-8 rounded-lg text-left text-sm transition ${on ? 'text-primary font-semibold' : 'text-brand-text-muted hover:text-brand-text'}`}
+    >
+        <Sym name={app.iconName} size={18} className="sp-rail__icon" />
+        <span className="sp-rail__label">{label}</span>
+    </button>
+);
+
 /**
  * Desktop sidebar: the places, the parts of the place you are in just under
  * it, and Owner (settings, staff, billing, help) folded at the foot.
- * Render it inside the frame's own `<aside>`, which owns width and position.
+ * Render it inside a NavRail, which collapses it to icons, or a drawer.
  */
 export const PlaceRail: React.FC<{
     user: User | null | undefined;
@@ -65,7 +80,10 @@ export const PlaceRail: React.FC<{
     const { home, inside, owner, current, lockedCount, showAllNow } = usePlaces(user, route);
     const go = useGo();
     const { openAppSwitcher } = useAppSwitcher();
-    const [ownerOpen, setOwnerOpen] = useState(() => owner.some(a => a.route === route));
+    const railOpen = useContext(RailOpenContext);
+    const [ownerOpen, setOwnerOpen] = useState(() => railOpen && owner.some(a => a.route === route));
+    // Folds away with the menu: as bare icons the list would crowd out the places.
+    useEffect(() => { if (!railOpen) setOwnerOpen(false); }, [railOpen]);
 
     return (
         <div className="flex flex-col h-full min-h-0">
@@ -74,9 +92,9 @@ export const PlaceRail: React.FC<{
             <button
                 type="button"
                 onClick={openAppSwitcher}
-                className="mt-3 mb-2 w-full flex items-center gap-2 h-10 px-3 rounded-full border border-brand-border bg-surface text-sm text-brand-text-muted hover:border-primary/40 transition"
+                className="mt-3 mb-2 w-full flex flex-shrink-0 items-center gap-2 h-10 px-[11px] rounded-full border border-brand-border bg-surface text-sm text-brand-text-muted hover:border-primary/40 transition"
             >
-                <Sym name="search" size={20} /> Search
+                <Sym name="search" size={20} className="sp-rail__icon" /> <span className="sp-rail__label">Search</span>
             </button>
 
             <nav aria-label="Places" className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-0.5 py-1">
@@ -92,20 +110,12 @@ export const PlaceRail: React.FC<{
                                 className={`${RAIL_ITEM} ${here ? RAIL_ON : RAIL_IDLE}`}
                             >
                                 <AppTile icon={p.iconName} size={30} />
-                                <span className="truncate">{p.name}</span>
+                                <span className="sp-rail__label">{p.name}</span>
                             </button>
                             {here && kids.length > 0 && (
-                                <div className="ml-[2.6rem] mt-0.5 mb-1 flex flex-col border-l border-brand-border">
+                                <div className="mt-0.5 mb-1 flex flex-col">
                                     {kids.map(k => (
-                                        <button
-                                            key={k.route}
-                                            type="button"
-                                            onClick={() => go(k.route)}
-                                            aria-current={route === k.route ? 'page' : undefined}
-                                            className={`text-left pl-3 py-1.5 text-sm transition ${route === k.route ? 'text-primary font-semibold' : 'text-brand-text-muted hover:text-brand-text'}`}
-                                        >
-                                            {k.shortName || k.name}
-                                        </button>
+                                        <RailSubItem key={k.route} app={k} label={k.shortName || k.name} on={route === k.route} onClick={() => go(k.route)} />
                                     ))}
                                 </div>
                             )}
@@ -113,7 +123,7 @@ export const PlaceRail: React.FC<{
                     );
                 })}
                 {lockedCount > 0 && (
-                    <button type="button" onClick={showAllNow} className="mt-2 px-3 text-left text-xs text-brand-text-muted hover:text-primary">
+                    <button type="button" onClick={showAllNow} className="sp-rail__openonly mt-2 px-3 text-left text-xs text-brand-text-muted hover:text-primary">
                         More appear as your shop grows · <span className="font-semibold text-primary">Show all</span>
                     </button>
                 )}
@@ -129,21 +139,13 @@ export const PlaceRail: React.FC<{
                             className={`${RAIL_ITEM} ${owner.some(a => a.route === route) ? RAIL_ON : RAIL_IDLE}`}
                         >
                             <AppTile icon="settings" size={30} />
-                            <span className="flex-1">Owner</span>
-                            <Sym name={ownerOpen ? 'expand_less' : 'expand_more'} size={20} />
+                            <span className="sp-rail__label">Owner</span>
+                            <Sym name={ownerOpen ? 'expand_less' : 'expand_more'} size={20} className="sp-rail__openonly" />
                         </button>
                         {ownerOpen && (
-                            <div className="ml-[2.6rem] mb-1 flex flex-col border-l border-brand-border max-h-64 overflow-y-auto">
+                            <div className="sp-rail__sub mb-1 flex flex-col max-h-64 overflow-y-auto overflow-x-hidden">
                                 {owner.map(o => (
-                                    <button
-                                        key={o.route}
-                                        type="button"
-                                        onClick={() => go(o.route)}
-                                        aria-current={route === o.route ? 'page' : undefined}
-                                        className={`text-left pl-3 py-1.5 text-sm transition ${route === o.route ? 'text-primary font-semibold' : 'text-brand-text-muted hover:text-brand-text'}`}
-                                    >
-                                        {o.name}
-                                    </button>
+                                    <RailSubItem key={o.route} app={o} label={o.name} on={route === o.route} onClick={() => go(o.route)} />
                                 ))}
                             </div>
                         )}
@@ -151,14 +153,14 @@ export const PlaceRail: React.FC<{
                 )}
                 {foot}
                 <button type="button" onClick={onLogout} className={`${RAIL_ITEM} ${RAIL_IDLE} hover:!bg-red-500/10 hover:!text-red-600`}>
-                    <Sym name="logout" /> Log out
+                    <Sym name="logout" className="sp-rail__icon" /> <span className="sp-rail__label">Log out</span>
                 </button>
                 {user && (
                     <div className="flex items-center gap-2.5 mt-1 px-2 pt-3 border-t border-brand-border min-w-0">
                         <span className="w-9 h-9 flex-shrink-0 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center">
                             {(user.name || '?').trim().charAt(0).toUpperCase()}
                         </span>
-                        <span className="min-w-0">
+                        <span className="sp-rail__label">
                             <span className="block text-sm font-bold text-brand-text truncate">{user.name}</span>
                             <span className="block text-xs text-brand-text-muted capitalize">{user.role}</span>
                         </span>

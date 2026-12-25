@@ -35,6 +35,8 @@ export interface SyncQueueItem {
     status: 'pending' | 'syncing' | 'failed';
     /** Friendly label for UI/logging, e.g. 'sale', 'product'. */
     entity?: string;
+    /** The shop this was done in. Absent on items queued before this was kept. */
+    storeId?: string;
 }
 
 class DBService {
@@ -238,7 +240,7 @@ class DBService {
     async addMutationToQueue(
         endpoint: string,
         options: any,
-        meta: { clientRequestId?: string; maxRetries?: number; entity?: string } = {}
+        meta: { clientRequestId?: string; maxRetries?: number; entity?: string; storeId?: string } = {}
     ): Promise<void> {
         const item: Omit<SyncQueueItem, 'id'> = {
             clientRequestId: meta.clientRequestId || genClientRequestId(),
@@ -250,6 +252,7 @@ class DBService {
             nextAttemptAt: 0,
             status: 'pending',
             entity: meta.entity,
+            storeId: meta.storeId,
         };
         await this.put('syncQueue', item);
     }
@@ -300,8 +303,8 @@ class DBService {
     }
 
     /** Reset every dead-lettered item to pending — backs a "retry failed changes" action. */
-    async retryDeadLetters(): Promise<number> {
-        const all = await this.getQueuedMutations();
+    async retryDeadLetters(storeId?: string): Promise<number> {
+        const all = await this.getQueuedMutations(storeId);
         let n = 0;
         for (const it of all) {
             if (it.status === 'failed' && it.id != null) {
@@ -317,18 +320,20 @@ class DBService {
     }
 
     /** Count of items still trying to sync (pending or in-flight, excludes dead-lettered). */
-    async getActiveMutationCount(): Promise<number> {
-        const all = await this.getQueuedMutations();
+    async getActiveMutationCount(storeId?: string): Promise<number> {
+        const all = await this.getQueuedMutations(storeId);
         return all.filter(i => i.status !== 'failed').length;
     }
 
-    async getDeadLetterCount(): Promise<number> {
-        const all = await this.getQueuedMutations();
+    async getDeadLetterCount(storeId?: string): Promise<number> {
+        const all = await this.getQueuedMutations(storeId);
         return all.filter(i => i.status === 'failed').length;
     }
 
-    async getQueuedMutations(): Promise<SyncQueueItem[]> {
-        return this.getAll<SyncQueueItem>('syncQueue');
+    /** With a shop, only what was done there (and older items that do not say). */
+    async getQueuedMutations(storeId?: string): Promise<SyncQueueItem[]> {
+        const all = await this.getAll<SyncQueueItem>('syncQueue');
+        return storeId ? all.filter(i => !i.storeId || i.storeId === storeId) : all;
     }
 
     async deleteQueuedMutation(id: number): Promise<void> {

@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { api } from '../../services/api';
+import type { Product, StoreSettings } from '../../types';
+import { checkImportRows } from '../../utils/productChecks';
 import { downloadTextFile } from '../../utils/csv';
 import {
     buildTemplateCsv, FIELD_LABELS, ImportField, IMPORT_FIELDS,
@@ -30,6 +32,8 @@ interface ProductImportModalProps {
     onClose: () => void;
     /** Called after a successful import so the caller can refresh its catalogue. */
     onImported: (result: ImportResult) => void;
+    products: Product[];
+    storeSettings: StoreSettings;
 }
 
 const FIELD = 'w-full px-3 py-2 rounded-lg text-sm m3-bg-surface-container m3-text-on-surface border m3-border-outline-variant focus:outline-none focus:ring-2 focus:ring-[color:var(--m3-primary)]';
@@ -56,7 +60,7 @@ const ACTION_LABEL: Record<ImportOutcome['action'], string> = {
  * than a guess in the browser, so what it reports is what the import will do —
  * including duplicates it will skip and rows it will reject.
  */
-export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, onClose, onImported }) => {
+export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, onClose, onImported, products, storeSettings }) => {
     const fileRef = useRef<HTMLInputElement>(null);
     const [fileName, setFileName] = useState('');
     const [rawText, setRawText] = useState('');
@@ -68,18 +72,27 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState<ImportResult | null>(null);
     const [dragging, setDragging] = useState(false);
+    /** The suspicious rows have been looked at and are right. */
+    const [checked, setChecked] = useState(false);
 
     const reset = () => {
         setFileName(''); setRawText(''); setHeaders([]); setMapping({});
-        setPreview(null); setError(null); setDone(null); setUpdateExisting(false);
+        setPreview(null); setError(null); setDone(null); setUpdateExisting(false); setChecked(false);
     };
 
     const close = () => { reset(); onClose(); };
 
-    const rows = useMemo(() => {
-        if (!rawText) return [];
-        return parseProductCsv(rawText, mapping).rows;
-    }, [rawText, mapping]);
+    const { rows, malformed } = useMemo(
+        () => (rawText ? parseProductCsv(rawText, mapping) : { rows: [], malformed: [] }),
+        [rawText, mapping],
+    );
+    // The server says what it can import; this says what looks like a slip.
+    // Only rows that will actually be written are worth asking about.
+    const warnings = useMemo(() => {
+        if (!preview) return [];
+        const written = new Set(preview.outcomes.filter(o => o.action === 'create' || o.action === 'update').map(o => o.row));
+        return checkImportRows(rows, storeSettings, products, updateExisting).filter(w => written.has(w.row));
+    }, [preview, rows, storeSettings, products, updateExisting]);
 
     const mappedFields = useMemo(() => new Set(Object.values(mapping).filter(Boolean)), [mapping]);
     const canProceed = rows.length > 0 && mappedFields.has('name') && mappedFields.has('price');
@@ -241,7 +254,8 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
                                                     aria-label={`Map column ${h || i + 1}`}
                                                     className={`${FIELD} flex-1`}
                                                     value={mapping[i] || ''}
-                                                    onChange={e => setMapping(m => ({ ...m, [i]: e.target.value as ImportField | '' }))}
+                                                    // A new match means different rows: check the file again.
+                                                    onChange={e => { setMapping(m => ({ ...m, [i]: e.target.value as ImportField | '' })); setPreview(null); setChecked(false); }}
                                                 >
                                                     <option value="">Ignore this column</option>
                                                     {IMPORT_FIELDS.map(f => (
@@ -263,7 +277,7 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
                                             type="checkbox"
                                             className="mt-0.5"
                                             checked={updateExisting}
-                                            onChange={e => { setUpdateExisting(e.target.checked); setPreview(null); }}
+                                            onChange={e => { setUpdateExisting(e.target.checked); setPreview(null); setChecked(false); }}
                                         />
                                         <span className="text-xs m3-text-on-surface">
                                             Update products that already exist
@@ -290,6 +304,27 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
                                         </div>
                                     )}
 
+                                    {malformed.length > 0 && (
+                                        <p role="alert" className="text-sm text-red-500 mb-3">
+                                            {malformed.length === 1 ? '1 line is' : `${malformed.length} lines are`} left out because {malformed.length === 1 ? 'it has' : 'they have'} too many columns (line {malformed.slice(0, 8).map(m => m.line).join(', ')}{malformed.length > 8 ? '…' : ''}). A comma inside a name or price usually causes this.
+                                        </p>
+                                    )}
+
+                                    {warnings.length > 0 && (
+                                        <div role="alert" className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 mb-4 text-sm m3-text-on-surface">
+                                            <p className="font-bold">Check {warnings.length === 1 ? 'this' : `these ${warnings.length}`} before you import</p>
+                                            <ul className="mt-1.5 max-h-48 overflow-y-auto space-y-1.5">
+                                                {warnings.slice(0, 100).map((w, i) => <li key={i}><strong>Row {w.row}, {w.name}</strong>: {w.text}</li>)}
+                                                {warnings.length > 100 && <li>…and {warnings.length - 100} more</li>}
+                                            </ul>
+                                            <p className="mt-2 m3-text-on-surface-variant">Correct them in your spreadsheet and choose the file again, or:</p>
+                                            <label className="mt-2 flex items-center gap-2 cursor-pointer font-semibold">
+                                                <input type="checkbox" className="w-4 h-4" checked={checked} onChange={e => setChecked(e.target.checked)} />
+                                                I have checked them and they are right
+                                            </label>
+                                        </div>
+                                    )}
+
                                     <div className="flex gap-3">
                                         <button
                                             type="button"
@@ -310,7 +345,7 @@ export const ProductImportModal: React.FC<ProductImportModalProps> = ({ isOpen, 
                                         ) : (
                                             <button
                                                 type="button"
-                                                disabled={busy || (preview.created + preview.updated) === 0}
+                                                disabled={busy || (preview.created + preview.updated) === 0 || (warnings.length > 0 && !checked)}
                                                 className="flex-[2] py-2.5 rounded-lg text-sm font-bold text-white bg-[color:var(--m3-primary)] disabled:opacity-50"
                                                 onClick={runImport}
                                             >

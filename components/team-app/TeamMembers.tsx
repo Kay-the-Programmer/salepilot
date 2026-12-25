@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { useNavigate } from 'react-router-dom';
 import { User } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
@@ -43,11 +44,11 @@ export const TeamMembers: React.FC<TeamMembersProps> = ({ overview, currentUser,
 
             {/* Stat bento */}
             {/* Same compact strip as Activity, so the Staff tabs match on a phone. */}
-            <div className="team-mini-stats">
-                <div className="team-mini-stat"><p className="team-mini-stat__label">Members</p><p className="team-mini-stat__value">{total}</p></div>
-                <div className="team-mini-stat"><p className="team-mini-stat__label">Admins</p><p className="team-mini-stat__value">{admins}</p></div>
-                <div className="team-mini-stat"><p className="team-mini-stat__label">Staff &amp; managers</p><p className="team-mini-stat__value">{staff + managers}</p></div>
-            </div>
+            <StatGrid cols={3} label="Staff figures">
+                <StatCard icon="group" label="Members" value={total} />
+                <StatCard icon="shield_person" label="Admins" value={admins} />
+                <StatCard icon="badge" label="Staff & managers" value={staff + managers} />
+            </StatGrid>
 
             <div className={`team-seats ${canAdd ? 'team-seats--ok' : 'team-seats--locked'}`}>
                 <div className="team-seats__left">
@@ -92,6 +93,10 @@ export const TeamMembers: React.FC<TeamMembersProps> = ({ overview, currentUser,
                         {members.map(u => {
                             const r = roleDef(u.role);
                             const isSelf = u.id === currentUser.id;
+                            // The server refuses these too: an owner's account answers
+                            // only to them, and other admins answer to the owner.
+                            const canManage = isSelf || currentUser.role === 'superadmin'
+                                || (!u.isStoreOwner && (u.role !== 'admin' || !!currentUser.isStoreOwner));
                             return (
                                 <div key={u.id} className="team-row">
                                     <div className="team-row__id">
@@ -104,13 +109,15 @@ export const TeamMembers: React.FC<TeamMembersProps> = ({ overview, currentUser,
                                         </div>
                                     </div>
                                     <span className={`team-rolebadge team-rolebadge--${r.tone}`}>
-                                        <Icon name={r.icon} size={14} fill={1} /> {u.role === 'superadmin' ? 'Owner' : r.label}
+                                        <Icon name={r.icon} size={14} fill={1} /> {u.isStoreOwner ? 'Owner' : r.label}
                                     </span>
                                     <div className="team-row__actions">
-                                        <button type="button" className="crm-iconbtn" aria-label="Edit user" title="Edit" onClick={() => onEdit(u)}>
-                                            <Icon name="edit" size={20} />
-                                        </button>
-                                        {!isSelf && (
+                                        {canManage && (
+                                            <button type="button" className="crm-iconbtn" aria-label="Edit user" title="Edit" onClick={() => onEdit(u)}>
+                                                <Icon name="edit" size={20} />
+                                            </button>
+                                        )}
+                                        {canManage && !isSelf && (
                                             <button type="button" className="crm-iconbtn" aria-label="Remove user" title="Remove" onClick={() => onDelete(u)} style={{ color: 'var(--c-error)' }}>
                                                 <Icon name="delete" size={20} />
                                             </button>

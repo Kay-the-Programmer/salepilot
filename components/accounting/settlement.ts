@@ -14,6 +14,8 @@
  * across them — and each screen keeps its own wording.
  */
 
+import { toDateInputValue } from '../../utils/date';
+
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 const toNumber = (v: unknown): number => {
@@ -27,6 +29,20 @@ const toNumber = (v: unknown): number => {
  */
 export const outstanding = (total: unknown, amountPaid: unknown): number =>
     Math.max(0, round2(toNumber(total) - toNumber(amountPaid)));
+
+/**
+ * What a customer still owes on one sale. Goods returned on account were never
+ * paid for, so they come off it; the sale itself keeps its original total.
+ */
+export const owedOnSale = (s: { total: unknown; amountPaid?: unknown; returnedOnAccount?: unknown }): number =>
+    outstanding(s.total, toNumber(s.amountPaid) + toNumber(s.returnedOnAccount));
+
+/**
+ * Is it late? Only once the due day is over: somebody who pays on the day they
+ * promised is on time.
+ */
+export const isPastDue = (dueDate: string | null | undefined, today = toDateInputValue(new Date())): boolean =>
+    !!dueDate && dueDate.slice(0, 10) < today;
 
 /**
  * Anything under half a cent is settled.

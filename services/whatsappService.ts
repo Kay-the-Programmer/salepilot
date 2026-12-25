@@ -77,7 +77,13 @@ export const whatsappService = {
      * `skipQueue` makes an offline attempt fail fast rather than silently
      * queueing a time-sensitive message for later replay.
      */
-    send: (payload: { to: string; message: string; customerId?: string }) =>
+    send: (payload: {
+        to: string; message?: string; customerId?: string;
+        /** An approved Meta template, in place of `message`. */
+        template?: { name: string; language: string; params: string[] };
+        /** An offer: the server refuses it without the customer's consent. */
+        marketing?: boolean;
+    }) =>
         api.post<WhatsAppSendResponse>('/whatsapp/send', payload, { skipQueue: true }),
 
     /**

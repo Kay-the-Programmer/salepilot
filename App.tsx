@@ -6,6 +6,8 @@ import TitleBar from './components/TitleBar';
 import { AppSkeleton, AuthSkeleton, LandingSkeleton, layoutForPath } from './components/ui/Skeleton';
 import ErrorBoundary from './components/ErrorBoundary';
 import SubscriptionRequiredHost from './components/SubscriptionRequiredHost';
+import CookieConsent from './components/CookieConsent';
+import { useCookieConsent } from './hooks/useCookieConsent';
 import TrialBanner from './components/TrialBanner';
 import CommandPalette from './components/CommandPalette';
 import SessionExpiredHost from './components/SessionExpiredHost';
@@ -34,6 +36,7 @@ const MemberOrderPage = lazy(() => import('@/pages/order/MemberOrderPage'));
 
 import { ThemeProvider } from './contexts/ThemeContext';
 
+import { useSessionRefresh } from './hooks/useSession';
 import usePageTracking from "./src/hooks/usePageTracking";
 import { initGA } from "./src/utils/analytics";
 import { api } from './services/api';
@@ -94,9 +97,10 @@ const SupportRoute: React.FC = () => (hasSession() ? <Dashboard /> : <SupportPub
 
 
 export default function App() {
+    const consent = useCookieConsent();
+    // Ahead of usePageTracking, so the page somebody agrees on is counted.
+    useEffect(() => { initGA(); }, [consent]);
     useEffect(() => {
-        // Initialize GA
-        initGA();
         // Stop the mouse wheel from silently rewriting number inputs (prices,
         // cost prices, stock counts) while the user scrolls a long form.
         installNumberInputWheelGuard();
@@ -115,7 +119,8 @@ export default function App() {
             .catch(() => { /* keep static fallback */ });
     }, []);
 
-    usePageTracking();
+    usePageTracking(consent);
+    useSessionRefresh();
     return (
         <ThemeProvider>
             <ToastProvider>
@@ -176,9 +181,10 @@ export default function App() {
                                 {/* Standalone CRM app (own shell: Dashboard / Customers / Loyalty / Insights) */}
                                 <Route path="/crm" element={<Dashboard />} />
                                 <Route path="/crm/customers" element={<Dashboard />} />
+                                <Route path="/crm/followups" element={<Dashboard />} />
                                 <Route path="/crm/whatsapp" element={<Dashboard />} />
                                 <Route path="/crm/loyalty" element={<Dashboard />} />
-                                <Route path="/crm/insights" element={<Navigate to="/crm" replace />} />
+                                <Route path="/crm/insights" element={<Dashboard />} />
 
                                 {/* Standalone Business Assistant app (AI Suite — own shell rendered by Dashboard) */}
                                 <Route path="/assistant" element={<Navigate to="/dash" replace />} />
@@ -299,6 +305,9 @@ export default function App() {
 
                     {/* Lapsed trial/subscription takeover + plan-ceiling nudge */}
                     <SubscriptionRequiredHost />
+
+                    {/* Asks once before any analytics cookie is set */}
+                    <CookieConsent />
 
                     {/* Ctrl/Cmd+K search across every app, product and customer */}
                     <CommandPalette />

@@ -1,4 +1,5 @@
 import ReactGA from "react-ga4";
+import { hasAnalyticsConsent } from "../../utils/cookieConsent";
 
 const GOOGLE_ANALYTICS_ID = import.meta.env.VITE_GOOGLE_ANALYTICS_ID as string | undefined;
 
@@ -14,14 +15,15 @@ const GA_ENABLED = Boolean(GOOGLE_ANALYTICS_ID) && !isLocalhost;
 // effect twice in development).
 let initialized = false;
 
+/** Starts Google Analytics, once the person has agreed to its cookies. Until then every call below does nothing. */
 export const initGA = () => {
-    if (!GA_ENABLED || initialized) return;
+    if (!GA_ENABLED || initialized || !hasAnalyticsConsent()) return;
     ReactGA.initialize(GOOGLE_ANALYTICS_ID!);
     initialized = true;
 };
 
 export const logEvent = (category: string, action: string, label?: string) => {
-    if (GA_ENABLED) {
+    if (initialized) {
         ReactGA.event({
             category,
             action,
@@ -36,25 +38,25 @@ export const logEvent = (category: string, action: string, label?: string) => {
  * shape can't carry). Safe no-op when GA is not enabled.
  */
 export const trackEvent = (name: string, params: Record<string, string | number | boolean>) => {
-    if (GA_ENABLED) {
+    if (initialized) {
         ReactGA.event(name, params);
     }
 };
 
 export const logPageView = (path: string) => {
-    if (GA_ENABLED) {
+    if (initialized) {
         ReactGA.send({ hitType: "pageview", page: path });
     }
 };
 
 export const setUserId = (id: string) => {
-    if (GA_ENABLED) {
+    if (initialized) {
         ReactGA.set({ userId: id });
     }
 };
 
 export const setUserProperties = (properties: any) => {
-    if (GA_ENABLED) {
+    if (initialized) {
         ReactGA.set(properties);
     }
 };

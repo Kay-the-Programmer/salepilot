@@ -149,6 +149,12 @@ export const useTillScreen = (
     // (same component instance, different prop).
     useEffect(() => { setPosView(initialView || 'sell'); }, [initialView]);
 
+    // Open bills are optional: a shop without them is sent to the till, even
+    // from a bookmark or an old link to /pos/bills.
+    useEffect(() => {
+        if (posView === 'tabs' && storeSettings && !hospitality) setPosView('sell');
+    }, [posView, storeSettings, hospitality]);
+
     return {
         navigate, showToast, cart, setCart, searchTerm, setSearchTerm, activeCategory, setActiveCategory,
         hospitality, billNoun, discount, setDiscount, discountType, setDiscountType, heldSales, setHeldSales,

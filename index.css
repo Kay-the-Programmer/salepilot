@@ -186,7 +186,7 @@ h4, h5, h6 { font-weight: 700; }
    loaded). It used to be styled only inside .sp-assistant, so anywhere else the
    icon's name showed as a word: "error", "warning". :where() keeps it at zero
    specificity, so text-* sizes and the scoped rule still win. */
-:where(.material-symbols-outlined) {
+:where(.material-symbols-outlined, .msr) {
   font-family: 'Material Symbols Rounded';
   font-weight: normal;
   font-style: normal;

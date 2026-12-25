@@ -26,12 +26,17 @@ import CategoryDetailView from '../components/products/CategoryDetailView';
 import { api } from '../services/api';
 import Pagination from '../components/ui/Pagination';
 import InventoryActionsSheet from '../components/inventory/InventoryActionsSheet';
-import InventoryMobileShell, { buildInventoryActions } from '../components/inventory/InventoryMobileShell';
-import InventoryViewTabs, { InventoryView } from '../components/inventory/InventoryViewTabs';
+import InventoryMobileShell, { buildInventoryActions, MAIN_ACTIONS } from '../components/inventory/InventoryMobileShell';
 import { ExpiryScreen, VariantsScreen } from '../components/inventory-app/InventoryDepth';
 import InventoryEmptyState from '../components/inventory/InventoryEmptyState';
 import ProductFilterBar, { ProductSort, StockFilter } from '../components/inventory/ProductFilterBar';
-import { stockStatus, matchesInventoryFilter } from '../components/inventory/stockStatus';
+import { stockStatus, matchesInventoryFilter, InventoryFilter } from '../components/inventory/stockStatus';
+import NeedsLook from '../components/inventory/NeedsLook';
+import { CostSheet } from '../components/products/CostEntry';
+import PriceSheet from '../components/products/PriceSheet';
+import FixIssues, { MergeDuplicate } from '../components/inventory/FixIssues';
+import { ISSUE_ORDER, nameKey, okKey, ProductIssue, productIssues, checkPrice, sameFamily } from '../utils/productChecks';
+import { useOkIssues } from '../hooks/useOkIssues';
 import InventoryOnboardingHelpers from '../components/inventory/InventoryOnboardingHelpers';
 
 
@@ -47,7 +52,10 @@ import { useToast } from '../contexts/ToastContext';
 import { useOnboarding } from '../contexts/OnboardingContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ONBOARDING_ACTIONS } from '../services/onboardingService';
+import { isCounted } from '../utils/itemKind';
 import { blankProduct } from '../components/products/productModel';
+
+type InventoryView = 'products' | 'categories' | 'sizes' | 'expiry';
 
 interface InventoryPageProps {
     products: Product[];
@@ -55,7 +63,7 @@ interface InventoryPageProps {
     suppliers: Supplier[];
     accounts?: Account[];
     purchaseOrders: PurchaseOrder[];
-    onSaveProduct: (product: Product | Omit<Product, 'id'>) => Promise<Product>;
+    onSaveProduct: (product: Product | Omit<Product, 'id'>, opts?: { quiet?: boolean }) => Promise<Product>;
     onDeleteProduct: (productId: string) => void;
     onArchiveProduct: (productId: string) => void;
     onStockChange: (productId: string, newStock: number) => void;
@@ -131,7 +139,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     const [activeTab, setActiveTabState] = useState<'products' | 'categories'>(viewProp === 'categories' ? 'categories' : 'products');
     const view: InventoryView = viewProp ?? activeTab;
     const isDepthView = view === 'sizes' || view === 'expiry';
-    // Sizes / Expiry are tabs once any product uses them; until then, under "More".
+    // Sizes / Expiry are tabs in the Stock app's row once any product uses them;
+    // until then they are offered under More.
     const viewsInUse = useMemo(() => ({
         sizes: products.some(p => !!p.variantGroupId),
         expiry: products.some(p => !!p.tracksExpiry),
@@ -213,6 +222,10 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
     // Superadmin counts as a manager here — in Store Mode they act as the store's admin.
     const canManageProducts = currentUser.role === 'admin' || currentUser.role === 'inventory_manager' || currentUser.role === 'superadmin';
+    const unusedViews = {
+        onOpenSizes: canManageProducts && !viewsInUse.sizes ? () => setActiveTab('sizes') : undefined,
+        onOpenExpiry: canManageProducts && !viewsInUse.expiry ? () => setActiveTab('expiry') : undefined,
+    };
     const { completeAction } = useOnboarding();
 
     // First-run CTAs (empty states own the "add your first X" guidance). Only
@@ -240,40 +253,35 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
     useEffect(() => {
         if (selectedProductId) {
+            // What the list knows shows at once; the server's copy follows, unless
+            // another product has been picked by then.
+            let live = true;
+            const local = products.find(p => p.id === selectedProductId) || null;
+            const show = (product: Product | null, error: string | null = null) => {
+                if (!live) return;
+                setDetailedProduct(product);
+                setDetailError(error);
+                setDetailIsLoading(false);
+            };
+            setDetailError(null);
+            if (local) setDetailedProduct(local);
+            setDetailIsLoading(!local);
             const fetchProduct = async () => {
-                setDetailIsLoading(true);
-                setDetailError(null);
                 try {
-                    const product = await api.get<Product>(`/products/${selectedProductId}`);
-                    setDetailedProduct(product);
+                    show(await api.get<Product>(`/products/${selectedProductId}`));
                 } catch (err: any) {
-                    // Fallback to local state first
-                    const local = products.find(p => p.id === selectedProductId) || null;
-                    if (local) {
-                        setDetailedProduct(local);
-                        setDetailError(null);
-                    } else {
-                        // Lazy-load from IndexedDB as a deeper fallback
-                        try {
-                            const { dbService } = await import('../services/dbService');
-                            const cached = await dbService.get<Product>('products', selectedProductId);
-                            if (cached) {
-                                setDetailedProduct(cached);
-                                setDetailError(null);
-                            } else {
-                                setDetailedProduct(null);
-                                setDetailError(err.message || 'Product details unavailable offline');
-                            }
-                        } catch (e: any) {
-                            setDetailedProduct(null);
-                            setDetailError(err.message || e?.message || 'Product details unavailable offline');
-                        }
+                    if (local) return show(local);
+                    try {
+                        const { dbService } = await import('../services/dbService');
+                        const cached = await dbService.get<Product>('products', selectedProductId);
+                        show(cached || null, cached ? null : err.message || 'Product details unavailable offline');
+                    } catch (e: any) {
+                        show(null, err.message || e?.message || 'Product details unavailable offline');
                     }
-                } finally {
-                    setDetailIsLoading(false);
                 }
             };
             fetchProduct();
+            return () => { live = false; };
         } else {
             setDetailedProduct(null);
         }
@@ -331,18 +339,22 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      */
     /** A cost was just corrected: ask whether past sales were rung up at the wrong one. */
     const [costFixed, setCostFixed] = useState<{ id: string; from: number } | null>(null);
+    /** Price or cost being changed on its own, from the list, the product or a delivery. */
+    const [moneySheet, setMoneySheet] = useState<{ what: 'price' | 'cost'; product: Product; costIsCrate?: boolean } | null>(null);
     const askAboutPastSales = (before: Product | undefined | null, after: Product) => {
         const from = Number(before?.costPrice) || 0, to = Number(after.costPrice) || 0;
         if (before?.id && to > 0 && Math.abs(from - to) > 0.004 && !(after as any).offline) setCostFixed({ id: before.id, from });
     };
 
-    const saveProductPatch = async (product: Product, patch: Partial<Product>): Promise<Product> => {
+    const saveProductPatch = async (product: Product, patch: Partial<Product>, quiet = false, onQueued?: () => void): Promise<Product> => {
         const res = await api.put<Product>(`/products/${product.id}`, patch);
+        if ((res as any)?.offline) onQueued?.();
         const saved: Product = (res as any)?.offline || !(res as any)?.id
             ? { ...product, ...patch }
             : { ...product, ...(res as Product) };
-        await onSaveProduct(saved);
+        await onSaveProduct(saved, { quiet });
         setDetailedProduct(prev => (prev && prev.id === product.id ? saved : prev));
+        setStockAdjustProduct(prev => (prev && prev.id === product.id ? saved : prev));
         if (patch.costPrice !== undefined && !(res as any)?.offline) askAboutPastSales(product, saved);
         return saved;
     };
@@ -365,6 +377,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             } else {
                 handleCloseEditForm();
             }
+            if (!editingProduct?.id) showToast(`${savedProduct.name} is in your shop`, 'success');
             setSearchTerm('');
             setPage(1);
 
@@ -383,6 +396,17 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         setStockAdjustProduct(product);
         setStockAdjustInitialReason(initialReason);
         setIsStockModalOpen(true);
+    };
+
+    /** The form found the item already in the shop: go there, ready to add the stock. */
+    const handleOpenExisting = (productId: string) => {
+        const existing = products.find(p => p.id === productId);
+        const wasNew = !editingProduct?.id;
+        isProductFormDirtyRef.current = false;
+        handleCloseEditForm();
+        if (!existing) return;
+        openProduct(existing);
+        if (wasNew && existing.status !== 'archived' && isCounted(existing)) handleOpenStockModal(existing);
     };
 
     const handleCloseStockModal = () => {
@@ -540,7 +564,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     const handleOpenDeleteModal = async (product: Product) => {
         const ok = await confirm({
             title: 'Delete Product',
-            message: <p>Are you sure you want to permanently delete "<strong>{product.name}</strong>"? This action cannot be undone.</p>,
+            message: <>Delete <strong>{product.name}</strong> for good? This cannot be undone. If you only want it off the till, archive it instead.</>,
             confirmLabel: 'Delete',
             danger: true,
         });
@@ -562,6 +586,10 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             });
             if (!ok) return;
         }
+        openProduct(product);
+    };
+
+    const openProduct = (product: Product) => {
         setSelectedProductId(product.id);
         setIsEditingProduct(false);
         setEditingProduct(null);
@@ -652,21 +680,115 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     // stock") opens this list already narrowed to what it counted.
     const [stockFilter, setStockFilter] = useState<StockFilter>(() => {
         const f = new URLSearchParams(window.location.search).get('filter');
-        return f === 'low' || f === 'out' || f === 'unpriced' ? f : 'all';
+        return f === 'low' || f === 'out' || f === 'unpriced' || f === 'fix' ? f : 'all';
     });
     // …and follows it when a tile is tapped while this list is already open
     // (same route, new query string, so the component is not remounted).
     useEffect(() => {
         const f = new URLSearchParams(search).get('filter');
-        if (f === 'low' || f === 'out' || f === 'unpriced') setStockFilter(f);
+        if (f === 'low' || f === 'out' || f === 'unpriced' || f === 'fix') setStockFilter(f);
     }, [search]);
     // The legacy A–Z toggle some callers still use, derived from the one sort.
     const sortOrder: 'asc' | 'desc' = sort === 'name-desc' ? 'desc' : 'asc';
 
+    // What is wrong with the catalogue. Judged on every product, not the
+    // filtered ones: a problem does not go away because of a search.
+    const { ok: okIssues, accept: acceptIssue } = useOkIssues(currentUser.currentStoreId);
+    const { ok: skippedIssues, accept: skipIssue } = useOkIssues(currentUser.currentStoreId, 'skippedIssues');
+    /** The run through the problems, and where it starts. Null while closed. */
+    const [fixRun, setFixRun] = useState<{ startAt?: string } | null>(null);
+    const issues = useMemo(
+        () => (canManageProducts ? productIssues(products, storeSettings, okIssues) : new Map<string, ProductIssue>()),
+        [canManageProducts, products, storeSettings, okIssues],
+    );
+    // One nudge at a time: tips wait until the products themselves are right.
+    const nudges = issues.size > 0 || activeTab !== 'products' ? null : (
+        <div className="shrink-0 [&>*]:!my-0 md:px-4 lg:px-6 md:pt-4">
+            <InventoryOnboardingHelpers products={products} suppliers={suppliers} activeTab={activeTab} offerWholesale={offerWholesale} />
+        </div>
+    );
+    const fixing = stockFilter === 'fix' && issues.size > 0;
+    // The last one was just put right: back to the whole list.
+    useEffect(() => {
+        if (stockFilter === 'fix' && !isLoading && products.length > 0 && issues.size === 0) setStockFilter('all');
+    }, [stockFilter, isLoading, products.length, issues]);
+    const twinOf = (p: Product) => products.find(o => o.id !== p.id && o.status !== 'archived' && !sameFamily(o, p) && nameKey(o.name) === nameKey(p.name));
+    const handleFixIssue = (issue: ProductIssue) => {
+        setFixRun({ startAt: issue.productId });
+        logEvent('Inventory', 'fix_issue', issue.id);
+    };
+    /** "It's right". Said of a shared name, it is said of everything that shares it. */
+    const sayRight = (issue: ProductIssue) => {
+        const product = products.find(p => p.id === issue.productId);
+        if (!product) return;
+        const about = issue.id === 'duplicate' ? products.filter(o => nameKey(o.name) === nameKey(product.name)) : [product];
+        about.forEach(p => acceptIssue(okKey(issue.id, p)));
+    };
+    /** Figures saved past a question were answered there, so the list does not ask it again. */
+    const saveFix = async (product: Product, patch: Partial<Product>, quiet = true) => {
+        let offline = false;
+        const saved = await saveProductPatch(product, patch, quiet, () => { offline = true; });
+        for (const c of checkPrice(saved, storeSettings, saved)) {
+            if (c.id === 'loss' || c.id === 'extra-zero') acceptIssue(okKey(c.id, saved));
+        }
+        return { offline };
+    };
+    // A count is only true now: never queued, or it would undo sales made since.
+    const setCount = (id: string, stock: number) =>
+        api.patch<Product>(`/products/${id}/stock`, { newQuantity: stock, reason: 'Stock Count', mode: 'absolute' }, { skipQueue: true });
+    const countStock = async (product: Product, stock: number) => {
+        const res = await setCount(product.id, stock);
+        const saved = { ...product, ...(res as Product) };
+        await onSaveProduct(saved, { quiet: true });
+        setDetailedProduct(prev => (prev && prev.id === product.id ? { ...prev, stock: saved.stock } : prev));
+    };
+    /**
+     * Keep one of two. Each write sets a final value rather than adding to one,
+     * so when the connection drops half way, pressing the button again simply
+     * finishes the job. The other leaves the till last.
+     */
+    const mergeDuplicate: MergeDuplicate = async (keep, drop, stock) => {
+        let kept = keep, dropped = drop;
+        if (stock !== null) {
+            kept = { ...keep, ...((await setCount(keep.id, stock)) as Product) };
+            if (Number(drop.stock) !== 0) dropped = { ...drop, ...((await setCount(drop.id, 0)) as Product) };
+        }
+        await api.patch(`/products/${drop.id}/archive`, { targetStatus: 'archived' }, { skipQueue: true });
+        await onSaveProduct(kept, { quiet: true });
+        await onSaveProduct({ ...dropped, status: 'archived' }, { quiet: true });
+        setDetailedProduct(prev => (prev?.id === keep.id ? { ...prev, stock: kept.stock } : prev));
+        if (selectedProductId === drop.id) openProduct(kept);
+        logEvent('Inventory', 'merge_duplicate', keep.name);
+    };
+    const closeFixRun = (fixed: number, offline: boolean) => {
+        setFixRun(null);
+        const left = issues.size;
+        if (offline) showToast('Saved on this device. It goes to your shop when you are back online.', 'info');
+        else if (fixed > 0) showToast(left > 0 ? `Saved. ${left} more to look at when you are ready.` : 'Saved. Nothing left to fix.', 'success');
+    };
+    // `?fix=all`, `?fix=<problem>` or `?fix=<product>`, and `?receive=<product>`:
+    // a hint on another screen lands on the fix itself. The address is then
+    // cleaned, so a reload or Back does not open it again.
+    useEffect(() => {
+        const params = new URLSearchParams(search);
+        const fix = params.get('fix'), receive = params.get('receive');
+        if ((!fix && !receive) || isLoading || !products.length) return;
+        params.delete('fix'); params.delete('receive');
+        navigate({ search: params.toString() }, { replace: true });
+        if (!canManageProducts) return;
+        const target = products.find(p => p.id === (receive || fix));
+        if (receive) { if (target) handleOpenStockModal(target, 'Receiving Stock'); return; }
+        const first = target ? issues.get(target.id) : [...issues.values()].find(i => i.id === fix);
+        if (first || (fix === 'all' && issues.size)) setFixRun({ startAt: first?.productId });
+        else if (target) openProduct(target);
+        else showToast('Nothing left to fix here.', 'success');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [search, isLoading, products.length]);
+
     // How many products sit under each stock chip, counted before that chip
     // filters, so the numbers stay put while the user flips between them.
     const stockCounts = useMemo(() => {
-        const c: Record<StockFilter, number> = { all: filteredProducts.length, low: 0, out: 0, unpriced: 0, made: 0, ingredient: 0 };
+        const c: Record<InventoryFilter, number> = { all: filteredProducts.length, low: 0, out: 0, unpriced: 0, made: 0, ingredient: 0 };
         for (const p of filteredProducts) {
             const k = stockStatus(p, storeSettings).key;
             if (k !== 'ok') c[k]++;
@@ -676,12 +798,15 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     }, [filteredProducts, storeSettings]);
 
     const sortedProducts = useMemo(() => {
-        const arr = stockFilter === 'all'
-            ? [...filteredProducts]
+        const arr = stockFilter === 'all' ? [...filteredProducts]
+            : stockFilter === 'fix' ? filteredProducts.filter(p => issues.has(p.id))
             : filteredProducts.filter(p => matchesInventoryFilter(p, stockFilter, storeSettings));
         const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
         const byName = (a: Product, b: Product) => (a.name || '').localeCompare(b.name || '');
+        const rank = (p: Product) => ISSUE_ORDER.indexOf(issues.get(p.id)!.id);
         arr.sort((a, b) => {
+            // Worst first, and two copies of one item side by side.
+            if (stockFilter === 'fix') return rank(a) - rank(b) || nameKey(a.name).localeCompare(nameKey(b.name));
             switch (sort) {
                 case 'name-desc': return byName(b, a);
                 case 'stock-asc': return num(a.stock) - num(b.stock) || byName(a, b);
@@ -691,7 +816,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             }
         });
         return arr;
-    }, [filteredProducts, stockFilter, sort, storeSettings]);
+    }, [filteredProducts, stockFilter, sort, storeSettings, issues]);
 
     /**
      * Writes the products currently in view to a CSV using the importer's own
@@ -711,6 +836,33 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         downloadCsv(`salepilot-products-${stamp}.csv`, csv);
         showToast(`Exported ${sortedProducts.length} product${sortedProducts.length === 1 ? '' : 's'}`, 'success');
         logEvent('Inventory', 'export_products_csv');
+    };
+
+    /** A code scanned or typed: open the product that has it, or start a new one with it. */
+    const handleCode = async (code: string) => {
+        const found = products.find(p =>
+            p.sku === code || p.barcode === code || p.variants?.some(v => v.sku === code) || p.sellPacks?.some(k => k.barcode === code));
+        if (found) {
+            openProduct(found);
+            logEvent('Inventory', 'scan_barcode', 'success');
+            return;
+        }
+        if (!canManageProducts) {
+            showToast(`Nothing in the shop has the code ${code}`, 'info');
+            return;
+        }
+        showToast('Not in your shop yet. Looking it up…', 'info');
+        const data = await barcodeService.lookupProduct(code).catch(() => null);
+        if (!data) showToast('No details found for that code. Fill them in here.', 'info');
+        handleOpenAddModal(data ? {
+            name: data.name || '',
+            description: data.description || '',
+            barcode: code,
+            imageUrls: data.imageUrls || [],
+            brand: data.brand || '',
+            weight: data.weight || 0,
+            unitOfMeasure: data.unitOfMeasure || 'unit',
+        } : { barcode: code });
     };
 
     // ── Bulk edit ──
@@ -767,9 +919,9 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
         logEvent('Inventory', 'bulk_edit', label);
     };
 
-    const applyBulkPrice = async (change: PriceChange) => {
+    const applyBulkPrice = async (change: PriceChange, skip: ReadonlySet<string>) => {
         setBulkPriceOpen(false);
-        await runBulk('Repriced', product => applyPriceChange(product, change));
+        await runBulk('Repriced', product => (skip.has(product.id) ? null : applyPriceChange(product, change)));
     };
 
     const applyBulkCategory = async (categoryId: string) => {
@@ -819,7 +971,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     };
 
     const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(12);
+    const [pageSize, setPageSize] = useState(20);
     const totalPages = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
 
     const paginatedProducts = useMemo(() => {
@@ -830,6 +982,14 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
     useEffect(() => {
         setPage(1);
     }, [debouncedSearchTerm, showArchived, sort, stockFilter, categoryFilter]);
+
+    // A new page starts at its first product, not where the last one was left.
+    const listTop = useRef<HTMLDivElement>(null);
+    const turnPage = (n: number) => {
+        setPage(n);
+        listTop.current?.scrollTo({ top: 0, behavior: 'instant' });
+        document.getElementById('product-rows')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    };
 
     useEffect(() => {
         if (page > totalPages) setPage(totalPages);
@@ -861,7 +1021,11 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             : null;
     // A product opens full width. The list-beside-detail split squeezed the
     // detail into ~600px on a laptop, stacking the name one letter per line.
-    const isSplit = false;
+    // Room for two panes: the list stays on the left and the product opens on
+    // the right. The form takes the whole width, so nothing beside it can be
+    // tapped and lose what was typed.
+    const isWide = useMediaQuery('(min-width: 1080px)');
+    const isSplit = isWide && activeTab === 'products' && !isDepthView && !isEditingProduct && products.length > 0;
 
     /**
      * The categories list, built once and rendered in two places — the desktop
@@ -869,7 +1033,33 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
      * inline so the phone cannot end up with a second, divergent one; that is
      * how the phone lost the rest of the toolbar in the first place.
      */
+    const pager = (className: string) => (
+        <Pagination
+            total={sortedProducts.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={turnPage}
+            onPageSizeChange={setPageSize}
+            label="products"
+            className={className}
+        />
+    );
+
+    const stockActions = buildInventoryActions({
+        onManualLookup: () => setIsManualLookupOpen(true), showArchived, setShowArchived,
+        onExportLowStock: handleExportLowStock, onExportCsv: handleExportCsv,
+        onImportCsv: canManageProducts ? () => setImportOpen(true) : undefined,
+        onAddCategory: canManageProducts ? handleOpenAddCategoryModal : undefined, canManage: canManageProducts,
+        onWholesale: () => navigate('/inv/wholesale'),
+        ...unusedViews,
+    });
+
     const productFilterBar = (
+        <div className="space-y-3">
+        <NeedsLook issues={issues} showing={fixing} onFix={() => setFixRun({})} onShow={on => {
+            setStockFilter(on ? 'fix' : 'all');
+            if (on) { setCategoryFilter('all'); setSearchTerm(''); setDebouncedSearchTerm(''); }
+        }} />
         <ProductFilterBar
             categories={categories}
             categoryFilter={categoryFilter}
@@ -880,7 +1070,9 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             sort={sort}
             setSort={setSort}
             total={sortedProducts.length}
+            hideUnpriced={canManageProducts}
         />
+        </div>
     );
 
     const categoriesPanel = (
@@ -908,13 +1100,9 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                 Skip to inventory content
             </a>
             {/* Desktop toolbar — flat Velocity structural header.
-                Arrangement: section tabs · flexible search · action cluster.
+                Arrangement: flexible search · action cluster.
                 (Mobile uses InventoryMobileShell, so this is desktop-only.) */}
-            {/* The section's views on their own thin row, so the toolbar below keeps room for search. */}
-            <div className={`${isEditingProduct || (selectedItem && !isDepthView) ? 'hidden' : 'hidden md:block'} px-4 lg:px-6 bg-surface border-b border-brand-border shrink-0`}>
-                <InventoryViewTabs value={view} onChange={setActiveTab} inUse={viewsInUse} />
-            </div>
-            <header className={`${isEditingProduct || isDepthView || selectedItem ? 'hidden' : 'hidden md:flex'} items-center gap-4 h-14 px-4 lg:px-6 border-b border-brand-border bg-surface shrink-0 z-50`}>
+            <header className={`${isEditingProduct || isDepthView || (selectedItem && !isSplit) ? 'hidden' : 'hidden md:flex'} items-center gap-2 h-14 px-4 lg:px-6 border-b border-brand-border bg-surface shrink-0 z-50`}>
                 {!isDepthView && <>
 
                 {/* Search (with inline scan) + primary "New" action.
@@ -974,7 +1162,13 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     )}
                 </div>
 
-                {/* Everything else — lookup, archived, import, export, low-stock PDF — behind one button. */}
+                {/* The ones used most are buttons; the rest are behind More. */}
+                {activeTab === 'products' && isWide && stockActions.filter(a => MAIN_ACTIONS.includes(a.id)).map(a => (
+                    <button key={a.id} type="button" onClick={a.onClick} title={a.hint}
+                        className="shrink-0 h-11 px-3 flex items-center gap-1.5 rounded-lg border border-brand-border text-brand-text text-sm font-bold hover:bg-surface-variant transition active:scale-95 [&_svg]:w-[18px] [&_svg]:h-[18px]">
+                        {a.icon}{a.label}
+                    </button>
+                ))}
                 {activeTab === 'products' && (
                     <button
                         type="button"
@@ -993,27 +1187,14 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                 onboarding rework, so the one hint it carries — a shop with
                 products and no suppliers, pointed at Suppliers — had quietly
                 stopped appearing. It renders nothing unless that is the case. */}
-            {isDesktop && !isDepthView && !selectedItem && (
-                <InventoryOnboardingHelpers
-                    products={products}
-                    suppliers={suppliers}
-                    activeTab={activeTab}
-                    offerWholesale={offerWholesale}
-                />
-            )}
+            {isDesktop && !isDepthView && (isSplit || !selectedItem) && nudges}
 
             {/* Mobile inventory — exact v2 mobile layout (logic preserved) */}
             {isDesktop && (
                 <InventoryActionsSheet
                     open={actionsOpen}
                     onClose={() => setActionsOpen(false)}
-                    actions={buildInventoryActions({
-                        onManualLookup: () => setIsManualLookupOpen(true), showArchived, setShowArchived,
-                        onExportLowStock: handleExportLowStock, onExportCsv: handleExportCsv,
-                        onImportCsv: canManageProducts ? () => setImportOpen(true) : undefined,
-                        onAddCategory: canManageProducts ? handleOpenAddCategoryModal : undefined, canManage: canManageProducts,
-                        onWholesale: () => navigate('/inv/wholesale'),
-                    })}
+                    actions={isWide ? stockActions.filter(a => !MAIN_ACTIONS.includes(a.id)) : stockActions}
                 />
             )}
 
@@ -1023,17 +1204,15 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
 
             {!selectedItem && !isDesktop && (
                 <InventoryMobileShell
-                    view={view}
-                    viewsInUse={viewsInUse}
-                    onViewChange={setActiveTab}
+                    {...unusedViews}
                     depthSlot={isDepthView ? depthScreen : undefined}
                     // On a phone the nudge scrolls away with the list instead of
                     // holding a fifth of the screen above it.
-                    topSlot={<InventoryOnboardingHelpers products={products} suppliers={suppliers} activeTab={activeTab} offerWholesale={offerWholesale} />}
-                    products={sortedProducts}
+                    topSlot={nudges}
+                    products={paginatedProducts}
+                    pager={pager('!px-0 mt-1 !bg-transparent')}
                     categories={categories}
                     storeSettings={storeSettings}
-                    user={currentUser}
                     searchTerm={searchTerm}
                     setSearchTerm={setSearchTerm}
                     categoryFilter={categoryFilter}
@@ -1045,11 +1224,12 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     selectedProductId={selectedProductId}
                     onAddProduct={handleOpenAddModal}
                     onScan={() => setIsScanModalOpen(true)}
+                    issues={fixing ? issues : undefined}
+                    onFixIssue={handleFixIssue}
                     onQuickStock={canManageProducts ? (p) => handleOpenStockModal(p) : undefined}
                     canManage={canManageProducts}
                     isLoading={isLoading}
                     activeTab={activeTab}
-                    setActiveTab={setActiveTab}
                     categoriesSlot={categoriesPanel}
                     onManualLookup={() => setIsManualLookupOpen(true)}
                     showArchived={showArchived}
@@ -1059,25 +1239,23 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     onExportLowStock={handleExportLowStock}
                     onAddCategory={canManageProducts ? handleOpenAddCategoryModal : undefined}
                     onWholesale={() => navigate('/inv/wholesale')}
-                    embedded={embedded}
                 />
             )}
 
 
 
             <div className={`flex-1 ${isDepthView ? '!hidden' : selectedItem ? 'flex' : 'hidden'} md:flex min-h-0 max-md:overflow-clip md:overflow-hidden w-full relative z-10`} id="inventory-content">
-                {/* Left Panel: List View — a narrow column beside an open product on
-                    wide screens; otherwise hidden while a product/category is open
-                    (the back button returns here). */}
-                <div
+                {/* List: the left pane on wide screens. Narrower ones show one thing
+                    at a time, and the back button returns here. Phones have their own list above. */}
+                {isDesktop && <div
                     className={`flex-col h-full overflow-hidden transition-all duration-500 ease-out bg-transparent hidden md:flex ${isSplit
-                        ? 'w-[340px] 2xl:w-[400px] flex-none border-r border-brand-border'
+                        ? 'w-[360px] xl:w-[420px] flex-none border-r border-brand-border'
                         : `${(isEditingProduct || selectedItem) ? '!hidden' : ''} md:w-full`}`}
                 >
                     <div className="flex-1 overflow-hidden relative">
                         {activeTab === 'products' ? (
                             <div className="h-full flex flex-col">
-                                <div className="flex-1 overflow-y-auto scroll-smooth p-2 md:p-4 lg:px-6 pb-[100px] md:pb-24">
+                                <div ref={listTop} className="flex-1 overflow-y-auto scroll-smooth p-2 md:p-4 lg:px-6 pb-[100px] md:pb-6">
                                     {products.length > 0 && <div className="mb-3">{productFilterBar}</div>}
                                     <ProductList
                                         products={paginatedProducts}
@@ -1089,11 +1267,15 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                                         error={error}
                                         storeSettings={storeSettings}
                                         userRole={currentUser.role as any}
-                                        viewMode={isSplit ? 'list' : viewMode}
+                                        viewMode={viewMode}
+                                        compact={isSplit}
                                         selectedProductId={selectedProductId}
                                         onAddProduct={products.length === 0 && canManageProducts ? handleAddFirstProduct : undefined}
                                         bulkSelectedIds={bulkIds}
                                         onToggleBulkSelect={canManageProducts ? toggleBulkSelect : undefined}
+                                        showProfit={canManageProducts}
+                                        issues={fixing ? issues : undefined}
+                                        onFixIssue={handleFixIssue}
                                     />
                                 </div>
                                 <BulkActionBar
@@ -1104,19 +1286,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                                     onChangeCategory={() => setBulkCategoryOpen(true)}
                                     onArchive={archiveBulk}
                                 />
-                                {/* Pagination hidden on mobile as per request */}
-                                <div className="hidden md:block">
-                                    <Pagination
-                                        total={sortedProducts.length}
-                                        page={page}
-                                        pageSize={pageSize}
-                                        onPageChange={setPage}
-                                        onPageSizeChange={setPageSize}
-                                        label="products"
-                                        className="border-t border-brand-border bg-surface sticky bottom-0 z-10 pb-[100px] md:pb-4 pt-4 px-4"
-                                        compact={true}
-                                    />
-                                </div>
+                                {pager('border-t border-brand-border shrink-0')}
                             </div>
                         ) : (
                             <div className="h-full overflow-y-auto scroll-smooth pb-[100px] md:pb-24 p-2 md:p-4">
@@ -1124,12 +1294,11 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                             </div>
                         )}
                     </div>
-                </div>
+                </div>}
 
-                {/* Detail View — full screen whenever a product/category is open;
-                    fully hidden otherwise (the list owns the whole width). */}
+                {/* Details: the right pane on wide screens, the whole screen on others. */}
                 <div
-                    className={`flex-col bg-surface h-full relative z-20 max-md:overflow-clip md:overflow-hidden transition-all duration-500 ease-out ${!selectedItem ? 'hidden' : 'flex flex-1 w-full'}`}
+                    className={`flex-col bg-surface h-full relative z-20 max-md:overflow-clip md:overflow-hidden transition-all duration-500 ease-out ${selectedItem || isSplit ? 'flex flex-1 min-w-0' : 'hidden'}`}
                 >
                     {selectedItem ? (
                         <div className="h-full md:overflow-y-auto scroll-smooth">
@@ -1138,6 +1307,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                                     {(isEditingProduct && editingProduct) ? (
                                         <ProductEditForm
                                             product={editingProduct}
+                                            products={products}
+                                            onOpenExisting={handleOpenExisting}
                                             categories={categories}
                                             suppliers={suppliers}
                                             storeSettings={storeSettings}
@@ -1179,7 +1350,14 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                                                 await saveProductPatch(detailedProduct, patch);
                                                 logEvent('Inventory', 'quick_edit', Object.keys(patch).join(','));
                                             } : undefined}
+                                            onChangePrice={p => setMoneySheet({ what: 'price', product: p })}
+                                            onChangeCost={p => setMoneySheet({ what: 'cost', product: p })}
+                                            issue={issues.get(detailedProduct.id)}
+                                            twin={twinOf(detailedProduct)}
+                                            onFixIssue={handleFixIssue}
+                                            onAcceptIssue={sayRight}
                                             onBack={handleBackToList}
+                                            pane={isSplit}
                                         />
                                     ) : null}
                                 </div>
@@ -1210,6 +1388,23 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             </div>
 
             {/* Modals */}
+            {canManageProducts && fixRun && (
+                <FixIssues
+                    issues={issues}
+                    products={products}
+                    storeSettings={storeSettings}
+                    startAt={fixRun.startAt}
+                    skippedBefore={skippedIssues}
+                    twinOf={twinOf}
+                    onSave={(p, patch) => saveFix(p, patch)}
+                    onCount={countStock}
+                    onMerge={mergeDuplicate}
+                    onAccept={sayRight}
+                    onSkip={skipIssue}
+                    covered={!!costFixed}
+                    onClose={closeFixRun}
+                />
+            )}
             {canManageProducts && costFixed && (
                 <FixPastSalesSheet
                     key={`${costFixed.id}:${costFixed.from}`}
@@ -1225,9 +1420,31 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     onClose={handleCloseStockModal}
                     onSave={handleSaveStockAdjustment}
                     product={stockAdjustProduct}
+                    storeSettings={storeSettings}
+                    onChangeCost={p => setMoneySheet({ what: 'cost', product: p })}
                     initialReason={stockAdjustInitialReason}
                     openPurchaseOrders={openPurchaseOrdersFor(stockAdjustProduct)}
                     newPoSupplierName={newPoSupplierFor(stockAdjustProduct)?.name}
+                />
+            )}
+
+            {/* After the stock sheet, so it opens over it. */}
+            {canManageProducts && moneySheet?.what === 'price' && (
+                <PriceSheet
+                    product={moneySheet.product}
+                    storeSettings={storeSettings}
+                    onClose={() => setMoneySheet(m => (m?.what === 'price' ? null : m))}
+                    onSave={patch => saveFix(moneySheet.product, patch, false)}
+                    onCostIsCrate={() => setMoneySheet({ what: 'cost', product: moneySheet.product, costIsCrate: true })}
+                />
+            )}
+            {canManageProducts && moneySheet?.what === 'cost' && (
+                <CostSheet
+                    product={moneySheet.product}
+                    storeSettings={storeSettings}
+                    costIsCrate={moneySheet.costIsCrate}
+                    onClose={() => setMoneySheet(null)}
+                    onSave={patch => saveFix(moneySheet.product, patch, false)}
                 />
             )}
 
@@ -1269,6 +1486,8 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             <ProductImportModal
                 isOpen={importOpen}
                 onClose={() => setImportOpen(false)}
+                products={products}
+                storeSettings={storeSettings}
                 onImported={async (result) => {
                     // The import writes straight to the database, so the page's
                     // product list has to be re-pulled rather than patched.
@@ -1287,54 +1506,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
                     <UnifiedScannerModal
                         isOpen={isScanModalOpen}
                         onClose={() => setIsScanModalOpen(false)}
-                        onScanSuccess={async (code) => {
-                            const scannedProduct = products.find(p =>
-                                p.sku === code ||
-                                p.barcode === code ||
-                                (p.variants && p.variants.some(v => v.sku === code))
-                            );
-
-                            if (scannedProduct) {
-                                setSelectedProductId(scannedProduct.id);
-                                setIsScanModalOpen(false);
-                                logEvent('Inventory', 'scan_barcode', 'success');
-                            } else {
-                                // Product not found locally, try to look it up using API
-                                setIsScanModalOpen(false);
-                                showToast(`Searching for product details (Code: ${code})...`, 'info');
-                                try {
-                                    const scannedData = await barcodeService.lookupProduct(code);
-
-                                    if (scannedData) {
-                                        showToast(`Product found via ${scannedData.source}!`, 'success');
-                                        // Product found in API, open add modal with prefilled data
-                                        handleOpenAddModal({
-                                            name: scannedData.name || '',
-                                            description: scannedData.description || '',
-                                            barcode: code,
-                                            imageUrls: scannedData.imageUrls || [],
-                                            brand: scannedData.brand || '',
-                                            weight: scannedData.weight || 0,
-                                            unitOfMeasure: scannedData.unitOfMeasure || 'unit',
-                                            // Try to match category tags if possible, otherwise leave empty
-                                        });
-                                    } else {
-                                        showToast('Product details not found. Opening form to add manually.', 'info');
-                                        // Product not found in API either, open add modal with just barcode
-                                        handleOpenAddModal({
-                                            barcode: code
-                                        });
-                                    }
-                                } catch (error) {
-                                    console.error("Error looking up barcode:", error);
-                                    showToast('Search failed. Please enter details manually.', 'error');
-                                    // Fallback to just opening modal with barcode
-                                    handleOpenAddModal({
-                                        barcode: code
-                                    });
-                                }
-                            }
-                        }}
+                        onScanSuccess={(code) => { setIsScanModalOpen(false); void handleCode(code); }}
                     />
                 </Suspense>
             )}
@@ -1342,52 +1514,7 @@ const InventoryPage: React.FC<InventoryPageProps> = ({
             <BarcodeLookupModal
                 isOpen={isManualLookupOpen}
                 onClose={() => setIsManualLookupOpen(false)}
-                onSearch={async (code) => {
-                    // Logic duplicates scan success
-                    const scannedProduct = products.find(p =>
-                        p.sku === code ||
-                        p.barcode === code ||
-                        (p.variants && p.variants.some(v => v.sku === code))
-                    );
-
-                    if (scannedProduct) {
-                        setSelectedProductId(scannedProduct.id);
-                        setIsManualLookupOpen(false);
-                    } else {
-                        // Product not found locally, try to look it up using API
-                        setIsManualLookupOpen(false);
-                        showToast(`Searching for product details (Code: ${code})...`, 'info');
-                        try {
-                            const scannedData = await barcodeService.lookupProduct(code);
-
-                            if (scannedData) {
-                                showToast(`Product found via ${scannedData.source}!`, 'success');
-                                // Product found in API, open add modal with prefilled data
-                                handleOpenAddModal({
-                                    name: scannedData.name || '',
-                                    description: scannedData.description || '',
-                                    barcode: code,
-                                    imageUrls: scannedData.imageUrls || [],
-                                    brand: scannedData.brand || '',
-                                    weight: scannedData.weight || 0,
-                                    unitOfMeasure: scannedData.unitOfMeasure || 'unit',
-                                });
-                            } else {
-                                showToast('Product details not found. Opening form to add manually.', 'info');
-                                // Product not found in API either, open add modal with just barcode
-                                handleOpenAddModal({
-                                    barcode: code
-                                });
-                            }
-                        } catch (error) {
-                            console.error("Error looking up barcode:", error);
-                            showToast('Search failed. Please enter details manually.', 'error');
-                            handleOpenAddModal({
-                                barcode: code
-                            });
-                        }
-                    }
-                }}
+                onSearch={(code) => { setIsManualLookupOpen(false); return handleCode(code); }}
             />
 
             <BulkPriceModal

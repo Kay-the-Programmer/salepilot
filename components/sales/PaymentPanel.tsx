@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CartItem, Customer, StoreSettings } from '../../types';
 import { formatCurrency, isCashMethod, isMobileMoneyMethod, paymentMethodsOf } from '../../utils/currency';
+import { addDays } from '../sales-docs/docModel';
+import { niceDate } from '../../utils/date';
 import PosIcon from './PosIcon';
 
 type Tender = { method: string; cashReceived?: number };
@@ -24,15 +26,21 @@ interface PaymentPanelProps {
     setMobileMoneyTxnId: (val: string) => void;
     /** Opens the automated Lenco prompt step for this mobile-money tender. */
     onOpenPaymentPrompt: (method: string) => void;
-    processTransaction: (type: 'paid' | 'invoice', reference?: string, tender?: Tender) => void;
+    processTransaction: (type: 'paid' | 'invoice', reference?: string, tender?: Tender, dueDate?: string) => void;
     isProcessing: boolean;
     onBack: () => void;
     onCloseMobile: () => void;
     /** Sale date as YYYY-MM-DD; today unless the cashier is entering old books. */
     saleDate: string;
     setSaleDate: (val: string) => void;
+    /** The earliest date this user may pick. Older books are a manager's job. */
+    minSaleDate?: string;
     /** Today as YYYY-MM-DD — the latest date a sale may carry. */
     today: string;
+    /** "Pay later" is showing its due-date choices. */
+    payLaterOpen: boolean;
+    onPayLaterOpen: (open: boolean) => void;
+    onChooseCustomer: () => void;
 }
 
 const getPaymentIcon = (name: string): string => {
@@ -50,7 +58,8 @@ const getPaymentIcon = (name: string): string => {
  * Cash is exact cash, the note tiles are cash with change, and mobile money is
  * recorded against the store's own till. Everything that is not needed on
  * most sales (sale date, store credit, mobile-money details, the automated
- * prompt) sits under More options so it never pushes the tiles down.
+ * prompt) sits under More options so it never pushes the tiles down. Selling on
+ * credit sits below that, and asks for the day the customer will pay.
  */
 export const PaymentPanel: React.FC<PaymentPanelProps> = ({
     cart,
@@ -76,10 +85,20 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
     onCloseMobile,
     saleDate,
     setSaleDate,
+    minSaleDate,
     today,
+    payLaterOpen,
+    onPayLaterOpen,
+    onChooseCustomer,
 }) => {
     // Which tile was tapped, so it alone shows the spinner while the sale saves.
     const [pendingKey, setPendingKey] = useState<string | null>(null);
+
+    // When a customer buying on credit will pay. Nothing is picked for the
+    // cashier: a date nobody chose is a date nobody promised.
+    const [dueDate, setDueDate] = useState('');
+    const soldOn = saleDate || today;
+    const dueOk = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) && dueDate >= soldOn && dueDate <= addDays(soldOn, 731);
 
     const isBackdated = !!saleDate && saleDate !== today;
     const hasCredit = !!(selectedCustomer && selectedCustomer.storeCredit > 0 && storeSettings.enableStoreCredit);
@@ -256,6 +275,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
                                 type="date"
                                 className="cart__input"
                                 value={saleDate}
+                                min={minSaleDate}
                                 max={today}
                                 onChange={e => setSaleDate(e.target.value)}
                             />
@@ -306,18 +326,64 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
                                 ))}
                             </>
                         )}
-
-                        <button
-                            type="button"
-                            className="cart__invoice"
-                            disabled={!selectedCustomer || isProcessing || cart.length === 0}
-                            onClick={() => processTransaction('invoice')}
-                        >
-                            <PosIcon name="receipt_long" size={18} />
-                            {!selectedCustomer ? 'Select a customer to invoice' : 'Create Invoice instead'}
-                        </button>
                     </div>
                 </details>
+
+                {/* Goods now, money later. Always against a customer, always with a date. */}
+                {!payLaterOpen ? (
+                    <button type="button" className="cart__invoice" disabled={isProcessing || cart.length === 0} onClick={() => onPayLaterOpen(true)}>
+                        <PosIcon name="event" size={18} /> Pay later
+                    </button>
+                ) : !selectedCustomer ? (
+                    <div className="cart__field">
+                        <span className="cart__field-label">Pay later</span>
+                        <p className="cart__hint">Someone has to owe this. Choose the customer first.</p>
+                        <button type="button" className="v2-btn v2-btn--secondary" onClick={onChooseCustomer}>
+                            <PosIcon name="person_add" size={18} /> Choose customer
+                        </button>
+                    </div>
+                ) : (
+                    <form
+                        className="cart__field"
+                        onSubmit={e => {
+                            e.preventDefault();
+                            if (dueOk && !isProcessing) processTransaction('invoice', undefined, undefined, dueDate);
+                        }}
+                    >
+                        <span className="cart__field-label">When will {selectedCustomer.name} pay?</span>
+                        <div className="cart__methods">
+                            {[7, 14, 30].map(days => {
+                                const day = addDays(soldOn, days);
+                                return (
+                                    <button
+                                        key={days}
+                                        type="button"
+                                        className={`cart__method${dueDate === day ? ' cart__method--active' : ''}`}
+                                        aria-pressed={dueDate === day}
+                                        onClick={() => setDueDate(day)}
+                                    >
+                                        <span className="cart__method-label">{days} days</span>
+                                        <span className="cart__method-sub">{niceDate(day)}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <label className="cart__field-label" htmlFor="pay-due-date">Or pick the date</label>
+                        <input
+                            id="pay-due-date"
+                            type="date"
+                            className="cart__input"
+                            value={dueDate}
+                            min={soldOn}
+                            max={addDays(soldOn, 731)}
+                            onChange={e => setDueDate(e.target.value)}
+                        />
+                        {dueDate && !dueOk && <p className="cart__hint cart__hint--warn">Choose a day on or after the sale, within two years.</p>}
+                        <button type="submit" className="v2-btn v2-btn--primary" disabled={!dueOk || isProcessing || cart.length === 0}>
+                            {isProcessing ? 'Saving…' : dueOk ? `Sell on credit · due ${niceDate(dueDate)}` : 'Choose a due date'}
+                        </button>
+                    </form>
+                )}
             </div>
         </div>
     );

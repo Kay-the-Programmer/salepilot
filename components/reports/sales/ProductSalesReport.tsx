@@ -81,9 +81,10 @@ interface ProductSalesReportProps {
 
 type SortKey = 'quantity' | 'revenue' | 'profit' | 'name' | 'transactions';
 
-const COLUMNS: { key: SortKey; label: string; align: 'left' | 'right' }[] = [
+const COLUMNS: { key: SortKey | null; label: string; align: 'left' | 'right' }[] = [
     { key: 'name', label: 'Product', align: 'left' },
     { key: 'quantity', label: 'Units Sold', align: 'right' },
+    { key: null, label: 'Returned', align: 'right' },
     { key: 'transactions', label: 'Sales', align: 'right' },
     { key: 'revenue', label: 'Revenue', align: 'right' },
     { key: 'profit', label: 'Profit', align: 'right' },
@@ -116,7 +117,19 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     const fromDay = startDay || startDate;
     const toDay = endDay || endDate;
     const [rows, setRows] = useState<ProductSalesRow[] | null>(null);
-    const [totals, setTotals] = useState<{ products: number; quantity: number; revenue: number; profit: number } | null>(null);
+    const [totals, setTotals] = useState<{ products: number; quantity: number; revenue: number; profit: number; returnedQuantity?: number;
+        returnsValue?: number; delivery?: number; cancelled?: number; other?: number; netRevenue?: number } | null>(null);
+    // From the products' total to Net sales, the dashboard's figure. Absent
+    // when the report is searched: part of the list has no shop-wide net.
+    const hasNet = totals?.netRevenue != null;
+    const steps = hasNet ? [
+        { label: 'Less returns', amount: -(totals.returnsValue ?? 0) },
+        { label: 'Delivery', amount: totals.delivery ?? 0 },
+        { label: 'Sales cancelled on another day', amount: totals.cancelled ?? 0 },
+        // Each line is rounded to the cent, so a few can be left over.
+        { label: Math.abs(totals.other ?? 0) < 1 ? 'Rounding' : 'Other income and adjustments', amount: totals.other ?? 0 },
+    ].filter(x => Math.abs(x.amount) >= 0.005) : [];
+    const signed = (v: number, format: (x: number) => string) => (v < 0 ? `−${format(-v)}` : format(v));
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
@@ -226,11 +239,12 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
 
         drawPdfTable(doc, {
             startY,
-            head: [['Product', 'SKU', 'Units Sold', 'Sales', 'Revenue', 'Profit']],
+            head: [['Product', 'SKU', 'Units Sold', 'Returned', 'Sales', 'Revenue', 'Profit']],
             body: rows.map(r => [
                 r.name,
                 r.sku || '—',
                 pdfNumber(r.quantity),
+                r.returnedQuantity ? pdfNumber(r.returnedQuantity) : '',
                 pdfNumber(r.transactionCount),
                 pdfMoney(r.revenue, storeSettings),
                 pdfMoney(r.profit, storeSettings),
@@ -239,20 +253,25 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                 'Total',
                 '',
                 pdfNumber(totals.quantity),
+                totals.returnedQuantity ? pdfNumber(totals.returnedQuantity) : '',
                 '',
                 pdfMoney(totals.revenue, storeSettings),
                 pdfMoney(totals.profit, storeSettings),
-            ]] : undefined,
+            ], ...(hasNet ? [...steps, { label: 'Net sales', amount: totals.netRevenue! }].map(x => [
+                { content: x.label, colSpan: 5 }, signed(x.amount, v => pdfMoney(v, storeSettings)), '',
+            ]) : [])] : undefined,
+            showFoot: 'lastPage',
             // Fixed widths for the figures so they line up down the page; the
             // product name takes the remainder and wraps rather than pushing the
             // money columns off their edges.
             columnStyles: {
                 0: { cellWidth: 'auto' },
                 1: { cellWidth: 70 },
-                2: { cellWidth: 62, halign: 'right' },
-                3: { cellWidth: 48, halign: 'right' },
-                4: { cellWidth: 78, halign: 'right' },
+                2: { cellWidth: 56, halign: 'right' },
+                3: { cellWidth: 52, halign: 'right' },
+                4: { cellWidth: 40, halign: 'right' },
                 5: { cellWidth: 78, halign: 'right' },
+                6: { cellWidth: 78, halign: 'right' },
             },
             // A totals row must read as one: bold, navy, ruled off from the body.
             footStyles: {
@@ -290,7 +309,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                     <h3 className="text-lg font-bold text-brand-text tracking-tight">Units Sold by Product</h3>
                     <p className="text-sm text-brand-text-muted mt-0.5">
                         {totals
-                            ? `${totals.quantity.toLocaleString()} units across ${totals.products} product${totals.products === 1 ? '' : 's'} · ${formatCurrency(totals.revenue, storeSettings)}`
+                            ? `${totals.quantity.toLocaleString()} units across ${totals.products} product${totals.products === 1 ? '' : 's'} · ${formatCurrency(hasNet ? totals.netRevenue! : totals.revenue, storeSettings)}${hasNet ? ' net sales' : ''}`
                             : 'Units sold in this period; returns are counted on the day they happen'}
                     </p>
                 </div>
@@ -397,6 +416,18 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                         <span>{totals.quantity.toLocaleString()} sold</span>
                                         <span>Profit {formatCurrency(totals.profit, storeSettings)}</span>
                                     </div>
+                                    {hasNet && steps.map(x => (
+                                        <div key={x.label} className="mt-1 flex items-baseline justify-between gap-3 text-xs font-semibold text-brand-text-muted">
+                                            <span>{x.label}</span>
+                                            <span>{signed(x.amount, v => formatCurrency(v, storeSettings))}</span>
+                                        </div>
+                                    ))}
+                                    {hasNet && (
+                                        <div className="mt-2 flex items-baseline justify-between gap-3 text-sm font-bold">
+                                            <span>Net sales</span>
+                                            <span>{formatCurrency(totals.netRevenue!, storeSettings)}</span>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </>
@@ -407,19 +438,19 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                 <tr className="border-b border-brand-border">
                                     {COLUMNS.map(col => (
                                         <th
-                                            key={col.key}
+                                            key={col.label}
                                             scope="col"
                                             className={`py-2 px-3 text-xs font-bold uppercase tracking-wider text-brand-text-muted ${col.align === 'right' ? 'text-right' : 'text-left'}`}
-                                            aria-sort={sortBy === col.key ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                            aria-sort={!col.key ? undefined : sortBy === col.key ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                                         >
-                                            <button
+                                            {!col.key ? <span className="normal-case">{col.label}</span> : <button
                                                 type="button"
-                                                onClick={() => toggleSort(col.key)}
+                                                onClick={() => toggleSort(col.key!)}
                                                 className="inline-flex items-center gap-1 hover:text-brand-text transition-colors"
                                             >
                                                 {col.label}
                                                 {sortBy === col.key && <span aria-hidden="true">{sortOrder === 'asc' ? '▲' : '▼'}</span>}
-                                            </button>
+                                            </button>}
                                         </th>
                                     ))}
                                 </tr>
@@ -431,10 +462,10 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                             <div className="font-semibold text-brand-text truncate max-w-[280px]">{r.name}</div>
                                             <div className="text-xs text-brand-text-muted truncate max-w-[280px]">
                                                 {r.sku || '—'} · {r.categoryName}
-                                                {r.returnedQuantity > 0 && ` · ${r.returnedQuantity} returned this period`}
                                             </div>
                                         </td>
                                         <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{r.quantity.toLocaleString()}</td>
+                                        <td className="py-2.5 px-3 text-right text-brand-text-muted tnum">{r.returnedQuantity > 0 ? r.returnedQuantity.toLocaleString() : '—'}</td>
                                         <td className="py-2.5 px-3 text-right text-brand-text-muted tnum">{r.transactionCount.toLocaleString()}</td>
                                         <td className="py-2.5 px-3 text-right text-brand-text tnum">{formatCurrency(r.revenue, storeSettings)}</td>
                                         <td className="py-2.5 px-3 text-right tnum">
@@ -448,10 +479,25 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                                     <tr className="border-t-2 border-brand-border">
                                         <td className="py-2.5 px-3 font-bold text-brand-text">Total</td>
                                         <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{totals.quantity.toLocaleString()}</td>
+                                        <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{totals.returnedQuantity ? totals.returnedQuantity.toLocaleString() : '—'}</td>
                                         <td className="py-2.5 px-3" />
                                         <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{formatCurrency(totals.revenue, storeSettings)}</td>
                                         <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{formatCurrency(totals.profit, storeSettings)}</td>
                                     </tr>
+                                    {hasNet && steps.map(x => (
+                                        <tr key={x.label}>
+                                            <td className="py-1.5 px-3 text-brand-text-muted" colSpan={4}>{x.label}</td>
+                                            <td className="py-1.5 px-3 text-right text-brand-text-muted tnum">{signed(x.amount, v => formatCurrency(v, storeSettings))}</td>
+                                            <td />
+                                        </tr>
+                                    ))}
+                                    {hasNet && (
+                                        <tr>
+                                            <td className="py-2.5 px-3 font-bold text-brand-text" colSpan={4}>Net sales</td>
+                                            <td className="py-2.5 px-3 text-right font-bold text-brand-text tnum">{formatCurrency(totals.netRevenue!, storeSettings)}</td>
+                                            <td />
+                                        </tr>
+                                    )}
                                 </tfoot>
                             )}
                         </table>

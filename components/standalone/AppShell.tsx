@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { STANDALONE_APPS } from './standaloneApps';
 import { useLauncherApps } from './useLauncherApps';
 import { PlaceRail, BottomTabs, SectionTabs, SectionTab } from './GlobalNav';
+import NavRail from './NavRail';
 import '../crm/crm.css';
 import '../../pages/assistant/assistant.css';
 
@@ -99,9 +100,9 @@ export function AppShell<Id extends string = string>({
     return (
         <div className="crm">
             {/* Desktop: the same places on every screen. */}
-            <aside className="crm-rail" aria-label={navLabel}>
+            <NavRail className="crm-rail" label={navLabel}>
                 <PlaceRail user={user} route={route} onLogout={onLogout} foot={<><NotificationsButton variant="rail" /><RailThemeButton /></>} />
-            </aside>
+            </NavRail>
 
             {/* Content column (with mobile top bar) */}
             <div className="crm-body crm-body--tabs">

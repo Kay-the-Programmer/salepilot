@@ -1,9 +1,9 @@
 import React from 'react';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { formatMoney } from '../crm/crmModel';
 import { DashboardOverview, DashRange } from './dashboardModel';
-import { DeltaChip } from './DashBits';
 import PeriodPicker from './PeriodPicker';
 
 interface BizProductsProps {
@@ -32,33 +32,13 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
             </div>
 
             {/* Stock health strip */}
-            <div className="dash-strip" style={{ marginBottom: 16 }}>
-                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={() => (onStockList ? onStockList('low') : onInventory())}>
-                    <span className={`dash-strip__icon ${overview.lowStockCount > 0 ? 'dash-strip__icon--s' : 'dash-strip__icon--p'}`}>
-                        <Icon name="trending_down" size={22} />
-                    </span>
-                    <div>
-                        <p className="dash-strip__value">{overview.lowStockCount.toLocaleString()}</p>
-                        <p className="dash-strip__label">Low stock</p>
-                    </div>
-                </button>
-                <button type="button" className="dash-strip__item dash-strip__item--btn" onClick={() => (onStockList ? onStockList('out') : onInventory())}>
-                    <span className={`dash-strip__icon ${overview.outOfStockCount > 0 ? 'dash-strip__icon--e' : 'dash-strip__icon--p'}`}>
-                        <Icon name="error" size={22} fill={1} />
-                    </span>
-                    <div>
-                        <p className="dash-strip__value">{overview.outOfStockCount.toLocaleString()}</p>
-                        <p className="dash-strip__label">Out of stock</p>
-                    </div>
-                </button>
-                <div className="dash-strip__item">
-                    <span className="dash-strip__icon dash-strip__icon--t"><Icon name="sell" size={22} /></span>
-                    <div>
-                        <p className="dash-strip__value">{overview.topProducts.reduce((n, p) => n + p.units, 0).toLocaleString()}</p>
-                        <p className="dash-strip__label">Units sold (top 5)</p>
-                    </div>
-                </div>
-            </div>
+            <StatGrid cols={3} label="Stock figures">
+                <StatCard icon="inventory" label="Low stock" value={overview.lowStockCount.toLocaleString()} tone={overview.lowStockCount > 0 ? 'warn' : 'neutral'}
+                    onClick={() => (onStockList ? onStockList('low') : onInventory())} hint="Open the list" />
+                <StatCard icon="production_quantity_limits" label="Out of stock" value={overview.outOfStockCount.toLocaleString()} tone={overview.outOfStockCount > 0 ? 'danger' : 'neutral'}
+                    onClick={() => (onStockList ? onStockList('out') : onInventory())} hint="Open the list" />
+                <StatCard icon="sell" label="Units sold (top 5)" value={overview.topProducts.reduce((n, p) => n + p.units, 0).toLocaleString()} />
+            </StatGrid>
 
             <section className="crm-panel">
                 <div className="crm-panel__head">
@@ -90,7 +70,6 @@ export const BizProducts: React.FC<BizProductsProps> = ({ overview, storeSetting
                                 </div>
                                 <div className="dash-product__right">
                                     <p className="dash-product__rev">{formatMoney(p.revenue, storeSettings)}</p>
-                                    <DeltaChip delta={p.delta} small />
                                 </div>
                             </div>
                         ))}

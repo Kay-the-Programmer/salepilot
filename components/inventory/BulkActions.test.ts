@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Product } from '../../types';
-import { applyPriceChange } from './BulkActions';
+import { Product, StoreSettings } from '../../types';
+import { applyPriceChange, riskyPriceChanges } from './BulkActions';
 
 const product = (over: Partial<Product> = {}): Product => ({
     id: 'p1',
@@ -66,5 +66,21 @@ describe('applyPriceChange', () => {
     it('handles prices arriving as strings from the API', () => {
         expect(applyPriceChange(product({ price: '250.00' as unknown as number }), { mode: 'percent', field: 'price', value: 10 }))
             .toEqual({ price: 275 });
+    });
+});
+
+describe('riskyPriceChanges', () => {
+    const settings = { currency: { symbol: 'K', code: 'ZMW', position: 'before' } } as unknown as StoreSettings;
+    const products = [product({ id: 'fine' }), product({ id: 'thin', costPrice: 95 })];
+    it('names the ones a cut would push below cost', () => {
+        const risky = riskyPriceChanges(products, { mode: 'percent', field: 'price', value: -10 }, settings);
+        expect(risky.map(r => r.product.id)).toEqual(['thin']);
+    });
+    it('is quiet about an ordinary rise', () => {
+        expect(riskyPriceChanges(products, { mode: 'percent', field: 'price', value: 10 }, settings)).toEqual([]);
+    });
+    it('catches one price set on very different products', () => {
+        const risky = riskyPriceChanges([product({ price: 900, costPrice: 700 })], { mode: 'set', field: 'price', value: 20 }, settings);
+        expect(risky).toHaveLength(1);
     });
 });

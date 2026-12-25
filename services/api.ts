@@ -73,6 +73,10 @@ export const SYNC_CHANGE_EVENT = 'salepilot:syncchange';
 /** Fired when a request with a token comes back 401 — the session is over. */
 export const SESSION_EXPIRED_EVENT = 'salepilot:sessionexpired';
 
+/** Fired when a request is refused because the shop is suspended, canceled or unpaid. */
+export const SHOP_BLOCKED_EVENT = 'salepilot:shopblocked';
+const SHOP_BLOCKED_CODES = ['SUBSCRIPTION_REQUIRED', 'STORE_INACTIVE', 'SUBSCRIPTION_CANCELED'];
+
 /**
  * Tell the UI the queue moved. Surfaces showing sync state (the POS status
  * pill) listen for this instead of polling IndexedDB on a timer.
@@ -261,6 +265,9 @@ async function request<T>(endpoint: string, init: RequestInit = {}, idempotencyK
         }
       } catch (_) { }
     }
+    if (SHOP_BLOCKED_CODES.includes(body?.code) && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(SHOP_BLOCKED_EVENT));
+    }
     // Dead session: the stored token is missing, expired or has been revoked.
     // Without this the user is left on a screen where every action fails with
     // a toast and nothing explains why or offers a way back.
@@ -358,6 +365,7 @@ async function queueAndReturn<T>(
   await dbService.addMutationToQueue(endpoint, serialized, {
     clientRequestId,
     entity: entityFromEndpoint(endpoint),
+    storeId: currentViewer().storeId || undefined,
   });
   requestBackgroundSync();
   emitSyncChange();
@@ -858,14 +866,22 @@ function isPermanentError(e: any): boolean {
   return false;
 }
 
+/** The shop on this device now. Counts and replays cover its own changes only. */
+const shopHere = (): string | undefined => currentViewer().storeId || undefined;
+
 async function safeActiveCount(): Promise<number> {
-  try { return await dbService.getActiveMutationCount(); } catch { return 0; }
+  try { return await dbService.getActiveMutationCount(shopHere()); } catch { return 0; }
 }
 
 /**
  * Replay queued offline mutations in FIFO order. Idempotency keys make replays
  * safe against duplicates; transient failures back off exponentially while
  * permanent (4xx) failures are dead-lettered so they stop blocking the queue.
+ *
+ * Only the changes made in the shop that is open now. The server records a
+ * write in whichever shop the user is in when it arrives, so a sale made
+ * offline in one shop used to land in the books of another if the owner
+ * switched before it was sent. The rest wait until their shop is open again.
  */
 export async function syncOfflineMutations(): Promise<SyncResult> {
   if (_syncInFlight) {
@@ -878,7 +894,8 @@ export async function syncOfflineMutations(): Promise<SyncResult> {
     await dbService.requeueStaleSyncing();
 
     const now = Date.now();
-    const queued = (await dbService.getQueuedMutations())
+    const shop = shopHere();
+    const queued = (await dbService.getQueuedMutations(shop))
       .filter(i => i.status !== 'failed' && (i.nextAttemptAt || 0) <= now)
       .sort((a, b) => a.timestamp - b.timestamp);
 
@@ -888,11 +905,17 @@ export async function syncOfflineMutations(): Promise<SyncResult> {
 
     for (const item of queued) {
       if (item.id == null) continue;
+      if (shopHere() !== shop) break; // switched shops part-way
 
       try {
         await dbService.markMutationSyncing(item.id);
         const init = reconstructOptions(item.options);
-        await request(item.endpoint, init, item.clientRequestId);
+        try {
+          await request(item.endpoint, init, item.clientRequestId);
+        } catch (e: any) {
+          // It got through the first time and only the reply was lost.
+          if (!(e instanceof HttpError && e.body?.code === 'ALREADY_RECORDED')) throw e;
+        }
 
         // Replay confirmed — drop the optimistic placeholder so the server's
         // canonical record (fetched afterwards) doesn't appear twice.
@@ -948,10 +971,10 @@ export async function getPendingMutationCount(): Promise<number> {
 
 /** Number of mutations that permanently failed and need user attention. */
 export async function getDeadLetterCount(): Promise<number> {
-  try { return await dbService.getDeadLetterCount(); } catch { return 0; }
+  try { return await dbService.getDeadLetterCount(shopHere()); } catch { return 0; }
 }
 
 /** Reset dead-lettered mutations to pending so the next sync retries them. */
 export async function retryFailedMutations(): Promise<number> {
-  try { return await dbService.retryDeadLetters(); } catch { return 0; }
+  try { return await dbService.retryDeadLetters(shopHere()); } catch { return 0; }
 }

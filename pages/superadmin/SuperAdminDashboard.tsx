@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { Sk, StatsSkeleton, ListSkeleton } from '../../components/ui/Skeleton';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
@@ -43,28 +44,6 @@ const greeting = () => {
 };
 
 /* ────────────────────────────── Sub-components ───────────────────────────── */
-
-const StatCard: React.FC<{
-    label: string;
-    value: string;
-    icon: string;
-    tone: Tone;
-    sub?: React.ReactNode;
-}> = ({ label, value, icon, tone, sub }) => {
-    const t = TONE[tone];
-    return (
-        <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-            <div className="flex items-start justify-between">
-                <span className={`material-symbols-rounded ${t.chip} w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center text-base sm:text-xl`}>
-                    {icon}
-                </span>
-                {sub}
-            </div>
-            <p className="mt-2 text-xs font-semibold text-brand-text-muted">{label}</p>
-            <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{value}</p>
-        </div>
-    );
-};
 
 const Pill: React.FC<{ children: React.ReactNode; tone: 'up' | 'down' | 'flat' }> = ({ children, tone }) => {
     const cls =
@@ -309,18 +288,12 @@ const SuperAdminDashboard: React.FC<{ currentUser: User }> = ({ currentUser }) =
                 </header>
 
                 {/* KPI cards */}
-                <section className="sp-statgrid sp-statgrid--4">
-                    <StatCard
-                        label="Monthly recurring (MRR)"
-                        value={formatCurrency(revSummary?.mrr || 0)}
-                        icon="payments"
-                        tone="primary"
-                        sub={<span className="text-xs font-bold text-brand-text-muted whitespace-nowrap">ARR {formatCurrency(revSummary?.arr || 0)}</span>}
-                    />
-                    <StatCard label="Active subscriptions" value={formatNumber(revSummary?.activeSubscriptions ?? storeStats.active)} icon="verified" tone="success" />
-                    <StatCard label="On trial" value={formatNumber(revSummary?.trialCount ?? storeStats.trial)} icon="schedule" tone="amber" />
-                    <StatCard label="Total stores" value={formatNumber(storeStats.total)} icon="apartment" tone="neutral" />
-                </section>
+                <StatGrid cols={4} label="Key figures">
+                    <StatCard icon="payments" label="Monthly recurring (MRR)" value={formatCurrency(revSummary?.mrr || 0)} note={`${formatCurrency(revSummary?.arr || 0)} a year`} />
+                    <StatCard icon="verified" label="Active subscriptions" value={formatNumber(revSummary?.activeSubscriptions ?? storeStats.active)} />
+                    <StatCard icon="schedule" label="On trial" value={formatNumber(revSummary?.trialCount ?? storeStats.trial)} />
+                    <StatCard icon="apartment" label="Total stores" value={formatNumber(storeStats.total)} />
+                </StatGrid>
 
                 {/* Revenue + store health */}
                 <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">

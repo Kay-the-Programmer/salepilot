@@ -9,6 +9,7 @@ import {
 } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
 import { DialogHeader } from '../ui/DialogHeader';
+import { isPastDue, owedOnSale } from './settlement';
 
 interface SalesInvoiceDetailModalProps {
     isOpen: boolean;
@@ -25,13 +26,12 @@ const SalesInvoiceDetailModal: React.FC<SalesInvoiceDetailModalProps> = ({ isOpe
     const { showToast } = useToast();
     if (!isOpen) return null;
 
-    // Prefer payment records when present; guard against an empty array reading as 0 paid.
-    const calculatedAmountPaid = (invoice.payments && invoice.payments.length > 0)
-        ? invoice.payments.reduce((sum, p) => sum + p.amount, 0)
-        : (invoice.amountPaid || 0);
-    const balanceDue = Math.max(0, invoice.total - calculatedAmountPaid);
+    const balanceDue = owedOnSale(invoice);
+    // `total` is already less any refund, so what they have paid is the rest of
+    // it: Total, Paid and Balance Due always add up.
+    const calculatedAmountPaid = Math.max(0, invoice.total - balanceDue);
     const isPaid = balanceDue <= 0.001;
-    const isOverdue = !isPaid && !!invoice.dueDate && new Date(invoice.dueDate) < new Date();
+    const isOverdue = !isPaid && isPastDue(invoice.dueDate);
     const statusChip = isPaid
         ? 'bg-green-500/15 text-green-700 dark:text-green-400'
         : isOverdue ? 'bg-red-500/15 text-red-700 dark:text-red-400' : 'bg-amber-500/15 text-amber-700 dark:text-amber-400';

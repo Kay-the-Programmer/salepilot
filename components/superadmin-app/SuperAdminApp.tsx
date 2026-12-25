@@ -19,6 +19,7 @@ import WhatsAppConversationsPage from '../../pages/WhatsAppConversationsPage';
 import WhatsAppSettingsPage from '../../pages/WhatsAppSettingsPage';
 import '../crm/crm.css';
 import SidebarBrand from '../standalone/SidebarBrand';
+import NavRail from '../standalone/NavRail';
 import StandaloneTopBar from '../standalone/StandaloneTopBar';
 import { SectionTabs, useRoomyChrome } from '../standalone/GlobalNav';
 
@@ -126,7 +127,7 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
     return (
         <div className="crm">
             {/* Desktop rail */}
-            <aside className="crm-rail" aria-label="Super Admin navigation">
+            <NavRail className="crm-rail" label="Super Admin navigation">
                 <SidebarBrand label="Super Admin" />
 
                 <nav className="crm-rail__nav">
@@ -139,23 +140,23 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
                             onClick={() => navigate(item.route)}
                         >
                             <Icon name={item.icon} size={22} fill={active === item.id ? 1 : 0} />
-                            {item.label}
+                            <span className="sp-rail__label">{item.label}</span>
                         </button>
                     ))}
                 </nav>
 
                 <div className="crm-rail__foot">
                     <button type="button" className="crm-rail__item" onClick={openAppSwitcher}>
-                        <Icon name="apps" size={22} /> SalePilot Apps
+                        <Icon name="apps" size={22} /> <span className="sp-rail__label">SalePilot Apps</span>
                     </button>
                     {onStoreMode && (
                         <button type="button" className="crm-rail__item" onClick={onStoreMode}>
-                            <Icon name="storefront" size={22} /> Store Mode
+                            <Icon name="storefront" size={22} /> <span className="sp-rail__label">Store Mode</span>
                         </button>
                     )}
                     <RailThemeButton />
                     <button type="button" className="crm-rail__item crm-rail__item--logout" onClick={onLogout}>
-                        <Icon name="logout" size={22} /> Logout
+                        <Icon name="logout" size={22} /> <span className="sp-rail__label">Logout</span>
                     </button>
                     <div className="crm-rail__user">
                         <Avatar name={user?.name} src={(user as any)?.profilePicture} size={36} />
@@ -165,7 +166,7 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
                         </div>
                     </div>
                 </div>
-            </aside>
+            </NavRail>
 
             {/* Content column */}
             <div className="crm-body">

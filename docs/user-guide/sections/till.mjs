@@ -139,11 +139,15 @@ export default [
                     {
                         steps: [
                             "Put the customer on the sale. You cannot sell on credit to nobody.",
-                            "Choose **Charge**, then choose the on-account or credit option as the payment.",
+                            "Choose **Charge**, then the pay later or account option.",
+                            "Choose the day they will pay: 7, 14 or 30 days, or a date of your own. The sale cannot be saved on credit without one.",
                             "The sale completes and their balance goes up by the amount.",
                         ],
                     },
-                    { p: "To collect it later, use **Record payment**: find the customer, type what they are paying, and choose how they paid. Their balance comes down." },
+                    { p: "Every morning something is due or overdue, SalePilot puts a notification in your shop saying how much to collect and who to start with. To message the customers themselves, turn on **Debt reminders** under **Customers**, **Follow-ups** in the web app." },
+                    { p: "To collect it, open **Collect** at the top of the till. Whoever should have paid first is on top.", only: ['web'] },
+                    { p: "To collect it, choose **Record payment** from the account menu. Whoever should have paid first is on top.", only: ['desktop'] },
+                    { p: "To collect it, open the sale from the sales history and choose **Record payment**.", only: ['android'] },
                     { p: "A customer can be given a credit limit, and SalePilot will warn you when a sale would take them past it.", only: ['web'] },
                     { warn: "Money owed to you is not money you have. The sales reports count it as revenue the moment you hand over the goods, which is correct — but check **Customers owe you** regularly so revenue on paper does not quietly become a debt nobody chases.", only: ['web'] },
                     { warn: "Money owed to you is not money you have. Check what customers owe regularly, in the web app, so revenue on paper does not quietly become a debt nobody chases.", only: ['desktop', 'android'] },
@@ -222,6 +226,7 @@ export default [
                         ],
                         only: ['android'],
                     },
+                    { p: "The refund then shows in **Sales History** as its own entry, with a minus amount, on the day you gave the money back. The original sale keeps its full amount and is marked **Refunded**. Choose **Refunds** at the top to see only those.", only: ['web'] },
                     { note: "The refund is worked out on the server from the original sale, not from today's prices. If the item has gone up since, the customer still gets back what they paid." },
                     { p: "Your shop can require a manager's approval for refunds. If so, a manager types their PIN before the money moves, and their name is recorded against it." },
                     { warn: "Only refund goods you have actually taken back, unless you mean to write them off. The stock goes back on the shelf in SalePilot's eyes the moment you confirm." },
@@ -265,8 +270,8 @@ export default [
                     { p: "When a customer comes in to pay off what they owe, that is not a new sale — nothing leaves the shop. Record it as a payment." },
                     {
                         steps: [
-                            "Choose **Record payment** from the till menu.",
-                            "Find the customer. Their outstanding balance is shown.",
+                            "On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.",
+                            "Find the customer. What they owe and when it was due are shown.",
                             "Type what they are paying and choose how they paid.",
                             "Confirm. Their balance comes down and the money is recorded as received today.",
                         ],

@@ -1,0 +1,76 @@
+/*
+ * The collapsible desktop sidebar (NavRail.tsx).
+ *   data-docked  the page makes room for the full menu (pinned, or a touch screen)
+ *   data-open    the full menu is showing, over the page unless docked
+ * Icons sit at the same x and y open or closed, so nothing moves under the
+ * pointer as it opens: 10px panel gutter + 12px item padding + a 30px icon slot.
+ * Whether the rail shows at all stays with .crm-rail and .posshell__rail.
+ */
+.sp-rail.sp-rail {
+  --sp-rail-ease: cubic-bezier(.2, 0, 0, 1);
+  width: 74px;
+  padding: 0;
+  border-right: 0;
+  /* Closing: stay above the page until the panel has slid back. */
+  transition: width .18s var(--sp-rail-ease), z-index 0s .18s;
+}
+.posshell .sp-rail { position: relative; }
+.sp-rail.sp-rail[data-docked="true"] { width: 256px; }
+/* Raised only while it covers the page, so dialogs still cover the icon strip. */
+.sp-rail.sp-rail[data-open="true"][data-docked="false"] { z-index: 60; transition-delay: 0s; }
+
+.sp-rail__panel {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: 74px;
+  display: flex; flex-direction: column;
+  padding: 20px 10px;
+  overflow: hidden;
+  background: inherit;
+  border-right: 1px solid rgb(var(--color-border));
+  transition: width .18s var(--sp-rail-ease), box-shadow .18s var(--sp-rail-ease);
+}
+.sp-rail[data-open="true"] .sp-rail__panel { width: 256px; }
+.sp-rail[data-open="true"][data-docked="false"] .sp-rail__panel { box-shadow: 8px 0 28px rgba(0, 0, 0, .16); }
+
+/* ---------- Text ---------- */
+.sp-rail__label { flex: 1 1 0; text-align: left; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-rail .sp-rail__label,
+.sp-rail .sp-brand__label,
+.sp-rail .crm-rail__user-info { transition: opacity .14s var(--sp-rail-ease); }
+.sp-rail .sp-brand__label { white-space: nowrap; }
+.sp-rail[data-open="false"] .sp-rail__label,
+.sp-rail[data-open="false"] .sp-brand__label,
+.sp-rail[data-open="false"] .crm-rail__user-info { opacity: 0; }
+.sp-rail[data-open="false"] .sp-rail__openonly { display: none; }
+
+/* ---------- Icons ---------- */
+.sp-rail .crm-rail__item { padding-left: 12px; padding-right: 12px; }
+.sp-rail .crm-rail__item > .msr,
+.sp-rail__icon { width: 30px; flex-shrink: 0; display: inline-flex; justify-content: center; }
+.sp-rail nav { overflow-x: hidden; }
+/* The scrolling list would cut a ring drawn outside the button. */
+.sp-rail.sp-rail nav button:focus-visible { outline-offset: -2px; }
+.sp-rail .crm-rail__nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.sp-rail[data-open="false"] nav,
+.sp-rail[data-open="false"] .sp-rail__sub { scrollbar-width: none; }
+
+/* ---------- Logo: just the cart when closed ---------- */
+.sp-rail .sp-brand__logo { max-width: none; transform-origin: 19% 50%; transition: transform .18s var(--sp-rail-ease); }
+.sp-rail[data-open="false"] .sp-brand__logo { clip-path: inset(0 68.5% 0 0); transform: scale(1.45); }
+
+/* ---------- Pin ---------- */
+.sp-rail__pin {
+  position: absolute; top: 16px; right: 10px;
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; cursor: pointer;
+  color: rgb(var(--color-text-muted));
+  transition: opacity .14s var(--sp-rail-ease), background-color .14s;
+}
+.sp-rail__pin:hover { background: rgb(var(--color-surface-variant)); }
+.sp-rail__pin[aria-pressed="true"] { color: rgb(var(--color-primary)); }
+.sp-rail[data-open="false"] .sp-rail__pin { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-rail.sp-rail, .sp-rail *, .sp-rail__panel { transition: none; }
+}

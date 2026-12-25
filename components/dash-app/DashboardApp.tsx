@@ -6,7 +6,9 @@ import BizOverview from './BizOverview';
 import BizSales from './BizSales';
 import BizProducts from './BizProducts';
 import SetupChecklist from './SetupChecklist';
-import { buildDashboard, DashRange, applyServerMetrics, metricsQueryFor } from './dashboardModel';
+import { ActivityRow, activityRows, buildDashboard, DashRange, applyServerMetrics, metricsQueryFor, rangeDates } from './dashboardModel';
+import { api } from '../../services/api';
+import type { HistoryPage } from '../sales/salesHistoryModel';
 import { useMetrics } from '../../services/metrics';
 import { AttentionFeed } from '../ui/MetricStrip';
 import RoleScorecard from './RoleScorecard';
@@ -83,10 +85,24 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     );
     const { data: metrics, loading: metricsLoading } = useMetrics(metricsQuery);
 
-    const overview = useMemo(
-        () => applyServerMetrics(buildDashboard(sales, products, customers, storeSettings, range, now), showScorecard ? null : metrics),
-        [sales, products, customers, storeSettings, range, now, metrics, showScorecard],
-    );
+    // The newest sales AND refunds, each on its own day. `sales` changes when
+    // something is sold or refunded, which is when the list is out of date.
+    const [recent, setRecent] = useState<ActivityRow[] | null>(null);
+    useEffect(() => {
+        if (showScorecard) return;
+        let live = true;
+        const { startDate, endDate } = rangeDates(range, now);
+        const q = new URLSearchParams({ startDate, endDate, limit: '12' });
+        api.get<HistoryPage>(`/sales/activity?${q.toString()}`)
+            .then(res => { if (live) setRecent(activityRows(res?.items || [])); })
+            .catch(() => { if (live) setRecent(null); }); // this device's own list
+        return () => { live = false; };
+    }, [range, now, sales, showScorecard]);
+
+    const overview = useMemo(() => {
+        const o = applyServerMetrics(buildDashboard(sales, products, customers, storeSettings, range, now), showScorecard ? null : metrics);
+        return recent ? { ...o, activity: recent } : o;
+    }, [sales, products, customers, storeSettings, range, now, metrics, showScorecard, recent]);
 
     // What needs doing, for anyone: a cashier sees the QR order waiting and
     // the guest arriving, an owner also sees overdue bills and the books.
@@ -121,7 +137,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 now={now}
                 onSalesHistory={onSalesHistory}
                 preparedBy={user?.name}
-                serverPeriod={metrics?.period}
+                metrics={metrics}
             />
         );
     } else if (section === 'products') {
@@ -151,6 +167,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 firstRun={sales.length === 0}
                 attention={attention}
                 metrics={metrics}
+                metricsLoading={metricsLoading}
             >
                 {/* A new shop's first screen should say what to do, not report
                     zeros at them. Hides itself once the shop is set up. */}

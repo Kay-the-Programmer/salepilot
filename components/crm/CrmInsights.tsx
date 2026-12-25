@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { StatCard } from '../ui/StatCard';
 import { StoreSettings } from '../../types';
 import { Icon, Avatar, CrmMain } from './CrmBits';
 import { CrmOverview, formatMoney, LAPSING_DAYS } from './crmModel';
@@ -45,18 +46,8 @@ export const CrmInsights: React.FC<CrmInsightsProps> = ({ overview, storeSetting
 
             {/* Stat row */}
             <div className="crm-seg crm-seg--3">
-                <div className="crm-insight-card">
-                    <div className="crm-insight-card__top">
-                        <span className="crm-insight-card__iconbox"><Icon name="payments" size={24} fill={1} /></span>
-                        <span className="crm-stat__trend crm-stat__trend--p" style={{ fontSize: 'var(--fs-sm)' }}>
-                            <Icon name="trending_up" size={16} /> Lifetime
-                        </span>
-                    </div>
-                    <p className="crm-insight-card__label">Average Lifetime Value</p>
-                    <p className="crm-insight-card__value">{formatMoney(avgLifetimeValue, storeSettings)}</p>
-                    <div className="crm-insight-card__bar"><div style={{ width: `${ltvShare}%` }} /></div>
-                    <p className="crm-engcard__note" style={{ textAlign: 'left' }}>{ltvShare}% of your top spender's lifetime value</p>
-                </div>
+                <StatCard big icon="payments" label="Average lifetime value" value={formatMoney(avgLifetimeValue, storeSettings)}
+                    note={`${ltvShare}% of your top spender's lifetime value`} />
 
                 {/* Growth chart */}
                 <div className="crm-insight-card crm-seg__span2">

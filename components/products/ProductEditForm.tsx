@@ -7,12 +7,14 @@ import SupplierForm from '../suppliers/SupplierForm';
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 import WholesaleFields from './WholesaleFields';
 import CostEntry from './CostEntry';
-import { costsTooMuch } from '../../utils/costEntry';
+import { CheckList, saveLabel, useCheckGate } from './Checks';
+import { newProductSku } from './productModel';
+import { CheckAction, CheckField, checkProduct } from '../../utils/productChecks';
 import { useConfirm } from '../ui/useConfirm';
 import { useProductForm } from '../../hooks/useProductForm';
+import { marginSource, usePriceForCost } from '../../hooks/usePriceForCost';
 import { formatCurrency } from '@/utils/currency';
 import { useToast } from '../../contexts/ToastContext';
-import { automationApi, PriceForCost } from '../../services/automation';
 import { kindOf, KIND_LABEL, KIND_HINT, PICKABLE_KINDS, ItemKind } from '../../utils/itemKind';
 import {
     ArrowLeftIcon,
@@ -24,165 +26,132 @@ import {
 
 interface ProductEditFormProps {
     product: Product;
+    /** Everything in the shop, so the same item is not entered twice. */
+    products: Product[];
     categories: Category[];
     suppliers: Supplier[];
     storeSettings: StoreSettings;
     /** `addAnother` asks the parent to open a fresh add form straight after saving. */
     onSave: (product: Product | Omit<Product, 'id'>, opts?: { addAnother?: boolean }) => Promise<void>;
     onCancel: () => void;
+    /** It is already in the shop: go to that one instead. */
+    onOpenExisting: (productId: string) => void;
     onAddCategory?: () => void;
     onDirtyChange?: (isDirty: boolean) => void;
 }
 
+const labelCls = 'block text-sm font-semibold text-brand-text mb-1.5';
+const fieldCls = 'w-full bg-surface border border-brand-border rounded-lg text-[16px] md:text-sm py-2.5 px-3.5 min-h-[44px] text-brand-text placeholder:text-brand-text-muted/60 outline-none transition-colors';
+const cardCls = 'bg-surface p-4 sm:p-5 rounded-lg border border-brand-border';
+const sectionTitleCls = 'text-base font-bold text-brand-text mb-4';
+const moneyCls = 'w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border border-brand-border bg-surface text-brand-text outline-none transition-colors';
+/** A scroll over a focused number box changes the number without a word. */
+const noWheel = (e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.blur();
+/** Zero reads as an empty box, so typing never starts behind a 0. */
+const blankZero = (v: unknown) => (v === 0 || v === undefined || v === null ? '' : (v as string | number));
+
+const Chevron = () => (
+    <svg aria-hidden className="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+    </svg>
+);
+const AddBtn: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
+    <button type="button" onClick={onClick} aria-label={label}
+        className="flex-none w-11 grid place-items-center rounded-lg border border-brand-border hover:bg-surface-variant text-primary active:scale-95 transition-colors">
+        <svg aria-hidden fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+    </button>
+);
+
+/**
+ * Add or edit a product: what is it, what does it cost and sell for, how many.
+ *
+ * Mistakes are caught beside the box they were made in (utils/productChecks),
+ * with a button that puts them right, and the numbers are read back in plain
+ * words before saving. Everything a shop can live without is under More details.
+ */
 const ProductEditForm: React.FC<ProductEditFormProps> = ({
-    product: productToEdit,
-    categories,
-    suppliers,
-    storeSettings,
-    onSave,
-    onCancel,
-    onAddCategory,
-    onDirtyChange
+    product: productToEdit, products, categories, suppliers, storeSettings,
+    onSave, onCancel, onOpenExisting, onAddCategory, onDirtyChange,
 }) => {
     const { showToast } = useToast();
     const { confirm } = useConfirm();
     const {
-        product,
-        setProduct, // Still needed for some direct updates
-        images,
-        isGenerating,
-        isSaving,
-        error,
-        setError,
-        setIsSaving,
-        handleChange,
-        handleGenerateDescription,
-        handleGenerateBarcode,
-        handleLookup,
-        handleImageUpload,
-        removeImage,
-        handleCameraCapture,
-        profitMargin,
-        profitAmount,
-        validate,
-        prepareFormData,
-        relevantAttributes,
-        // Carton mode
-        cartonMode,
-        toggleCartonMode,
-        cartonPrice,
-        unitsPerCarton,
-        cartonsReceived,
-        looseUnits,
-        handleCartonChange,
-        moveCostToCarton,
-    } = useProductForm({
-        productToEdit,
-        categories,
-        storeSettings,
-        onSaveSuccess: onCancel // Close on success
-    });
+        product, setProduct, images, isGenerating, isSaving, error, setError, setIsSaving,
+        handleChange, handleGenerateDescription, handleGenerateBarcode, handleLookup,
+        handleImageUpload, removeImage, handleCameraCapture, validate, prepareFormData, relevantAttributes,
+        cartonMode, toggleCartonMode, cartonPrice, unitsPerCarton, cartonsReceived, looseUnits, handleCartonChange, moveCostToCarton,
+    } = useProductForm({ productToEdit, categories, storeSettings });
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const nameRef = useRef<HTMLInputElement>(null);
     const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
     const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
     const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
     const [localSuppliers, setLocalSuppliers] = useState<Supplier[]>(suppliers);
-    // A new product needs only name, price and stock; the rest is folded away.
-    // Editing an existing one opens it, since that is usually why you came.
-    const [showMore, setShowMore] = useState<boolean>(!!productToEdit.id);
-    const nameRef = useRef<HTMLInputElement>(null);
+    const [showMore, setShowMore] = useState(false);
+    const [touched, setTouched] = useState(false);
     const isNew = !productToEdit.id;
 
     // What the item is decides which fields mean anything (utils/itemKind).
     const kind = kindOf(product);
     const counted = kind === 'stock' || kind === 'ingredient';
-    const setKind = (k: ItemKind) => setProduct(prev => ({
-        ...prev,
-        itemKind: k,
-        trackStock: k === 'stock' || k === 'ingredient',
-        // Nothing to count: a new dish never starts with "stock".
-        ...(k === 'made_to_order' && !productToEdit.id ? { stock: 0, reorderPoint: undefined } : {}),
-    }));
+    const [pickKind, setPickKind] = useState(false);
+    const setKind = (k: ItemKind) => {
+        setTouched(true);
+        setProduct(prev => ({
+            ...prev,
+            itemKind: k,
+            trackStock: k === 'stock' || k === 'ingredient',
+            // Nothing to count: a new dish never starts with "stock".
+            ...(k === 'made_to_order' && isNew ? { stock: 0, reorderPoint: undefined } : {}),
+        }));
+    };
     // Switching a counted item with units on hand to made to order would make
-    // that stock vanish from the records; the server refuses it, so the form
-    // says so before the owner presses Save.
-    const kindLocked = !!productToEdit.id && (Number(productToEdit.stock) || 0) > 0;
+    // that stock vanish from the records; the server refuses it, so say so here.
+    const kindLocked = !isNew && (Number(productToEdit.stock) || 0) > 0;
 
     // Each fresh add form (including after "Save & add another") starts at the name.
     useEffect(() => {
-        setShowMore(!!productToEdit.id);
+        setShowMore(false);
+        setTouched(false);
+        // A kitchen decides this for every item; a shop almost never does.
+        setPickKind(!productToEdit.id && storeSettings.businessMode === 'hospitality');
         if (!productToEdit.id) {
             const t = setTimeout(() => nameRef.current?.focus(), 50);
             return () => clearTimeout(t);
         }
-    }, [productToEdit]);
+    }, [productToEdit, storeSettings.businessMode]);
 
-    // New product: a starting price from the shop's usual margin, and a warning
-    // when the barcode already belongs to one of its products. Both are fixed
-    // rules on the server (services/automation.ts); failures are silent.
-    const [priceHint, setPriceHint] = useState<PriceForCost | null>(null);
-    const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
-    const hintCost = Number(product.costPrice) || 0;
-    useEffect(() => {
-        if (!isNew || !(hintCost > 0)) { setPriceHint(null); return; }
-        let live = true;
-        const t = setTimeout(() => {
-            automationApi.priceForCost(hintCost, product.categoryId || undefined)
-                .then(h => { if (live) setPriceHint(h); }).catch(() => { if (live) setPriceHint(null); });
-        }, 400);
-        return () => { live = false; clearTimeout(t); };
-    }, [isNew, hintCost, product.categoryId]);
-    const hintBarcode = (product.barcode || '').trim();
-    useEffect(() => {
-        if (!isNew || hintBarcode.length < 4) { setDuplicateOf(null); return; }
-        let live = true;
-        const t = setTimeout(() => {
-            automationApi.barcode(hintBarcode)
-                .then(r => { if (live) setDuplicateOf(r.found && r.product ? r.product.name : null); })
-                .catch(() => { if (live) setDuplicateOf(null); });
-        }, 400);
-        return () => { live = false; clearTimeout(t); };
-    }, [isNew, hintBarcode]);
+    useEffect(() => { setLocalSuppliers(suppliers); }, [suppliers]);
+    useEffect(() => { onDirtyChange?.(touched); }, [touched, onDirtyChange]);
 
-    // Shared field styling (Confident Clarity, mobile-first)
-    const labelCls = 'block text-sm font-semibold text-brand-text-muted mb-1.5';
-    const fieldCls = 'w-full bg-surface border border-brand-border rounded-lg text-sm py-2.5 px-3.5 text-brand-text placeholder:text-brand-text-muted/60 focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors';
-    const cardCls = 'bg-surface p-4 sm:p-5 rounded-lg border border-brand-border';
-    const sectionTitleCls = 'text-sm font-bold text-brand-text mb-4';
-    const Chevron = () => (
-        <svg className="absolute right-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-        </svg>
-    );
-    const AddBtn: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            className="flex-none w-11 grid place-items-center rounded-lg border border-brand-border hover:bg-surface-variant text-primary active:scale-95 transition-colors"
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-        </button>
-    );
+    const price = Number(product.price) || 0, cost = Number(product.costPrice) || 0, stock = Number(product.stock) || 0;
+    const kg = product.unitOfMeasure === 'kg';
+    const one = kg ? '1 kg' : 'one';
+    const byCrate = cartonMode && !kg;
+    const sym = storeSettings.currency?.symbol || '';
+    const money = (n: number) => formatCurrency(n, storeSettings);
+    const hint = usePriceForCost(cost, product.categoryId || undefined, kind !== 'ingredient' && (isNew || price <= cost));
 
-    useEffect(() => {
-        setLocalSuppliers(suppliers);
-    }, [suppliers]);
-
-    useEffect(() => {
-        if (onDirtyChange) {
-            const isDirty = product.name.trim() !== '' ||
-                product.description.trim() !== '' ||
-                product.price > 0 ||
-                product.categoryId !== undefined ||
-                product.barcode !== '' ||
-                images.length > 0;
-            onDirtyChange(isDirty);
+    // ── The checks ──
+    const checks = checkProduct(product, { settings: storeSettings, products, before: isNew ? null : productToEdit })
+        // An empty form is not a mistake yet.
+        .filter(c => c.id !== 'no-price' || cost > 0 || stock > 0)
+        // Already buying by the crate: that is not the slip.
+        .map(c => (c.id === 'loss' && byCrate ? { ...c, fixes: undefined } : c));
+    const gate = useCheckGate(checks);
+    const applyFix = (action: CheckAction) => {
+        setTouched(true);
+        if (action.type === 'patch') setProduct(prev => ({ ...prev, ...action.patch }));
+        else if (action.type === 'open') onOpenExisting(action.productId);
+        else if (action.type === 'crate') {
+            moveCostToCarton();
+            setTimeout(() => document.getElementById('unitsPerCarton')?.focus(), 50);
         }
-    }, [product.name, product.description, product.price, product.categoryId, product.barcode, images.length, onDirtyChange]);
+    };
+    const checksFor = (...fields: CheckField[]) => (
+        <CheckList checks={gate.visible.filter(c => fields.includes(c.field))} onFix={applyFix} onAccept={gate.accept} className="mt-3" />
+    );
 
     const handleSubmit = async (e: React.FormEvent | React.MouseEvent, addAnother = false) => {
         e.preventDefault();
@@ -191,33 +160,21 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
         const validationError = validate();
         if (validationError) {
             setError(validationError);
+            if (!product.name.trim()) nameRef.current?.focus();
             return;
         }
-        // Asked only when this save is what makes it a loss, never on every edit.
-        const pricesChanged = Number(product.costPrice) !== Number(productToEdit.costPrice) || Number(product.price) !== Number(productToEdit.price);
-        if (counted && kind !== 'ingredient' && pricesChanged && costsTooMuch(product.costPrice, product.price) && !(await confirm({
-            title: 'Sell this at a loss?',
-            message: `One costs ${formatCurrency(Number(product.costPrice), storeSettings)} but sells for ${formatCurrency(Number(product.price), storeSettings)}. If that cost is for a whole crate, go back and choose "By the crate".`,
-            confirmLabel: 'Save anyway',
-            cancelLabel: 'Go back',
-        }))) return;
-
         setError('');
+        if (!gate.pass()) return;
         setIsSaving(true);
 
         try {
             const formData = prepareFormData();
-            let result;
-
-            if (productToEdit.id) {
-                result = await api.putFormData<Product>(`/products/${productToEdit.id}`, formData);
-            } else {
-                result = await api.postFormData<Product>('/products', formData);
-            }
+            const result = isNew
+                ? await api.postFormData<Product>('/products', formData)
+                : await api.putFormData<Product>(`/products/${productToEdit.id}`, formData);
 
             if ((result as any)?.offline) {
-                const tempId = productToEdit.id || `temp_${Date.now()}`;
-                const payload = { ...productToEdit, ...product, id: tempId } as Product;
+                const payload = { ...productToEdit, ...product, price, stock, id: productToEdit.id || `temp_${Date.now()}` } as Product;
                 await onSave(payload, { addAnother });
             } else {
                 await onSave(result as Product, { addAnother });
@@ -228,6 +185,21 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
         } finally {
             setIsSaving(false);
         }
+    };
+
+    // Enter goes to the next box. It used to save, which put half-filled products in the shop.
+    const enterMovesOn = (e: React.KeyboardEvent<HTMLFormElement>) => {
+        if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+        e.preventDefault();
+        const boxes = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>('input:not([type=file]), select')).filter(b => b.offsetParent !== null);
+        boxes[boxes.indexOf(e.target) + 1]?.focus();
+    };
+
+    const leave = async () => {
+        if (touched && !(await confirm({
+            title: 'Leave without saving?', message: 'What you typed will be lost.', confirmLabel: 'Leave', cancelLabel: 'Keep typing', danger: true,
+        }))) return;
+        onCancel();
     };
 
     const handleCreateSupplier = async (newSupplier: Supplier) => {
@@ -255,255 +227,224 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
     };
 
     const heroImage = images[0] ? (images[0].startsWith('data:') ? images[0] : buildAssetUrl(images[0])) : null;
-    const sym = storeSettings.currency?.symbol || '';
+    const scanIcon = <svg aria-hidden fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2M7 12h10" /></svg>;
 
     return (
         <>
             <div className="flex flex-col h-full bg-background overflow-hidden">
-                {/* ── Top app bar ── */}
-                <header className="flex-none flex items-center justify-between px-3 sm:px-6 h-14 bg-surface border-b border-brand-border sticky top-0 z-20">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <button
-                            type="button"
-                            onClick={onCancel}
-                            className="p-2 -ml-1 rounded-full text-primary hover:bg-success-muted dark:hover:bg-primary/15 transition-colors active:scale-90"
-                            aria-label="Go back"
-                        >
-                            <ArrowLeftIcon className="w-5 h-5" />
-                        </button>
-                        <div className="min-w-0">
-                            <h1 className="text-base sm:text-xl font-bold text-primary tracking-tight truncate">
-                                {productToEdit.id ? 'Edit product' : 'New product'}
-                            </h1>
-                            {productToEdit.id && (
-                                <p className="text-xs font-medium text-brand-text-muted truncate hidden sm:block">{productToEdit.name}</p>
-                            )}
-                        </div>
+                <header className="flex-none flex items-center gap-2 px-3 sm:px-6 h-14 bg-surface border-b border-brand-border sticky top-0 z-20">
+                    <button type="button" onClick={leave} aria-label="Go back"
+                        className="w-11 h-11 -ml-1 grid place-items-center rounded-full text-brand-text-muted hover:bg-surface-variant transition-colors active:scale-90">
+                        <ArrowLeftIcon className="w-5 h-5" />
+                    </button>
+                    <div className="min-w-0">
+                        <h1 className="text-base sm:text-lg font-bold text-brand-text truncate">{isNew ? 'New product' : 'Edit product'}</h1>
+                        {!isNew && <p className="text-xs text-brand-text-muted truncate">{productToEdit.name}</p>}
                     </div>
                 </header>
 
-                {/* noValidate: validate() is the gate. Native checks would also stop
-                    on fields folded inside "More details", where the browser cannot
-                    show the message and the save just silently does nothing. */}
-                <form onSubmit={handleSubmit} noValidate className="flex-1 overflow-hidden flex flex-col">
-                    <div className="flex-1 overflow-y-auto scroll-smooth px-3 sm:px-6 pt-4 pb-28 sm:py-5 space-y-3 sm:space-y-4 max-w-4xl mx-auto w-full">
+                {/* noValidate: validate() and the checks are the gate. Native checks would also
+                    stop on fields folded inside "More details", where the browser cannot show why. */}
+                <form onSubmit={handleSubmit} onChange={() => setTouched(true)} onKeyDown={enterMovesOn} noValidate ref={gate.box} className="flex-1 overflow-hidden flex flex-col">
+                    <div className="flex-1 overflow-y-auto scroll-smooth px-3 sm:px-6 pt-4 pb-28 sm:py-5 space-y-3 sm:space-y-4 max-w-3xl mx-auto w-full">
 
-                        {error && (
-                            <div className="p-4 bg-danger-muted/60 border border-danger/20 rounded-2xl">
-                                <p className="text-sm font-bold text-danger">{error}</p>
-                            </div>
-                        )}
-
-                        {/* ── Visual identity ── */}
-                        <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            {/* Image */}
-                            <div className="md:col-span-1">
-                                <label className={`${labelCls} hidden md:block`}>Photo</label>
-                                <div
-                                    onClick={() => fileInputRef.current?.click()}
-                                    className="relative h-20 md:h-auto md:aspect-square rounded-lg bg-surface-variant border-2 border-dashed border-brand-border hover:border-secondary flex flex-col items-center justify-center text-brand-text-muted cursor-pointer group overflow-hidden transition-colors"
-                                >
-                                    {heroImage ? (
-                                        <img src={heroImage} alt={product.name || 'Product'} className="absolute inset-0 w-full h-full object-contain md:object-cover" />
-                                    ) : (
-                                        <>
-                                            <ArrowUpTrayIcon className="w-6 h-6 md:w-8 md:h-8 mb-1 md:mb-2 group-hover:scale-110 transition-transform" />
-                                            <span className="text-xs px-4 text-center font-medium">Add a photo <span className="text-brand-text-muted/70">(optional)</span></span>
-                                        </>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); setIsCameraModalOpen(true); }}
-                                        className="absolute bottom-2 right-2 p-2 rounded-full bg-surface border border-brand-border text-primary hover:scale-105 active:scale-95 transition-transform"
-                                        aria-label="Take photo"
-                                    >
-                                        <CameraIcon className="w-4 h-4" />
-                                    </button>
+                        {/* ── What is it? ── */}
+                        <section className={cardCls} aria-labelledby="step-what">
+                            <h2 id="step-what" className={sectionTitleCls}>What is it?</h2>
+                            <div className="flex gap-3">
+                                <button type="button" onClick={() => fileInputRef.current?.click()} aria-label={heroImage ? 'Change photo' : 'Add a photo (optional)'}
+                                    className="relative shrink-0 self-end w-[72px] h-[72px] rounded-lg bg-surface-variant border border-dashed border-brand-border hover:border-secondary grid place-items-center text-brand-text-muted overflow-hidden transition-colors">
+                                    {heroImage
+                                        ? <img src={heroImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                                        : <span className="grid place-items-center gap-0.5"><CameraIcon className="w-5 h-5" /><span className="text-xs font-medium">Photo</span></span>}
+                                </button>
+                                <div className="flex-1 min-w-0 self-end">
+                                    <label htmlFor="name" className={labelCls}>Name</label>
+                                    <input ref={nameRef} type="text" name="name" id="name" value={product.name} onChange={handleChange} required autoComplete="off" placeholder="e.g. Mealie meal 10kg" className={`${fieldCls} text-base font-semibold`} />
                                 </div>
                             </div>
+                            {checksFor('name')}
 
-                            {/* Basics */}
-                            <div className={`md:col-span-2 ${cardCls} space-y-4`}>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                                 <div>
-                                    <label htmlFor="name" className={labelCls}>Product Name *</label>
-                                    <input ref={nameRef} type="text" name="name" id="name" value={product.name} onChange={handleChange} required placeholder="e.g. Artisanal Coffee Beans" className={fieldCls} />
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="categoryId" className={labelCls}>Category</label>
-                                        <div className="flex gap-2">
-                                            <div className="relative flex-1">
-                                                <select name="categoryId" id="categoryId" value={product.categoryId || ''} onChange={handleChange} className={`${fieldCls} appearance-none pr-10`}>
-                                                    <option value="">Uncategorized</option>
-                                                    {categories.filter(c => c.parentId === null).map(c => (
-                                                        <React.Fragment key={c.id}>
-                                                            <option value={c.id} className="font-bold">{c.name}</option>
-                                                            {categories.filter(sub => sub.parentId === c.id).map(sub => (
-                                                                <option key={sub.id} value={sub.id}>&nbsp;&nbsp;{sub.name}</option>
-                                                            ))}
-                                                        </React.Fragment>
-                                                    ))}
-                                                </select>
-                                                <Chevron />
-                                            </div>
-                                            {onAddCategory && <AddBtn onClick={onAddCategory} label="Add category" />}
-                                        </div>
+                                    <label htmlFor="barcode" className={labelCls}>Barcode <span className="font-normal text-brand-text-muted">(if it has one)</span></label>
+                                    <div className="flex gap-2">
+                                        <input type="text" name="barcode" id="barcode" inputMode="numeric" value={product.barcode || ''} onChange={handleChange} autoComplete="off" placeholder="Scan or type"
+                                            // A hand scanner ends with Enter: look the code up.
+                                            onKeyDown={e => { if (e.key === 'Enter' && !product.name && e.currentTarget.value) handleLookup(e.currentTarget.value); }}
+                                            className={`${fieldCls} min-w-0`} />
+                                        <button type="button" onClick={() => setIsBarcodeScannerOpen(true)} aria-label="Scan barcode"
+                                            className="shrink-0 min-h-[44px] px-3 inline-flex items-center gap-2 rounded-lg border border-brand-border text-primary text-sm font-bold hover:bg-surface-variant active:scale-95 transition">
+                                            {scanIcon} Scan
+                                        </button>
                                     </div>
-                                    <div>
-                                        <label htmlFor="unitOfMeasure" className={labelCls}>Sold by</label>
-                                        <div className="relative">
-                                            <select name="unitOfMeasure" id="unitOfMeasure" value={product.unitOfMeasure || 'unit'} onChange={handleChange} className={`${fieldCls} appearance-none pr-10`}>
-                                                <option value="unit">Each (piece, bottle, pack)</option>
-                                                <option value="kg">Weight (kg)</option>
+                                </div>
+                                <div>
+                                    <label htmlFor="categoryId" className={labelCls}>Category</label>
+                                    <div className="flex gap-2">
+                                        <div className="relative flex-1 min-w-0">
+                                            <select name="categoryId" id="categoryId" value={product.categoryId || ''} onChange={handleChange} className={`${fieldCls} appearance-none pr-10`}>
+                                                <option value="">Uncategorized</option>
+                                                {categories.filter(c => c.parentId === null).map(c => (
+                                                    <React.Fragment key={c.id}>
+                                                        <option value={c.id} className="font-bold">{c.name}</option>
+                                                        {categories.filter(sub => sub.parentId === c.id).map(sub => (
+                                                            <option key={sub.id} value={sub.id}>&nbsp;&nbsp;{sub.name}</option>
+                                                        ))}
+                                                    </React.Fragment>
+                                                ))}
                                             </select>
                                             <Chevron />
                                         </div>
+                                        {onAddCategory && <AddBtn onClick={onAddCategory} label="Add category" />}
                                     </div>
                                 </div>
                             </div>
-                        </section>
+                            {checksFor('barcode')}
 
-                        {/* ── What is this? ── */}
-                        <section className={cardCls} aria-labelledby="item-kind-title">
-                            <h2 id="item-kind-title" className={sectionTitleCls}>What is this?</h2>
-                            <div role="radiogroup" aria-labelledby="item-kind-title" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                {PICKABLE_KINDS.map(k => {
-                                    const active = kind === k;
-                                    const disabled = kindLocked && k === 'made_to_order' && kind !== 'made_to_order';
-                                    return (
-                                        <button
-                                            key={k}
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={active}
-                                            disabled={disabled}
-                                            onClick={() => setKind(k)}
-                                            className={`text-left p-3 rounded-lg border transition-colors ${active ? 'border-secondary bg-secondary/10 ring-2 ring-secondary/20' : 'border-brand-border hover:bg-surface-variant'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                        >
-                                            <span className="block text-sm font-bold text-brand-text">{KIND_LABEL[k]}</span>
-                                            <span className="block text-xs text-brand-text-muted mt-0.5">{KIND_HINT[k]}</span>
+                            <div className="mt-4">
+                                <p className={labelCls} id="sold-by">You sell it</p>
+                                <div role="radiogroup" aria-labelledby="sold-by" className="flex gap-1 p-1 rounded-lg bg-surface-variant">
+                                    {([['unit', 'One at a time'], ['kg', 'By weight (kg)']] as const).map(([v, label]) => (
+                                        <button key={v} type="button" role="radio" aria-checked={kg === (v === 'kg')}
+                                            onClick={() => {
+                                                setTouched(true);
+                                                if (v === 'kg') toggleCartonMode(false);
+                                                setProduct(prev => ({ ...prev, unitOfMeasure: v }));
+                                            }}
+                                            className={`flex-1 min-h-[40px] px-3 rounded-md text-sm font-bold transition-colors ${kg === (v === 'kg') ? 'bg-surface text-primary shadow-sm' : 'text-brand-text-muted hover:text-brand-text'}`}>
+                                            {label}
                                         </button>
-                                    );
-                                })}
+                                    ))}
+                                </div>
                             </div>
-                            {kindLocked && kind !== 'made_to_order' && (
-                                <p className="text-xs text-brand-text-muted mt-2">
-                                    This item still has {productToEdit.stock} in stock. Sell it or write it off with Adjust Stock before making it made to order.
+
+                            {pickKind ? (
+                                <div className="mt-4">
+                                    <p className={labelCls} id="item-kind-title">What kind of item?</p>
+                                    <div role="radiogroup" aria-labelledby="item-kind-title" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        {PICKABLE_KINDS.map(k => {
+                                            const active = kind === k;
+                                            const disabled = kindLocked && k === 'made_to_order' && kind !== 'made_to_order';
+                                            return (
+                                                <button key={k} type="button" role="radio" aria-checked={active} disabled={disabled} onClick={() => setKind(k)}
+                                                    className={`text-left p-3 rounded-lg border transition-colors ${active ? 'border-primary bg-primary/10' : 'border-brand-border hover:bg-surface-variant'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                                    <span className="block text-sm font-bold text-brand-text">{KIND_LABEL[k]}</span>
+                                                    <span className="block text-xs text-brand-text-muted mt-0.5">{KIND_HINT[k]}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {kindLocked && kind !== 'made_to_order' && (
+                                        <p className="text-xs text-brand-text-muted mt-2">
+                                            This item still has {Number(productToEdit.stock)} in stock. Sell it or take it out with Change stock before making it made to order.
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="mt-3 text-sm text-brand-text-muted">
+                                    {KIND_LABEL[kind]}{kind === 'stock' && ': counted, and sold as it is'}.{' '}
+                                    <button type="button" onClick={() => setPickKind(true)} className="font-bold text-primary hover:underline">Change</button>
                                 </p>
                             )}
                         </section>
 
-                        {/* ── Price & stock — the essentials ── */}
-                        <section className={`${cardCls} space-y-4`}>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {kind === 'made_to_order' ? (
+                        {/* ── Cost and price ── */}
+                        <section className={cardCls} aria-labelledby="step-money">
+                            <h2 id="step-money" className={sectionTitleCls}>{kind === 'ingredient' ? 'What does it cost?' : 'What does it cost, and what do you sell it for?'}</h2>
+                            <div className="space-y-4">
+                                {kind === 'made_to_order' ? (
                                     <div>
-                                        <label htmlFor="costPrice" className={labelCls}>Plate cost (optional)</label>
+                                        <label htmlFor="costPrice" className={labelCls}>Costs you about <span className="font-normal text-brand-text-muted">(optional)</span></label>
                                         <div className="relative">
                                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">{sym}</span>
-                                            <input type="number" name="costPrice" id="costPrice" value={product.costPrice === 0 ? '' : product.costPrice || ''} onChange={handleChange} min="0" step="0.01" placeholder="0.00"
-                                                className="w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
+                                            <input type="number" inputMode="decimal" name="costPrice" id="costPrice" value={blankZero(product.costPrice)} onChange={handleChange} onWheel={noWheel} min="0" step="0.01" placeholder="0.00" className={moneyCls} />
                                         </div>
-                                        <p className="text-xs text-brand-text-muted mt-1.5">
-                                            Roughly what one costs to make. Used only to estimate your margin — it is never posted to your books, because the ingredients already were.
-                                        </p>
+                                        <p className="text-xs text-brand-text-muted mt-1.5">Roughly what one costs to make. Only used to estimate your margin; your books count the ingredients.</p>
                                     </div>
-                                    ) : (
+                                ) : (
                                     <CostEntry
                                         byCrate={cartonMode} onByCrate={toggleCartonMode}
                                         cost={product.costPrice} onCost={v => setProduct(prev => ({ ...prev, costPrice: v as any }))}
                                         cratePrice={cartonPrice} onCratePrice={v => handleCartonChange('cartonPrice', v)}
                                         perCrate={unitsPerCarton} onPerCrate={v => handleCartonChange('unitsPerCarton', v)}
-                                        onMoveToCrate={() => {
-                                            moveCostToCarton();
-                                            setTimeout(() => document.getElementById('unitsPerCarton')?.focus(), 50);
-                                        }}
-                                        sellingPrice={kind === 'ingredient' ? 0 : product.price}
-                                        storeSettings={storeSettings} kg={product.unitOfMeasure === 'kg'}
+                                        storeSettings={storeSettings} kg={kg}
                                     />
-                                    )}
-                                    {kind === 'ingredient' ? (
-                                    <div>
-                                        <p className={labelCls}>Selling Price</p>
-                                        <p className="text-sm text-brand-text-muted">
-                                            Ingredients are cooked, not sold, so they have no selling price and stay off the till. To sell this as it is, make it a stock item.
-                                        </p>
-                                    </div>
-                                    ) : (
-                                    <div>
-                                        <label htmlFor="price" className={labelCls}>Selling price of {product.unitOfMeasure === 'kg' ? '1 kg' : <strong className="text-brand-text">ONE</strong>}</label>
-                                        <div className="relative">
-                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-primary font-medium">{sym}</span>
-                                            <input type="number" name="price" id="price" value={product.price} onChange={handleChange} min="0" step="0.01" placeholder="0.00"
-                                                className="w-full pl-9 pr-4 py-3.5 text-xl font-bold tabular-nums rounded-lg border border-brand-border bg-surface text-primary focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors" />
-                                        </div>
-                                        {isNew && priceHint && Number(product.price) !== priceHint.price && (
-                                            <button type="button"
-                                                onClick={() => setProduct(prev => ({ ...prev, price: priceHint.price }))}
-                                                className="mt-2 w-full text-left text-xs font-semibold px-3 py-2 rounded-lg border border-accent/50 bg-accent/10 text-brand-text hover:bg-accent/20 transition-colors">
-                                                Use {formatCurrency(priceHint.price, storeSettings)} — {Math.round(priceHint.margin * 100)}% margin, {priceHint.source === 'category' ? 'usual for this category' : priceHint.source === 'store' ? 'usual for your shop' : 'a standard starting margin'}
-                                            </button>
-                                        )}
-                                        {!(product.price > 0) && (
-                                            <p className="text-xs text-brand-text-muted mt-1.5">
-                                                Leave blank to record the product now and price it later — it stays off the register until it has a price.
-                                            </p>
-                                        )}
-                                        {(product.price > 0 && product.costPrice !== undefined) && (
-                                            <div className="flex justify-between items-center bg-success-muted mt-2 p-3 rounded-lg">
-                                                <span className="text-xs font-semibold text-brand-text-muted">Est. Profit Margin</span>
-                                                <span className={`text-sm font-extrabold tabular-nums ${profitMargin >= 0 ? 'text-primary' : 'text-danger'}`}>{profitMargin.toFixed(1)}%</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                    )}
-                                </div>
-                            {!counted ? (
-                                <p className="text-sm text-brand-text-muted">
-                                    Made to order — there is nothing to count. When it runs out for the night, mark it <strong>sold out</strong> in the Menu app.
-                                </p>
-                            ) : (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {isNew && cartonMode ? (
-                                    <div className="sm:col-span-2">
-                                        <p className={labelCls}>How many do you have now?</p>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <div>
-                                                <label htmlFor="cartonsReceived" className="block text-xs text-brand-text-muted mb-1">Full crates</label>
-                                                <input id="cartonsReceived" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={cartonsReceived} onChange={e => handleCartonChange('cartonsReceived', e.target.value)} className={fieldCls} />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="looseUnits" className="block text-xs text-brand-text-muted mb-1">Loose ones</label>
-                                                <input id="looseUnits" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={looseUnits} onChange={e => handleCartonChange('looseUnits', e.target.value)} className={fieldCls} />
-                                            </div>
-                                        </div>
-                                        <p aria-live="polite" className="mt-1.5 text-sm text-brand-text">
-                                            <strong className="tabular-nums">{Number(product.stock).toLocaleString()}</strong> in stock, counted one by one.
-                                        </p>
-                                    </div>
+                                )}
+                                {kind === 'ingredient' ? (
+                                    <p className="text-sm text-brand-text-muted">Ingredients are cooked, not sold, so they have no selling price and stay off the till.</p>
                                 ) : (
-                                    <div className={isNew ? '' : 'opacity-80'}>
-                                        <label htmlFor="stock" className={`${labelCls} flex items-center justify-between`}>
-                                            <span>{isNew ? 'Opening Stock *' : 'Stock'}</span>
-                                            {!isNew && (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-2xs font-bold uppercase tracking-wider bg-surface-variant text-brand-text-muted">
-                                                    Adjust Stock only
-                                                </span>
-                                            )}
-                                        </label>
-                                        <input type="number" name="stock" id="stock" value={product.stock} onChange={handleChange} required min="0" readOnly={!isNew} step={product.unitOfMeasure === 'kg' ? '0.01' : '1'}
-                                            title={isNew ? undefined : 'Stock moves only through Adjust Stock, purchase orders, sales and stock takes.'}
-                                            className={`${fieldCls} ${isNew ? '' : '!bg-surface-variant text-brand-text-muted cursor-not-allowed'}`} />
-                                        {!isNew && (
-                                            <p className="mt-1.5 text-xs text-brand-text-muted">
-                                                Use <strong>Adjust Stock</strong> on the product page to change stock — every change is audited and posted to your books.
-                                            </p>
+                                    <div>
+                                        <label htmlFor="price" className={labelCls}>You sell {kg ? '1 kg' : 'ONE'} for</label>
+                                        <div className="relative">
+                                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-text-muted font-medium">{sym}</span>
+                                            <input type="number" inputMode="decimal" name="price" id="price" value={blankZero(product.price)} onChange={handleChange} onWheel={noWheel} min="0" step="0.01" placeholder="0.00" className={moneyCls} />
+                                        </div>
+                                        {hint && Math.abs(price - hint.price) > 0.004 && (
+                                            <button type="button" onClick={() => { setTouched(true); setProduct(prev => ({ ...prev, price: hint.price })); }}
+                                                className="mt-2 w-full text-left text-sm font-semibold px-3 py-2.5 rounded-lg border border-brand-border bg-surface text-primary hover:bg-surface-variant transition-colors">
+                                                Use {money(hint.price)} <span className="font-normal text-brand-text-muted">({marginSource(hint)})</span>
+                                            </button>
                                         )}
                                     </div>
                                 )}
                             </div>
-                            )}
+                            {checksFor('price')}
                         </section>
+
+                        {/* ── How many ── */}
+                        {counted ? (
+                            <section className={cardCls} aria-labelledby="step-stock">
+                                <h2 id="step-stock" className={sectionTitleCls}>{isNew ? 'How many do you have now?' : 'Stock'}</h2>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {!isNew ? (
+                                        <div>
+                                            <p className={labelCls}>In stock</p>
+                                            <p className="text-xl font-bold tabular-nums text-brand-text">{Number(productToEdit.stock).toLocaleString()}{kg ? ' kg' : ''}</p>
+                                            <p className="mt-1 text-xs text-brand-text-muted">To change this, go back and choose <strong>Change stock</strong>, so there is a record of why.</p>
+                                        </div>
+                                    ) : byCrate ? (
+                                        <div>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label htmlFor="cartonsReceived" className={labelCls}>Full crates</label>
+                                                    <input id="cartonsReceived" type="number" inputMode="numeric" min="0" step="1" placeholder="0" onWheel={noWheel} value={cartonsReceived} onChange={e => handleCartonChange('cartonsReceived', e.target.value)} className={fieldCls} />
+                                                </div>
+                                                <div>
+                                                    <label htmlFor="looseUnits" className={labelCls}>Loose ones</label>
+                                                    <input id="looseUnits" type="number" inputMode="numeric" min="0" step="1" placeholder="0" onWheel={noWheel} value={looseUnits} onChange={e => handleCartonChange('looseUnits', e.target.value)} className={fieldCls} />
+                                                </div>
+                                            </div>
+                                            <p aria-live="polite" className="mt-1.5 text-sm text-brand-text-muted">That is <strong className="tabular-nums text-brand-text">{stock.toLocaleString()}</strong> altogether.</p>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            <label htmlFor="stock" className={labelCls}>{kg ? 'Kilograms in the shop' : 'Count them one by one'}</label>
+                                            <input type="number" inputMode={kg ? 'decimal' : 'numeric'} name="stock" id="stock" min="0" step={kg ? '0.01' : '1'} placeholder="0" onWheel={noWheel}
+                                                value={blankZero(product.stock)}
+                                                // Kept as typed: "0." on the way to "0.5" must survive.
+                                                onChange={e => { const v = e.target.value; setProduct(prev => ({ ...prev, stock: v as any })); }} className={fieldCls} />
+                                        </div>
+                                    )}
+                                    <div>
+                                        <label htmlFor="reorderPoint" className={labelCls}>Warn me when I am down to</label>
+                                        <input type="number" inputMode="numeric" name="reorderPoint" id="reorderPoint" value={product.reorderPoint || ''} onChange={handleChange} onWheel={noWheel} min="0" step="1" placeholder={`${Number(storeSettings.lowStockThreshold) || 5} (your usual)`} className={fieldCls} />
+                                    </div>
+                                </div>
+                                {checksFor('stock')}
+                            </section>
+                        ) : (
+                            <p className="px-1 text-sm text-brand-text-muted">Nothing to count for this one. When it runs out for the night, mark it <strong>sold out</strong> in the Menu app.</p>
+                        )}
+
+                        {/* ── The numbers, read back ── */}
+                        {price > 0 && cost > 0 && price > cost && kind !== 'ingredient' && (
+                            <section aria-live="polite" aria-label="What this means" className="px-4 sm:px-5 py-4 rounded-lg bg-primary/5 border border-primary/20 text-sm text-brand-text leading-relaxed">
+                                You pay {money(cost)} for {one} and sell it for {money(price)}, so you make <strong>{money(price - cost)}</strong> on each ({Math.round(((price - cost) / price) * 100)}%).
+                                {counted && stock > 0 && <> The {stock.toLocaleString()}{kg ? ' kg' : ''} you have cost you <strong>{money(cost * stock)}</strong> and will bring in <strong>{money(price * stock)}</strong>.</>}
+                                <span className="block mt-1 text-brand-text-muted">If that does not sound right, check the numbers above.</span>
+                            </section>
+                        )}
 
                         {storeSettings.wholesaleEnabled && kind !== 'ingredient' && (
                             <section className={cardCls}>
@@ -514,22 +455,19 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         )}
 
                         {/* ── Everything else, folded away until wanted ── */}
-                        <details
-                            className="group/more"
-                            open={showMore}
-                            onToggle={(e) => setShowMore((e.currentTarget as HTMLDetailsElement).open)}
-                        >
+                        {/* A SKU clash cannot be fixed out of sight, so it opens the fold. */}
+                        <details className="group/more" open={showMore || gate.visible.some(c => c.field === 'sku')} onToggle={(e) => setShowMore((e.currentTarget as HTMLDetailsElement).open)}>
                             <summary className="list-none cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4 rounded-lg border border-brand-border bg-surface hover:bg-surface-variant transition-colors [&::-webkit-details-marker]:hidden">
                                 <span>
                                     <span className="block text-sm font-bold text-brand-text">More details</span>
-                                    <span className="block text-xs text-brand-text-muted mt-0.5">Supplier, barcode &amp; SKU, tax, reorder level, photos</span>
+                                    <span className="block text-xs text-brand-text-muted mt-0.5">All optional: supplier, tax, SKU, description, photos</span>
                                 </span>
-                                <svg className="w-5 h-5 text-brand-text-muted transition-transform group-open/more:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+                                <svg aria-hidden className="w-5 h-5 text-brand-text-muted transition-transform group-open/more:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
                             </summary>
                             <div className="space-y-4 pt-4">
                         {/* ── Details ── */}
                         <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Details</h2>
+                            <h2 className={sectionTitleCls}>About it</h2>
                             <div className="space-y-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
@@ -581,119 +519,73 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                             </div>
                         </section>
 
-                        {/* ── Identification ── */}
+                        {/* ── Tax, codes and size ── */}
                         <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Identification</h2>
+                            <h2 className={sectionTitleCls}>Tax and codes</h2>
                             <div className="space-y-4">
-                                <div>
-                                    <label htmlFor="sku" className={labelCls}>SKU *</label>
-                                    <input type="text" name="sku" id="sku" value={product.sku} onChange={handleChange} required placeholder="Enter or generate SKU" className={fieldCls} />
-                                </div>
-                                <div>
-                                    <label htmlFor="barcode" className={labelCls}>Barcode</label>
-                                    <div className="relative">
-                                        <input type="text" name="barcode" id="barcode" value={product.barcode || ''} onChange={handleChange} placeholder="Scan or enter barcode" className={`${fieldCls} pr-14`} />
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsBarcodeScannerOpen(true)}
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-surface-variant text-primary hover:bg-primary hover:text-white transition-colors active:scale-90"
-                                            aria-label="Scan barcode"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                    {duplicateOf && (
-                                        <p role="alert" className="text-xs font-semibold text-danger mt-1.5">
-                                            This barcode is already on “{duplicateOf}”. Add stock to that item instead of creating a second one.
-                                        </p>
-                                    )}
-                                    <div className="flex gap-2 mt-2">
-                                        <button type="button" onClick={handleGenerateBarcode} className="flex-1 py-2.5 rounded-lg border border-brand-border bg-surface hover:bg-surface-variant text-sm font-semibold text-brand-text active:scale-95 transition-colors">
-                                            Generate from SKU
-                                        </button>
-                                        <button type="button" onClick={() => handleLookup()} disabled={isGenerating} className="flex-1 py-2.5 rounded-lg border border-primary/30 bg-success-muted text-primary text-sm font-semibold hover:bg-primary/15 disabled:opacity-50 active:scale-95 transition-colors">
-                                            {isGenerating ? 'Searching…' : 'Lookup Info'}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* ── Pricing ── */}
-                        <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Pricing</h2>
-                            <div className="space-y-4">
-
                                 <div>
                                     <label htmlFor="taxClass" className={labelCls}>Tax treatment</label>
-                                    <select
-                                        name="taxClass"
-                                        id="taxClass"
-                                        value={product.taxClass ?? 'standard'}
-                                        onChange={handleChange}
-                                        className="w-full px-4 py-3 rounded-lg border border-brand-border bg-surface text-brand-text focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-colors"
-                                    >
-                                        <option value="standard">Standard rated ({storeSettings.taxRate}%)</option>
-                                        <option value="zero">Zero rated (0%)</option>
-                                        <option value="exempt">Exempt (0%)</option>
-                                    </select>
-                                    <p className="text-xs text-brand-text-muted mt-1.5">
-                                        Staples are usually zero rated. Zero rated and exempt are both
-                                        charged nothing, but a tax return reports them separately.
-                                    </p>
-                                </div>
-
-                                {(product.price > 0 && product.costPrice !== undefined) && (
-                                    <div className="p-3.5 rounded-lg bg-surface-variant border border-brand-border">
-                                        <div className="flex justify-between items-center mb-1.5">
-                                            <span className="text-xs text-brand-text-muted">Estimated Profit</span>
-                                            <span className={`text-sm font-bold tabular-nums ${profitAmount >= 0 ? 'text-primary' : 'text-danger'}`}>{formatCurrency(profitAmount, storeSettings)}</span>
-                                        </div>
-                                        <div className="w-full bg-brand-border rounded-full h-1.5 overflow-hidden">
-                                            <div className={`h-full transition-all duration-500 ${profitMargin >= 30 ? 'bg-primary' : profitMargin >= 10 ? 'bg-warning' : 'bg-danger'}`} style={{ width: `${Math.max(0, Math.min(100, profitMargin))}%` }} />
-                                        </div>
+                                    <div className="relative">
+                                        <select name="taxClass" id="taxClass" value={product.taxClass ?? 'standard'} onChange={handleChange} className={`${fieldCls} appearance-none pr-10`}>
+                                            <option value="standard">Standard rated ({storeSettings.taxRate}%)</option>
+                                            <option value="zero">Zero rated (0%)</option>
+                                            <option value="exempt">Exempt (0%)</option>
+                                        </select>
+                                        <Chevron />
                                     </div>
-                                )}
-
+                                    <p className="text-xs text-brand-text-muted mt-1.5">Staples are usually zero rated. Zero rated and exempt are both charged nothing, but a tax return reports them separately.</p>
+                                </div>
+                                <div>
+                                    <label htmlFor="sku" className={labelCls}>SKU <span className="font-normal text-brand-text-muted">(your own code, made for you)</span></label>
+                                    <div className="flex gap-2">
+                                        <input type="text" name="sku" id="sku" value={product.sku} onChange={handleChange} className={`${fieldCls} min-w-0`} />
+                                        <button type="button" onClick={() => { setTouched(true); setProduct(prev => ({ ...prev, sku: newProductSku(storeSettings.skuPrefix) })); }}
+                                            className="shrink-0 px-3 rounded-lg border border-brand-border text-sm font-semibold text-brand-text hover:bg-surface-variant">New code</button>
+                                    </div>
+                                    {checksFor('sku')}
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    {!product.barcode && (
+                                        <button type="button" onClick={() => { setTouched(true); handleGenerateBarcode(); }} className="flex-1 min-h-[44px] px-3 rounded-lg border border-brand-border text-sm font-semibold text-brand-text hover:bg-surface-variant">Use the SKU as its barcode</button>
+                                    )}
+                                    {!!product.barcode && (
+                                        <button type="button" onClick={() => { setTouched(true); handleLookup(); }} disabled={isGenerating} className="flex-1 min-h-[44px] px-3 rounded-lg border border-brand-border text-sm font-semibold text-brand-text hover:bg-surface-variant disabled:opacity-50">
+                                            {isGenerating ? 'Searching…' : 'Fill in details from the barcode'}
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         </section>
 
-                        {/* ── Inventory ── */}
                         {counted && (
-                        <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Stock</h2>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label htmlFor="reorderPoint" className={labelCls}>Reorder Point</label>
-                                    <input type="number" name="reorderPoint" id="reorderPoint" value={product.reorderPoint || ''} onChange={handleChange} min="0" step="1" placeholder={`${storeSettings.lowStockThreshold}`} className={fieldCls} />
+                            <section className={cardCls}>
+                                <h2 className={sectionTitleCls}>Size and spare stock</h2>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div>
+                                        <label htmlFor="safetyStock" className={labelCls}>Extra to keep spare</label>
+                                        <input type="number" name="safetyStock" id="safetyStock" value={product.safetyStock || ''} onChange={handleChange} onWheel={noWheel} min="0" step="1" className={fieldCls} />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="weight" className={labelCls}>Weight (kg)</label>
+                                        <input type="number" name="weight" id="weight" value={product.weight || ''} onChange={handleChange} onWheel={noWheel} min="0" step="0.001" className={fieldCls} />
+                                    </div>
+                                    <div>
+                                        <label htmlFor="dimensions" className={labelCls}>Dimensions</label>
+                                        <input type="text" name="dimensions" id="dimensions" value={product.dimensions || ''} onChange={handleChange} placeholder="10 x 20 x 5 cm" className={fieldCls} />
+                                    </div>
                                 </div>
-                                <div>
-                                    <label htmlFor="safetyStock" className={labelCls}>Safety Stock</label>
-                                    <input type="number" name="safetyStock" id="safetyStock" value={product.safetyStock || ''} onChange={handleChange} min="0" step="1" className={fieldCls} />
-                                </div>
-                                <div>
-                                    <label htmlFor="weight" className={labelCls}>Weight (kg)</label>
-                                    <input type="number" name="weight" id="weight" value={product.weight || ''} onChange={handleChange} min="0" step="0.001" className={fieldCls} />
-                                </div>
-                                <div className="sm:col-span-2">
-                                    <label htmlFor="dimensions" className={labelCls}>Dimensions</label>
-                                    <input type="text" name="dimensions" id="dimensions" value={product.dimensions || ''} onChange={handleChange} placeholder="10 x 20 x 5 cm" className={fieldCls} />
-                                </div>
-                            </div>
-                        </section>
+                            </section>
                         )}
 
                         {/* ── Images ── */}
                         <section className={cardCls}>
-                            <h2 className={sectionTitleCls}>Gallery</h2>
+                            <h2 className={sectionTitleCls}>Photos</h2>
                             <div className="flex gap-2 mb-4">
                                 <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 py-3 px-4 rounded-lg border-2 border-dashed border-brand-border hover:border-secondary bg-surface-variant text-brand-text-muted hover:text-primary transition-colors flex items-center justify-center gap-2 text-sm font-semibold">
                                     <ArrowUpTrayIcon className="w-5 h-5" />
                                     Upload Image
                                 </button>
-                                <button type="button" onClick={() => setIsCameraModalOpen(true)} className="py-3 px-4 rounded-lg border-2 border-dashed border-brand-border hover:border-secondary bg-surface-variant text-brand-text-muted hover:text-primary transition-colors">
+                                <button type="button" onClick={() => setIsCameraModalOpen(true)} className="py-3 px-4 rounded-lg border-2 border-dashed border-brand-border hover:border-secondary bg-surface-variant text-brand-text-muted hover:text-primary transition-colors" aria-label="Take photo">
                                     <CameraIcon className="w-5 h-5" />
                                 </button>
                             </div>
@@ -702,7 +594,7 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                                     {images.map((url, index) => (
                                         <div key={index} className="relative group aspect-square rounded-lg overflow-hidden border border-brand-border">
                                             <img src={url.startsWith('data:') ? url : buildAssetUrl(url)} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
-                                            <button type="button" onClick={() => removeImage(index)} className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-danger text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <button type="button" onClick={() => removeImage(index)} className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-danger text-white md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity" aria-label="Remove photo">
                                                 <XMarkIcon className="w-3.5 h-3.5" />
                                             </button>
                                         </div>
@@ -716,25 +608,28 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         </details>
                     </div>
 
-                    {/* ── Bottom action bar ── */}
-                    <div className="sp-formfoot flex-none border-t border-brand-border bg-surface px-4 sm:px-6 py-3 safe-area-bottom">
-                        <div className="max-w-4xl mx-auto flex gap-3">
-                            {isNew ? (
-                                <button type="button" onClick={(e) => handleSubmit(e, true)} disabled={isSaving} className="flex-1 py-3 sm:py-3.5 rounded-lg border border-primary/40 text-primary font-bold text-sm hover:bg-primary/5 active:scale-95 transition-colors disabled:opacity-50">
-                                    Save &amp; add another
+                    {/* ── Save ── */}
+                    <div className="sp-formfoot flex-none border-t border-brand-border bg-surface px-4 sm:px-6 pt-3 safe-area-bottom">
+                        <div className="max-w-3xl mx-auto pb-3">
+                            {/* Beside the button that was just pressed, not at the top of a scrolled page. */}
+                            {error && <p role="alert" className="mb-2 text-sm font-semibold text-danger">{error}</p>}
+                            <div className="flex gap-3">
+                                {isNew ? (
+                                    <button type="button" onClick={(e) => handleSubmit(e, true)} disabled={isSaving} className="flex-1 min-h-[48px] px-2 rounded-lg border border-primary/40 text-primary font-bold text-sm hover:bg-primary/5 active:scale-95 transition disabled:opacity-50">
+                                        Save &amp; add another
+                                    </button>
+                                ) : (
+                                    <button type="button" onClick={leave} disabled={isSaving} className="flex-1 min-h-[48px] rounded-lg border border-brand-border text-brand-text font-bold text-sm hover:bg-surface-variant active:scale-95 transition disabled:opacity-50">
+                                        Cancel
+                                    </button>
+                                )}
+                                <button type="submit" disabled={isSaving} className="flex-[2] min-h-[48px] rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm active:scale-95 transition disabled:opacity-50">
+                                    {isSaving ? 'Saving…' : saveLabel(gate.waiting, isNew ? 'Save product' : 'Save changes')}
                                 </button>
-                            ) : (
-                                <button type="button" onClick={onCancel} disabled={isSaving} className="flex-1 py-3.5 rounded-lg border border-brand-border text-brand-text font-bold text-sm hover:bg-surface-variant active:scale-95 transition-colors disabled:opacity-50">
-                                    Cancel
-                                </button>
-                            )}
-                            <button type="submit" disabled={isSaving} className="flex-[2] py-3 sm:py-3.5 rounded-lg bg-primary hover:bg-primary/90 text-on-primary font-bold text-sm active:scale-95 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-                                {isSaving ? 'Saving…' : (productToEdit.id ? 'Save Changes' : 'Save Product')}
-                            </button>
+                            </div>
                         </div>
                     </div>
 
-                    {/* Hidden file input */}
                     <input ref={fileInputRef} type="file" onChange={handleImageUpload} className="hidden" accept="image/*" />
                 </form>
             </div>
@@ -760,9 +655,10 @@ const ProductEditForm: React.FC<ProductEditFormProps> = ({
                         isOpen={isBarcodeScannerOpen}
                         onClose={() => setIsBarcodeScannerOpen(false)}
                         onScanSuccess={(code) => {
+                            setTouched(true);
                             setProduct(prev => ({ ...prev, barcode: code }));
                             setIsBarcodeScannerOpen(false);
-                            if (!product.name) {
+                            if (!product.name && !products.some(p => p.barcode === code)) {
                                 handleLookup(code);
                             }
                         }}

@@ -40,22 +40,6 @@ export const useProductForm = ({
     /** Opening stock beyond the full crates. */
     const [looseUnits, setLooseUnits] = useState('');
 
-    // Pre-calculate profit margin
-    const profitMargin = useMemo(() => {
-        const price = parseFloat(product.price.toString());
-        const cost = parseFloat(product.costPrice?.toString() || '0');
-        if (price > 0) {
-            return ((price - cost) / price) * 100;
-        }
-        return 0;
-    }, [product.price, product.costPrice]);
-
-    const profitAmount = useMemo(() => {
-        const price = parseFloat(product.price.toString());
-        const cost = parseFloat(product.costPrice?.toString() || '0');
-        return price - cost;
-    }, [product.price, product.costPrice]);
-
     useEffect(() => {
         if (productToEdit) {
             setProduct({ ...getInitialProductState(), ...productToEdit });
@@ -162,7 +146,7 @@ export const useProductForm = ({
     const handleGenerateDescription = async () => {
         const categoryName = categories.find(c => c.id === product.categoryId)?.name || '';
         if (!product.name || !product.categoryId) {
-            setError('Please enter a Product Name and select a Category to generate a description.');
+            setError('Add a name and a category first, then the description can be written for you.');
             return;
         }
         setError('');
@@ -299,12 +283,12 @@ export const useProductForm = ({
 
     const validate = () => {
         const priceNum = parseFloat(product.price.toString());
-        if (!product.name) return "Product Name is required.";
+        if (!product.name.trim()) return "Give the product a name.";
         // Price is deliberately optional: a product can be recorded before it is
         // priced or stocked (a supplier list you plan to carry, stock arriving
         // next week). It stays out of the POS until it has a price.
         if (Number.isFinite(priceNum) && priceNum < 0) return "Price cannot be negative.";
-        if (cartonMode) {
+        if (cartonMode && product.unitOfMeasure !== 'kg') {
             const problem = crateProblem(cartonPrice, unitsPerCarton);
             if (problem) return problem;
         }
@@ -428,8 +412,6 @@ export const useProductForm = ({
         handleImageUpload,
         removeImage,
         handleCameraCapture,
-        profitMargin,
-        profitAmount,
         validate,
         prepareFormData,
         relevantAttributes,

@@ -3,7 +3,8 @@ import { StoreSettings, User } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { formatMoney, parseApiDate } from '../crm/crmModel';
 import { DashboardOverview, DashRange } from './dashboardModel';
-import { TrendChart, DeltaChip } from './DashBits';
+import { QuickActions, TrendChart } from './DashBits';
+import BusinessFigures from './BusinessFigures';
 import PeriodPicker from './PeriodPicker';
 import TodayChecks from './TodayChecks';
 import MetricStrip from '../ui/MetricStrip';
@@ -26,10 +27,11 @@ interface BizOverviewProps {
     /** No sales yet: the trend, activity and stock counts would all read zero,
      *  so they stay hidden until there is something to show. */
     firstRun?: boolean;
-    /** The "Needs attention" feed, rendered first: doing beats looking. */
+    /** The "Needs attention" feed. */
     attention?: React.ReactNode;
     /** The /metrics response the figures came from, for the across-apps strip. */
     metrics?: MetricsResponse | null;
+    metricsLoading?: boolean;
 }
 
 const greeting = () => {
@@ -51,9 +53,9 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
     firstRun,
     attention,
     metrics,
+    metricsLoading,
 }) => {
     const firstName = user?.name?.split(' ')[0] || 'there';
-    const stockAlerts = overview.lowStockCount + overview.outOfStockCount;
 
     return (
         <main className="crm-main crm-section-fade dash-home">
@@ -62,84 +64,32 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
             <div className="dash-welcome">
                 <div>
                     <h2 className="dash-welcome__title">{greeting()}, {firstName}</h2>
-                    <p className="dash-welcome__sub">Here's what's happening in your shop today.</p>
+                    <p className="dash-welcome__sub">Here's how your shop is doing.</p>
                 </div>
                 <PeriodPicker range={range} onRange={onRange} />
             </div>
 
+            <BusinessFigures metrics={metrics ?? null} loading={!!metricsLoading} overview={overview} storeSettings={storeSettings}>
+                <QuickActions actions={[
+                { icon: 'add_shopping_cart', label: 'New Sale', run: onNewSale, primary: true },
+                { icon: 'inventory_2', label: 'Inventory', run: onInventory },
+                { icon: 'shopping_cart', label: 'Orders', run: onOrders },
+                { icon: 'assessment', label: 'Reports', run: onViewSales },
+                ]} />
+            </BusinessFigures>
+
             {attention}
 
-            {/* Top bento: sales highlights + quick actions panel */}
-            <div className="dash-bento-top">
-                <div className="dash-highlights">
-                    {/* Revenue */}
-                    <div className="dash-stat dash-stat--feature">
-                        <div className="dash-stat__head">
-                            <span className="dash-stat__label">{overview.rangeLabel}'s Sales</span>
-                            <DeltaChip delta={overview.revenueDelta} small />
-                        </div>
-                        <div>
-                            <span className="dash-stat__value">{formatMoney(overview.revenue, storeSettings)}</span>
-                            <p className="dash-stat__sub">{overview.orders.toLocaleString()} transactions</p>
-                        </div>
-                    </div>
-
-                    {/* Average sale */}
-                    <div className="dash-stat">
-                        <div className="dash-stat__head">
-                            <span className="dash-stat__label">Avg. Sale</span>
-                            <DeltaChip delta={overview.aovDelta} small />
-                        </div>
-                        <div>
-                            <span className="dash-stat__value dash-stat__value--sm">{formatMoney(overview.aov, storeSettings)}</span>
-                            <p className="dash-stat__sub">Per transaction</p>
-                        </div>
-                    </div>
-
-                    {/* New customers */}
-                    <div className="dash-stat">
-                        <div className="dash-stat__head">
-                            <span className="dash-stat__label">Customers</span>
-                            <span className="dash-stat__chip"><Icon name="group" size={18} /></span>
-                        </div>
-                        <div>
-                            <span className="dash-stat__value dash-stat__value--sm">{overview.newCustomers.toLocaleString()}</span>
-                            <p className="dash-stat__sub">{overview.rangeLabel.toLowerCase()}</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Quick actions — navy panel with orange primary CTA */}
-                <div className="dash-quick">
-                    <div className="dash-quick__head">
-                        <h2 className="dash-quick__title">Quick Actions</h2>
-                    </div>
-                    <div className="dash-quick__group">
-                        <button type="button" className="dash-quick__primary" onClick={onNewSale}>
-                            <Icon name="add_shopping_cart" size={22} />
-                            New Sale
-                        </button>
-                        <div className="dash-quick__row">
-                            <button type="button" className="dash-quick__btn" onClick={onInventory}>
-                                <Icon name="inventory_2" size={20} />
-                                Inventory
-                            </button>
-                            <button type="button" className="dash-quick__btn" onClick={onViewSales}>
-                                <Icon name="assessment" size={20} />
-                                Reports
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* One headline from each app this shop has switched on — the same
+            {/* One headline from each app this shop has switched on: the same
                 metric keys the apps' own strips use, so they always agree. */}
-            <MetricStrip
-                data={metrics ?? null}
-                keys={['gross_profit', 'margin_pct', 'occupied_tonight', 'open_bills', 'vat_due', 'stock_value']}
-                storeSettings={storeSettings}
-            />
+            {!firstRun && (
+                <MetricStrip
+                    data={metrics ?? null}
+                    keys={['low_stock', 'out_of_stock', 'occupied_tonight', 'open_bills', 'vat_due', 'stock_value']}
+                    storeSettings={storeSettings}
+                    max={6}
+                />
+            )}
 
             {!firstRun && <>
             {/* Lower bento: sales trend + recent activity */}
@@ -165,19 +115,20 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                             </div>
                         ) : (
                             overview.activity.map(row => {
-                                const unpaid = row.status !== 'paid';
+                                const refund = row.kind === 'refund';
+                                const unpaid = !refund && row.status !== 'paid';
                                 return (
                                     <div className="dash-activity__row" key={row.id}>
                                         <span className={`dash-activity__icon${unpaid ? ' dash-activity__icon--warn' : ''}`}>
-                                            <Icon name={unpaid ? 'pending_actions' : 'receipt_long'} size={20} />
+                                            <Icon name={refund ? 'undo' : unpaid ? 'pending_actions' : 'receipt_long'} size={20} />
                                         </span>
                                         <div className="dash-activity__main">
                                             <p className="dash-activity__name">{row.customer}</p>
                                             <p className="dash-activity__meta">
-                                                {fmtTime(row.ts)} • {row.channel === 'online' ? 'Online' : 'POS'} • {row.itemCount} {row.itemCount === 1 ? 'item' : 'items'}
+                                                {fmtTime(row.ts)} • {refund ? 'Refund' : row.channel === 'online' ? 'Online' : 'POS'} • {row.itemCount} {row.itemCount === 1 ? 'item' : 'items'}
                                             </p>
                                         </div>
-                                        <span className="dash-activity__amount">{formatMoney(row.total, storeSettings)}</span>
+                                        <span className="dash-activity__amount">{row.total < 0 ? `−${formatMoney(-row.total, storeSettings)}` : formatMoney(row.total, storeSettings)}</span>
                                     </div>
                                 );
                             })
@@ -185,33 +136,6 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                     </div>
                 </section>
             </div>
-
-            {/* Secondary metrics row */}
-            <div className="dash-metrics">
-                <button type="button" className="dash-mini dash-mini--btn" onClick={onInventory}>
-                    <span className={`dash-mini__icon ${overview.lowStockCount > 0 ? 'dash-mini__icon--s' : 'dash-mini__icon--p'}`}><Icon name="inventory" size={22} /></span>
-                    <div>
-                        <p className="dash-mini__label">Low Stock</p>
-                        <p className="dash-mini__value">{overview.lowStockCount.toLocaleString()} {overview.lowStockCount === 1 ? 'item' : 'items'}</p>
-                    </div>
-                </button>
-                <button type="button" className="dash-mini dash-mini--btn" onClick={onInventory}>
-                    <span className={`dash-mini__icon ${overview.outOfStockCount > 0 ? 'dash-mini__icon--e' : 'dash-mini__icon--p'}`}><Icon name="production_quantity_limits" size={22} /></span>
-                    <div>
-                        <p className="dash-mini__label">Out of Stock</p>
-                        <p className="dash-mini__value">{overview.outOfStockCount.toLocaleString()} {overview.outOfStockCount === 1 ? 'item' : 'items'}</p>
-                    </div>
-                </button>
-                <button type="button" className="dash-mini dash-mini--btn" onClick={onOrders}>
-                    <span className="dash-mini__icon dash-mini__icon--t"><Icon name="shopping_cart" size={22} /></span>
-                    <div>
-                        <p className="dash-mini__label">Total Orders</p>
-                        <p className="dash-mini__value">{overview.orders.toLocaleString()}</p>
-                    </div>
-                </button>
-                {stockAlerts > 0 && <span className="sr-only">{stockAlerts} stock alerts</span>}
-            </div>
-
             </>}
 
             {(user?.role === 'superadmin' || hasModule(storeSettings, MODULES.AI_ASSISTANT)) && <TodayChecks />}

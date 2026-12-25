@@ -20,6 +20,9 @@ import { forgetAllSaved } from './savedLists';
 
 const CURRENT_USER_KEY = 'salePilotUser';
 
+/** Fired when the saved session is replaced by a newer one, or ended. */
+export const SESSION_UPDATED_EVENT = 'salepilot:sessionupdated';
+
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
 const normalizeRole = (role: any): User['role'] => {
@@ -43,10 +46,12 @@ const normalizeUser = (u: any): User => ({
     currentStoreId: u.currentStoreId || u.current_store_id,
     profilePicture: u.profilePicture || u.profile_picture,
     isVerified: u.isVerified ?? u.is_verified ?? false,
+    storeStatus: u.storeStatus || u.store_status,
     subscriptionStatus: u.subscriptionStatus || u.subscription_status,
     subscriptionEndsAt: u.subscriptionEndsAt || u.subscription_ends_at,
     subscriptionPlan: u.subscriptionPlan || u.subscription_plan,
     onboardingState: u.onboardingState || u.onboarding_state,
+    soldByToken: u.soldByToken || u.sold_by_token,
 });
 
 const updateStoredUser = (updatedFields: Partial<User>): User | null => {
@@ -161,6 +166,7 @@ export const loginWithGoogle = async (
 export const logout = (): void => {
     localStorage.removeItem(CURRENT_USER_KEY);
     setErrorUser(null);
+    window.dispatchEvent(new Event(SESSION_UPDATED_EVENT));
     // The shop's lists go with the person who could see them. Sales still
     // waiting to be sent are kept and go up at the next sign-in.
     forgetAllSaved().catch(() => { /* the owner check still hides them */ });
@@ -250,6 +256,46 @@ export const verifySession = async (): Promise<User> => {
     return normalizeUser(u);
 };
 
+let refreshing: Promise<User | null> | null = null;
+
+/**
+ * Bring the saved session up to date with the server, and tell the screens if
+ * anything changed. Works for a cookie session too, which has no saved token.
+ * Resolves to null, leaving the saved copy alone, when there is no session or
+ * the server cannot be reached.
+ */
+export const refreshSession = (): Promise<User | null> => {
+    refreshing ??= readSession().finally(() => { refreshing = null; });
+    return refreshing;
+};
+
+const readSession = async (): Promise<User | null> => {
+    const asked = getCurrentUser();
+    if (!asked) return null;
+    let fresh: User;
+    try {
+        fresh = await verifySession();
+    } catch {
+        return null;
+    }
+    // Signed out, handed to another cashier or moved to another shop meanwhile:
+    // this answer is about a session that is no longer the one on screen.
+    const saved = getCurrentUser();
+    if (!fresh.id || !saved || saved.id !== asked.id || saved.token !== asked.token || saved.currentStoreId !== asked.currentStoreId) return null;
+    const merged: User = {
+        ...saved, ...fresh, token: saved.token,
+        // Sent at sign-in only.
+        profilePicture: fresh.profilePicture ?? saved.profilePicture,
+        onboardingState: fresh.onboardingState ?? saved.onboardingState,
+    };
+    if (JSON.stringify(merged) !== JSON.stringify(saved)) {
+        try { localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(merged)); } catch { /* storage full or off */ }
+        setErrorUser({ id: merged.id, storeId: merged.currentStoreId });
+        window.dispatchEvent(new Event(SESSION_UPDATED_EVENT));
+    }
+    return merged;
+};
+
 export const changePassword = async (passwordData: {
     currentPassword: string;
     newPassword: string;
@@ -295,9 +341,12 @@ export const resetPassword = async (
 /**
  * Hand a shared till to the staff member whose till PIN this is. The session
  * (cookie and stored user) becomes theirs, so sales are stamped with them.
+ *
+ * Going from a cashier to an admin also takes that admin's password; the
+ * server says so with the code PASSWORD_REQUIRED.
  */
-export const switchCashier = async (pin: string): Promise<User> => {
-    const user = await api.post<User>('/auth/till-switch', { pin });
+export const switchCashier = async (pin: string, password?: string): Promise<User> => {
+    const user = await api.post<User>('/auth/till-switch', password ? { pin, password } : { pin });
     const normalized = normalizeUser(user);
     if (!normalized?.token) throw new Error('Could not switch cashier.');
     return persistSession(normalized);

@@ -1,11 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Sale, StoreSettings } from '../../types';
-import { Icon, Avatar } from './CrmBits';
+import { Icon, TierBadge } from './CrmBits';
+import { StatCard, StatGrid } from '../ui/StatCard';
+import { BackLink, ContactHead, ContactLine, ContactSection } from '../contacts/ContactBits';
 import { CustomerMetrics, LoyaltyConfig, formatMoney, formatDate, formatMonthYear, timeAgo, parseApiDate } from './crmModel';
 import { crmService, OutreachEntry } from '../../services/crmService';
 import loyaltyService, { RedemptionRow } from './loyaltyService';
+import { isPastDue, owedOnSale } from '../accounting/settlement';
 import ReceiveCustomerPaymentModal, { openInvoicesOf } from '../accounting/ReceiveCustomerPaymentModal';
 import { waChatLink } from '../../utils/whatsapp';
+import { useToast } from '../../contexts/ToastContext';
+import { ReminderLine } from './CrmDebtReminders';
+import { ProfileFollowUps, ProfileRecords, ProfileRewards, TagEditor, useCustomerProfile } from './CrmProfileHistory';
 
 interface CrmCustomerProfileProps {
     metrics: CustomerMetrics;
@@ -13,6 +20,8 @@ interface CrmCustomerProfileProps {
     storeSettings?: StoreSettings | null;
     config: LoyaltyConfig;
     canManage?: boolean;
+    /** Tags already used in this shop, offered while typing a new one. */
+    knownTags?: string[];
     /** True when SMS or WhatsApp is unlocked — enables the "Send Message" action. */
     messagingEntitled?: boolean;
     onBack: () => void;
@@ -31,21 +40,50 @@ const statusPill = (s: Sale) => {
     return <span className="crm-pill-status crm-pill-status--due">UNPAID</span>;
 };
 
-export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics, sales, storeSettings, config, canManage, messagingEntitled = false, onBack, onEdit, onMessage, onUpgrade, onRedeem, onDelete, onRefreshData }) => {
+export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics, sales: loadedSales, storeSettings, config, canManage, knownTags = [], messagingEntitled = false, onBack, onEdit, onMessage, onUpgrade, onRedeem, onDelete, onRefreshData }) => {
     const c = metrics.customer;
     const [receiveOpen, setReceiveOpen] = useState(false);
+    const { profile, failed, reload } = useCustomerProfile(c.id, loadedSales);
+    const [sheetHost, setSheetHost] = useState<HTMLElement | null>(null);
+
+    const { showToast } = useToast();
+    const [paused, setPaused] = useState(!!c.debtRemindersPaused);
+    const [pausing, setPausing] = useState(false);
+    useEffect(() => { setPaused(!!c.debtRemindersPaused); }, [c.id, c.debtRemindersPaused]);
+    const togglePaused = async () => {
+        if (pausing) return;
+        setPausing(true);
+        try {
+            const next = !!(await crmService.updateCustomer(c.id, { debtRemindersPaused: !paused })).debtRemindersPaused;
+            setPaused(next);
+            showToast(next ? `${c.name} will not get automatic debt reminders.` : `${c.name} can get automatic debt reminders again.`, 'success');
+            void onRefreshData?.();
+        } catch (e: any) { showToast(e?.message || 'Could not change that.', 'error'); } finally { setPausing(false); }
+    };
+
+    // Their own sales, asked for by name: the app's list holds only the shop's
+    // newest 1,000, so an old unpaid invoice dropped out of what they owe.
+    const [fetched, setFetched] = useState<{ id: string; rows: Sale[] } | null>(null);
+    useEffect(() => {
+        let active = true;
+        crmService.getCustomerSales(c.id)
+            .then(rows => { if (active && Array.isArray(rows)) setFetched({ id: c.id, rows }); })
+            .catch(() => { /* the loaded list stands in */ });
+        return () => { active = false; };
+    }, [c.id, loadedSales]);
+    const sales = fetched?.id === c.id ? fetched.rows : loadedSales;
 
     // What they owe, from their unpaid invoices (oldest first).
     const unpaid = useMemo(() => openInvoicesOf(sales, c.id), [sales, c.id]);
-    const owed = Math.round(unpaid.reduce((a, s) => a + Math.max(0, (Number(s.total) || 0) - (Number(s.amountPaid) || 0)), 0) * 100) / 100;
-    const overdue = unpaid.filter(s => s.dueDate && new Date(s.dueDate).getTime() < Date.now()).length;
+    const owed = Math.round(unpaid.reduce((a, s) => a + owedOnSale(s), 0) * 100) / 100;
+    const overdue = unpaid.filter(s => isPastDue(s.dueDate)).length;
 
     /** A polite statement for WhatsApp, sent from the shop's own phone. */
     const reminderLink = useMemo(() => {
         if (owed <= 0) return null;
         const money = (n: number) => storeSettings ? formatMoney(n, storeSettings) : n.toFixed(2);
         const lines = unpaid.map(s => {
-            const due = Math.max(0, (Number(s.total) || 0) - (Number(s.amountPaid) || 0));
+            const due = owedOnSale(s);
             return '• ' + new Date(s.timestamp).toLocaleDateString() + ' — ' + money(due) + (s.dueDate ? ' (due ' + new Date(s.dueDate).toLocaleDateString() + ')' : '');
         });
         const text = [
@@ -79,8 +117,6 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
         return best ? { name: best.name, pct: total ? Math.round((best.qty / total) * 100) : 0 } : null;
     }, [ownSales]);
 
-    const isVip = metrics.tier.id === 'gold' || metrics.tier.id === 'platinum';
-
     // Outreach (email / SMS / WhatsApp) and redemptions for this customer. The
     // backend has had this history all along; the profile never showed it.
     const [outreach, setOutreach] = useState<OutreachEntry[]>([]);
@@ -102,49 +138,34 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
     }, [c.id]);
 
     return (
+        <>
         <main className="crm-main crm-section-fade">
-            <nav className="crm-crumbs">
-                <button type="button" onClick={onBack}>Customers</button>
-                <Icon name="chevron_right" size={18} />
-                <span className="crm-crumbs__current">{c.name}</span>
-            </nav>
+            <BackLink to="Customers" onClick={onBack} />
 
-            <div className="crm-prof-grid">
-                {/* Hero */}
-                <div className="crm-card crm-prof-full">
-                    <div className="crm-hero">
-                        <div className="crm-hero__avwrap">
-                            <Avatar name={c.name} size={132} />
-                            {isVip && (
-                                <span className="crm-hero__badge"><Icon name="verified" size={14} fill={1} /> {metrics.tier.name}</span>
-                            )}
-                        </div>
-                        <div className="crm-hero__main">
-                            <h1 className="crm-hero__name">{c.name}</h1>
-                            <div className="crm-hero__contacts">
-                                {c.email && <span className="crm-hero__contact"><Icon name="mail" size={20} /> {c.email}</span>}
-                                {c.phone && <span className="crm-hero__contact"><Icon name="call" size={20} /> {c.phone}</span>}
-                                {!c.email && !c.phone && <span className="crm-hero__contact"><Icon name="info" size={20} /> No contact details on file</span>}
-                            </div>
-                            <div className="crm-hero__actions">
-                                <button className="crm-btn crm-btn--filled" type="button" onClick={onEdit}>
-                                    <Icon name="edit" size={20} /> Edit Profile
-                                </button>
-                                {messagingEntitled ? (
-                                    <button className="crm-btn crm-btn--outline" type="button" onClick={onMessage}>
-                                        <Icon name="send" size={20} /> Send Message
-                                    </button>
-                                ) : (
-                                    <button className="crm-btn crm-btn--outline" type="button" onClick={onUpgrade} title="Messaging (SMS / WhatsApp) is a premium add-on — tap to unlock">
-                                        <Icon name="lock" size={20} /> Send Message
-                                        <span className="crm-badge crm-badge--gold" style={{ marginLeft: 4, padding: '2px 8px' }}>Premium</span>
-                                    </button>
-                                )}
-                            </div>
+            <ContactHead
+                name={c.name}
+                meta={[c.phone, c.email].filter(Boolean).join(' · ') || 'No contact details yet'}
+                badges={<>
+                    <TierBadge status={metrics.statusBadge} label={metrics.statusLabel} />
+                    <span className="crm-badge crm-badge--new">{metrics.lastPurchase ? `Last visit ${timeAgo(metrics.lastPurchase)}` : 'No purchases yet'}</span>
+                    <span className="crm-badge crm-badge--new">{c.marketingOptIn ? 'Agreed to offers' : 'No offers'}</span>
+                    <span className="crm-badge crm-badge--new">Since {formatMonthYear(c.createdAt)}</span>
+                </>}
+                phone={c.phone}
+                actions={[
+                    messagingEntitled
+                        ? { icon: 'send', label: 'Message', onClick: onMessage }
+                        : { icon: 'lock', label: 'Message', onClick: onUpgrade },
+                    { icon: 'edit', label: 'Edit', onClick: onEdit },
+                ]}
+            />
+
+            <div className="ct-stack">
+                <TagEditor customer={c} known={knownTags} onChanged={() => { void onRefreshData?.(); }} />
                             {owed > 0 && (
                                 <div
                                     className="crm-panel"
-                                    style={{ marginTop: 14, padding: '12px 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderLeft: `4px solid ${overdue ? 'var(--c-error)' : 'var(--c-secondary-container)'}` }}
+                                    style={{ padding: '14px 16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderLeft: `4px solid ${overdue ? 'var(--c-error)' : 'var(--c-secondary-container)'}` }}
                                 >
                                     <div style={{ flex: '1 1 160px' }}>
                                         <p style={{ margin: 0, fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--c-on-surface-variant)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Owes</p>
@@ -165,50 +186,25 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                                     ) : (
                                         <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--c-on-surface-variant)' }}>Add a phone number to send a WhatsApp reminder.</span>
                                     )}
+                                    {canManage && (
+                                        <button type="button" className="crm-btn crm-btn--ghost" disabled={pausing} onClick={togglePaused}>
+                                            <Icon name={paused ? 'play_arrow' : 'pause'} size={20} /> {paused ? 'Resume automatic reminders' : 'Pause automatic reminders'}
+                                        </button>
+                                    )}
                                 </div>
                             )}
-                        </div>
-                        <div className="crm-hero__side">
-                            <div className="crm-hero__stat">
-                                <p className="crm-hero__stat-label">Member Since</p>
-                                <p className="crm-hero__stat-value">{formatMonthYear(c.createdAt)}</p>
-                            </div>
-                            <div className="crm-hero__stat">
-                                <p className="crm-hero__stat-label">Last Activity</p>
-                                <p className="crm-hero__stat-value" style={{ color: 'var(--c-secondary)' }}>
-                                    {metrics.lastPurchase ? timeAgo(metrics.lastPurchase) : 'No purchases'}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
-                {/* Engagement insights */}
-                <div className="crm-prof-eng">
-                    <div className="crm-eng">
-                        <div className="crm-engcard">
-                            <div className="crm-engcard__icon crm-engcard__icon--p"><Icon name="calendar_month" size={28} /></div>
-                            <p className="crm-engcard__label">Frequency</p>
-                            <p className="crm-engcard__value">{metrics.monthlyFrequency.toFixed(1)}x / mo</p>
-                            <p className="crm-engcard__note">{metrics.orderCount} order{metrics.orderCount === 1 ? '' : 's'} lifetime</p>
-                        </div>
-                        <div className="crm-engcard">
-                            <div className="crm-engcard__icon crm-engcard__icon--s"><Icon name="payments" size={28} /></div>
-                            <p className="crm-engcard__label">Average Spend</p>
-                            <p className="crm-engcard__value">{formatMoney(metrics.avgOrder, storeSettings)}</p>
-                            <p className="crm-engcard__note">{formatMoney(metrics.totalSpend, storeSettings)} lifetime</p>
-                        </div>
-                        <div className="crm-engcard">
-                            <div className="crm-engcard__icon crm-engcard__icon--t"><Icon name="favorite" size={28} /></div>
-                            <p className="crm-engcard__label">Top Purchase</p>
-                            <p className="crm-engcard__value" style={{ fontSize: favourite ? 18 : 26 }}>{favourite?.name ?? '—'}</p>
-                            <p className="crm-engcard__note">{favourite ? `${favourite.pct}% of items bought` : 'No purchases yet'}</p>
-                        </div>
-                    </div>
-                </div>
+                <StatGrid cols={4} label="Customer figures">
+                    <StatCard icon="payments" label="Total spent" value={formatMoney(metrics.totalSpend, storeSettings)} note={`${metrics.orderCount} order${metrics.orderCount === 1 ? '' : 's'}`} />
+                    <StatCard icon="receipt_long" label="Average order" value={formatMoney(metrics.avgOrder, storeSettings)} />
+                    <StatCard icon="calendar_month" label="Visits a month" value={metrics.monthlyFrequency.toFixed(1)} />
+                    <StatCard icon="favorite" label="Buys most" value={favourite?.name ?? '—'} note={favourite ? `${favourite.pct}% of items` : undefined} />
+                </StatGrid>
 
+                <div className="ct-cols">
+                <div className="ct-stack">
                 {/* Points & Rewards */}
-                <div className="crm-prof-loy">
+                <div>
                     <div className="crm-loycard">
                         <div className="crm-loycard__glow" />
                         <div>
@@ -260,132 +256,82 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                     </div>
                 </div>
 
-                {/* Purchase history */}
-                <div className="crm-prof-full">
-                    <div className="crm-panel">
-                        <div className="crm-panel__head" style={{ background: 'var(--c-surface-container)' }}>
-                            <h2 className="crm-panel__title">Recent Purchase History</h2>
-                            <span className="crm-panel__sub">{ownSales.length} transaction{ownSales.length === 1 ? '' : 's'}</span>
-                        </div>
-                        {ownSales.length === 0 ? (
-                            <div className="crm-empty" style={{ padding: '40px 16px' }}>
-                                <Icon name="shopping_bag" size={36} />
-                                <p className="crm-empty__text">No purchases recorded for this customer yet.</p>
-                            </div>
-                        ) : (
-                            <div className="crm-tablewrap">
-                                <table className="crm-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Date</th><th>Items</th><th>Status</th><th>Total</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {ownSales.slice(0, 10).map(s => {
-                                            const first = s.cart?.[0];
-                                            const extra = (s.cart?.length || 0) - 1;
-                                            const qty = s.cart?.reduce((n, it) => n + (it.quantity || 0), 0) ?? 0;
-                                            return (
-                                                <tr key={s.transactionId}>
-                                                    <td><span className="crm-table__primary">{formatDate(s.timestamp)}</span></td>
-                                                    <td>
-                                                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                            <span className="crm-table__primary">
-                                                                {first ? `${first.name}${first.quantity > 1 ? ` (x${first.quantity})` : ''}` : `${qty} items`}
-                                                            </span>
-                                                            <span className="crm-table__muted">{extra > 0 ? `+ ${extra} more item${extra === 1 ? '' : 's'}` : `${qty} item${qty === 1 ? '' : 's'}`}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td>{statusPill(s)}</td>
-                                                    <td className="crm-table__total">{formatMoney(s.total, storeSettings)}</td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
+                {profile && <ProfileRewards rewards={profile.rewards} />}
+
+                {redemptions.length > 0 && (
+                    <ContactSection title="Points redeemed" aside={`${redemptions.length}`}>
+                        {redemptions.slice(0, 10).map(r => (
+                            <ContactLine key={r.id} name={`${r.points.toLocaleString()} points`} meta={formatDate(r.ts)} amount={formatMoney(r.value, storeSettings)} />
+                        ))}
+                    </ContactSection>
+                )}
+
+                <ProfileFollowUps customer={c} profile={profile} failed={failed} reload={reload}
+                    sheetHost={node => sheetHost && createPortal(node, sheetHost)} />
+
+                {profile && profile.reminders.length > 0 && (
+                    <ContactSection title="Debt reminders" aside={`${profile.reminders.length}`}>
+                        {profile.reminders.map(r => <ReminderLine key={r.id} reminder={r} storeSettings={storeSettings} />)}
+                    </ContactSection>
+                )}
                 </div>
+
+                <div className="ct-stack">
+                <ContactSection
+                    title="Purchases"
+                    aside={ownSales.length > 10 ? `Latest 10 of ${ownSales.length}` : undefined}
+                    empty={ownSales.length === 0 && 'No purchases recorded for this customer yet.'}
+                >
+                    {ownSales.slice(0, 10).map(s => {
+                        const first = s.cart?.[0];
+                        const extra = (s.cart?.length || 0) - 1;
+                        const qty = s.cart?.reduce((n, it) => n + (it.quantity || 0), 0) ?? 0;
+                        return (
+                            <ContactLine
+                                key={s.transactionId}
+                                name={first ? `${first.name}${first.quantity > 1 ? ` (x${first.quantity})` : ''}` : `${qty} items`}
+                                meta={[formatDate(s.timestamp), extra > 0 && `${extra} more item${extra === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+                                amount={formatMoney(s.total, storeSettings)}
+                                side={statusPill(s)}
+                            />
+                        );
+                    })}
+                </ContactSection>
+
+                {profile && <ProfileRecords profile={profile} storeSettings={storeSettings} />}
 
                 {/* Messages sent to (and WhatsApp replies from) this customer */}
-                <div className="crm-prof-full">
-                    <div className="crm-panel">
-                        <div className="crm-panel__head" style={{ background: 'var(--c-surface-container)' }}>
-                            <h2 className="crm-panel__title">Messages &amp; Outreach</h2>
-                            <span className="crm-panel__sub">
-                                {historyLoading ? 'Loading…' : `${outreach.length} message${outreach.length === 1 ? '' : 's'}`}
-                            </span>
-                        </div>
-                        {historyLoading ? (
-                            <div className="crm-empty" style={{ padding: '32px 16px' }}>
-                                <p className="crm-empty__text">Loading message history…</p>
-                            </div>
-                        ) : outreach.length === 0 ? (
-                            <div className="crm-empty" style={{ padding: '40px 16px' }}>
-                                <Icon name="forum" size={36} />
-                                <p className="crm-empty__text">No messages yet. Use "Send Message" to reach this customer.</p>
-                            </div>
-                        ) : (
-                            <div className="crm-activity">
-                                {outreach.slice(0, 15).map(m => (
-                                    <div key={`${m.channel}-${m.id}`} className="crm-activity__row">
-                                        <span className="crm-activity__icon" style={{ display: 'inline-flex', width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', background: 'var(--c-surface-container)' }}>
-                                            <Icon name={m.channel === 'email' ? 'mail' : m.channel === 'sms' ? 'sms' : 'chat'} size={20} fill={1} />
-                                        </span>
-                                        <div className="crm-activity__body">
-                                            <p className="crm-activity__name">
-                                                {m.subject || (m.channel === 'whatsapp' && m.direction === 'inbound' ? 'Customer reply' : m.channel.toUpperCase())}
-                                            </p>
-                                            <p className="crm-activity__meta" style={{ whiteSpace: 'pre-wrap' }}>
-                                                {(m.body || '').slice(0, 160)}{(m.body || '').length > 160 ? '…' : ''}
-                                            </p>
-                                        </div>
-                                        <div className="crm-activity__right">
-                                            <p className="crm-activity__time">{timeAgo(m.createdAt)}</p>
-                                            {m.status && <p className="crm-activity__time">{m.status}</p>}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                <ContactSection
+                    title="Messages"
+                    aside={outreach.length > 15 ? `Latest 15 of ${outreach.length}` : undefined}
+                    empty={historyLoading ? 'Loading messages…' : outreach.length === 0 && 'No messages yet. Tap Message to reach this customer.'}
+                >
+                    {outreach.slice(0, 15).map(m => (
+                        <ContactLine
+                            key={`${m.channel}-${m.id}`}
+                            pic={<Icon name={m.channel === 'email' ? 'mail' : m.channel === 'sms' ? 'sms' : 'chat'} size={20} fill={1} />}
+                            name={m.subject || (m.channel === 'whatsapp' && m.direction === 'inbound' ? 'Customer reply' : m.channel.toUpperCase())}
+                            meta={`${(m.body || '').slice(0, 160)}${(m.body || '').length > 160 ? '…' : ''}`}
+                            wrap
+                            side={<>
+                                <span className="ct-row__note">{timeAgo(m.createdAt)}</span>
+                                {m.status && <span className="ct-row__note">{m.status}</span>}
+                            </>}
+                        />
+                    ))}
+                </ContactSection>
+                </div>
                 </div>
 
-                {/* This customer's own redemptions */}
-                {redemptions.length > 0 && (
-                    <div className="crm-prof-full">
-                        <div className="crm-panel">
-                            <div className="crm-panel__head" style={{ background: 'var(--c-surface-container)' }}>
-                                <h2 className="crm-panel__title">Redemption History</h2>
-                                <span className="crm-panel__sub">{redemptions.length} redemption{redemptions.length === 1 ? '' : 's'}</span>
-                            </div>
-                            <div className="crm-tablewrap">
-                                <table className="crm-table">
-                                    <thead><tr><th>Date</th><th>Points</th><th>Store credit</th></tr></thead>
-                                    <tbody>
-                                        {redemptions.slice(0, 10).map(r => (
-                                            <tr key={r.id}>
-                                                <td><span className="crm-table__primary">{formatDate(r.ts)}</span></td>
-                                                <td><span className="crm-table__muted">{r.points.toLocaleString()} pts</span></td>
-                                                <td className="crm-table__total">{formatMoney(r.value, storeSettings)}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
                 {canManage && onDelete && (
-                    <div className="crm-prof-full" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <button type="button" className="crm-btn crm-btn--ghost" style={{ color: 'var(--c-error)' }} onClick={onDelete}>
-                            <Icon name="delete" size={20} /> Delete customer
-                        </button>
-                    </div>
+                    <button type="button" className="crm-btn crm-btn--ghost" style={{ color: 'var(--c-error)', alignSelf: 'center', minHeight: 44 }} onClick={onDelete}>
+                        <Icon name="delete" size={20} /> Delete customer
+                    </button>
                 )}
             </div>
+        </main>
+            <div ref={setSheetHost} />
+            {/* Outside <main>, whose entrance animation would trap a full-screen dialog. */}
             {storeSettings && (
                 <ReceiveCustomerPaymentModal
                     isOpen={receiveOpen}
@@ -397,7 +343,7 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
                     onPaid={() => { void onRefreshData?.(); }}
                 />
             )}
-        </main>
+        </>
     );
 };
 

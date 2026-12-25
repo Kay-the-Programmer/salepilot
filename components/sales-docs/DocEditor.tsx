@@ -103,7 +103,9 @@ export const DocEditor: React.FC<DocEditorProps> = ({
     const [customerPhone, setCustomerPhone] = useState(initial.customerPhone || '');
     const [customerEmail, setCustomerEmail] = useState(initial.customerEmail || '');
     const [issueDate, setIssueDate] = useState(initial.issueDate || today());
-    const [validUntil, setValidUntil] = useState(initial.validUntil || '');
+    // An invoice always has a due date; 30 days until somebody says otherwise.
+    const [validUntil, setValidUntil] = useState(initial.validUntil
+        || (docType === 'invoice' ? addDays(initial.issueDate || today(), 30) : ''));
     const [discount, setDiscount] = useState(String(initial.discount ?? 0));
     const [notes, setNotes] = useState(initial.notes || '');
     const [terms, setTerms] = useState(initial.terms || '');
@@ -200,7 +202,11 @@ export const DocEditor: React.FC<DocEditorProps> = ({
     /** How many days the validity preset currently matches, if any. */
     const dueDays = validUntil ? daysBetween(issueDate, validUntil) : null;
 
-    const valid = customerName.trim() !== '' && (
+    const dueProblem = docType !== 'invoice' ? null
+        : !validUntil ? 'Choose when it must be paid.'
+        : validUntil < issueDate ? 'The due date is before the issue date.' : null;
+
+    const valid = customerName.trim() !== '' && !dueProblem && (
         isReceipt
             // A receipt needs one positive figure and nothing else.
             ? num(amount) > 0
@@ -227,7 +233,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
         if (bad >= 0) return `Line ${bad + 1} needs a description.`;
         const noQty = items.findIndex(i => !(num(i.qty) > 0));
         if (noQty >= 0) return `Line ${noQty + 1} needs a quantity.`;
-        return null;
+        return dueProblem;
     };
     const why = valid ? null : blocker();
 
@@ -550,7 +556,7 @@ export const DocEditor: React.FC<DocEditorProps> = ({
                         {docType === 'quotation' ? 'Valid for' : 'Payment due in'}
                     </span>
                     <div className="ak-segmented" style={{ marginTop: 6 }}>
-                        {DUE_PRESETS.map(p => (
+                        {DUE_PRESETS.filter(p => docType !== 'invoice' || p.days !== null).map(p => (
                             <button
                                 key={p.label}
                                 type="button"

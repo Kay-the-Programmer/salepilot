@@ -283,10 +283,17 @@ The tiles on the payment screen are the ways your shop takes money. The owner ch
 For a regular you trust — a contractor, a school, a nearby lodge — you can hand over the goods and bill them. The sale is complete, the stock leaves, and the amount sits on that customer's account as money owed to you.
 
 1. Put the customer on the sale. You cannot sell on credit to nobody.
-2. Choose **Charge**, then choose the on-account or credit option as the payment.
-3. The sale completes and their balance goes up by the amount.
+2. Choose **Charge**, then the pay later or account option.
+3. Choose the day they will pay: 7, 14 or 30 days, or a date of your own. The sale cannot be saved on credit without one.
+4. The sale completes and their balance goes up by the amount.
 
-To collect it later, use **Record payment**: find the customer, type what they are paying, and choose how they paid. Their balance comes down.
+Every morning something is due or overdue, SalePilot puts a notification in your shop saying how much to collect and who to start with. To message the customers themselves, turn on **Debt reminders** under **Customers**, **Follow-ups** in the web app.
+
+To collect it, open **Collect** at the top of the till. Whoever should have paid first is on top. *(web only)*
+
+To collect it, choose **Record payment** from the account menu. Whoever should have paid first is on top. *(desktop only)*
+
+To collect it, open the sale from the sales history and choose **Record payment**. *(android only)*
 
 A customer can be given a credit limit, and SalePilot will warn you when a sale would take them past it. *(web only)*
 
@@ -339,6 +346,8 @@ A refund always starts from the sale it came from. That is what keeps your stock
 3. Tick the lines coming back and how many of each.
 4. Say how the money is going back, and confirm.
 
+The refund then shows in **Sales History** as its own entry, with a minus amount, on the day you gave the money back. The original sale keeps its full amount and is marked **Refunded**. Choose **Refunds** at the top to see only those. *(web only)*
+
 > **Good to know.** The refund is worked out on the server from the original sale, not from today's prices. If the item has gone up since, the customer still gets back what they paid.
 
 Your shop can require a manager's approval for refunds. If so, a manager types their PIN before the money moves, and their name is recorded against it.
@@ -368,8 +377,8 @@ Someone brings back a shirt and wants a different size. That is two things at on
 
 When a customer comes in to pay off what they owe, that is not a new sale — nothing leaves the shop. Record it as a payment.
 
-1. Choose **Record payment** from the till menu.
-2. Find the customer. Their outstanding balance is shown.
+1. On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.
+2. Find the customer. What they owe and when it was due are shown.
 3. Type what they are paying and choose how they paid.
 4. Confirm. Their balance comes down and the money is recorded as received today.
 
@@ -504,9 +513,11 @@ A product is anything you sell: a bag of mealie meal, an hour of labour, a room 
 1. Open **Stock** and choose **Add product**. *(web only)*
 2. Type the **name** as you would say it to a customer. This is what appears on the till and on the receipt.
 3. Choose a **category**. If you have not made any yet, it goes under Uncategorized and you can file it later.
-4. Put in the **Cost Price** — what you pay for one — and the **selling price**. SalePilot shows the profit on each one as you type.
-5. Put in how many you have now.
-6. Choose **Save product**.
+4. Say how you buy it. **One at a time**: type what one costs. **By the crate**: type the price of the whole crate and how many are in it, and SalePilot works out the cost of one.
+5. Put in the **selling price** of one. SalePilot shows the profit on each one, and warns you if one costs more than it sells for.
+6. Put in how many you have now.
+7. Read the sentence that sums it up. If it does not sound right, one of the numbers is wrong.
+8. Choose **Save product**.
 
 1. Open **Inventory** from the account menu and choose to add a product. *(desktop only)*
 2. Type the **name** as you would say it to a customer.
@@ -519,6 +530,8 @@ A product is anything you sell: a bag of mealie meal, an hour of labour, a room 
 3. Choose a **category**.
 4. Put in the cost price — what you pay for one — and the selling price.
 5. Put in how many you have now, and save.
+
+**It checks as you type.** If something looks like a slip (a crate's price as the cost of one, an extra zero, a barcode in the wrong box, an item you already have), a note appears beside it with a button that puts it right. If the number is correct, choose **It's right** and carry on. *(web only)*
 
 > **Tip.** The cost price is the one people skip, and it is the most valuable field in the whole app. Without it, SalePilot can tell you your takings but not your profit.
 
@@ -559,9 +572,9 @@ If your shop is registered for VAT, two things decide how tax is worked out: the
 
 A barcode belongs to the product. Record it once and any till in the shop can scan it.
 
-1. Open the product. *(web only)*
-2. Find the **Barcode** field under Identification.
-3. Either type the number printed under the bars, or choose the scan button and scan the item.
+1. Open the product and choose **Edit**. *(web only)*
+2. Find the **Barcode** box, just under the name.
+3. Either type the number printed under the bars, or choose **Scan** and scan the item. If another product already has it, you are told which.
 4. Save.
 
 1. Open the product. *(desktop, android only)*
@@ -581,7 +594,7 @@ Categories do two jobs: they group the buttons on the till so a cashier can find
 
 Keep them broad and few. Drinks, Groceries, Household, Airtime — not fourteen categories with two products in each.
 
-1. Open **Stock** and go to the categories list, or add one straight from the product form. *(web only)*
+1. Open **Stock** and choose **Categories** in the row at the top, or add one straight from the product form. *(web only)*
 2. Give it a name.
 3. Save, then choose it on each product that belongs in it.
 
@@ -602,9 +615,9 @@ Every time goods come in, stock has to go up. There are two ways, and which one 
 **If you just bought it**, add the stock directly:
 
 1. Open **Stock** and find the product. *(web only)*
-2. Use the stock button on its row, or open the product and choose **Adjust Stock**.
-3. Choose that you are receiving stock, and type how many came in.
-4. If the price you paid has changed, update the cost price at the same time.
+2. Use the **+ Stock** button on its row, or open the product and choose **Change stock**.
+3. **Came in** is already chosen. Type how many, or choose **Count in crates**.
+4. If you paid a different price this time, choose **Price changed?** before you save.
 5. Save. Stock goes up and the movement is recorded with your name on it.
 
 1. Open **Inventory** and find the product. *(desktop only)*
@@ -625,7 +638,13 @@ Every time goods come in, stock has to go up. There are two ways, and which one 
 
 Stock goes missing for honest reasons — a bottle breaks, milk goes off, something walks out of the door. Record it, because a stock figure you know is wrong is worse than no stock figure at all.
 
-1. Open the product and choose **Adjust Stock**.
+1. Open the product and choose **Change stock**. *(web only)*
+2. Choose **Went out**, then what happened: damaged or expired, stolen or missing, or your own use.
+3. Type how many. You cannot take out more than the app says you have.
+4. If the number in the app is simply wrong, choose **I counted it** and type what is on the shelf.
+5. Save.
+
+1. Open the product and choose **Adjust Stock**. *(desktop, android only)*
 2. Choose the reason: damage, expiry, loss, or a correction.
 3. Type the number coming out (or going in, for a correction upwards).
 4. Save.
@@ -662,7 +681,9 @@ However careful you are, the number in the app drifts away from the number on th
 
 Running out of the thing that sells best is the most expensive mistake a small shop makes, and it is entirely avoidable.
 
-On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe.
+On each product, fill in **Warn me when I am down to**. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe. *(web only)*
+
+On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe. *(desktop, android only)*
 
 Anything at or below its reorder point shows up in the alerts, on the dashboard, and in the low-stock list you can export and take to your supplier. *(web only)*
 
@@ -684,6 +705,19 @@ You do not have to work out reorder levels yourself. Open **Stock**, then **Stoc
 
 > **Good to know.** Nothing changes by itself. Tick the suggestions you agree with and confirm, and leave the rest.
 
+### Fix products that need a look
+
+*Go through items sold at a loss, entered twice, below zero, or missing a price or cost.* — SalePilot web app
+
+When something in your products looks wrong, a box at the top of **Stock** says how many need a look. It goes away when there is nothing to fix.
+
+1. Choose **Fix them**. The worst problem opens first, with its fix on the same screen. To start with a particular product, choose **Fix** beside it.
+2. Correct the price, the cost or the count, then choose **Save and next**. It is saved before the next one opens.
+3. For an item entered twice, pick the one to keep and say how many there are altogether. The other is archived. If they really are two products, choose **They are different products**.
+4. Not sure about one? Choose **Skip for now**. To stop, choose **Continue later**. Everything you saved stays saved, and **Fix them** carries on with what is left.
+
+> **Good to know.** What you mark as right is remembered on the device you used. If the price or the cost changes later, it is checked again.
+
 ### Change many products at once
 
 *Reprice a whole category, move products, archive what you no longer sell.* — SalePilot web app
@@ -692,11 +726,12 @@ When a supplier puts prices up across a range, you do not have to open forty pro
 
 1. Open **Stock** and tick the products you want to change.
 2. Choose the repricing action and say how: a percentage up or down, or a fixed amount.
-3. Apply. Every ticked product is changed, and you are told if any failed.
+3. If some prices would end up below cost, they are listed and left alone unless you tick **Change them anyway**.
+4. Apply. You are told if any failed.
 
 The same selection can move products to a different category, or archive them. **Archiving** takes a product off the till without deleting its history, which is what you want for something you no longer stock — the sales you already made still count.
 
-**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch.
+**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch. Rows that look like a mistake are listed for you to check before anything is saved.
 
 > **Careful.** Check a couple of products after a bulk reprice before you open the shop. A percentage applied to the wrong selection is a bad morning.
 
@@ -754,11 +789,31 @@ Most customers get added at the till, which is the right moment — you have the
 
 > **Good to know.** SalePilot matches a phone number on its last nine digits, so a number typed with the country code and the same number typed without it are treated as the same person. You will not end up with two records for one customer because of how it was typed.
 
+### Import customers from your phone
+
+*Bring in the people already in your contacts.* — SalePilot web app
+
+If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it.
+
+1. On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.
+2. Open **Customers**.
+3. Choose **Import**, then **Choose contact file**, and pick the file.
+4. Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.
+5. Tap the button at the bottom to add them.
+
+Names, numbers, emails and addresses come in. Photos and private notes do not. If somebody has more than one number, the others are kept in their notes.
+
+> **Good to know.** Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import.
+
 ### What a customer has bought
 
 *Every sale, every payment, in one place.* — SalePilot web app
 
 Open any customer in **Customers** and you get their whole story: every sale, what they paid and how, what they still owe, their loyalty points, and any messages you have exchanged.
+
+The same page shows their room bookings, quotes and invoices, online and scanned orders, open bills, reward codes, follow-ups, complaints and any debt reminders they were sent. A section only appears when there is something in it.
+
+**Tags** are your own labels, such as Builder or Pays late. Add them under the customer's name, then use **Any tag** above the customer list to see everybody with that tag.
 
 This is the screen to open before you give someone credit, or when a regular asks what they bought last time.
 
@@ -777,6 +832,38 @@ A customer account is a running balance: sales you let them take without paying 
 You can produce a statement for a customer — a list of what they bought, what they paid, and what is left — and send it to them.
 
 > **Tip.** Set a limit for everyone you give credit to, even a limit you think is generous. An account with no limit is how a K500 favour becomes a K12,000 problem.
+
+### Automatic debt reminders
+
+*Ask for what you are owed without having to remember.* — SalePilot web app
+
+SalePilot can message customers who owe you: once shortly before an invoice is due, then every few days after it is late, until they pay or you have asked enough times. It is off until an owner turns it on.
+
+1. Open **Customers**, then **Follow-ups**, then **Debt reminders**.
+2. Choose SMS or WhatsApp, and check the wording.
+3. Set how often to ask, when to stop, and the time of day.
+4. Look at **Who would be asked today**. Those are the people who will hear from you.
+5. Turn the switch on.
+
+A customer gets one message for everything overdue, never more than one a day, and nothing in the evening. The debt is checked again just before each message, so somebody who has just paid is left alone.
+
+To leave somebody out, open them and choose **Pause automatic reminders**. A customer who replies STOP on WhatsApp is paused for you, and is taken off offers too.
+
+> **Good to know.** Every credit sale now has a due date. An older one without a date counts as due 30 days after the sale, and you can change that number of days.
+
+> **Careful.** Each SMS is charged for, and SMS is part of the Shop plan and above. WhatsApp needs a template approved by Meta; the screen shows the wording to submit.
+
+### Follow-ups and complaints
+
+*What you promised a customer, and what went wrong.* — SalePilot web app
+
+When you promise to ring somebody back or get something in for them, write it down as a follow-up. On the morning it is due, a notice appears in your notifications.
+
+1. Open the customer and choose **Add** beside Follow-ups, or open **Follow-ups** and choose **New follow-up**.
+2. Say what needs doing, when, and who should do it.
+3. Tick it off when it is done. The name of whoever did it is kept.
+
+**Complaints** work the same way. Log what went wrong, then choose **Resolve** and say how you put it right. A complaint is kept even if the customer is later deleted.
 
 ### Loyalty points and rewards
 
@@ -804,6 +891,12 @@ Most customers would rather have a receipt on WhatsApp than on paper, and most w
 **The two-way inbox** needs your shop's WhatsApp Business number connected. Once it is, messages customers send arrive in the inbox, anybody with permission can answer, and the whole conversation is kept against that customer.
 
 > **Careful.** If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one.
+
+**Automatic replies** are off until you turn them on under **Connect**. While they are on, an AI assistant answers customers for you; while they are off, messages wait in the inbox for your staff.
+
+**Offers go only to customers who said yes.** Tick **Agreed to hear about offers** when you add or edit a customer. Broadcasts and campaigns leave everybody else out, and a customer who replies STOP is taken off for you.
+
+> **Good to know.** WhatsApp delivers ordinary text only to somebody who wrote to you in the last 24 hours. To reach anybody else, such as customers who have gone quiet, send a template approved in WhatsApp Manager.
 
 > **Good to know.** Because the conversation hangs off the customer record, the next person to serve them can see what was already discussed. That is the point of a shared inbox rather than somebody's personal phone.
 
@@ -843,6 +936,22 @@ A supplier is anybody you buy from — a wholesaler, a farmer, a distributor. Re
 Open any supplier afterwards to see everything you have ordered from them, what you have received, and what you still owe them.
 
 > **Tip.** Put the supplier on each product you buy from them. The reorder suggestions then group what is running low by supplier, which is how one order becomes one phone call.
+
+### Import suppliers from your phone
+
+*Bring in the people you already buy from.* — SalePilot web app
+
+If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it.
+
+1. On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.
+2. Open **Buy Stock** and go to **Suppliers**.
+3. Choose **Import**, then **Choose contact file**, and pick the file.
+4. Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.
+5. Tap the button at the bottom to add them.
+
+A contact with a company is saved under the company, with the person as who to ask for. Photos and private notes are left out.
+
+> **Good to know.** Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import.
 
 ### Place an order with a supplier
 
@@ -921,6 +1030,12 @@ The figures at the top of your dashboard are the health of the shop in five numb
 - **Gross profit** — sales minus cost of goods. This is the money the shop actually generated.
 - **Margin** — gross profit as a percentage of sales. Useful because it is comparable between a quiet week and a busy one.
 - **Expenses** — rent, wages, transport, airtime. Gross profit minus expenses is what you really made.
+
+**Net sales** is what you sold less what you refunded, before tax. **How the figures add up** shows every step from sales made to net profit. Tap a figure to find its line, and tap a line to open the records behind it. *(web only)*
+
+**Customers owe you** is everything unpaid today, whatever period you picked. Tap it to see who owes. *(web only)*
+
+**Discrepancies** counts things that do not match: a till that closed short or over, or stock and balances that differ from your books. It is a list to check, not money added to or taken from your profit. *(web only)*
 
 A sale counts on the day you handed over the goods, whether the customer paid cash or took it on account. That is the honest way to measure a shop, but it means your revenue figure and your cash figure will not match — and should not.
 
@@ -1567,6 +1682,8 @@ When the dashboard does not match what you feel the shop is doing, it is nearly 
 - **The wrong period.** Check the dates at the top of the report before anything else.
 
 Work through them in that order. In practice the first two explain almost every case.
+
+**A product shows a loss because its cost was typed wrong?** Correct the cost on the product. SalePilot then asks whether the old cost was a mistake: choose **Yes, fix past sales** and the reports are put right. If your supplier really changed the price, choose **No, the price changed** and past sales stay as they were. You can also tap **Fix cost** beside the loss in the sales report. *(web only)*
 
 ### My stock figure is wrong
 

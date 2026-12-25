@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Category, Product, StoreSettings } from '../../types';
 import { formatCurrency } from '@/utils/currency';
 import { Modal } from '../ui/Modal';
+import { checkPrice } from '../../utils/productChecks';
 
 const INPUT_CLS =
     'w-full rounded-lg border border-brand-border bg-surface px-3 py-2 text-sm text-brand-text outline-none focus:border-primary';
@@ -43,6 +44,13 @@ export const applyPriceChange = (product: Product, change: PriceChange): Partial
     if (change.field === 'costPrice' || change.field === 'both') patch.costPrice = next(product.costPrice);
     return patch;
 };
+
+/** The products this change would leave with a price that looks wrong, and why. */
+export const riskyPriceChanges = (products: Product[], change: PriceChange, settings: StoreSettings): { product: Product; why: string }[] =>
+    products.flatMap(product => {
+        const worry = checkPrice({ ...product, ...applyPriceChange(product, change) }, settings, product).find(c => c.level !== 'tip');
+        return worry ? [{ product, why: worry.text }] : [];
+    });
 
 /**
  * Sticky bar that appears once products are ticked.
@@ -104,7 +112,8 @@ export const BulkPriceModal: React.FC<{
     onClose: () => void;
     products: Product[];
     storeSettings: StoreSettings;
-    onApply: (change: PriceChange) => void;
+    /** `skip` holds the products to leave alone. */
+    onApply: (change: PriceChange, skip: ReadonlySet<string>) => void;
     busy?: boolean;
 }> = ({ open, onClose, products, storeSettings, onApply, busy }) => {
     const [mode, setMode] = useState<PriceMode>('percent');
@@ -123,6 +132,15 @@ export const BulkPriceModal: React.FC<{
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [products, mode, field, value],
     );
+
+    // A price that would lose money is left out unless somebody says otherwise.
+    const risky = useMemo(
+        () => (valid ? riskyPriceChanges(products, change, storeSettings) : []),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [products, mode, field, value, valid, storeSettings],
+    );
+    const [includeRisky, setIncludeRisky] = useState(false);
+    const count = products.length - (includeRisky ? 0 : risky.length);
 
     const money = (v: unknown) => formatCurrency(Number(v) || 0, storeSettings);
     const shownField: keyof Product = field === 'costPrice' ? 'costPrice' : 'price';
@@ -229,6 +247,20 @@ export const BulkPriceModal: React.FC<{
                         )}
                     </div>
                 )}
+
+                {risky.length > 0 && (
+                    <div role="alert" className="rounded-lg border border-warning/50 bg-warning-muted p-3 text-sm text-brand-text">
+                        <p className="font-bold">{risky.length === 1 ? '1 price would look wrong' : `${risky.length} prices would look wrong`}</p>
+                        <ul className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto">
+                            {risky.map(({ product, why }) => <li key={product.id}><strong>{product.name}</strong>: {why}</li>)}
+                        </ul>
+                        <label className="mt-3 flex cursor-pointer items-center gap-2 font-semibold">
+                            <input type="checkbox" className="h-4 w-4 accent-primary" checked={includeRisky} onChange={e => setIncludeRisky(e.target.checked)} />
+                            Change {risky.length === 1 ? 'it' : 'them'} anyway
+                        </label>
+                        {!includeRisky && <p className="mt-1 text-brand-text-muted">Left as {risky.length === 1 ? 'it is' : 'they are'} for now.</p>}
+                    </div>
+                )}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-brand-border bg-surface-variant/40 px-5 py-4">
@@ -237,11 +269,11 @@ export const BulkPriceModal: React.FC<{
                 </button>
                 <button
                     type="button"
-                    disabled={!valid || busy}
-                    onClick={() => onApply(change)}
+                    disabled={!valid || busy || count === 0}
+                    onClick={() => onApply(change, new Set(includeRisky ? [] : risky.map(x => x.product.id)))}
                     className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-50"
                 >
-                    {busy ? 'Updating…' : `Update ${products.length}`}
+                    {busy ? 'Updating…' : count === 0 ? 'Nothing to update' : `Update ${count}`}
                 </button>
             </div>
         </Modal>

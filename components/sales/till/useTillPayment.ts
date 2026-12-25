@@ -11,6 +11,7 @@ import {
     PrinterError,
 } from '@/services/thermalPrinter';
 import { receiptWhatsAppLink } from '@/utils/receiptWhatsApp';
+import { niceDate } from '@/utils/date';
 import { formatCurrency, isCashMethod as isCashTender, isMobileMoneyMethod } from '@/utils/currency';
 import { fetchZraReceipt } from '@/services/zraReceipt';
 import { buildReceiptBytes } from '@/utils/receiptEscPos';
@@ -52,7 +53,7 @@ export const useTillPayment = (
         setAppliedStoreCredit, selectedPaymentMethod, setSelectedPaymentMethod, cashReceived, isProcessing,
         setIsProcessing, processingRef, todayStr, saleDate, searchInputRef, focusSearch, mobileMoneyNumber,
         mobileMoneyTxnId, setIsVerifyingPayment, setVerifyingMessage, lencoReference, setLencoReference,
-        stopPollingRef, resetSale, handleHoldSale,
+        stopPollingRef, resetSale, handleHoldSale, setShowPayLater,
     } = till;
 
     /**
@@ -150,7 +151,7 @@ export const useTillPayment = (
         }
 
         if (type === 'invoice') {
-            showToast(`Invoice created for ${selectedCustomer?.name}`, 'success');
+            showToast(`${selectedCustomer?.name} owes ${formatCurrency(newSale.total ?? saleData.total, storeSettings)}, due ${niceDate(saleData.dueDate!)}`, 'success');
         } else {
             // Fill receipt-only fields the server/offline queue may omit. The
             // server does not store cash given or change, so without these the
@@ -322,8 +323,11 @@ export const useTillPayment = (
                 e.preventDefault();
                 handleHoldSale();
             } else if (e.key.toLowerCase() === 'i' && cart.length > 0 && total >= 0 && selectedCustomer) {
+                // Opens "Pay later" rather than recording: it needs a due date.
                 e.preventDefault();
-                processTransaction('invoice');
+                setCartView('payment');
+                setShowPayLater(true);
+                setMobileCartOpen(true);
             }
         };
         window.addEventListener('keydown', onKeyDown);
@@ -356,9 +360,15 @@ export const useTillPayment = (
         type: 'paid' | 'invoice',
         reference?: string,
         tender?: { method: string; cashReceived?: number },
+        /** When the customer will pay, YYYY-MM-DD. Every credit sale has one. */
+        dueDate?: string,
     ) => {
         if (cart.length === 0) {
             showToast('Cart is empty', 'error');
+            return;
+        }
+        if (type === 'invoice' && !dueDate) {
+            showToast('Choose when the customer will pay.', 'warning');
             return;
         }
 
@@ -375,6 +385,7 @@ export const useTillPayment = (
             ? (tender.cashReceived ?? total)
             : cashReceivedNumber;
         if (type === 'paid' && isCash && cashGiven < total) {
+            processingRef.current = false;
             showToast('Cash received is less than the total', 'error');
             return;
         }
@@ -422,15 +433,11 @@ export const useTillPayment = (
             saleData = {} as Partial<Sale>;
 
             if (type === 'invoice') {
-                // Terms run from the sale date, so a backdated invoice is
-                // already the right number of days into its 30.
-                const dueDate = new Date(saleTimestamp);
-                dueDate.setDate(dueDate.getDate() + 30);
                 saleData = {
                     ...baseSaleData,
                     paymentStatus: 'unpaid',
                     amountPaid: 0,
-                    dueDate: dueDate.toISOString(),
+                    dueDate,
                     payments: [],
                 };
             } else {
@@ -559,6 +566,7 @@ export const useTillPayment = (
         { id: 'sell', label: 'Till', icon: 'point_of_sale' },
         ...(hospitality ? [{ id: 'tabs' as PosView, label: `Open ${billNoun.many}`, icon: 'table_restaurant', count: openTabs.length }] : []),
         ...(showOrders ? [{ id: 'orders' as PosView, label: 'Orders', icon: 'receipt', count: queue.pendingCount }] : []),
+        { id: 'collect', label: 'Collect', icon: 'payments' },
         { id: 'history', label: 'History', icon: 'receipt_long' },
         // Apps that live inside the till (Quotes & invoices…). The desktop
         // sidebar lists them under Till; on a phone that sidebar is gone, so

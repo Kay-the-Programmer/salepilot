@@ -1,5 +1,8 @@
+import ManagerOverrideModal from '@/components/sales/ManagerOverrideModal';
+import { overrideRequestFrom } from '@/services/overrides';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Sale, Customer, StoreSettings, Return, User } from '../../types';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../services/api';
 import { dbService } from '../../services/dbService';
 import { formatCurrency } from '../../utils/currency';
@@ -8,7 +11,9 @@ import ReceiptModal from './ReceiptModal';
 import PosIcon from './PosIcon';
 import { invalidateDashboardCache } from '../reports/reportsData';
 import PeriodPicker from '../dash-app/PeriodPicker';
-import { DashRange, presetRange, rangeDates, rangeDaysOf, rangeLabel, windowFor } from '../dash-app/dashboardModel';
+import { DashPeriod, DashRange, PERIOD_LABEL, presetRange, rangeDates, rangeDaysOf, rangeLabel, windowFor } from '../dash-app/dashboardModel';
+import { SubNav } from '../standalone/SubNav';
+import { entryLines, entryOfSale, entryTitle, HistoryEntry, HistoryPage, HistoryShow, HistorySummary, statusBadge, totalLines } from './salesHistoryModel';
 import { useToast } from '../../contexts/ToastContext';
 import { computeRefund } from '../../utils/refund';
 
@@ -32,39 +37,39 @@ const REFUND_METHODS = [
     { value: 'store_credit', label: 'Store Credit' },
 ];
 
-const statusBadge = (sale: Sale): { cls: string; label: string } => {
-    const rs = sale.refundStatus;
-    if (rs === 'fully_refunded' || rs === 'returned') return { cls: 'refunded', label: 'Refunded' };
-    if (rs === 'partially_refunded' || rs === 'partially_returned') return { cls: 'refunded', label: 'Part. Refund' };
-    if (sale.paymentStatus === 'paid') return { cls: 'paid', label: 'Paid' };
-    if (sale.paymentStatus === 'partially_paid') return { cls: 'partial', label: 'Part. Paid' };
-    return { cls: 'unpaid', label: 'Unpaid' };
-};
-
 type ReturnLine = { quantity: number; reason: string; addToStock: boolean; name: string; price: number };
 
-/**
- * Card title: what was sold, so the list is scannable at a glance. When a search
- * is active the matching line leads, otherwise the first line does; the rest
- * collapse into "+N more". Falls back to the transaction id for an empty cart.
- */
-const cartTitle = (sale: Sale, term: string): string => {
-    const cart = sale.cart || [];
-    if (cart.length === 0) return sale.transactionId;
-    const t = term.toLowerCase().trim();
-    const idx = t ? cart.findIndex(i => (i.name || '').toLowerCase().includes(t)) : -1;
-    const lead = cart[idx >= 0 ? idx : 0];
-    const label = `${lead.quantity > 1 ? `${lead.quantity}× ` : ''}${lead.name || 'Item'}`;
-    return cart.length > 1 ? `${label} +${cart.length - 1} more` : label;
+const SHOW: { id: HistoryShow; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'sales', label: 'Sales' },
+    { id: 'refunds', label: 'Refunds' },
+];
+
+/** The period a dashboard card was counting, from the link it opened. */
+const rangeFromLink = (q: URLSearchParams): DashRange => {
+    const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`) : null);
+    const from = day(q.get('from')), to = day(q.get('to'));
+    if (from && to && to >= from) {
+        to.setDate(to.getDate() + 1);
+        return { kind: 'custom', start: from.getTime(), end: to.getTime() };
+    }
+    const preset = q.get('period') as DashPeriod;
+    return presetRange(preset in PERIOD_LABEL ? preset : 'all');
 };
+
+const signed = (v: number, format: (n: number) => string) => (v < 0 ? `−${format(-v)}` : format(v));
 
 export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSettings, customers, onProcessReturn, onStartSelling, userRole, onSaleChanged }) => {
     const { showToast } = useToast();
-    const [sales, setSales] = useState<Sale[]>([]);
+    const [link] = useSearchParams();
+    const [entries, setEntries] = useState<HistoryEntry[]>([]);
+    const [show, setShow] = useState<HistoryShow>(() => SHOW.find(x => x.id === link.get('show'))?.id ?? 'all');
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
     const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
+    /** Set when the sale was opened from one of its refunds. */
+    const [selectedRefund, setSelectedRefund] = useState<HistoryEntry | null>(null);
     const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
     const [refundMode, setRefundMode] = useState(false);
     const [receiptOpen, setReceiptOpen] = useState(false);
@@ -74,7 +79,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     // Dashboard uses, so "This Month" means one thing across the whole product.
     // Defaults to All Time, which is what this list showed before it could be
     // filtered at all.
-    const [range, setRange] = useState<DashRange>(presetRange('all'));
+    const [range, setRange] = useState<DashRange>(() => rangeFromLink(link));
     // Pinned instant the period resolves against; open-ended presets run to
     // "now", and re-reading the clock each render would refetch in a loop.
     const [now, setNow] = useState(() => Date.now());
@@ -106,22 +111,24 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     /** The period as query params — one place, shared by the list and the export. */
     const periodQuery = useCallback(
         (extra = '') =>
-            `startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}` +
+            `show=${show}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}` +
             `${query ? `&search=${encodeURIComponent(query)}` : ''}${extra}`,
-        [startDate, endDate, query],
+        [startDate, endDate, query, show],
     );
 
-    const [total, setTotal] = useState(0);
+    const [counts, setCounts] = useState({ sales: 0, refunds: 0 });
+    const total = counts.sales + counts.refunds;
+    /** What is on screen came from this device: sales only, no refund entries. */
+    const [offline, setOffline] = useState(false);
 
     const fetchSales = useCallback(async () => {
         setIsLoading(true);
         setError(null);
         try {
-            const res = await api.get<{ items: Sale[]; total: number }>(
-                `/sales?page=1&limit=50&sortBy=date&sortOrder=desc&${periodQuery()}`,
-            );
-            setSales(res?.items || []);
-            setTotal(Number(res?.total) || (res?.items || []).length);
+            const res = await api.get<HistoryPage>(`/sales/activity?page=1&limit=50&${periodQuery()}`);
+            setEntries(res?.items || []);
+            setCounts({ sales: Number(res?.salesCount) || 0, refunds: Number(res?.refundsCount) || 0 });
+            setOffline(false);
         } catch (err: any) {
             try {
                 // Offline: the cached rows are filtered to the same window, so
@@ -132,15 +139,16 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                     return !Number.isNaN(t) && t >= w.start && t < w.end;
                 });
                 all.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-                setSales(all.slice(0, 50));
-                setTotal(all.length);
+                setEntries(show === 'refunds' ? [] : all.slice(0, 50).map(entryOfSale));
+                setCounts({ sales: show === 'refunds' ? 0 : all.length, refunds: 0 });
+                setOffline(true);
             } catch {
                 setError(err?.message || 'Failed to load sales.');
             }
         } finally {
             setIsLoading(false);
         }
-    }, [periodQuery, range, now]);
+    }, [periodQuery, range, now, show]);
 
     useEffect(() => { fetchSales(); }, [fetchSales]);
 
@@ -196,21 +204,24 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
         }
     };
 
-    const enriched = useMemo(() => sales.map(s => {
-        if (s.customerName || !s.customerId) return s;
-        const c = customers.find(c => c.id === s.customerId);
-        return c ? { ...s, customerName: c.name } : s;
-    }), [sales, customers]);
+    const enriched = useMemo(() => entries.map(e => {
+        if (!e.sale || e.sale.customerName || !e.sale.customerId) return e;
+        const c = customers.find(c => c.id === e.sale.customerId);
+        return c ? { ...e, sale: { ...e.sale, customerName: c.name } } : e;
+    }), [entries, customers]);
 
+    // The server searches further than this (SKU, barcode), so its answer is
+    // shown as it is. This only narrows the list while typing, and offline.
     const filtered = useMemo(() => {
         const t = search.toLowerCase().trim();
-        if (!t) return enriched;
-        return enriched.filter(s =>
-            s.transactionId.toLowerCase().includes(t) ||
-            (s.customerName || '').toLowerCase().includes(t) ||
-            (s.cart || []).some(i => (i.name || '').toLowerCase().includes(t))
+        if (!t || (!offline && t === query.toLowerCase())) return enriched;
+        return enriched.filter(e =>
+            e.id.toLowerCase().includes(t) ||
+            (e.sale?.transactionId || '').toLowerCase().includes(t) ||
+            (e.sale?.customerName || '').toLowerCase().includes(t) ||
+            entryLines(e).some(i => (i.name || '').toLowerCase().includes(t))
         );
-    }, [enriched, search]);
+    }, [enriched, search, query, offline]);
 
     /**
      * The period's sales as a printable PDF — what a store hands to an owner or
@@ -233,21 +244,21 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                 pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
             } = await import('../../utils/pdfDocument');
             const PAGE = 200;
-            const rows: Sale[] = [];
+            const rows: HistoryEntry[] = [];
+            let summary: HistorySummary | undefined;
             let page = 1;
             let reported = 0;
             for (;;) {
-                const res = await api.get<{ items: Sale[]; total: number }>(
-                    `/sales?page=${page}&limit=${PAGE}&sortBy=date&sortOrder=desc&${periodQuery()}`,
-                );
+                const res = await api.get<HistoryPage>(`/sales/activity?page=${page}&limit=${PAGE}&${periodQuery(page === 1 ? '&summary=1' : '')}`);
                 const items = res?.items || [];
                 reported = Number(res?.total) || reported;
+                if (page === 1) summary = res?.summary;
                 rows.push(...items);
                 if (items.length < PAGE || rows.length >= Math.min(reported || Infinity, EXPORT_LIMIT)) break;
                 page++;
             }
             if (rows.length === 0) {
-                showToast(`No sales in ${rangeLabel(range).toLowerCase()} to export.`, 'info');
+                showToast(`Nothing in ${rangeLabel(range).toLowerCase()} to export.`, 'info');
                 return;
             }
 
@@ -256,16 +267,18 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
             const longDate = (d: string) =>
                 new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
-            // Refunded sales still belong on the statement — they are part of
-            // what happened — so the total is the net of what was actually kept.
-            const net = rows.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+            // The summary is the whole shop's, so it closes only the full list.
+            const lines = totalLines(rows, query || show !== 'all' ? undefined : summary);
+            const money = (v: number) => signed(v, x => pdfMoney(x, storeSettings));
+            const count = (kind: HistoryEntry['kind']) => rows.filter(e => e.kind === kind).length;
+            const said = (c: number, one: string) => `${pdfNumber(c)} ${one}${c === 1 ? '' : 's'}`;
 
             const meta = [
                 startDay === endDay ? longDate(startDay) : `${longDate(startDay)} — ${longDate(endDay)}`,
-                `${pdfNumber(rows.length)} transaction${rows.length === 1 ? '' : 's'} · ${pdfMoney(net, storeSettings)}`,
+                [show !== 'refunds' && said(count('sale'), 'sale'), show !== 'sales' && said(count('refund'), 'refund')].filter(Boolean).join(' · '),
             ];
             if (query) meta.push(`Filtered by "${query}"`);
-            if (reported > rows.length) meta.push(`Showing the newest ${pdfNumber(rows.length)} of ${pdfNumber(reported)} transactions`);
+            if (reported > rows.length) meta.push(`Showing the newest ${pdfNumber(rows.length)} of ${pdfNumber(reported)} entries`);
 
             const doc = createPdf();
             const startY = drawPdfHeader(doc, {
@@ -277,16 +290,17 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
 
             drawPdfTable(doc, {
                 startY,
-                head: [['Date', 'Transaction', 'Customer', 'Items', 'Status', 'Total']],
-                body: rows.map(s => [
-                    new Date(s.timestamp).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
-                    s.transactionId,
-                    s.customerName || 'Walk-in',
-                    pdfNumber((s.cart || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0)),
-                    statusBadge(s).label,
-                    pdfMoney(s.total, storeSettings),
+                head: [['Date', 'Transaction', 'Customer', 'Items', 'Status', 'Amount']],
+                body: rows.map(e => [
+                    new Date(e.timestamp).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+                    e.refund ? `Refund of ${entryTitle(e)}\nfrom ${e.sale?.transactionId ?? e.refund.originalSaleId}` : e.id,
+                    e.sale?.customerName || 'Walk-in',
+                    pdfNumber(entryLines(e).reduce((n, i) => n + i.quantity, 0)),
+                    e.cancelled ? 'Cancelled, not counted' : statusBadge(e).label,
+                    money(e.amount),
                 ]),
-                foot: [['Total', '', '', '', '', pdfMoney(net, storeSettings)]],
+                foot: lines.map(l => [{ content: l.label, colSpan: 5 }, money(l.amount)]),
+                showFoot: 'lastPage',
                 columnStyles: {
                     0: { cellWidth: 84 },
                     1: { cellWidth: 'auto' },
@@ -301,6 +315,12 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                     textColor: PDF_NAVY,
                     lineWidth: { top: 1 },
                     lineColor: PDF_NAVY,
+                },
+                // The rule belongs above the sum and above its answer.
+                didParseCell: d => {
+                    if (d.section !== 'foot' || d.row.index === 0 || d.row.index === lines.length - 1) return;
+                    d.cell.styles.lineWidth = 0;
+                    d.cell.styles.fontStyle = 'normal';
                 },
             });
 
@@ -317,8 +337,10 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
         }
     };
 
-    const openSale = (sale: Sale) => {
-        setSelectedSale(sale);
+    const openEntry = (e: HistoryEntry) => {
+        if (!e.sale) return;
+        setSelectedSale(e.sale);
+        setSelectedRefund(e.refund ? e : null);
         setMobileDetailOpen(true);
     };
 
@@ -377,6 +399,8 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     }, [itemsToReturn, selectedSale, storeSettings.taxRate]);
 
     const [refunding, setRefunding] = useState(false);
+    /** The refund the server wants a manager for. */
+    const [approval, setApproval] = useState<ReturnType<typeof overrideRequestFrom>>(null);
 
     /**
      * Send the return and say "refunded" only once the server has booked it,
@@ -384,7 +408,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
      * request was even answered, so a refused refund showed a success message
      * and an error together.
      */
-    const processRefund = async () => {
+    const processRefund = async (overrideId?: string) => {
         if (!selectedSale || refundTotal <= 0 || refunding) return;
         const returnInfo: Return = {
             id: `RET-${Date.now()}`,
@@ -402,7 +426,8 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
             subtotalAmount: refundSubtotal,
             taxAmount: refundTax,
             refundMethod,
-        };
+            ...(overrideId ? { overrideId } : {}),
+        } as Return;
         setRefunding(true);
         try {
             const saved = await onProcessReturn(returnInfo);
@@ -416,6 +441,10 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
             setSelectedSale(null);
             setMobileDetailOpen(false);
             await fetchSales(); // returnedQuantity / refundStatus from the server
+        } catch (error) {
+            const needed = overrideRequestFrom(error);
+            if (!needed) throw error;
+            setApproval(needed);
         } finally {
             setRefunding(false);
         }
@@ -424,10 +453,19 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     const returnableCount = selectedSale
         ? selectedSale.cart.reduce((a, i) => a + (i.quantity - (i.returnedQuantity || 0)), 0)
         : 0;
-    const canRefund = !!selectedSale && selectedSale.refundStatus !== 'fully_refunded' && returnableCount > 0;
+    const canRefund = !!selectedSale && selectedSale.refundStatus !== 'fully_refunded' && returnableCount > 0
+        && (selectedSale as { fulfillmentStatus?: string }).fulfillmentStatus !== 'cancelled';
 
     return (
         <div className="sale__body">
+            <ManagerOverrideModal
+                isOpen={!!approval}
+                action={approval?.action ?? null}
+                amount={approval?.amount ?? 0}
+                storeSettings={storeSettings}
+                onCancel={() => setApproval(null)}
+                onApproved={(overrideId) => { setApproval(null); processRefund(overrideId); }}
+            />
             {/* List */}
             <main className="sale__browse">
                 <div className="sale__browse-head">
@@ -462,13 +500,18 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                             </button>
                         )}
                     </div>
+                    <SubNav items={SHOW} value={show} onChange={setShow} ariaLabel="What to show" sticky={false} className="sp-subnav--flush hist__show" />
                     {/* The list holds the newest 50; saying so keeps a partial
                         view from reading as the whole period. The PDF export
                         covers the full period regardless. */}
                     {!isLoading && !error && total > 0 && (
                         <p className="hist__count">
-                            {total.toLocaleString()} transaction{total === 1 ? '' : 's'} in {rangeLabel(range).toLowerCase()}
+                            {[
+                                show !== 'refunds' && `${counts.sales.toLocaleString()} sale${counts.sales === 1 ? '' : 's'}`,
+                                show !== 'sales' && !offline && `${counts.refunds.toLocaleString()} refund${counts.refunds === 1 ? '' : 's'}`,
+                            ].filter(Boolean).join(' · ')} in {rangeLabel(range).toLowerCase()}
                             {total > filtered.length && ` · showing the newest ${filtered.length}`}
+                            {offline && ' · you are offline, so refunds are not listed'}
                         </p>
                     )}
                 </div>
@@ -489,8 +532,10 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                     <div className="sale__empty">
                         <PosIcon name="receipt_long" size={40} />
                         <p>
-                            {search
-                                ? `No sales match “${search}” in ${rangeLabel(range).toLowerCase()}.`
+                            {show === 'refunds' && !search
+                                ? offline ? 'Refunds are listed when you are online.' : `No refunds in ${rangeLabel(range).toLowerCase()}.`
+                                : search
+                                ? `Nothing matches “${search}” in ${rangeLabel(range).toLowerCase()}.`
                                 : range.kind === 'preset' && range.preset === 'all'
                                     ? 'No sales recorded yet.'
                                     : `No sales in ${rangeLabel(range).toLowerCase()}.`}
@@ -498,7 +543,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                         {/* "Make your first sale" is only true when there are no
                             sales AT ALL — not when a chosen period happens to be
                             empty. */}
-                        {!search && range.kind === 'preset' && range.preset === 'all' && onStartSelling && (
+                        {!search && show !== 'refunds' && range.kind === 'preset' && range.preset === 'all' && onStartSelling && (
                             <button
                                 type="button"
                                 className="v2-btn v2-btn--primary"
@@ -511,26 +556,28 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                     </div>
                 ) : (
                     <div className="hist__list">
-                        {filtered.map(sale => {
-                            const badge = statusBadge(sale);
+                        {filtered.map(e => {
+                            const badge = statusBadge(e);
+                            const active = selectedRefund ? selectedRefund.id === e.id : e.kind === 'sale' && selectedSale?.transactionId === e.id;
+                            const when = new Date(e.timestamp);
                             return (
                                 <button
-                                    key={sale.transactionId}
+                                    key={`${e.kind}:${e.id}`}
                                     type="button"
-                                    className={`histcard${selectedSale?.transactionId === sale.transactionId ? ' histcard--active' : ''}`}
-                                    onClick={() => openSale(sale)}
+                                    className={`histcard${active ? ' histcard--active' : ''}${e.cancelled ? ' histcard--cancelled' : ''}`}
+                                    onClick={() => openEntry(e)}
                                 >
                                     <div className="histcard__main">
-                                        <span className="histcard__id">{cartTitle(sale, search)}</span>
+                                        <span className="histcard__id">{entryTitle(e, search)}</span>
                                         <span className="histcard__meta">
-                                            {new Date(sale.timestamp).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                                            {' · '}{new Date(sale.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                            {' · '}{sale.customerName || 'Walk-in'}
-                                            {' · '}{sale.transactionId}
+                                            {when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                                            {' · '}{when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            {' · '}{e.sale?.customerName || 'Walk-in'}
+                                            {' · '}{e.refund ? `from ${e.sale?.transactionId ?? e.refund.originalSaleId}` : e.id}
                                         </span>
                                     </div>
                                     <div className="histcard__right">
-                                        <span className="histcard__amount tnum">{formatCurrency(sale.total, storeSettings)}</span>
+                                        <span className="histcard__amount tnum">{signed(e.amount, v => formatCurrency(v, storeSettings))}</span>
                                         <span className={`hist-status hist-status--${badge.cls}`}>{badge.label}</span>
                                     </div>
                                 </button>
@@ -640,7 +687,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                                 className="cart__charge cart__charge--danger"
                                 disabled={refundTotal <= 0 || refunding}
                                 aria-busy={refunding}
-                                onClick={processRefund}
+                                onClick={() => processRefund()}
                             >
                                 <span className="cart__charge-label">
                                     <PosIcon name={refunding ? "progress_activity" : "undo"} size={22} fill={1} /> {refunding ? "Refunding…" : "Process Refund"}
@@ -684,6 +731,24 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                                             {savingDate ? 'Saving…' : 'Save date'}
                                         </button>
                                     </div>
+                                </div>
+                            )}
+                            {selectedRefund?.refund && (
+                                <div className="hist__refund">
+                                    <p className="hist__refund-top">
+                                        <strong>Refund</strong>
+                                        <strong className="tnum">{signed(selectedRefund.amount, v => formatCurrency(v, storeSettings))}</strong>
+                                    </p>
+                                    <p>
+                                        {new Date(selectedRefund.timestamp).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                        {selectedRefund.refund.refundMethod && ` · ${selectedRefund.refund.refundMethod.replace(/_/g, ' ')}`}
+                                    </p>
+                                    <ul>
+                                        {selectedRefund.refund.returnedItems.map((i, k) => (
+                                            <li key={k}>{Number(i.quantity)}× {i.productName}{i.reason ? ` · ${i.reason}` : ''}</li>
+                                        ))}
+                                    </ul>
+                                    <p>From the sale below.</p>
                                 </div>
                             )}
                             <SaleDetailContent

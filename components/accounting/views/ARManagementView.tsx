@@ -1,15 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Sale, Customer, StoreSettings, Payment } from '../../../types';
-import { formatCurrency } from '../../../utils/currency';
+import { formatCurrency, paymentMethodsOf } from '../../../utils/currency';
 import UnifiedRecordPaymentModal from '../UnifiedRecordPaymentModal';
 import CustomerStatementModal from '../modals/CustomerStatementModal';
 import ReceiveCustomerPaymentModal from '../ReceiveCustomerPaymentModal';
 import { getOpenInvoices } from '../booksApi';
-import KpiRow from './KpiRow';
+import { isPastDue, owedOnSale } from '../settlement';
+import { StatCard, StatGrid } from '../../ui/StatCard';
 import {
-    BanknotesIcon,
     CalculatorIcon,
-    CalendarIcon,
     DocumentChartBarIcon,
     EllipsisVerticalIcon,
     EyeIcon,
@@ -33,13 +32,8 @@ const FILTERS: { id: string; label: string }[] = [
     { id: 'all', label: 'All History' },
 ];
 
-// Prefer the payment records when present (freshest detail); fall back to the
-// stored running total. Guarding on length avoids an empty array reading as 0 paid.
-const paidAmount = (s: Sale) => (s.payments && s.payments.length > 0)
-    ? s.payments.reduce((sum, p) => sum + p.amount, 0)
-    : (s.amountPaid || 0);
-const isSalePaid = (s: Sale) => s.paymentStatus === 'paid' || Math.round((s.total - paidAmount(s)) * 100) <= 0;
-const isSaleOverdue = (s: Sale) => !isSalePaid(s) && !!s.dueDate && new Date(s.dueDate) < new Date();
+const isSalePaid = (s: Sale) => s.paymentStatus === 'paid' || owedOnSale(s) <= 0;
+const isSaleOverdue = (s: Sale) => !isSalePaid(s) && isPastDue(s.dueDate);
 
 const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales, customers, storeSettings, onRecordPayment, onViewInvoice, onCustomerPaid }) => {
     // The app's sales list holds only the newest 1,000 sales, so older unpaid
@@ -86,7 +80,7 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
     }, [sortedInvoices, statusFilter]);
 
     const totalOutstanding = useMemo(() =>
-        sortedInvoices.reduce((sum, inv) => sum + Math.max(0, inv.total - paidAmount(inv)), 0),
+        sortedInvoices.reduce((sum, inv) => sum + owedOnSale(inv), 0),
         [sortedInvoices]
     );
     const overdueCount = useMemo(() => sortedInvoices.filter(isSaleOverdue).length, [sortedInvoices]);
@@ -115,12 +109,6 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
         return <span className="px-2.5 py-1 bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-medium rounded-full">Pending</span>;
     };
 
-    const KPIS = [
-        { label: 'Outstanding', value: formatCurrency(totalOutstanding, storeSettings), sub: 'Owed by customers', icon: BanknotesIcon, accent: 'm3-text-primary' },
-        { label: 'Overdue', value: String(overdueCount), sub: 'Past due date', icon: CalendarIcon, accent: 'm3-text-error' },
-        { label: 'Open', value: String(openCount), sub: 'Awaiting payment', icon: CalculatorIcon, accent: 'text-amber-600 dark:text-amber-400' },
-        { label: 'Total Invoices', value: String(sortedInvoices.length), sub: 'All time', icon: DocumentChartBarIcon, accent: 'm3-text-on-surface-variant' },
-    ];
 
     const owingCustomers = customers.filter(c => c.accountBalance > 0);
 
@@ -160,7 +148,12 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
             </div>
 
             {/* KPI row */}
-            <KpiRow kpis={KPIS} />
+            <StatGrid cols={4} label="Key figures">
+                <StatCard icon="payments" label="Outstanding" value={formatCurrency(totalOutstanding, storeSettings)} note="Owed by customers" />
+                <StatCard icon="event_busy" label="Overdue" value={String(overdueCount)} note="Past due date" tone={overdueCount > 0 ? 'danger' : 'neutral'} />
+                <StatCard icon="schedule" label="Open" value={String(openCount)} note="Awaiting payment" />
+                <StatCard icon="receipt_long" label="All invoices" value={String(sortedInvoices.length)} note="All time" />
+            </StatGrid>
 
             {/* Filter toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -184,7 +177,7 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
             {/* Mobile cards */}
             <div className="grid grid-cols-1 gap-4 md:hidden">
                 {filteredInvoices.map(invoice => {
-                    const balanceDue = Math.max(0, Math.round((invoice.total - paidAmount(invoice)) * 100)) / 100;
+                    const balanceDue = owedOnSale(invoice);
                     const paid = isSalePaid(invoice);
                     const overdue = isSaleOverdue(invoice);
                     const customerName = invoice.customerName || (invoice.customerId ? customersById[invoice.customerId]?.name : undefined) || 'Unknown Customer';
@@ -269,7 +262,7 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
                         </thead>
                         <tbody className="bg-transparent divide-y divide-[var(--m3-outline-variant)]">
                             {filteredInvoices.map(invoice => {
-                                const balanceDue = Math.max(0, Math.round((invoice.total - paidAmount(invoice)) * 100)) / 100;
+                                const balanceDue = owedOnSale(invoice);
                                 const paid = isSalePaid(invoice);
                                 const overdue = isSaleOverdue(invoice);
                                 const customerName = invoice.customerName || (invoice.customerId ? customersById[invoice.customerId]?.name : undefined) || 'Unknown Customer';
@@ -332,9 +325,9 @@ const ARManagementView: React.FC<ARManagementViewProps> = ({ sales: loadedSales,
                     isOpen={isPaymentModalOpen}
                     onClose={() => { setIsPaymentModalOpen(false); setActiveActionMenu(null); }}
                     invoiceId={selectedInvoice.transactionId}
-                    balanceDue={Math.max(0, selectedInvoice.total - paidAmount(selectedInvoice))}
+                    balanceDue={owedOnSale(selectedInvoice)}
                     customerOrSupplierName={selectedInvoice.customerName || (selectedInvoice.customerId ? customersById[selectedInvoice.customerId]?.name : undefined)}
-                    paymentMethods={storeSettings.paymentMethods}
+                    paymentMethods={paymentMethodsOf(storeSettings)}
                     onSave={onRecordPayment}
                     storeSettings={storeSettings}
                 />

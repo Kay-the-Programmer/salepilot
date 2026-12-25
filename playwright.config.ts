@@ -25,6 +25,8 @@ export default defineConfig({
         channel: 'chrome',
         baseURL: `http://localhost:${WEB_PORT}`,
         serviceWorkers: 'block',
+        // The cookie question is already answered, except where it is the test.
+        storageState: { cookies: [], origins: [{ origin: `http://localhost:${WEB_PORT}`, localStorage: [{ name: 'salePilot.analyticsConsent', value: 'no' }] }] },
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
     },

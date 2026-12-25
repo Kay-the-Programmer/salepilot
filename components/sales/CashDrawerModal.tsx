@@ -157,15 +157,22 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
         if (startOfDay) onClose();
     });
 
-    const doMovement = () => run(async () => {
+    const doMovement = (overrideId?: string) => run(async () => {
         if (!session) return;
         const value = amount(moveAmount);
         if (value === null || value <= 0) throw new Error('Enter an amount greater than zero.');
         if (!moveReason.trim()) throw new Error('Say what the money was for.');
-        const { movements } = await addMovement(session.id, {
-            type: moveType, amount: value, reason: moveReason.trim(),
-        });
-        setSession({ ...session, movements });
+        try {
+            const { movements } = await addMovement(session.id, {
+                type: moveType, amount: value, reason: moveReason.trim(), overrideId,
+            });
+            setSession({ ...session, movements });
+        } catch (e) {
+            const needed = overrideRequestFrom(e);
+            if (!needed) throw e;
+            setPendingApproval(needed);
+            return;
+        }
         setMoveAmount('');
         setMoveReason('');
     });
@@ -358,7 +365,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
                     <input className={field} value={moveReason}
                         onChange={e => setMoveReason(e.target.value)}
                         placeholder="What was it for?" />
-                    <button type="button" disabled={busy} onClick={doMovement}
+                    <button type="button" disabled={busy} onClick={() => doMovement()}
                         className="w-full rounded-lg border border-brand-border py-2 text-xs font-bold text-brand-text hover:bg-surface-variant disabled:opacity-50">
                         Record
                     </button>
@@ -465,8 +472,10 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
                 storeSettings={storeSettings}
                 onCancel={() => setPendingApproval(null)}
                 onApproved={(overrideId) => {
+                    const { action } = pendingApproval!;
                     setPendingApproval(null);
-                    openDrawer(overrideId);
+                    if (action === 'pay_out') doMovement(overrideId);
+                    else openDrawer(overrideId);
                 }}
             />
         </div>,

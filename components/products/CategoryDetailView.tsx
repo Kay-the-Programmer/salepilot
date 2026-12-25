@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { Category, User, StoreSettings } from '../../types';
 import {
     ArrowLeftIcon,
@@ -17,14 +18,6 @@ interface CategoryDetailViewProps {
     onDelete: (category: Category) => void;
     onBack?: () => void;
 }
-
-/** Small labelled stat tile — same tonal-layer language as the product detail. */
-const StatTile: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-    <div className="bg-surface border border-brand-border rounded-lg p-4">
-        <span className="block text-2xs font-black uppercase tracking-[0.15em] text-brand-text-muted mb-1.5">{label}</span>
-        {children}
-    </div>
-);
 
 /**
  * Category detail — full-screen, minimal Velocity layout: a flat header with
@@ -88,14 +81,10 @@ const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             <div className="flex-1 overflow-y-auto">
                 <div className="p-4 md:p-6 space-y-4 max-w-3xl mx-auto">
                     {/* Stats */}
-                    <div className="grid grid-cols-2 gap-3">
-                        <StatTile label="Attributes">
-                            <p className="text-2xl font-bold text-brand-text tracking-tight tnum">{category.attributes.length}</p>
-                        </StatTile>
-                        <StatTile label="Sub-categories">
-                            <p className="text-2xl font-bold text-brand-text tracking-tight tnum">{subcategories.length}</p>
-                        </StatTile>
-                    </div>
+                    <StatGrid cols={2} label="Key numbers">
+                        <StatCard icon="sell" label="Attributes" value={category.attributes.length} />
+                        <StatCard icon="category" label="Sub-categories" value={subcategories.length} />
+                    </StatGrid>
 
                     {/* Attributes */}
                     <section className="bg-surface border border-brand-border rounded-lg p-5">

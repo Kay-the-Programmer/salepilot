@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Metric strip + attention feed — the one summary surface every app shares.
+   The stat card (components/ui/StatCard), the strip of them every app opens
+   with, and the attention feed. The ONLY stat card styles in the app.
 
    Built on the GLOBAL --color-* tokens (index.css), not an app's own scoped
    palette, so the same strip renders correctly inside the CRM shell, the app
@@ -14,6 +15,14 @@
     margin: 0 0 16px;
 }
 .mstrip--compact { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+
+/* Fixed columns: two on a phone, all across when there is room. An odd one
+   out takes the whole row rather than leaving a hole. */
+.mstrip--2, .mstrip--3, .mstrip--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 767px) { .mstrip--3 > :first-child:nth-last-child(odd), .mstrip--4 > :first-child:nth-last-child(odd) { grid-column: 1 / -1; } }
+@media (max-width: 639px) { .mstrip:has(> .mstrip__tile--big) { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 768px) { .mstrip--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .mstrip--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .mstrip__tile {
     position: relative;
@@ -34,13 +43,16 @@ button.mstrip__tile:hover { border-color: rgb(var(--color-primary) / .45); }
 button.mstrip__tile:active { background: rgb(var(--color-primary) / .04); }
 
 .mstrip__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
     font-size: var(--fs-xs, 12px);
     font-weight: 600;
     color: rgb(var(--color-text-muted));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
+.mstrip__label > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mstrip__icon { flex-shrink: 0; color: rgb(var(--color-text-muted)); }
 .mstrip__row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .mstrip__value {
     font-size: var(--fs-xl, 22px);
@@ -56,16 +68,24 @@ button.mstrip__tile:active { background: rgb(var(--color-primary) / .04); }
 .mstrip__note {
     font-size: var(--fs-2xs, 11px);
     color: rgb(var(--color-text-muted));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
-/* Tone: a value that asks for action takes the colour; the card stays calm. */
-.mstrip__tile--warn .mstrip__value { color: rgb(var(--color-warning)); }
-.mstrip__tile--danger .mstrip__value { color: rgb(var(--color-danger)); }
-.mstrip__tile--warn { border-color: rgb(var(--color-warning) / .45); }
+/* A headline figure: the same card, larger. */
+.mstrip__tile--big { padding: 16px 18px; gap: 4px; }
+.mstrip__tile--big .mstrip__label { font-size: var(--fs-sm, 14px); }
+.mstrip__tile--big .mstrip__value { font-size: var(--fs-3xl, 32px); }
+.mstrip__tile--big .mstrip__note { white-space: normal; font-size: var(--fs-xs, 12px); }
+
+/* The card a highlighted line on the page belongs to. */
+.mstrip__tile--active { border-color: rgb(var(--color-primary)); }
+
+/* Tone: only a figure that asks for something takes a colour. */
+.mstrip__tile--warn { border-color: rgb(var(--color-warning) / .6); }
+.mstrip__tile--warn .mstrip__icon { color: rgb(var(--color-warning)); }
 .mstrip__tile--danger { border-color: rgb(var(--color-danger) / .45); }
+.mstrip__tile--danger .mstrip__icon,
+.mstrip__tile--danger .mstrip__value { color: rgb(var(--color-danger)); }
 
 .mstrip__delta {
     font-size: var(--fs-2xs, 11px);
@@ -78,6 +98,7 @@ button.mstrip__tile:active { background: rgb(var(--color-primary) / .04); }
 .mstrip__delta--bad { color: rgb(var(--color-danger)); background: rgb(var(--color-danger-muted)); }
 .mstrip__delta--flat { color: rgb(var(--color-text-muted)); background: rgb(var(--color-border) / .6); }
 
+.mstrip__skel--big { min-height: 104px; }
 .mstrip__skel {
     height: 74px;
     border-radius: 14px;

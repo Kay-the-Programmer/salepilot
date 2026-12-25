@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Supplier } from '../../types';
-import { Icon } from '../crm/CrmBits';
-// The form is laid out in crm.css's form-overlay language; imported here so
-// it stands up wherever it is mounted, not only inside an app that happens
-// to have loaded that stylesheet already.
+import { Banner, Disclosure, Field, Sheet } from '../standalone/AppKit';
+// The kit's colours come from crm.css; imported here so the form stands up
+// wherever it is mounted, not only inside an app that already loaded it.
 import '../crm/crm.css';
+import '../contacts/contacts.css';
 
 interface SupplierFormProps {
     isOpen: boolean;
@@ -36,10 +36,12 @@ const TERM_OPTIONS = ['Net 15', 'Net 30', 'Net 60', 'Due on receipt'];
 export const SupplierForm: React.FC<SupplierFormProps> = ({ isOpen, onClose, onSave, supplierToEdit }) => {
     const [supplier, setSupplier] = useState(getInitialState());
     const [error, setError] = useState('');
+    const [more, setMore] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
             setError('');
+            setMore(!!(supplierToEdit?.address || supplierToEdit?.bankingDetails || supplierToEdit?.notes));
             setSupplier(supplierToEdit ? { ...getInitialState(), ...supplierToEdit } : getInitialState());
         }
     }, [supplierToEdit, isOpen]);
@@ -65,111 +67,50 @@ export const SupplierForm: React.FC<SupplierFormProps> = ({ isOpen, onClose, onS
     if (!isOpen) return null;
 
     return (
-        <div className="crm-form-overlay" role="dialog" aria-modal="true" aria-label={supplierToEdit ? 'Edit supplier' : 'Add supplier'}>
-            <header className="crm-form-bar">
-                <div className="crm-form-bar__left">
-                    <button type="button" className="crm-iconbtn" aria-label="Back" onClick={onClose} style={{ color: 'var(--c-primary)' }}>
-                        <Icon name="arrow_back" />
-                    </button>
-                    <h1 className="crm-form-bar__title">{supplierToEdit ? 'Edit Supplier' : 'Add New Supplier'}</h1>
-                </div>
-            </header>
-
-            <form onSubmit={submit} className="crm-form-scroll">
-                <div className="crm-form-inner" style={{ maxWidth: 1000 }}>
-                    {error && (
-                        <div className="crm-form-error" role="alert"><Icon name="error" size={20} fill={1} /> {error}</div>
-                    )}
-
-                    <div className="sup-grid">
-                        {/* Left: primary info */}
-                        <div className="sup-grid__main">
-                            <section className="crm-form-section">
-                                <div className="sup-sec-head">
-                                    <span className="sup-sec-head__icon"><Icon name="domain" size={22} /></span>
-                                    <h2 className="crm-form-section__title">Company Information</h2>
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-name">Company Name</label>
-                                    <input id="sf-name" className="crm-input" value={supplier.name} onChange={e => change('name', e.target.value)} placeholder="e.g. Northwood Distribution Ltd." autoFocus />
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-address">Address</label>
-                                    <input id="sf-address" className="crm-input" value={supplier.address || ''} onChange={e => change('address', e.target.value)} placeholder="Street, city, country" />
-                                </div>
-                            </section>
-
-                            <section className="crm-form-section">
-                                <div className="sup-sec-head">
-                                    <span className="sup-sec-head__icon"><Icon name="contact_phone" size={22} /></span>
-                                    <h2 className="crm-form-section__title">Contact Details</h2>
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-contact">Primary Contact Person</label>
-                                    <input id="sf-contact" className="crm-input" value={supplier.contactPerson || ''} onChange={e => change('contactPerson', e.target.value)} placeholder="Full name" />
-                                </div>
-                                <div className="sup-row">
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="sf-email">Email Address</label>
-                                        <input id="sf-email" className="crm-input" type="email" value={supplier.email || ''} onChange={e => change('email', e.target.value)} placeholder="contact@company.com" />
-                                    </div>
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="sf-phone">Phone Number</label>
-                                        <input id="sf-phone" className="crm-input" type="tel" value={supplier.phone || ''} onChange={e => change('phone', e.target.value)} placeholder="+1 (555) 000-0000" />
-                                    </div>
-                                </div>
-                            </section>
-                        </div>
-
-                        {/* Right: terms + tip */}
-                        <div className="sup-grid__side">
-                            <section className="crm-form-section">
-                                <div className="sup-sec-head">
-                                    <span className="sup-sec-head__icon sup-sec-head__icon--s"><Icon name="payments" size={20} /></span>
-                                    <h2 className="crm-form-section__title" style={{ fontSize: 'var(--fs-base)' }}>Payment Terms</h2>
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-terms">Invoicing Cycle</label>
-                                    <div className="sup-select">
-                                        <select id="sf-terms" className="crm-input" value={supplier.paymentTerms || ''} onChange={e => change('paymentTerms', e.target.value)}>
-                                            <option value="">No specific terms</option>
-                                            {termOptions.map(o => <option key={o} value={o}>{o}</option>)}
-                                        </select>
-                                        <Icon name="expand_more" size={20} />
-                                    </div>
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-bank">Banking / Payment Details</label>
-                                    <textarea id="sf-bank" className="crm-input" rows={3} value={supplier.bankingDetails || ''} onChange={e => change('bankingDetails', e.target.value)} placeholder="Account name, number, bank..." />
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="sf-notes">Notes</label>
-                                    <textarea id="sf-notes" className="crm-input" rows={3} value={supplier.notes || ''} onChange={e => change('notes', e.target.value)} placeholder="Lead times, minimums, preferences..." />
-                                </div>
-                            </section>
-
-                            <div className="sup-tip">
-                                <div className="sup-tip__glow" />
-                                <h3 className="sup-tip__title"><Icon name="lightbulb" size={18} fill={1} /> Pro Tip</h3>
-                                <p className="sup-tip__text">Accurate contact and payment terms speed up reorders and month-end reconciliation inside SalePilot.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <Sheet
+            title={supplierToEdit ? 'Edit supplier' : 'Add supplier'}
+            onClose={onClose}
+            footerRow
+            footer={<>
+                <button type="button" className="ak-btn-ghost" onClick={onClose}>Cancel</button>
+                <button type="button" className="ak-btn" disabled={saving} onClick={() => submit()}>{saving ? 'Saving…' : 'Save supplier'}</button>
+            </>}
+        >
+            {/* Stopped here: the product editor opens this inside its own form. */}
+            <form className="ct-form" onSubmit={e => { e.stopPropagation(); submit(e); }}>
+                {error && <Banner tone="bad" icon="error">{error}</Banner>}
+                <Field label="Business name">
+                    <input className="ak-input" value={supplier.name} onChange={e => change('name', e.target.value)} placeholder="Who you buy from" autoFocus />
+                </Field>
+                <Field label="Phone number">
+                    <input className="ak-input" type="tel" value={supplier.phone || ''} onChange={e => change('phone', e.target.value)} placeholder="0977 123456" />
+                </Field>
+                <Field label="Contact person">
+                    <input className="ak-input" value={supplier.contactPerson || ''} onChange={e => change('contactPerson', e.target.value)} placeholder="Who to ask for" />
+                </Field>
+                <Field label="Email">
+                    <input className="ak-input" type="email" value={supplier.email || ''} onChange={e => change('email', e.target.value)} placeholder="Optional" />
+                </Field>
+                <Field label="Payment terms">
+                    <select className="ak-input" value={supplier.paymentTerms || ''} onChange={e => change('paymentTerms', e.target.value)}>
+                        <option value="">No specific terms</option>
+                        {termOptions.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                </Field>
+                <Disclosure label="Address, payment details and notes" open={more} onToggle={() => setMore(v => !v)}>
+                    <Field label="Address">
+                        <input className="ak-input" value={supplier.address || ''} onChange={e => change('address', e.target.value)} placeholder="Street, town" />
+                    </Field>
+                    <Field label="Payment details">
+                        <textarea className="ak-input" rows={3} value={supplier.bankingDetails || ''} onChange={e => change('bankingDetails', e.target.value)} placeholder="Bank account or mobile money number" />
+                    </Field>
+                    <Field label="Notes">
+                        <textarea className="ak-input" rows={3} value={supplier.notes || ''} onChange={e => change('notes', e.target.value)} placeholder="Delivery days, minimum order" />
+                    </Field>
+                </Disclosure>
+                <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
             </form>
-
-            <footer className="crm-form-foot">
-                <div className="crm-form-foot__inner" style={{ justifyContent: 'space-between' }}>
-                    <p className="crm-input-group__hint" style={{ margin: 0 }}>Company name is required to save.</p>
-                    <div style={{ display: 'flex', gap: 12 }}>
-                        <button type="button" className="crm-btn crm-btn--ghost" style={{ color: 'var(--c-on-surface-variant)', padding: '12px 22px' }} onClick={onClose}>Discard</button>
-                        <button type="button" className="crm-btn crm-btn--primary" style={{ padding: '12px 26px', opacity: saving ? 0.6 : 1 }} disabled={saving} onClick={() => submit()}>
-                            <Icon name="save" size={20} /> {saving ? 'Saving…' : 'Save Supplier'}
-                        </button>
-                    </div>
-                </div>
-            </footer>
-        </div>
+        </Sheet>
     );
 };
 

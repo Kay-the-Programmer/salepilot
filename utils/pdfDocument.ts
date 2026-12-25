@@ -323,6 +323,14 @@ export const drawPdfTable = (pdf: jsPDF, options: UserOptions) => {
                 const align = headAlign || column?.halign;
                 if (align) data.cell.styles.halign = align as typeof data.cell.styles.halign;
             }
+            // Totals sit under their own column, unless the caller placed them.
+            if (data.section === 'foot' && !options.footStyles?.halign && !(data.cell.raw as { styles?: { halign?: string } } | null)?.styles?.halign) {
+                const align = (columnStyles as Record<string | number, { halign?: string }>)[data.column.index]?.halign;
+                if (align) data.cell.styles.halign = align as typeof data.cell.styles.halign;
+            }
+            // The built-in PDF font has no "−": it prints as a quote mark and
+            // spaces the whole figure out. A plain hyphen prints properly.
+            data.cell.text = data.cell.text.map(t => t.replace(/\u2212/g, '-'));
             options.didParseCell?.(data);
         },
     });

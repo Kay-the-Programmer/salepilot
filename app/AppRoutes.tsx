@@ -370,6 +370,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         // the analysis (segments, growth, lapsing) is the Insights section.
         const crmSection = crmParts[2] === 'insights' ? 'dashboard'
             : crmParts[2] === 'whatsapp' ? 'whatsapp'
+            : crmParts[2] === 'followups' ? 'followups'
                 : (crmParts[2] === 'loyalty' || crmParts[2] === 'scan') ? 'loyalty'
                         : 'customers';
         return (
@@ -647,7 +648,6 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                             onPos={() => navigate('/pos')}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}
-                            onGeneratePO={() => navigate('/procure/orders?buy=1')}
                             onSettingsSaved={setStoreSettings}
                             onOpenProduct={(id) => navigate(`/inv/items?product=${encodeURIComponent(id)}`)}
                             onDataChanged={() => { refreshCatalog?.(); fetchData(); }}
@@ -685,7 +685,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         // a second checkout mode doubled what had to be kept right on tax,
         // manager overrides, printing and offline replay.
         const posContent: ReactNode = (
-            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : posParts[2] === 'bills' ? 'tabs' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} onSetWholesaleBuyer={handleSetWholesaleBuyer} />
+            <SalesPage user={currentUser} products={products} customers={customers} categories={categories} onProcessSale={handleProcessSale} onProcessReturn={handleProcessReturn} onSaleChanged={fetchData} isLoading={isLoading} storeSettings={storeSettings!} onOpenSidebar={openPosDrawer} onLogout={handleLogout} initialView={posParts[2] === 'history' ? 'history' : posParts[2] === 'orders' ? 'orders' : posParts[2] === 'bills' ? 'tabs' : posParts[2] === 'collect' ? 'collect' : 'sell'} initialOrdersTab={new URLSearchParams(location.search).get('tab') === 'online' ? 'online' : undefined} onSettingsSaved={setStoreSettings} onCreateCustomer={handleCreateCustomerAtTill} onSetWholesaleBuyer={handleSetWholesaleBuyer} />
         );
 
         return (

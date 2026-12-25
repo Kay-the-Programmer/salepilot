@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { StoreSettings } from '../../types';
 import { EmptyState, Field, Segmented } from '../standalone/AppKit';
 import { getRoomRevenue, lodgeErrorMessage, type RoomRevenueResult } from '../../services/lodge';
@@ -57,14 +58,6 @@ export const LodgeRevenue: React.FC<LodgeRevenueProps> = ({ storeSettings }) => 
 
     const money = (n: number) => lodgeMoney(n, storeSettings);
 
-    const Metric: React.FC<{ label: string; value: string; note?: string }> = ({ label, value, note }) => (
-        <div className="ak-card ak-metric">
-            <div className="ak-label">{label}</div>
-            <div className="ak-metric__value">{value}</div>
-            {note && <div className="ak-metric__note">{note}</div>}
-        </div>
-    );
-
     return (
         <>
             <header className="ak-head">
@@ -113,28 +106,32 @@ export const LodgeRevenue: React.FC<LodgeRevenueProps> = ({ storeSettings }) => 
 
             {data && (
                 <>
-                    <div className="ak-metrics">
-                        <Metric
+                    <StatGrid cols={4} label="Room figures">
+                        <StatCard
+                            icon="payments"
                             label="Room revenue"
                             value={money(data.roomRevenue)}
                             note="before tax, after discounts"
                         />
-                        <Metric
+                        <StatCard
+                            icon="hotel"
                             label="Occupancy"
                             value={`${data.occupancyPct}%`}
                             note={`${data.nightsStayed} of ${data.availableRoomNights} room-nights stayed`}
                         />
-                        <Metric
+                        <StatCard
+                            icon="sell"
                             label="Average rate"
                             value={money(data.adr)}
                             note={`over ${data.nightsCharged} night${data.nightsCharged === 1 ? '' : 's'} charged`}
                         />
-                        <Metric
+                        <StatCard
+                            icon="analytics"
                             label="Per room a night"
                             value={money(data.revPar)}
                             note="revenue ÷ every room, let or not"
                         />
-                    </div>
+                    </StatGrid>
 
                     {data.byType.length === 0 ? (
                         <EmptyState

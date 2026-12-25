@@ -1,5 +1,7 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useCookieConsent } from '../hooks/useCookieConsent';
+import { setConsent } from '../utils/cookieConsent';
 import Header from '../components/landing/LandingPageHeader';
 
 /**
@@ -14,6 +16,7 @@ const SECTIONS = [
     { n: '04', title: 'Data Sharing & Security' },
     { n: '05', title: 'Your Rights' },
     { n: '06', title: 'Device Permissions' },
+    { n: '07', title: 'Cookies' },
 ];
 
 const SectionHeading: React.FC<{ n: string; children: React.ReactNode }> = ({ n, children }) => (
@@ -27,6 +30,10 @@ const SectionHeading: React.FC<{ n: string; children: React.ReactNode }> = ({ n,
 
 const PrivacyPolicyPage: React.FC = () => {
     const navigate = useNavigate();
+    const { hash } = useLocation();
+    const consent = useCookieConsent();
+    const cookies = useRef<HTMLElement>(null);
+    useEffect(() => { if (hash === '#cookies') cookies.current?.scrollIntoView(); }, [hash]);
 
     return (
         <div className="min-h-screen bg-background text-brand-text transition-colors duration-300">
@@ -36,7 +43,7 @@ const PrivacyPolicyPage: React.FC = () => {
                 {/* Page heading */}
                 <div className="mb-10">
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-text-muted mb-3">
-                        Last updated: May 10, 2026
+                        Last updated: December 25, 2026
                     </p>
                     <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-brand-text">
                         Privacy Policy
@@ -142,6 +149,30 @@ const PrivacyPolicyPage: React.FC = () => {
                                     </div>
                                 </div>
                             </div>
+                        </section>
+
+                        <section id="cookies" ref={cookies} className="scroll-mt-24">
+                            <SectionHeading n={SECTIONS[6].n}>{SECTIONS[6].title}</SectionHeading>
+                            <p className="mb-4">
+                                <span className="font-semibold text-brand-text">Necessary.</span> Two cookies keep you
+                                signed in and protect your account from forged requests. SalePilot also keeps settings
+                                and your shop’s lists on your device so it opens fast and works without a connection.
+                                These are always on.
+                            </p>
+                            <p className="mb-4">
+                                <span className="font-semibold text-brand-text">Analytics.</span> Google Analytics
+                                cookies show us which pages are used. If you are signed in, this includes your account
+                                ID, role, shop ID and plan. They are set only if you agree.
+                            </p>
+                            <label className="flex items-center gap-3 min-h-[44px] font-semibold text-brand-text cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    className="w-5 h-5"
+                                    checked={consent === 'yes'}
+                                    onChange={(e) => setConsent(e.target.checked ? 'yes' : 'no')}
+                                />
+                                Allow analytics cookies
+                            </label>
                         </section>
 
                         {/* Footer CTA */}

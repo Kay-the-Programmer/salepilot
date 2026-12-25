@@ -58,7 +58,9 @@ export const ConfirmPaymentPanel: React.FC<ConfirmPaymentPanelProps> = ({
 
     const provider = (paymentMethodLabel || 'Mobile money').trim();
     // The automated prompt needs the add-on AND the merchant's own Lenco keys.
-    const isAutomatedReady = isGatewayUnlocked && !!merchantPublicKey;
+    // Without the secret one the server cannot check the payment, so the
+    // customer could pay and the sale still be refused.
+    const isAutomatedReady = isGatewayUnlocked && !!merchantPublicKey && storeSettings.lencoReady !== false;
 
     return (
         <div className="pay">

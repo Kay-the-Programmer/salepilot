@@ -545,13 +545,18 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "type": "steps",
                         "items": [
                             "Put the customer on the sale. You cannot sell on credit to nobody.",
-                            "Choose **Charge**, then choose the on-account or credit option as the payment.",
+                            "Choose **Charge**, then the pay later or account option.",
+                            "Choose the day they will pay: 7, 14 or 30 days, or a date of your own. The sale cannot be saved on credit without one.",
                             "The sale completes and their balance goes up by the amount."
                         ]
                     },
                     {
                         "type": "p",
-                        "text": "To collect it later, use **Record payment**: find the customer, type what they are paying, and choose how they paid. Their balance comes down."
+                        "text": "Every morning something is due or overdue, SalePilot puts a notification in your shop saying how much to collect and who to start with. To message the customers themselves, turn on **Debt reminders** under **Customers**, **Follow-ups** in the web app."
+                    },
+                    {
+                        "type": "p",
+                        "text": "To collect it, open **Collect** at the top of the till. Whoever should have paid first is on top."
                     },
                     {
                         "type": "p",
@@ -624,6 +629,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         ]
                     },
                     {
+                        "type": "p",
+                        "text": "The refund then shows in **Sales History** as its own entry, with a minus amount, on the day you gave the money back. The original sale keeps its full amount and is marked **Refunded**. Choose **Refunds** at the top to see only those."
+                    },
+                    {
                         "type": "note",
                         "text": "The refund is worked out on the server from the original sale, not from today's prices. If the item has gone up since, the customer still gets back what they paid."
                     },
@@ -686,8 +695,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Choose **Record payment** from the till menu.",
-                            "Find the customer. Their outstanding balance is shown.",
+                            "On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.",
+                            "Find the customer. What they owe and when it was due are shown.",
                             "Type what they are paying and choose how they paid.",
                             "Confirm. Their balance comes down and the money is recorded as received today."
                         ]
@@ -924,10 +933,16 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "Open **Stock** and choose **Add product**.",
                             "Type the **name** as you would say it to a customer. This is what appears on the till and on the receipt.",
                             "Choose a **category**. If you have not made any yet, it goes under Uncategorized and you can file it later.",
-                            "Put in the **Cost Price** — what you pay for one — and the **selling price**. SalePilot shows the profit on each one as you type.",
+                            "Say how you buy it. **One at a time**: type what one costs. **By the crate**: type the price of the whole crate and how many are in it, and SalePilot works out the cost of one.",
+                            "Put in the **selling price** of one. SalePilot shows the profit on each one, and warns you if one costs more than it sells for.",
                             "Put in how many you have now.",
+                            "Read the sentence that sums it up. If it does not sound right, one of the numbers is wrong.",
                             "Choose **Save product**."
                         ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**It checks as you type.** If something looks like a slip (a crate's price as the cost of one, an extra zero, a barcode in the wrong box, an item you already have), a note appears beside it with a button that puts it right. If the number is correct, choose **It's right** and carry on."
                     },
                     {
                         "type": "tip",
@@ -1030,9 +1045,9 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open the product.",
-                            "Find the **Barcode** field under Identification.",
-                            "Either type the number printed under the bars, or choose the scan button and scan the item.",
+                            "Open the product and choose **Edit**.",
+                            "Find the **Barcode** box, just under the name.",
+                            "Either type the number printed under the bars, or choose **Scan** and scan the item. If another product already has it, you are told which.",
                             "Save."
                         ]
                     },
@@ -1068,7 +1083,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open **Stock** and go to the categories list, or add one straight from the product form.",
+                            "Open **Stock** and choose **Categories** in the row at the top, or add one straight from the product form.",
                             "Give it a name.",
                             "Save, then choose it on each product that belongs in it."
                         ]
@@ -1108,9 +1123,9 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "type": "steps",
                         "items": [
                             "Open **Stock** and find the product.",
-                            "Use the stock button on its row, or open the product and choose **Adjust Stock**.",
-                            "Choose that you are receiving stock, and type how many came in.",
-                            "If the price you paid has changed, update the cost price at the same time.",
+                            "Use the **+ Stock** button on its row, or open the product and choose **Change stock**.",
+                            "**Came in** is already chosen. Type how many, or choose **Count in crates**.",
+                            "If you paid a different price this time, choose **Price changed?** before you save.",
                             "Save. Stock goes up and the movement is recorded with your name on it."
                         ]
                     },
@@ -1141,9 +1156,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "Open the product and choose **Adjust Stock**.",
-                            "Choose the reason: damage, expiry, loss, or a correction.",
-                            "Type the number coming out (or going in, for a correction upwards).",
+                            "Open the product and choose **Change stock**.",
+                            "Choose **Went out**, then what happened: damaged or expired, stolen or missing, or your own use.",
+                            "Type how many. You cannot take out more than the app says you have.",
+                            "If the number in the app is simply wrong, choose **I counted it** and type what is on the shelf.",
                             "Save."
                         ]
                     },
@@ -1215,7 +1231,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe."
+                        "text": "On each product, fill in **Warn me when I am down to**. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe."
                     },
                     {
                         "type": "p",
@@ -1261,6 +1277,40 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 ]
             },
             {
+                "id": "needs-a-look",
+                "title": "Fix products that need a look",
+                "summary": "Go through items sold at a loss, entered twice, below zero, or missing a price or cost.",
+                "keywords": [
+                    "mistake",
+                    "wrong price",
+                    "loss",
+                    "duplicate",
+                    "twice",
+                    "missing cost",
+                    "no price",
+                    "fix"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "When something in your products looks wrong, a box at the top of **Stock** says how many need a look. It goes away when there is nothing to fix."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Choose **Fix them**. The worst problem opens first, with its fix on the same screen. To start with a particular product, choose **Fix** beside it.",
+                            "Correct the price, the cost or the count, then choose **Save and next**. It is saved before the next one opens.",
+                            "For an item entered twice, pick the one to keep and say how many there are altogether. The other is archived. If they really are two products, choose **They are different products**.",
+                            "Not sure about one? Choose **Skip for now**. To stop, choose **Continue later**. Everything you saved stays saved, and **Fix them** carries on with what is left."
+                        ]
+                    },
+                    {
+                        "type": "note",
+                        "text": "What you mark as right is remembered on the device you used. If the price or the cost changes later, it is checked again."
+                    }
+                ]
+            },
+            {
                 "id": "bulk-changes",
                 "title": "Change many products at once",
                 "summary": "Reprice a whole category, move products, archive what you no longer sell.",
@@ -1283,7 +1333,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "items": [
                             "Open **Stock** and tick the products you want to change.",
                             "Choose the repricing action and say how: a percentage up or down, or a fixed amount.",
-                            "Apply. Every ticked product is changed, and you are told if any failed."
+                            "If some prices would end up below cost, they are listed and left alone unless you tick **Change them anyway**.",
+                            "Apply. You are told if any failed."
                         ]
                     },
                     {
@@ -1292,7 +1343,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch."
+                        "text": "**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch. Rows that look like a mistake are listed for you to check before anything is saved."
                     },
                     {
                         "type": "warn",
@@ -1431,6 +1482,42 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 ]
             },
             {
+                "id": "import-customers",
+                "title": "Import customers from your phone",
+                "summary": "Bring in the people already in your contacts.",
+                "keywords": [
+                    "import",
+                    "phone contacts",
+                    "vcf",
+                    "phone book",
+                    "customers"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.",
+                            "Open **Customers**.",
+                            "Choose **Import**, then **Choose contact file**, and pick the file.",
+                            "Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.",
+                            "Tap the button at the bottom to add them."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "Names, numbers, emails and addresses come in. Photos and private notes do not. If somebody has more than one number, the others are kept in their notes."
+                    },
+                    {
+                        "type": "note",
+                        "text": "Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import."
+                    }
+                ]
+            },
+            {
                 "id": "customer-history",
                 "title": "What a customer has bought",
                 "summary": "Every sale, every payment, in one place.",
@@ -1445,6 +1532,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "p",
                         "text": "Open any customer in **Customers** and you get their whole story: every sale, what they paid and how, what they still owe, their loyalty points, and any messages you have exchanged."
+                    },
+                    {
+                        "type": "p",
+                        "text": "The same page shows their room bookings, quotes and invoices, online and scanned orders, open bills, reward codes, follow-ups, complaints and any debt reminders they were sent. A section only appears when there is something in it."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Tags** are your own labels, such as Builder or Pays late. Add them under the customer's name, then use **Any tag** above the customer list to see everybody with that tag."
                     },
                     {
                         "type": "p",
@@ -1489,6 +1584,83 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "tip",
                         "text": "Set a limit for everyone you give credit to, even a limit you think is generous. An account with no limit is how a K500 favour becomes a K12,000 problem."
+                    }
+                ]
+            },
+            {
+                "id": "debt-reminders",
+                "title": "Automatic debt reminders",
+                "summary": "Ask for what you are owed without having to remember.",
+                "keywords": [
+                    "debt",
+                    "reminder",
+                    "owe",
+                    "overdue",
+                    "credit",
+                    "collect",
+                    "automatic"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "SalePilot can message customers who owe you: once shortly before an invoice is due, then every few days after it is late, until they pay or you have asked enough times. It is off until an owner turns it on."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Open **Customers**, then **Follow-ups**, then **Debt reminders**.",
+                            "Choose SMS or WhatsApp, and check the wording.",
+                            "Set how often to ask, when to stop, and the time of day.",
+                            "Look at **Who would be asked today**. Those are the people who will hear from you.",
+                            "Turn the switch on."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "A customer gets one message for everything overdue, never more than one a day, and nothing in the evening. The debt is checked again just before each message, so somebody who has just paid is left alone."
+                    },
+                    {
+                        "type": "p",
+                        "text": "To leave somebody out, open them and choose **Pause automatic reminders**. A customer who replies STOP on WhatsApp is paused for you, and is taken off offers too."
+                    },
+                    {
+                        "type": "note",
+                        "text": "Every credit sale now has a due date. An older one without a date counts as due 30 days after the sale, and you can change that number of days."
+                    },
+                    {
+                        "type": "warn",
+                        "text": "Each SMS is charged for, and SMS is part of the Shop plan and above. WhatsApp needs a template approved by Meta; the screen shows the wording to submit."
+                    }
+                ]
+            },
+            {
+                "id": "follow-ups",
+                "title": "Follow-ups and complaints",
+                "summary": "What you promised a customer, and what went wrong.",
+                "keywords": [
+                    "follow-up",
+                    "task",
+                    "complaint",
+                    "call back",
+                    "promise",
+                    "problem"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "When you promise to ring somebody back or get something in for them, write it down as a follow-up. On the morning it is due, a notice appears in your notifications."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "Open the customer and choose **Add** beside Follow-ups, or open **Follow-ups** and choose **New follow-up**.",
+                            "Say what needs doing, when, and who should do it.",
+                            "Tick it off when it is done. The name of whoever did it is kept."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Complaints** work the same way. Log what went wrong, then choose **Resolve** and say how you put it right. A complaint is kept even if the customer is later deleted."
                     }
                 ]
             },
@@ -1555,6 +1727,18 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "warn",
                         "text": "If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Automatic replies** are off until you turn them on under **Connect**. While they are on, an AI assistant answers customers for you; while they are off, messages wait in the inbox for your staff."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Offers go only to customers who said yes.** Tick **Agreed to hear about offers** when you add or edit a customer. Broadcasts and campaigns leave everybody else out, and a customer who replies STOP is taken off for you."
+                    },
+                    {
+                        "type": "note",
+                        "text": "WhatsApp delivers ordinary text only to somebody who wrote to you in the last 24 hours. To reach anybody else, such as customers who have gone quiet, send a template approved in WhatsApp Manager."
                     },
                     {
                         "type": "note",
@@ -1648,6 +1832,42 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "tip",
                         "text": "Put the supplier on each product you buy from them. The reorder suggestions then group what is running low by supplier, which is how one order becomes one phone call."
+                    }
+                ]
+            },
+            {
+                "id": "import-suppliers",
+                "title": "Import suppliers from your phone",
+                "summary": "Bring in the people you already buy from.",
+                "keywords": [
+                    "import",
+                    "phone contacts",
+                    "vcf",
+                    "phone book",
+                    "supplier"
+                ],
+                "blocks": [
+                    {
+                        "type": "p",
+                        "text": "If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it."
+                    },
+                    {
+                        "type": "steps",
+                        "items": [
+                            "On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.",
+                            "Open **Buy Stock** and go to **Suppliers**.",
+                            "Choose **Import**, then **Choose contact file**, and pick the file.",
+                            "Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.",
+                            "Tap the button at the bottom to add them."
+                        ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "A contact with a company is saved under the company, with the person as who to ask for. Photos and private notes are left out."
+                    },
+                    {
+                        "type": "note",
+                        "text": "Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import."
                     }
                 ]
             },
@@ -1832,6 +2052,18 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "**Margin** — gross profit as a percentage of sales. Useful because it is comparable between a quiet week and a busy one.",
                             "**Expenses** — rent, wages, transport, airtime. Gross profit minus expenses is what you really made."
                         ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Net sales** is what you sold less what you refunded, before tax. **How the figures add up** shows every step from sales made to net profit. Tap a figure to find its line, and tap a line to open the records behind it."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Customers owe you** is everything unpaid today, whatever period you picked. Tap it to see who owes."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**Discrepancies** counts things that do not match: a till that closed short or over, or stock and balances that differ from your books. It is a list to check, not money added to or taken from your profit."
                     },
                     {
                         "type": "p",
@@ -3237,6 +3469,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "p",
                         "text": "Work through them in that order. In practice the first two explain almost every case."
+                    },
+                    {
+                        "type": "p",
+                        "text": "**A product shows a loss because its cost was typed wrong?** Correct the cost on the product. SalePilot then asks whether the old cost was a mistake: choose **Yes, fix past sales** and the reports are put right. If your supplier really changed the price, choose **No, the price changed** and past sales stay as they were. You can also tap **Fix cost** beside the loss in the sales report."
                     }
                 ]
             },

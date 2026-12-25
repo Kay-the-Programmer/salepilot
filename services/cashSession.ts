@@ -59,7 +59,7 @@ export const openSession = (openingFloat: number): Promise<CashSession> =>
 
 export const addMovement = (
     sessionId: string,
-    movement: { type: 'pay_in' | 'pay_out'; amount: number; reason: string },
+    movement: { type: 'pay_in' | 'pay_out'; amount: number; reason: string; overrideId?: string },
 ): Promise<{ movements: CashMovement[] }> =>
     api.post<{ movements: CashMovement[] }>(`/cash-sessions/${sessionId}/movements`, movement);
 

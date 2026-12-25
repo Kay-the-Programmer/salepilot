@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { Product, PurchaseOrder, StoreSettings, Supplier } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { num, formatMoney, formatDate } from '../crm/crmModel';
@@ -129,12 +130,12 @@ export const ProcureOrderDetail: React.FC<ProcureOrderDetailProps> = ({ po, stor
             )}
 
             {/* Meta cards */}
-            <div className="proc-metrics" style={{ marginBottom: 28 }}>
-                <div className="proc-metric"><span className="proc-metric__icon proc-metric__icon--t"><Icon name="event" size={22} /></span><div><p className="proc-metric__label">Expected</p><p className="proc-metric__value" style={{ fontSize: 20 }}>{po.expectedAt ? formatDate(po.expectedAt) : '—'}</p></div></div>
-                <div className="proc-metric"><span className="proc-metric__icon proc-metric__icon--p"><Icon name="inventory_2" size={22} /></span><div><p className="proc-metric__label">Items received</p><p className="proc-metric__value" style={{ fontSize: 20 }}>{m.received} / {m.ordered}</p><p className="proc-metric__sub">{m.pct}% complete</p></div></div>
-                <div className="proc-metric"><span className="proc-metric__icon proc-metric__icon--s"><Icon name="category" size={22} /></span><div><p className="proc-metric__label">Line items</p><p className="proc-metric__value" style={{ fontSize: 20 }}>{(po.items || []).length}</p></div></div>
-                <div className="proc-metric"><span className="proc-metric__icon proc-metric__icon--p"><Icon name="payments" size={22} /></span><div><p className="proc-metric__label">Order total</p><p className="proc-metric__value" style={{ fontSize: 20 }}>{formatMoney(po.total, storeSettings)}</p></div></div>
-            </div>
+            <StatGrid cols={4} label="Order figures">
+                <StatCard icon="event" label="Expected" value={po.expectedAt ? formatDate(po.expectedAt) : '—'} />
+                <StatCard icon="inventory_2" label="Items received" value={`${m.received} / ${m.ordered}`} note={`${m.pct}% complete`} />
+                <StatCard icon="category" label="Line items" value={(po.items || []).length} />
+                <StatCard icon="payments" label="Order total" value={formatMoney(po.total, storeSettings)} />
+            </StatGrid>
 
             {/* Items */}
             <div className="crm-panel" style={{ marginBottom: 24 }}>

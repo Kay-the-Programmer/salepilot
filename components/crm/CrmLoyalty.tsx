@@ -1,6 +1,7 @@
 import React from 'react';
 import { StoreSettings } from '../../types';
 import { Icon, Avatar } from './CrmBits';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { CrmOverview, TIERS, formatMoney, formatCompact, describeEarn, describeRedeem, formatDate } from './crmModel';
 import { RedemptionRow } from './loyaltyService';
 
@@ -51,22 +52,13 @@ export const CrmLoyalty: React.FC<CrmLoyaltyProps> = ({ overview, ledger, storeS
             </div>
 
             {/* Roll-up stats (all calculated) */}
-            <div className="crm-prog-banner" style={{ marginBottom: 24 }}>
-                <div>
-                    <p className="crm-prog-stat__label">Points outstanding</p>
-                    <p className="crm-prog-stat__value">{config.enabled ? pointsOutstanding.toLocaleString() : '—'}</p>
-                </div>
-                <div>
-                    <p className="crm-prog-stat__label">Redemptions this month</p>
-                    <p className="crm-prog-stat__value">
-                        {redemptionsThisMonth.count.toLocaleString()}
-                        {redemptionsThisMonth.value > 0 ? ` · ${formatMoney(redemptionsThisMonth.value, storeSettings)}` : ''}
-                    </p>
-                </div>
-                <div>
-                    <p className="crm-prog-stat__label">Active members</p>
-                    <p className="crm-prog-stat__value">{loyaltyMembers.toLocaleString()}</p>
-                </div>
+            <div style={{ marginBottom: 24 }}>
+                <StatGrid cols={3} label="Rewards figures">
+                    <StatCard icon="loyalty" label="Points outstanding" value={config.enabled ? pointsOutstanding.toLocaleString() : '—'} />
+                    <StatCard icon="redeem" label="Redeemed this month" value={redemptionsThisMonth.count.toLocaleString()}
+                        note={redemptionsThisMonth.value > 0 ? formatMoney(redemptionsThisMonth.value, storeSettings) : undefined} />
+                    <StatCard icon="group" label="Active members" value={loyaltyMembers.toLocaleString()} />
+                </StatGrid>
             </div>
 
             <div className="crm-loy-cols">

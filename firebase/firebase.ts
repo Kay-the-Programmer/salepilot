@@ -13,6 +13,7 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, Auth } from 'firebase/auth';
 import { getAnalytics, Analytics } from 'firebase/analytics';
+import { hasAnalyticsConsent } from '../utils/cookieConsent';
 import { getMessaging, Messaging, isSupported as isMessagingSupported } from 'firebase/messaging';
 import {
     initializeAppCheck,
@@ -100,7 +101,7 @@ let analytics: Analytics | undefined;
 try {
     const isLocalhost = typeof window !== 'undefined' &&
         /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
-    if (typeof window !== 'undefined' && !isLocalhost) {
+    if (typeof window !== 'undefined' && !isLocalhost && hasAnalyticsConsent()) {
         analytics = getAnalytics(app);
     }
 } catch (e) {

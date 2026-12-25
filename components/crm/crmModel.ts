@@ -1,5 +1,6 @@
 import { Customer, Sale, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
+import type { CustomerFigures } from '../../services/crmService';
 import { formatTimeAgo } from '../../utils/date';
 import { isCancelled, saleNetOfRefunds } from '../../utils/revenue';
 
@@ -148,6 +149,19 @@ export interface CustomerMetrics {
     canRedeem: boolean;
 }
 
+/** The server's whole-history figures, keyed for lookup. */
+export interface ServerFigures {
+    byCustomer: Map<string, CustomerFigures['customers'][number]>;
+    redeemed: Map<string, number>;
+    ordersByWeek: number[];
+}
+
+export const toServerFigures = (f: CustomerFigures): ServerFigures => ({
+    byCustomer: new Map(f.customers.map(c => [c.customerId, c])),
+    redeemed: new Map(f.pointsRedeemed.map(r => [r.customerId, num(r.points)])),
+    ordersByWeek: f.ordersByWeek,
+});
+
 const DAY = 86400000;
 
 /** Days without a purchase before a customer counts as lapsing. Mirrors s-back services/metrics.service LAPSING_DAYS. */
@@ -166,20 +180,26 @@ export const customerMetrics = (
      * already been shown.
      */
     earnedPoints: number,
+    /**
+     * Whole-history figures. Without them (offline, or an older server) the
+     * loaded sales stand in, which hold only the newest 1,000.
+     */
+    server?: ServerFigures | null,
     now = Date.now(),
 ): CustomerMetrics => {
     // Spend on THE platform revenue basis (utils/revenue): before tax, after
     // discounts, net of refunds, cancelled sales excluded. This used
     // `SUM(total)` — tax-inclusive, refund-blind and counting cancelled sales —
     // so a cancelled order could still lift a customer into Gold.
-    const own = sales.filter(s => s.customerId === customer.id && !isCancelled(s));
-    const totalSpend = own.reduce((sum, s) => sum + saleNetOfRefunds(s), 0);
-    const orderCount = own.length;
+    const own = server ? [] : sales.filter(s => s.customerId === customer.id && !isCancelled(s));
+    const known = server?.byCustomer.get(customer.id);
+    const totalSpend = server ? num(known?.totalSpend) : own.reduce((sum, s) => sum + saleNetOfRefunds(s), 0);
+    const orderCount = server ? num(known?.orderCount) : own.length;
     const tier = tierFor(totalSpend);
 
     const dates = own.map(s => parseApiDate(s.timestamp)).filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime());
-    const firstPurchase = dates[0] ?? null;
-    const lastPurchase = dates[dates.length - 1] ?? null;
+    const firstPurchase = server ? parseApiDate(known?.firstPurchase) : dates[0] ?? null;
+    const lastPurchase = server ? parseApiDate(known?.lastPurchase) : dates[dates.length - 1] ?? null;
     const created = parseApiDate(customer.createdAt);
 
     const daysSinceLastPurchase = lastPurchase ? Math.floor((now - lastPurchase.getTime()) / DAY) : null;
@@ -261,6 +281,7 @@ export const buildOverview = (
     ledger: RedemptionEntry[],
     /** Points earned per customer id, from `GET /crm/loyalty/points`. */
     earned: Map<string, number> = new Map(),
+    server?: ServerFigures | null,
     now = Date.now(),
 ): CrmOverview => {
     // Points redeemed per customer (from the redemption ledger).
@@ -268,7 +289,7 @@ export const buildOverview = (
     for (const r of ledger) redeemedByCustomer.set(r.customerId, (redeemedByCustomer.get(r.customerId) || 0) + num(r.points));
 
     const metrics = customers.map(c => customerMetrics(
-        c, sales, config, redeemedByCustomer.get(c.id) || 0, earned.get(c.id) || 0, now,
+        c, sales, config, (server?.redeemed ?? redeemedByCustomer).get(c.id) || 0, earned.get(c.id) || 0, server, now,
     ));
     const byId = new Map(metrics.map(m => [m.customer.id, m]));
 
@@ -327,7 +348,7 @@ export const buildOverview = (
             const d = parseApiDate(c.createdAt);
             return d && d.getTime() >= start && d.getTime() < end;
         }).length;
-        const returningOrders = sales.filter(s => {
+        const returningOrders = server ? server.ordersByWeek[i] || 0 : sales.filter(s => {
             const d = parseApiDate(s.timestamp);
             return d && d.getTime() >= start && d.getTime() < end && !!s.customerId;
         }).length;

@@ -39,9 +39,15 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
     }, [isOpen, action]);
 
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && isOpen) onCancel(); };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        // Heard first and kept: the sheet underneath would otherwise close on the
+        // same Escape, and pull Tab back into itself.
+        const onKey = (e: KeyboardEvent) => {
+            if (!isOpen || (e.key !== 'Escape' && e.key !== 'Tab')) return;
+            e.stopImmediatePropagation();
+            if (e.key === 'Escape') onCancel();
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
     }, [isOpen, onCancel]);
 
     if (!isOpen || !action) return null;
@@ -76,7 +82,7 @@ const ManagerOverrideModal: React.FC<ManagerOverrideModalProps> = ({
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
             <div className="w-full max-w-sm rounded-xl bg-surface border border-brand-border shadow-xl overflow-hidden">
                 <div className="flex items-center gap-2.5 px-5 py-4 border-b border-brand-border">
                     <PosIcon name="admin_panel_settings" size={20} />

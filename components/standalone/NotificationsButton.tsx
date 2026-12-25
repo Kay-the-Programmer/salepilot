@@ -37,7 +37,7 @@ export const NotificationsButton: React.FC<{ variant: 'rail' | 'bar'; className?
                 ? <Icon name="notifications" size={22} />
                 // The bar is on pages that do not load the CRM styles Icon needs.
                 : <span className="material-symbols-rounded" aria-hidden="true">notifications</span>}
-            {variant === 'rail' && 'Notifications'}
+            {variant === 'rail' && <span className="sp-rail__label">Notifications</span>}
             {badge}
         </button>
     );

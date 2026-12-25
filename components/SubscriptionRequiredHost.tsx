@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useSession } from '../hooks/useSession';
+import { logout, SESSION_UPDATED_EVENT, getCurrentUser } from '../services/authService';
+import { shopLock, type ShopLock } from '../utils/shopAccess';
+import { can } from '../utils/rbac';
 
 /**
  * Takes over the screen when the shop's trial or subscription has lapsed past
@@ -10,6 +14,10 @@ import { useNavigate } from 'react-router-dom';
  * explanation and one button, not a toast on every failed request — the API
  * layer fires `salepilot:subscription-required` for exactly this, and billing
  * stays reachable from inside the lock so the button always works.
+ *
+ * It also shows, without waiting for a request to fail, when the saved session
+ * says the shop is shut (lapsed, canceled or suspended by the Super Admin), and
+ * goes away by itself once that is put right.
  *
  * `salepilot:plan-limit` is the softer case: they are paid up but at a ceiling
  * (staff logins), so the app keeps working and this only explains what ran out.
@@ -51,6 +59,20 @@ const MODULE_LABELS: Record<string, string> = {
     lodge: 'Rooms and bookings',
 };
 
+/** Pages that must stay usable while the shop is shut: paying, switching shop, signing in, reading. */
+const OPEN_PAGES = ['subscription', 'businesses', 'login', 'register', 'forgot-password', 'auth', 'order', 'privacy', 'terms', 'support', 'pricing', 'about'];
+
+const lockText = (lock: ShopLock, wasTrial: boolean, canPay: boolean): { title: string; body: string } => {
+    if (lock === 'suspended') return { title: 'This shop is suspended', body: 'Contact SalePilot support to open it again.' };
+    if (lock === 'deactivated') return { title: 'This shop is deactivated', body: 'Contact SalePilot support to open it again.' };
+    if (lock === 'canceled') return { title: 'Your subscription was canceled', body: 'Contact SalePilot support to start it again.' };
+    return {
+        title: wasTrial ? 'Your free trial has ended' : 'Your subscription has expired',
+        body: !canPay ? 'Ask the shop owner to pay so you can carry on.'
+            : wasTrial ? 'Choose a plan to carry on using SalePilot.' : 'Renew to carry on using SalePilot.',
+    };
+};
+
 const LIMIT_LABELS: Record<string, string> = {
     stores: 'shops',
     seats: 'staff logins',
@@ -59,6 +81,8 @@ const LIMIT_LABELS: Record<string, string> = {
 
 const SubscriptionRequiredHost: React.FC = () => {
     const navigate = useNavigate();
+    const page = useLocation().pathname.split('/')[1];
+    const user = useSession();
     const [lapse, setLapse] = useState<LapseDetail | null>(null);
     const [limit, setLimit] = useState<LimitDetail | null>(null);
     const [locked, setLocked] = useState<LockedDetail | null>(null);
@@ -67,10 +91,14 @@ const SubscriptionRequiredHost: React.FC = () => {
         const onLapse = (e: Event) => setLapse((e as CustomEvent).detail || {});
         const onLimit = (e: Event) => setLimit((e as CustomEvent).detail || {});
         const onLocked = (e: Event) => setLocked((e as CustomEvent).detail || {});
+        // A shop that was paid for, or somebody who signed out, is not held by an old refusal.
+        const onSession = () => { const u = getCurrentUser(); if (!u || !shopLock(u)) setLapse(null); };
+        window.addEventListener(SESSION_UPDATED_EVENT, onSession);
         window.addEventListener('salepilot:subscription-required', onLapse as EventListener);
         window.addEventListener('salepilot:plan-limit', onLimit as EventListener);
         window.addEventListener('salepilot:feature-locked', onLocked as EventListener);
         return () => {
+            window.removeEventListener(SESSION_UPDATED_EVENT, onSession);
             window.removeEventListener('salepilot:subscription-required', onLapse as EventListener);
             window.removeEventListener('salepilot:plan-limit', onLimit as EventListener);
             window.removeEventListener('salepilot:feature-locked', onLocked as EventListener);
@@ -84,8 +112,12 @@ const SubscriptionRequiredHost: React.FC = () => {
         navigate('/subscription');
     }, [navigate]);
 
-    if (lapse) {
-        const wasTrial = lapse.subscriptionStatus === 'trial';
+    const lock: ShopLock | null = (OPEN_PAGES.includes(page) ? null : shopLock(user)) ?? (lapse ? 'lapsed' : null);
+    if (lock) {
+        const canPay = can(user?.role, 'billing:manage');
+        const wasTrial = (user?.subscriptionStatus ?? lapse?.subscriptionStatus) === 'trial';
+        const { title, body } = lockText(lock, wasTrial, canPay);
+        const plain = 'mt-2 w-full py-3 rounded-xl font-semibold border border-brand-border text-brand-text';
         return (
             <div
                 role="dialog"
@@ -97,24 +129,23 @@ const SubscriptionRequiredHost: React.FC = () => {
                     <span className="material-symbols-rounded text-4xl text-secondary" aria-hidden="true">
                         lock_clock
                     </span>
-                    <h2 id="sub-required-title" className="mt-3 text-xl font-bold text-brand-text">
-                        {wasTrial ? 'Your free trial has ended' : 'Your subscription has expired'}
-                    </h2>
-                    <p className="mt-2 text-sm text-brand-text-muted">
-                        {lapse.message
-                            || (wasTrial
-                                ? 'Choose a plan to carry on using SalePilot.'
-                                : 'Renew to carry on using SalePilot.')}
-                    </p>
-                    <p className="mt-3 text-xs text-brand-text-muted">
+                    <h2 id="sub-required-title" className="mt-3 text-xl font-bold text-brand-text">{title}</h2>
+                    <p className="mt-2 mb-3 text-sm text-brand-text-muted">{body}</p>
+                    <p className="mb-5 text-xs text-brand-text-muted">
                         Your shop’s data is safe and waiting — sales, stock and customers are all still there.
                     </p>
-                    <button
-                        onClick={toBilling}
-                        className="mt-5 w-full py-3 rounded-xl font-semibold bg-primary text-on-primary active:scale-[0.98] transition"
-                    >
-                        {wasTrial ? 'Choose a plan' : 'Renew now'}
-                    </button>
+                    {lock === 'lapsed' && canPay && (
+                        <button
+                            onClick={toBilling}
+                            className="w-full py-3 rounded-xl font-semibold bg-primary text-on-primary active:scale-[0.98] transition"
+                        >
+                            {wasTrial ? 'Choose a plan' : 'Renew now'}
+                        </button>
+                    )}
+                    {canPay && (
+                        <button onClick={() => { setLapse(null); navigate('/businesses'); }} className={plain}>Switch shop</button>
+                    )}
+                    <button onClick={() => { logout(); navigate('/login'); }} className={plain}>Log out</button>
                 </div>
             </div>
         );

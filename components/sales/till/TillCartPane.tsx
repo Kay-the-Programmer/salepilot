@@ -87,6 +87,7 @@ export const TillCartPane = ({ till }: { till: Till }) => {
         products, updateQuantity, resetSale, saveCartToBill, printBill, clearCart, handleHoldSale, handleRecallSale,
         subtotal, discountAmount, taxAmount, total, finalAppliedCredit, changeDue, handleApplyStoreCredit,
         processTransaction, handleLencoVerification, handleManualMobileMoneyConfirm, openPaymentPrompt,
+        showPayLater, setShowPayLater,
     } = till;
 
     return (
@@ -174,8 +175,15 @@ export const TillCartPane = ({ till }: { till: Till }) => {
                                 onBack={() => setCartView('cart')}
                                 onCloseMobile={() => setMobileCartOpen(false)}
                                 saleDate={saleDate}
+                                // The server refuses a cashier's sale from more than 14 days ago.
+                                minSaleDate={getCurrentUser()?.role === 'staff'
+                                    ? new Date(Date.parse(todayStr) - 13 * 86400000).toISOString().slice(0, 10)
+                                    : undefined}
                                 setSaleDate={setSaleDate}
                                 today={todayStr}
+                                payLaterOpen={showPayLater}
+                                onPayLaterOpen={setShowPayLater}
+                                onChooseCustomer={() => { setCartView('cart'); setShowCustomerPicker(true); }}
                             />
                         ) : (
                             <>

@@ -114,6 +114,8 @@ export interface User {
     role: 'superadmin' | 'admin' | 'staff' | 'inventory_manager' | 'customer' | 'supplier';
     phone?: string;
     token?: string; // JWT returned on login (stored client-side)
+    /** Put on each sale, so one sent after a change of cashier stays with whoever made it. */
+    soldByToken?: string | null;
     currentStoreId?: string; // Multi-tenant: currently selected store
     profilePicture?: string;
     onboardingState?: {
@@ -122,6 +124,8 @@ export interface User {
         lastUpdated?: string;
     };
     isVerified?: boolean;
+    /** Whether the shop itself is open; the Super Admin can suspend it. */
+    storeStatus?: 'active' | 'inactive' | 'suspended';
     subscriptionStatus?: 'trial' | 'active' | 'past_due' | 'canceled';
     subscriptionEndsAt?: string;
     subscriptionPlan?: string;
@@ -201,6 +205,10 @@ export interface Customer {
     birthDay?: number | null;
     /** They ticked the box to hear about offers. Never assumed. */
     marketingOptIn?: boolean;
+    /** The shop's own labels: "Builder", "Pays late". */
+    tags?: string[];
+    /** Left out of automatic debt reminders. */
+    debtRemindersPaused?: boolean;
     memberSince?: string | null;
 }
 
@@ -252,6 +260,8 @@ export interface Sale {
      * never stored on it.
      */
     overrideId?: string;
+    /** The cashier's note (`User.soldByToken`) from the moment of sale. */
+    soldBy?: string;
     discount: number;
     storeCreditUsed?: number;
     refundStatus: 'none' | 'partially_refunded' | 'fully_refunded' | 'returned' | 'partially_returned';
@@ -269,6 +279,8 @@ export interface Sale {
     attendedBy?: string;
     attendedById?: string;
     totalRefunded?: number;
+    /** The part of the refunds that came off what they owe instead of being paid back. */
+    returnedOnAccount?: number;
     originalTotal?: number;
     // New fields for invoicing
     paymentStatus: 'paid' | 'unpaid' | 'partially_paid';
@@ -622,7 +634,9 @@ export interface StoreSettings {
 
     // Integrations
     lencoPublicKey?: string; // Merchant's own public key for direct settlement
-    lencoSecretKey?: string; // Merchant's own secret key for direct settlement
+    lencoSecretKey?: string; // Merchant's own secret key for direct settlement. Managers only
+    /** Both keys are saved, so automatic payments can be taken and checked. */
+    lencoReady?: boolean;
 
     // Subscription entitlements (modular packaging — see MODULAR_PACKAGING_PLAN.md).
     // Runtime source of truth for which add-on modules/features the store has bought.

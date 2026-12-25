@@ -337,7 +337,14 @@ const BroadcastTool: React.FC<{
     preselect?: { customerIds: string[]; n: number } | null;
     confirm: (o: { title: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
     onNotify: (m: string) => void;
-}> = ({ customers, templates, storeName, canSend, preselect, confirm, onNotify }) => {
+}> = ({ customers: everyone, templates, storeName, canSend, preselect, confirm, onNotify }) => {
+    // A broadcast is an offer, so it goes only to people who agreed to them.
+    const customers = useMemo(() => everyone.filter(c => c.marketingOptIn), [everyone]);
+    const leftOut = everyone.length - customers.length;
+    const [mode, setMode] = useState<'text' | 'template'>('text');
+    const [tplName, setTplName] = useState('');
+    const [tplLang, setTplLang] = useState('en_US');
+    const [tplParams, setTplParams] = useState('');
     const [search, setSearch] = useState('');
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [body, setBody] = useState('');
@@ -348,6 +355,9 @@ const BroadcastTool: React.FC<{
         if (!preselect) return;
         const reachable = new Set(customers.map(c => c.id));
         setSelected(new Set(preselect.customerIds.filter(id => reachable.has(id))));
+        // Handed over because they have been away for weeks, and WhatsApp
+        // delivers only an approved template to someone who has not written.
+        setMode('template');
     }, [preselect?.n]);
 
     const filtered = useMemo(() => {
@@ -370,35 +380,51 @@ const BroadcastTool: React.FC<{
 
     const recipients = useMemo(() => customers.filter(c => selected.has(c.id)), [customers, selected]);
 
+    const ready = mode === 'template' ? /^[a-z0-9_]+$/.test(tplName) : !!body.trim();
+
     const send = async () => {
-        if (recipients.length === 0 || !body.trim()) return;
+        if (recipients.length === 0 || !ready) return;
         const ok = await confirm({
             title: `Send to ${recipients.length} customer${recipients.length === 1 ? '' : 's'}?`,
-            message: 'Each recipient gets a personalized copy on WhatsApp. WhatsApp only delivers free-form messages to customers who messaged you in the last 24 hours; others need an approved template.',
+            message: mode === 'template'
+                ? `Each recipient gets your approved template "${tplName}" on WhatsApp.`
+                : 'Each recipient gets a personalized copy on WhatsApp. Customers who have not written to you in the last 24 hours will be left out; use a template to reach them.',
             confirmLabel: `Send ${recipients.length}`,
         });
         if (!ok) return;
 
         setProgress({ done: 0, sent: 0, total: recipients.length });
         let done = 0, sent = 0;
+        const reasons = new Map<string, number>();
         for (const c of recipients) {
             try {
-                const message = applyTemplate(body, { name: firstName(c.name), store: storeName });
-                const res = await whatsappService.send({ to: c.phone!, message, customerId: c.id });
+                const fill = (text: string) => applyTemplate(text, { name: firstName(c.name), store: storeName });
+                const res = await whatsappService.send({
+                    to: c.phone!, customerId: c.id, marketing: true,
+                    ...(mode === 'template'
+                        ? { template: { name: tplName, language: tplLang.trim() || 'en_US', params: tplParams.split('|').map(p => fill(p.trim())).filter(Boolean) } }
+                        : { message: fill(body) }),
+                });
                 if (res.success) sent++;
-            } catch { /* counted as failed below */ }
+            } catch (e: any) {
+                const why = e?.message || 'WhatsApp refused the message.';
+                reasons.set(why, (reasons.get(why) || 0) + 1);
+            }
             done++;
             setProgress({ done, sent, total: recipients.length });
         }
         const failed = done - sent;
-        onNotify(`Broadcast complete — ${sent} sent${failed ? `, ${failed} failed` : ''}.`);
+        const why = [...reasons].sort((a, b) => b[1] - a[1])[0]?.[0];
+        onNotify(`Broadcast finished: ${sent} sent${failed ? `, ${failed} not sent. ${why || ''}` : '.'}`.trim());
         setProgress(null);
         setSelected(new Set());
         setBody('');
     };
 
     if (customers.length === 0) {
-        return <div className="crm-card crm-card--pad"><div className="crm-inbox__hint">No customers have a phone number on file yet.</div></div>;
+        return <div className="crm-card crm-card--pad"><div className="crm-inbox__hint">{leftOut > 0
+            ? 'No customer has agreed to hear about offers yet. Ask them, then open the customer, choose Edit and tick "Agreed to hear about offers".'
+            : 'No customers have a phone number on file yet.'}</div></div>;
     }
 
     return (
@@ -414,6 +440,7 @@ const BroadcastTool: React.FC<{
                     </button>
                     <span className="crm-wa-pickbar__count">{selected.size} selected</span>
                 </div>
+                {leftOut > 0 && <span className="crm-wa-hint" style={{ display: 'block', padding: '8px 14px' }}>{leftOut} not shown because they have not agreed to hear about offers.</span>}
                 <div className="crm-wa-picker">
                     {filtered.length === 0 ? (
                         <div className="crm-inbox__hint">No customers match your search.</div>
@@ -434,18 +461,50 @@ const BroadcastTool: React.FC<{
             </div>
 
             <div className="crm-wa-pane">
-                <Composer value={body} onChange={setBody} templates={templates} placeholder="Write your broadcast…" />
+                <div className="crm-field">
+                    <div className="crm-channel">
+                        <button type="button" aria-pressed={mode === 'text'} className={mode === 'text' ? 'is-active' : ''} onClick={() => setMode('text')}>Text</button>
+                        <button type="button" aria-pressed={mode === 'template'} className={mode === 'template' ? 'is-active' : ''} onClick={() => setMode('template')}>Approved template</button>
+                    </div>
+                    <span className="crm-wa-hint">
+                        {mode === 'text'
+                            ? 'Reaches only customers who wrote to you in the last 24 hours.'
+                            : 'Reaches customers at any time. The template must already be approved in WhatsApp Manager.'}
+                    </span>
+                </div>
+                {mode === 'text' ? (
+                    <Composer value={body} onChange={setBody} templates={templates} placeholder="Write your broadcast…" />
+                ) : (
+                    <>
+                        <div className="crm-wa-camp__grid">
+                            <label className="crm-field">
+                                <span className="crm-field__label">Template name</span>
+                                <input className="crm-input" value={tplName} placeholder="e.g. we_miss_you"
+                                    onChange={e => setTplName(e.target.value.trim().toLowerCase().replace(/\s+/g, '_'))} />
+                            </label>
+                            <label className="crm-field">
+                                <span className="crm-field__label">Language</span>
+                                <input className="crm-input" value={tplLang} onChange={e => setTplLang(e.target.value)} placeholder="en_US" />
+                            </label>
+                        </div>
+                        <label className="crm-field">
+                            <span className="crm-field__label">Template values (optional)</span>
+                            <input className="crm-input" value={tplParams} onChange={e => setTplParams(e.target.value)} placeholder="[Name] | [Store]" />
+                            <span className="crm-wa-hint">{'Fills {{1}}, {{2}}… in order. Put | between them.'}</span>
+                        </label>
+                    </>
+                )}
                 {progress && (
                     <div className="crm-wa-progress">
                         <div className="crm-wa-progress__bar"><div className="crm-wa-progress__fill" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} /></div>
-                        <span>Sending {progress.done} / {progress.total} · {progress.sent} delivered</span>
+                        <span>Sending {progress.done} / {progress.total} · {progress.sent} sent</span>
                     </div>
                 )}
                 <button
                     type="button"
                     className="crm-btn crm-btn--filled crm-btn--block"
-                    disabled={recipients.length === 0 || !body.trim() || !canSend || !!progress}
-                    style={{ padding: 14, marginTop: 14, opacity: (recipients.length === 0 || !body.trim() || !canSend || !!progress) ? 0.5 : 1 }}
+                    disabled={recipients.length === 0 || !ready || !canSend || !!progress}
+                    style={{ padding: 14, marginTop: 14, opacity: (recipients.length === 0 || !ready || !canSend || !!progress) ? 0.5 : 1 }}
                     onClick={send}
                 >
                     {progress ? 'Sending…' : `Send to ${recipients.length} recipient${recipients.length === 1 ? '' : 's'}`} <Icon name="campaign" size={20} fill={1} />

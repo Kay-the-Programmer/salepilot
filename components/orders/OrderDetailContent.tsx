@@ -9,6 +9,7 @@ import {
     HiOutlineCalendar
 } from 'react-icons/hi2';
 import { formatCurrency } from '../../utils/currency';
+import { owedOnSale } from '../accounting/settlement';
 import { toneClass, fulfillmentMeta, paymentMeta } from '../ui/StatusPill';
 
 interface OrderDetailContentProps {
@@ -22,8 +23,10 @@ const OrderDetailContent: React.FC<OrderDetailContentProps> = ({ order, storeSet
         return status.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
     };
 
-    const paymentProgress = Math.min(100, (Number(order.amountPaid || 0) / Number(order.total)) * 100);
-    const remainingAmount = Number(order.total) - Number(order.amountPaid || 0);
+    const remainingAmount = owedOnSale(order);
+    // `total` is already less any refund, so the rest of it is what was paid.
+    const paidAmount = Math.max(0, Number(order.total) - remainingAmount);
+    const paymentProgress = Number(order.total) > 0 ? Math.min(100, (paidAmount / Number(order.total)) * 100) : 100;
 
     return (
         <div className="space-y-8">
@@ -160,7 +163,7 @@ const OrderDetailContent: React.FC<OrderDetailContentProps> = ({ order, storeSet
                                     <h4 className="text-2xs uppercase font-bold tracking-widest text-white/60">Payment Progress</h4>
                                 </div>
                                 <div className="flex items-baseline gap-1.5">
-                                    <span className="text-2xl font-bold tnum">{formatCurrency(order.amountPaid || 0, storeSettings)}</span>
+                                    <span className="text-2xl font-bold tnum">{formatCurrency(paidAmount, storeSettings)}</span>
                                     <span className="text-xs text-white/60 tnum">/ {formatCurrency(order.total, storeSettings)}</span>
                                 </div>
                             </div>

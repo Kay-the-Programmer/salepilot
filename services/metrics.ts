@@ -35,7 +35,7 @@ export interface MetricValue {
     tone: 'neutral' | 'good' | 'warn' | 'danger';
     href?: string;
     series?: { label: string; value: number }[];
-    items?: { id: string; name: string; value: number; units?: number }[];
+    items?: { id: string; name: string; value: number; units?: number; note?: string; href?: string }[];
     attention?: AttentionItem | null;
 }
 

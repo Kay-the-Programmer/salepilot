@@ -4,6 +4,8 @@ import { api } from '../../services/api';
 import { toDateInputValue } from '../../utils/date';
 import { paymentMethodsOf } from '../../utils/currency';
 import { useGuardedAction } from '../../hooks/useGuardedAction';
+import ManagerOverrideModal from '../sales/ManagerOverrideModal';
+import { overrideRequestFrom } from '../../services/overrides';
 import { Banner, Field, MoneyInput, Sheet } from '../standalone/AppKit';
 import {
     ON_ACCOUNT, QUICK_CATEGORY_NAMES, accountForCategory, accountForMethod, buildExpensePayload,
@@ -81,6 +83,8 @@ const ExpenseForm: React.FC<{
     /** Picked a category this shop's books have no account for. */
     const [homeless, setHomeless] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** Over the shop's pay-out limit: a manager has to allow it. */
+    const [approval, setApproval] = useState<ReturnType<typeof overrideRequestFrom>>(null);
 
     // Fixing what was wrong takes the complaint away.
     useEffect(() => { setError(null); }, [amount, expenseAccountId, date, method]);
@@ -110,7 +114,7 @@ const ExpenseForm: React.FC<{
         setHomeless(!!id && !match);
     };
 
-    const [save, saving] = useGuardedAction(async () => {
+    const [save, saving] = useGuardedAction(async (overrideId?: string) => {
         const draft = {
             date,
             amount: Number.parseFloat(amount),
@@ -140,7 +144,7 @@ const ExpenseForm: React.FC<{
                 // Null says "no tender", so moving it to on account clears the old one.
                 result = await api.put(`/expenses/${editing.id}`, { ...payload, paymentMethod: payload.paymentMethod ?? null });
             } else {
-                result = await api.post('/expenses', payload);
+                result = await api.post('/expenses', overrideId ? { ...payload, overrideId } : payload);
             }
             // Owing is the exception. Remembered, it would leave the next cash expense unpaid.
             if (!editing && method !== ON_ACCOUNT) rememberPaymentMethod(method);
@@ -148,6 +152,8 @@ const ExpenseForm: React.FC<{
             onSaved(offline ? 'No internet. Saved here, and it will be sent when you are back online.'
                 : editing ? 'Changes saved' : repeat ? `${frequencyName(repeat)} expense set up` : 'Expense recorded', offline);
         } catch (e: any) {
+            const needed = overrideRequestFrom(e);
+            if (needed && settings) { setApproval(needed); return; }
             setError(e?.body?.message || e?.message || 'Could not save the expense.');
         }
     });
@@ -173,6 +179,16 @@ const ExpenseForm: React.FC<{
                 </>
             )}
         >
+            {settings && (
+                <ManagerOverrideModal
+                    isOpen={!!approval}
+                    action={approval?.action ?? null}
+                    amount={approval?.amount ?? 0}
+                    storeSettings={settings}
+                    onCancel={() => setApproval(null)}
+                    onApproved={(overrideId) => { setApproval(null); save(overrideId); }}
+                />
+            )}
             <form id="expense-form" className="ak-stack" style={{ gap: 16 }} noValidate onSubmit={e => { e.preventDefault(); save(); }}>
                 {expenseAccounts.length === 0 && (
                     <Banner tone="bad">The expense categories did not load. Close this, check your connection and try again.</Banner>

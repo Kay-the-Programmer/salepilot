@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sale, Payment, StoreSettings } from '../../types';
 import { paymentMethodsOf } from '../../utils/currency';
+import { owedOnSale } from '../accounting/settlement';
 import UnifiedRecordPaymentModal from '../accounting/UnifiedRecordPaymentModal';
 
 interface RecordOrderPaymentModalProps {
@@ -33,7 +34,7 @@ interface RecordOrderPaymentModalProps {
 const RecordOrderPaymentModal: React.FC<RecordOrderPaymentModalProps> = ({
     isOpen, onClose, order, onSave, storeSettings,
 }) => {
-    const balanceDue = Number(order.total) - Number(order.amountPaid || 0);
+    const balanceDue = owedOnSale(order);
 
     return (
         <UnifiedRecordPaymentModal

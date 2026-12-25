@@ -19,10 +19,10 @@ const InventoryEmptyState: React.FC<InventoryEmptyStateProps> = ({ activeTab }) 
                 )}
             </div>
             <h3 className="text-lg font-bold tracking-tight text-brand-text mb-1.5">
-                No {activeTab === 'products' ? 'product' : 'category'} selected
+                Pick a {activeTab === 'products' ? 'product' : 'category'}
             </h3>
             <p className="text-sm text-brand-text-muted max-w-xs leading-relaxed">
-                Select {activeTab === 'products' ? 'a product' : 'a category'} from the list to view and manage its details here.
+                {activeTab === 'products' ? 'Its price, cost and stock show here, ready to change.' : 'Its details show here.'}
             </p>
         </div>
     );

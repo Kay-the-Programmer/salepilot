@@ -4,12 +4,10 @@ import { SupplierInvoice, PurchaseOrder, StoreSettings, SupplierPayment, Supplie
 import { formatCurrency } from '../../../utils/currency';
 import { toneClass, toneDot } from '../../ui/StatusPill';
 import UnifiedRecordPaymentModal from '../UnifiedRecordPaymentModal';
-import KpiRow from './KpiRow';
+import { StatCard, StatGrid } from '../../ui/StatCard';
 import {
-    BanknotesIcon,
     BuildingOfficeIcon,
     CalculatorIcon,
-    CalendarIcon,
     DocumentChartBarIcon,
     EllipsisVerticalIcon,
     EyeIcon,
@@ -98,12 +96,6 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
         [invoicesWithStatus]
     );
 
-    const KPIS = [
-        { label: 'Outstanding', value: formatCurrency(totalOutstanding, storeSettings), sub: 'Owed to suppliers', icon: BanknotesIcon, accent: 'm3-text-primary' },
-        { label: 'Overdue', value: String(overdueCount), sub: 'Past due date', icon: CalendarIcon, accent: 'm3-text-error' },
-        { label: 'Unpaid', value: String(unpaidCount), sub: 'Awaiting payment', icon: CalculatorIcon, accent: 'text-amber-600 dark:text-amber-400' },
-        { label: 'Total Invoices', value: String(invoicesWithStatus.length), sub: 'All time', icon: DocumentChartBarIcon, accent: 'm3-text-on-surface-variant' },
-    ];
 
     return (
         <div className="space-y-6 pb-10">
@@ -133,7 +125,12 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
             </div>
 
             {/* KPI row */}
-            <KpiRow kpis={KPIS} />
+            <StatGrid cols={4} label="Key figures">
+                <StatCard icon="payments" label="Outstanding" value={formatCurrency(totalOutstanding, storeSettings)} note="Owed to suppliers" />
+                <StatCard icon="event_busy" label="Overdue" value={String(overdueCount)} note="Past due date" tone={overdueCount > 0 ? 'danger' : 'neutral'} />
+                <StatCard icon="schedule" label="Unpaid" value={String(unpaidCount)} note="Awaiting payment" />
+                <StatCard icon="receipt_long" label="All invoices" value={String(invoicesWithStatus.length)} note="All time" />
+            </StatGrid>
 
             {/* Filter toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3">

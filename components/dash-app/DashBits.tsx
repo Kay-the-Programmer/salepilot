@@ -2,45 +2,19 @@ import React from 'react';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { formatMoney } from '../crm/crmModel';
-import { DashDelta, TrendPoint } from './dashboardModel';
+import { TrendPoint } from './dashboardModel';
 
-/** Coloured up/down delta pill (matches the template's trend chips). */
-export const DeltaChip: React.FC<{ delta: DashDelta; small?: boolean }> = ({ delta, small }) => {
-    // "All Time" has no preceding period — showing a permanent "+100% / New"
-    // there was noise, so the chip is simply omitted.
-    if (!delta.comparable) return null;
-    if (delta.isNew) {
-        return <span className={`dash-delta dash-delta--up${small ? ' dash-delta--sm' : ''}`}><Icon name="trending_up" size={small ? 12 : 14} /> New</span>;
-    }
-    const cls = delta.up ? 'up' : 'down';
-    return (
-        <span className={`dash-delta dash-delta--${cls}${small ? ' dash-delta--sm' : ''}`}>
-            <Icon name={delta.up ? 'trending_up' : 'trending_down'} size={small ? 12 : 14} />
-            {delta.up ? '+' : '−'}{delta.pct.toFixed(delta.pct < 10 ? 1 : 0)}%
-        </span>
-    );
-};
+export interface QuickAction { icon: string; label: string; run: () => void; primary?: boolean }
 
-interface MetricCardProps {
-    icon: string;
-    tone: 'p' | 's' | 't';
-    label: string;
-    value: string;
-    delta?: DashDelta;
-}
-
-/** A glass performance-pulse metric card. */
-export const MetricCard: React.FC<MetricCardProps> = ({ icon, tone, label, value, delta }) => (
-    <div className="dash-metric">
-        <div className="dash-metric__top">
-            <span className={`dash-metric__icon dash-metric__icon--${tone}`}><Icon name={icon} size={24} /></span>
-            {delta && <DeltaChip delta={delta} />}
-        </div>
-        <div>
-            <p className="dash-metric__label">{label}</p>
-            <p className="dash-metric__value">{value}</p>
-        </div>
-    </div>
+/** The page's main moves, as one row of buttons. */
+export const QuickActions: React.FC<{ actions: QuickAction[] }> = ({ actions }) => (
+    <nav className="dash-actions" aria-label="Quick actions">
+        {actions.map(a => (
+            <button key={a.label} type="button" className={`dash-action${a.primary ? ' dash-action--primary' : ''}`} onClick={a.run}>
+                <Icon name={a.icon} size={20} /> {a.label}
+            </button>
+        ))}
+    </nav>
 );
 
 interface TrendChartProps {

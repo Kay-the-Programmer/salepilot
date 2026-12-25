@@ -166,6 +166,13 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
                         )}
                     </div>
 
+                    {!customer.marketingOptIn && (
+                        <div className="crm-channel-note crm-channel-note--info" style={{ marginTop: 0 }}>
+                            <Icon name="info" size={16} fill={1} />
+                            <span>{firstName} has not agreed to hear about offers. Message them about their own orders or questions only.</span>
+                        </div>
+                    )}
+
                     {/* Templates */}
                     <div className="crm-field">
                         <span className="crm-field__label">Templates</span>

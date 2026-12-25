@@ -101,7 +101,14 @@ export const CrmWhatsAppCampaigns: React.FC<CrmWhatsAppCampaignsProps> = ({ stat
     const runNow = async (c: WaCampaign) => {
         const ok = await confirm({ title: `Send "${c.name}" now?`, message: 'This sends to everyone in the audience that qualifies right now.', confirmLabel: 'Send now' });
         if (!ok) return;
-        try { const r: any = await whatsappCampaignService.run(c.id); onNotify(`Sent ${r.sent ?? 0}${r.failed ? `, ${r.failed} failed` : ''}.`); load(); }
+        try { const r: any = await whatsappCampaignService.run(c.id); 
+            const notes = [
+                r.failed ? `${r.failed} failed` : '',
+                r.more ? (c.status === 'paused' ? 'the rest go out when you resume it' : 'the rest go out over the next few minutes') : '',
+                r.noConsent ? `${r.noConsent} left out because they have not agreed to offers` : '',
+                r.windowClosed ? `${r.windowClosed} left out because they have not written in the last 24 hours (use a template)` : '',
+            ].filter(Boolean);
+            onNotify(`Sent ${r.sent ?? 0}${notes.length ? `; ${notes.join('; ')}` : ''}.`); load(); }
         catch (e: any) { onNotify(e?.message || 'Failed to run campaign.'); }
     };
     const toggle = async (c: WaCampaign) => {
@@ -138,7 +145,7 @@ export const CrmWhatsAppCampaigns: React.FC<CrmWhatsAppCampaignsProps> = ({ stat
 
             <div className="crm-wa-camp__bar">
                 <p className="crm-panel__sub" style={{ margin: 0 }}>
-                    Automate marketing: schedule blasts, recurring offers and event triggers. Use <code>[Name]</code>/<code>[Store]</code> to personalize.
+                    Automate marketing: schedule blasts, recurring offers and event triggers. Use <code>[Name]</code>/<code>[Store]</code> to personalize. Only customers who agreed to hear about offers are messaged.
                 </p>
                 {canManage && (
                     <button type="button" className="crm-btn crm-btn--filled" onClick={() => setShowForm(s => !s)}>
@@ -214,7 +221,7 @@ export const CrmWhatsAppCampaigns: React.FC<CrmWhatsAppCampaignsProps> = ({ stat
                     {form.messageMode === 'text' ? (
                         <>
                             <textarea className="crm-input" rows={3} value={form.messageText} onChange={e => set('messageText', e.target.value)} placeholder="Hi [Name], this weekend only…" />
-                            <span className="crm-wa-hint">Free-form text only reaches customers active in the last 24h. For cold marketing use an approved template.</span>
+                            <span className="crm-wa-hint">Text goes only to customers who wrote to you in the last 24 hours. To reach everyone else, use an approved template.</span>
                         </>
                     ) : (
                         <>

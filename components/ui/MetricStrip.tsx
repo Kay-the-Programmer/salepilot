@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
+import { StatCard } from './StatCard';
 import {
     AttentionItem, MetricPeriod, MetricScope, MetricValue, MetricsResponse, formatMetric, useMetrics,
 } from '../../services/metrics';
@@ -31,37 +32,32 @@ interface MetricStripProps {
     max?: number;
 }
 
-const DeltaPill: React.FC<{ m: MetricValue }> = ({ m }) => {
-    if (m.deltaPct == null) return null;
-    const flat = Math.abs(m.deltaPct) < 0.5;
-    const good = m.upIsGood === false ? m.deltaPct < 0 : m.deltaPct > 0;
-    const cls = flat ? 'flat' : good ? 'good' : 'bad';
-    const sign = m.deltaPct > 0 ? '+' : m.deltaPct < 0 ? '−' : '';
-    const unit = m.format === 'pct' ? ' pts' : '%';
-    const mag = Math.abs(m.deltaPct);
-    return (
-        <span className={`mstrip__delta mstrip__delta--${cls}`} title="Compared with the same part of the previous period">
-            {sign}{mag < 10 ? mag.toFixed(1) : Math.round(mag)}{unit}
-        </span>
-    );
+/** One icon per figure, so it is recognised before it is read. */
+const METRIC_ICON: Record<string, string> = {
+    revenue: 'payments', sales_made: 'point_of_sale', orders: 'receipt_long', aov: 'analytics',
+    refunds: 'undo', expenses: 'account_balance_wallet', net_profit: 'savings', discrepancies: 'rule',
+    gross_profit: 'trending_up', margin_pct: 'percent',
+    low_stock: 'inventory', out_of_stock: 'production_quantity_limits', dead_stock: 'hourglass_empty', stock_value: 'inventory_2',
+    payables: 'request_quote', overdue_bills: 'event_busy', open_orders: 'local_shipping', pending_orders: 'shopping_cart',
+    new_customers: 'person_add', customers: 'group', lapsing_customers: 'person_off', receivables: 'account_balance',
+    occupied_tonight: 'hotel', arrivals_today: 'login', departures_today: 'logout', unpaid_stays: 'pending_actions', occupancy_pct: 'percent',
+    open_bills: 'receipt', vat_due: 'account_balance', books_warnings: 'rule',
 };
 
-export const MetricTile: React.FC<{ m: MetricValue; storeSettings?: StoreSettings | null; onOpen?: (m: MetricValue) => void }> = ({ m, storeSettings, onOpen }) => {
-    const body = (
-        <>
-            <span className="mstrip__label">{m.label}</span>
-            <span className="mstrip__row">
-                <span className="mstrip__value">{formatMetric(m, storeSettings)}</span>
-                <DeltaPill m={m} />
-            </span>
-            {m.note && <span className="mstrip__note" title={m.note}>{m.note}</span>}
-        </>
-    );
-    const cls = `mstrip__tile mstrip__tile--${m.tone}`;
-    return m.href && onOpen
-        ? <button type="button" className={cls} onClick={() => onOpen(m)} aria-label={`${m.label}: ${formatMetric(m, storeSettings)}. Open the list.`}>{body}</button>
-        : <div className={cls}>{body}</div>;
-};
+export const MetricTile: React.FC<{ m: MetricValue; storeSettings?: StoreSettings | null; onOpen?: (m: MetricValue) => void }> = ({ m, storeSettings, onOpen }) => (
+    <StatCard
+        icon={METRIC_ICON[m.key]}
+        label={m.label}
+        value={formatMetric(m, storeSettings)}
+        note={m.note}
+        delta={m.deltaPct}
+        deltaUnit={m.format === 'pct' ? ' pts' : '%'}
+        upIsGood={m.upIsGood}
+        tone={m.tone}
+        onClick={m.href && onOpen ? () => onOpen(m) : undefined}
+        hint={m.href && onOpen ? 'Open the list' : undefined}
+    />
+);
 
 export const MetricStrip: React.FC<MetricStripProps> = ({
     scope, keys, period = 'today', storeSettings, data: given, loading: givenLoading,

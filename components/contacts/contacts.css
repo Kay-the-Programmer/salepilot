@@ -1,0 +1,212 @@
+/*
+ * Lists and profiles of people and businesses: customers in the CRM, suppliers
+ * in Buy stock. One set of shapes for both, on the `--c-*` tokens `.crm`
+ * defines, so light and dark both work.
+ *
+ * Phone first: rows instead of cards, 44px targets, and calling somebody is one
+ * tap from the list.
+ */
+
+/* ----------------------------------------------------------- page heading */
+
+.ct-top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.ct-top__text { flex: 1; min-width: 0; }
+.ct-top__title { margin: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.01em; color: var(--c-on-bg); }
+.ct-top__count { margin: 0; font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
+.ct-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.ct-tools .crm-search { flex: none; max-width: 480px; }
+.ct-tools .crm-chips { gap: 8px; padding-bottom: 0; }
+.ct-tools .crm-chip { min-height: 40px; padding: 0 14px; }
+
+/* ------------------------------------------------------------------- list */
+
+.ct-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--c-surface-lowest);
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 16px;
+}
+
+/* Off-screen rows cost nothing to draw: a shop can have thousands. */
+.ct-row { display: flex; align-items: center; content-visibility: auto; contain-intrinsic-size: auto 68px; }
+.ct-row + .ct-row { border-top: 1px solid color-mix(in srgb, var(--c-outline-variant) 60%, transparent); }
+
+.ct-row__open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background .12s;
+}
+.ct-row__open:hover { background: color-mix(in srgb, var(--c-primary) 4%, transparent); }
+.ct-row__open:focus-visible,
+.ct-row__call:focus-visible { outline: 2px solid var(--c-primary); outline-offset: -2px; }
+
+.ct-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ct-row__name,
+.ct-row__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-row__name { font-size: var(--fs-base); font-weight: 700; color: var(--c-on-bg); }
+.ct-row__meta { font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
+.ct-row__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ct-row__amount { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-on-bg); }
+.ct-row__side .crm-badge { padding: 2px 8px; }
+.ct-row__note { font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
+
+.ct-row__call {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: 8px;
+    border-radius: 50%;
+    color: var(--c-primary);
+    background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+}
+/* Keeps amounts in one column when some rows have no number to call. */
+.ct-row__call--none { background: none; }
+
+/* ---------------------------------------------------------------- profile */
+
+.ct-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin: -10px 0 6px;
+    padding: 0 10px 0 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--c-primary);
+    cursor: pointer;
+}
+
+.ct-head { display: flex; flex-direction: column; gap: 16px; padding: 16px; margin-bottom: 16px; }
+.ct-head__id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ct-head__text { flex: 1; min-width: 0; }
+.ct-head__name { margin: 0; font-size: var(--fs-xl); font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: var(--c-on-bg); overflow-wrap: anywhere; }
+.ct-head__meta { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--c-on-surface-variant); overflow-wrap: anywhere; }
+.ct-head__badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+.ct-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ct-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 60px;
+    padding: 8px 4px;
+    border: 1px solid var(--c-outline-variant);
+    border-radius: 12px;
+    background: var(--c-surface-lowest);
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--c-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+.ct-action:hover { background: color-mix(in srgb, var(--c-primary) 6%, transparent); }
+
+@media (min-width: 768px) {
+    .ct-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 20px; }
+    .ct-head__id { flex: 1; }
+    .ct-actions { flex: none; grid-auto-columns: 92px; }
+}
+
+/* The page's own spacing applies here, not the strip's. */
+.ct-stack > .mstrip { margin-bottom: 0; }
+.ct-stack { display: flex; flex-direction: column; gap: 16px; }
+.ct-section__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 6px; }
+.ct-section__title { margin: 0; font-size: var(--fs-md); font-weight: 700; color: var(--c-on-bg); }
+.ct-section__sub { font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
+.ct-none { margin: 0; padding: 20px 16px; text-align: center; font-size: var(--fs-sm); color: var(--c-on-surface-variant); }
+
+/* A line that is read, not opened: a purchase, a message, a product. */
+.ct-line { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; }
+.ct-line + .ct-line { border-top: 1px solid color-mix(in srgb, var(--c-outline-variant) 60%, transparent); }
+.ct-line__pic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--c-surface-container);
+    color: var(--c-on-surface-variant);
+}
+.ct-line__pic img { width: 100%; height: 100%; object-fit: cover; }
+.ct-line__wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ct-facts { margin: 0; display: grid; gap: 12px; padding: 14px; }
+.ct-facts dt { font-size: var(--fs-xs); font-weight: 700; color: var(--c-on-surface-variant); }
+.ct-facts dd { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--c-on-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (min-width: 1024px) {
+    .ct-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+}
+.ct-cols > * { min-width: 0; }
+@media (max-width: 1023px) { .ct-cols { display: flex; flex-direction: column; gap: 16px; } }
+
+/* ------------------------------------------------------------------- form */
+
+/* 16px or iOS zooms the page when a field is tapped. */
+@media (max-width: 639px) {
+    .ct-form .ak-input,
+    .ct-import .ak-input { font-size: 16px; }
+}
+.ct-form { display: flex; flex-direction: column; gap: 14px; }
+.ct-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--fs-sm); font-weight: 700; color: var(--c-on-surface); }
+.ct-check input { width: 20px; height: 20px; accent-color: var(--c-primary); }
+
+/* ----------------------------------------------------------------- import */
+
+.ct-import { display: flex; flex-direction: column; gap: 12px; }
+.ct-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 28px 16px;
+    border: 1.5px dashed var(--c-outline-variant);
+    border-radius: 16px;
+    background: var(--c-surface-low);
+    color: var(--c-primary);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+.ct-drop:hover { border-color: var(--c-primary); }
+.ct-drop b { font-size: var(--fs-base); }
+.ct-drop span:not(.msr) { font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
+.ct-how { list-style: decimal; margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-sm); line-height: 1.5; color: var(--c-on-surface-variant); }
+.ct-pickbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: var(--fs-sm); color: var(--c-on-surface-variant); }
+.ct-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; cursor: pointer; }
+.ct-pick input { flex: none; width: 22px; height: 22px; accent-color: var(--c-primary); }
+.ct-pick.is-known { opacity: .6; cursor: default; }
+.ct-progress { height: 8px; overflow: hidden; border-radius: 99px; background: var(--c-surface-container); }
+.ct-progress > div { height: 100%; background: var(--c-primary); transition: width .2s; }
+
+/* The narrowest phones. */
+@media (max-width: 359px) {
+    .ct-top .msr { display: none; }
+    .ct-actions { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+}

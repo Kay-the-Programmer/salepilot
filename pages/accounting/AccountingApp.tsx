@@ -1,4 +1,5 @@
 import { totalRevenue } from '../../utils/revenue';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import MetricStrip from '../../components/ui/MetricStrip';
 import type { PeriodPreset } from '../../components/accounting/booksApi';
 import { StatsSkeleton, ListSkeleton } from '../../components/ui/Skeleton';
@@ -10,7 +11,7 @@ import type {
   Customer, Supplier, PurchaseOrder, RecurringExpense, Payment, SupplierPayment, User,
 } from '../../types';
 import { api } from '../../services/api';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrency, paymentMethodsOf } from '../../utils/currency';
 import { parseApiDate } from '../../components/crm/crmModel';
 import { logEvent } from '../../src/utils/analytics';
 import AccountingShell, { ACCT_NAV, AcctSection } from '../../components/accounting/AccountingShell';
@@ -19,6 +20,7 @@ import './accounting.css';
 
 // Rich management views — the accounting feature set, consolidated into this hub.
 import ARManagementView from '../../components/accounting/views/ARManagementView';
+import { owedOnSale } from '../../components/accounting/settlement';
 import APManagementView from '../../components/accounting/views/APManagementView';
 import ExpensesView from '../../components/accounting/views/ExpensesView';
 import ChartOfAccountsView from '../../components/accounting/views/ChartOfAccountsView';
@@ -397,21 +399,13 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
         </div>
 
         {/* KPI row */}
-        <div className="sp-statgrid sp-statgrid--4">
-          <StatCard label="Sales" value={fmt(fin.period.revenue)} icon="trending_up" accent="m3-text-primary" sub="After discounts, without VAT" />
-          <StatCard label="Gross profit" value={fmt(fin.period.grossProfit)} icon="savings" accent="m3-text-tertiary" sub="Sales − what the goods cost" />
-          <StatCard label="Total costs" value={fmt(fin.period.expenses + fin.period.cogs)} icon="trending_down" accent="m3-text-error" sub="Goods sold + running costs" />
-          <div className="m3-bg-primary-container sp-statcard rounded-2xl">
-            <div className="flex items-center justify-between mb-2">
-              <span className="material-symbols-outlined m3-text-on-primary-container" style={{ fontSize: 22 }}>account_balance_wallet</span>
-              {margin !== null && (
-                <span className="text-xs font-bold px-1.5 py-0.5 rounded-full m3-text-on-primary-container" style={{ background: 'rgba(255,255,255,.15)' }} title="Profit as a share of sales">{margin.toFixed(1)}% margin</span>
-              )}
-            </div>
-            <p className="text-xs font-semibold uppercase tracking-widest m3-text-on-primary-container" style={{ opacity: 0.85 }}>Profit</p>
-            <p className="sp-statcard__value font-bold m3-text-on-primary-container tracking-tight mt-0.5">{fmt(fin.period.netIncome)}</p>
-          </div>
-        </div>
+        <StatGrid cols={4} label="Key figures">
+          <StatCard icon="payments" label="Net sales" value={fmt(fin.period.revenue)} note="After refunds and discounts, without VAT" />
+          <StatCard icon="trending_up" label="Gross profit" value={fmt(fin.period.grossProfit)} note="Sales − what the goods cost" />
+          <StatCard icon="account_balance_wallet" label="Total costs" value={fmt(fin.period.expenses + fin.period.cogs)} note="Goods sold + running costs" />
+          <StatCard icon="savings" label="Net profit" value={fmt(fin.period.netIncome)} tone={fin.period.netIncome < 0 ? 'danger' : 'neutral'}
+            note={margin !== null ? `${margin.toFixed(1)}% of sales` : undefined} />
+        </StatGrid>
 
         {/* Charts + panels */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -550,9 +544,9 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             onClose={() => setIsRecordARPaymentOpen(false)}
             title="Record Payment"
             invoiceId={invoiceToPayAR.transactionId}
-            balanceDue={invoiceToPayAR.total - (invoiceToPayAR.payments?.reduce((s, p) => s + p.amount, 0) || invoiceToPayAR.amountPaid || 0)}
+            balanceDue={owedOnSale(invoiceToPayAR)}
             customerOrSupplierName={invoiceToPayAR.customerName || (invoiceToPayAR.customerId ? customers.find((c) => c.id === invoiceToPayAR.customerId)?.name : undefined)}
-            paymentMethods={storeSettings.paymentMethods}
+            paymentMethods={paymentMethodsOf(storeSettings)}
             onSave={(invoiceId, payment) => { logEvent('Accounting', 'record_sale_payment', invoiceId); onRecordPayment(invoiceId, payment); }}
             storeSettings={storeSettings}
           />
@@ -576,17 +570,6 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
 };
 
 /* --------------------------------- pieces --------------------------------- */
-const StatCard: React.FC<{ icon: string; label: string; value: string; accent: string; sub?: string }> = ({ icon, label, value, accent, sub }) => (
-  <div className="m3-bg-surface-lowest sp-statcard rounded-2xl border m3-border-outline-variant">
-    <div className="flex items-center justify-between mb-2">
-      <span className={`text-xs font-semibold uppercase tracking-widest ${accent}`}>{label}</span>
-      <span className={`material-symbols-outlined ${accent}`} style={{ fontSize: 20, opacity: 0.8 }}>{icon}</span>
-    </div>
-    <p className="sp-statcard__value font-bold m3-text-on-surface tracking-tight">{value}</p>
-    {sub && <p className="text-xs m3-text-on-surface-variant mt-1">{sub}</p>}
-  </div>
-);
-
 const LedgerCard: React.FC<{ title: string; entries: JournalEntry[]; fmt: (n: number) => string; entryAmount: (e: JournalEntry) => number; onExport: () => void; onViewAll: () => void }> = ({ title, entries, fmt, entryAmount, onExport, onViewAll }) => (
   <div className="m3-bg-surface-lowest rounded-2xl p-5 shadow-sm border m3-border-outline-variant">
     <div className="flex items-center justify-between mb-3">

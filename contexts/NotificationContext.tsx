@@ -1,13 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { api, getOnlineStatus } from '../services/api';
-import SocketService from '../services/socketService';
 import { Announcement, User } from '../types';
 import { useToast } from './ToastContext';
 import { notificationService } from '../services/notificationService';
 import { loadMessaging } from '../firebase/lazyMessaging';
 import PriorityNotificationModal from '../components/PriorityNotificationModal';
 import { isBroadcast } from '../utils/broadcasts';
-import Logo from '../assets/logo.png';
 
 interface NotificationContextType {
     notifications: Announcement[];
@@ -26,10 +24,24 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     const knownNotificationIds = React.useRef<Set<string>>(new Set());
     const isInitialLoad = React.useRef(true);
 
+    // One person's messages must not be left on screen for the next.
+    const viewer = React.useRef('');
+    const viewerKey = `${user?.id ?? ''}|${user?.currentStoreId ?? ''}`;
+    useEffect(() => {
+        viewer.current = viewerKey;
+        knownNotificationIds.current = new Set();
+        isInitialLoad.current = true;
+        setNotifications([]);
+    }, [viewerKey]);
+
     const fetchNotifications = useCallback(async () => {
-        if (!user?.currentStoreId || !user?.token || !getOnlineStatus()) return;
+        // Not `user.token`: a cookie sign-in keeps none on the device.
+        if (!user?.id || !user.currentStoreId || !getOnlineStatus()) return;
+        const asked = viewer.current;
         try {
             const data = await api.get<Announcement[]>(`/notifications/stores/${user.currentStoreId}`);
+            // The till changed hands, or shop, while this was on its way.
+            if (viewer.current !== asked) return;
             const fetchedNotifications = data || [];
 
             // Identify new unread notifications
@@ -56,7 +68,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
             }
             console.warn('Failed to fetch notifications:', error);
         }
-    }, [user?.currentStoreId, user?.token, showToast]);
+    }, [user?.id, user?.currentStoreId, showToast]);
 
     const markAllAsRead = useCallback(async () => {
         try {
@@ -83,43 +95,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     // Initial Fetch & Polling — delay first call slightly to avoid racing
     // auth token writes to localStorage on login.
     useEffect(() => {
-        if (!user?.token) return; // don't even schedule if not authenticated
+        if (!user?.id) return; // don't even schedule if not authenticated
         const timer = setTimeout(() => fetchNotifications(), 500);
         const interval = setInterval(fetchNotifications, 30000); // 30s poll
         return () => { clearTimeout(timer); clearInterval(interval); };
-    }, [fetchNotifications, user?.token]);
-
-    // Socket Listener
-    useEffect(() => {
-        if (!user || user.role === 'customer') return;
-
-        const socketService = SocketService.getInstance();
-        const socket = socketService.getSocket();
-
-        socket.emit('join_sellers');
-
-        const handleNewRequest = (data: any) => {
-            if (data.storeId && user?.currentStoreId && data.storeId !== user.currentStoreId) {
-                return;
-            }
-
-            showToast(`New Request: ${data.title}`, 'info');
-
-            if (Notification.permission === 'granted') {
-                new Notification('New Deal Request', {
-                    body: data.title,
-                    icon: Logo
-                });
-            }
-            // Refresh to get the new notification item if backend creates one
-            fetchNotifications();
-        };
-
-        socket.on('new_request', handleNewRequest);
-        return () => {
-            socket.off('new_request', handleNewRequest);
-        };
-    }, [user, showToast, fetchNotifications]);
+    }, [fetchNotifications, user?.id]);
 
     // FCM Foreground Message Listener
     useEffect(() => {

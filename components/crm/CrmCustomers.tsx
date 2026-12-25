@@ -1,26 +1,31 @@
 import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
 import { StoreSettings } from '../../types';
-import { Icon, Avatar, TierBadge } from './CrmBits';
-import { CrmOverview, CustomerMetrics, formatMoney, formatMonthYear, LAPSING_DAYS } from './crmModel';
+import { Icon, TierBadge } from './CrmBits';
+import { CrmOverview, CustomerMetrics, formatMoney, LAPSING_DAYS } from './crmModel';
+import { ContactRow, ContactsTop } from '../contacts/ContactBits';
+import { phoneKey, phoneSearchNeedle } from '../../utils/phone';
 // Lazy-loaded: the @zxing scanner bundle (~424 kB) loads only on first scan.
 const UnifiedScannerModal = lazy(() => import('../UnifiedScannerModal'));
 
 interface CrmCustomersProps {
     overview: CrmOverview;
+    /** Every tag in use, to filter by. */
+    tags: string[];
     storeSettings?: StoreSettings | null;
     search: string;
     onSearch: (v: string) => void;
     onOpenCustomer: (id: string) => void;
     onAddCustomer: () => void;
+    onImport: () => void;
 }
 
 type FilterId = 'all' | 'new' | 'vip' | 'inactive';
 
 const FILTERS: { id: FilterId; label: string }[] = [
-    { id: 'all', label: 'All Customers' },
-    { id: 'new', label: 'New arrivals' },
-    { id: 'vip', label: 'VIP Members' },
+    { id: 'all', label: 'All' },
+    { id: 'new', label: 'New' },
+    { id: 'vip', label: 'VIP' },
     { id: 'inactive', label: `Lapsing (${LAPSING_DAYS}d+)` },
 ];
 
@@ -33,7 +38,7 @@ const matchesFilter = (m: CustomerMetrics, f: FilterId): boolean => {
     }
 };
 
-export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, storeSettings, search, onSearch, onOpenCustomer, onAddCustomer }) => {
+export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, tags, storeSettings, search, onSearch, onOpenCustomer, onAddCustomer, onImport }) => {
     // `?filter=lapsing` (from a metric strip or the attention feed) opens the
     // list already narrowed to what the number counted.
     const { search: query } = useLocation();
@@ -51,6 +56,9 @@ export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, storeSetti
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [query]);
     const [scanOpen, setScanOpen] = useState(false);
+    const [tag, setTag] = useState('');
+    // The last customer with it may lose the tag while it is chosen.
+    const activeTag = tags.includes(tag) ? tag : '';
 
     const counts = useMemo(() => {
         const c: Record<FilterId, number> = { all: 0, new: 0, vip: 0, inactive: 0 };
@@ -65,44 +73,42 @@ export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, storeSetti
 
     const visible = useMemo(() => {
         const term = search.trim().toLowerCase();
+        const digits = phoneSearchNeedle(term);
         return overview.metrics
-            .filter(m => matchesFilter(m, filter))
+            .filter(m => matchesFilter(m, filter) && (!activeTag || !!m.customer.tags?.includes(activeTag)))
             .filter(m => {
                 if (!term) return true;
                 const c = m.customer;
                 return c.name.toLowerCase().includes(term)
                     || (c.email?.toLowerCase().includes(term) ?? false)
-                    || (c.phone?.includes(term) ?? false)
+                    || (c.tags?.some(t => t.toLowerCase().includes(term)) ?? false)
+                    || (digits.length >= 3 && phoneKey(c.phone).includes(digits))
                     || (c.id?.toLowerCase().includes(term) ?? false);
             })
-            .sort((a, b) => b.totalSpend - a.totalSpend);
-    }, [overview.metrics, filter, search]);
+            .sort((a, b) => b.totalSpend - a.totalSpend || a.customer.name.localeCompare(b.customer.name));
+    }, [overview.metrics, filter, search, activeTag]);
 
     return (
         <main className="crm-main crm-section-fade">
-            <div className="crm-pagehead" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-                <div>
-                    <h2 className="crm-pagehead__title">Customers</h2>
-                </div>
-                {/* Adding a customer used to be reachable only from the Dashboard
-                    (or this page's empty state), so a store with customers had
-                    no "add" action on the one screen that lists them. */}
-                <div className="crm-pagehead__actions">
-                    <button className="crm-btn crm-btn--filled" type="button" onClick={onAddCustomer}>
-                        <Icon name="person_add" size={20} /> Add Customer
-                    </button>
-                </div>
-            </div>
+            <ContactsTop title="Customers" count={`${counts.all} customer${counts.all === 1 ? '' : 's'}`}>
+                <button className="ak-btn-ghost" type="button" onClick={onImport}>
+                    <Icon name="upload_file" size={20} /> Import
+                </button>
+                <button className="ak-btn" type="button" onClick={onAddCustomer} aria-label="Add customer">
+                    <Icon name="person_add" size={20} /> Add
+                </button>
+            </ContactsTop>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginBottom: 24 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-                    <div className="crm-search crm-search--scan" style={{ maxWidth: 420 }}>
+            {counts.all > 0 && (
+                <div className="ct-tools">
+                    <div className="crm-search crm-search--scan">
                         <Icon name="search" size={22} />
                         <input
-                            type="text"
+                            type="search"
                             value={search}
                             onChange={e => onSearch(e.target.value)}
-                            placeholder="Search by name, email, or phone..."
+                            placeholder="Search name, number, email or tag"
+                            aria-label="Search customers"
                         />
                         <button
                             type="button"
@@ -114,69 +120,57 @@ export const CrmCustomers: React.FC<CrmCustomersProps> = ({ overview, storeSetti
                             <Icon name="barcode_scanner" size={22} />
                         </button>
                     </div>
-                </div>
 
-                <div className="crm-chips">
-                    {FILTERS.map(f => (
-                        <button
-                            key={f.id}
-                            type="button"
-                            className={`crm-chip${filter === f.id ? ' is-active' : ''}`}
-                            onClick={() => setFilter(f.id)}
-                        >
-                            {f.label}
-                            <span className="crm-chip__count">{counts[f.id]}</span>
-                        </button>
-                    ))}
+                    <div className="crm-chips">
+                        {FILTERS.map(f => (
+                            <button
+                                key={f.id}
+                                type="button"
+                                className={`crm-chip${filter === f.id ? ' is-active' : ''}`}
+                                aria-pressed={filter === f.id}
+                                onClick={() => setFilter(f.id)}
+                            >
+                                {f.label}
+                                <span className="crm-chip__count">{counts[f.id]}</span>
+                            </button>
+                        ))}
+                        {tags.length > 0 && (
+                            <select className="ak-pick" aria-label="Filter by tag" value={activeTag} onChange={e => setTag(e.target.value)}>
+                                <option value="">Any tag</option>
+                                {tags.map(t => <option key={t} value={t}>{t}</option>)}
+                            </select>
+                        )}
+                    </div>
                 </div>
-            </div>
+            )}
 
             {visible.length === 0 ? (
                 <div className="crm-empty">
                     <Icon name="person_search" size={44} />
-                    <p className="crm-empty__title">No customers found</p>
+                    <p className="crm-empty__title">{counts.all ? 'No customers found' : 'No customers yet'}</p>
                     <p className="crm-empty__text">
-                        {search ? `Nothing matches "${search}".` : 'Add your first customer to get started.'}
+                        {search ? `Nothing matches "${search}".`
+                            : counts.all ? 'Nobody is in this group right now.'
+                                : 'Add your first customer, or import them from your phone contacts.'}
                     </p>
-                    {!search && (
-                        <button className="crm-btn crm-btn--primary" type="button" onClick={onAddCustomer} style={{ marginTop: 8 }}>
-                            <Icon name="person_add" size={20} /> Add Customer
-                        </button>
-                    )}
                 </div>
             ) : (
-                <div className="crm-custgrid">
+                <ul className="ct-list">
                     {visible.map(m => (
-                        <button
+                        <ContactRow
                             key={m.customer.id}
-                            type="button"
-                            className={`crm-custcard${m.isInactive ? ' is-inactive' : ''}`}
-                            onClick={() => onOpenCustomer(m.customer.id)}
-                        >
-                            <div className="crm-custcard__top">
-                                <div className="crm-custcard__id">
-                                    <Avatar name={m.customer.name} size={56} />
-                                    <div style={{ minWidth: 0 }}>
-                                        <h3 className="crm-custcard__name">{m.customer.name}</h3>
-                                        <p className="crm-custcard__since">
-                                            {m.isInactive && m.daysSinceLastPurchase != null
-                                                ? `Last visit: ${m.daysSinceLastPurchase} days ago`
-                                                : `Member since ${formatMonthYear(m.customer.createdAt)}`}
-                                        </p>
-                                    </div>
-                                </div>
-                                <TierBadge status={m.statusBadge} label={m.statusLabel} />
-                            </div>
-                            <div className="crm-custcard__foot">
-                                <div>
-                                    <p className="crm-custcard__spendlabel">Total Spend</p>
-                                    <p className="crm-custcard__spend">{formatMoney(m.totalSpend, storeSettings)}</p>
-                                </div>
-                                <span className="crm-custcard__go"><Icon name="chevron_right" size={22} /></span>
-                            </div>
-                        </button>
+                            name={m.customer.name}
+                            meta={[
+                                m.customer.phone || m.customer.email || 'No contact details',
+                                m.daysSinceLastPurchase != null && (m.daysSinceLastPurchase < 1 ? 'here today' : `${m.daysSinceLastPurchase}d ago`),
+                            ].filter(Boolean).join(' · ')}
+                            phone={m.customer.phone}
+                            amount={formatMoney(m.totalSpend, storeSettings)}
+                            side={<TierBadge status={m.statusBadge} label={m.statusLabel} />}
+                            onOpen={() => onOpenCustomer(m.customer.id)}
+                        />
                     ))}
-                </div>
+                </ul>
             )}
 
             {scanOpen && (

@@ -12,6 +12,8 @@ const QuickStockButton: React.FC<{
 }> = ({ productName, onClick, className = '' }) => (
     <button
         type="button"
+        // Enter here is this button's, not the row's.
+        onKeyDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); e.preventDefault(); onClick(); }}
         aria-label={`Change stock for ${productName}`}
         title="Receive or adjust stock"

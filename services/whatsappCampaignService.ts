@@ -45,7 +45,12 @@ export const whatsappCampaignService = {
     create: (body: CreateCampaignInput) => api.post<WaCampaign>('/whatsapp/campaigns', body, { skipQueue: true }),
     setStatus: (id: string, status: 'active' | 'paused' | 'scheduled' | 'cancelled') =>
         api.post<WaCampaign>(`/whatsapp/campaigns/${id}/status`, { status }, { skipQueue: true }),
-    run: (id: string) => api.post<{ success: boolean; sent: number; failed: number }>(`/whatsapp/campaigns/${id}/run`, {}, { skipQueue: true }),
+    run: (id: string) => api.post<{
+        success: boolean; sent: number; failed: number;
+        /** People are still waiting; the server sends to them over the next minutes. */
+        more?: boolean;
+        noConsent?: number; windowClosed?: number;
+    }>(`/whatsapp/campaigns/${id}/run`, {}, { skipQueue: true }),
     remove: (id: string) => api.delete<{ success: boolean }>(`/whatsapp/campaigns/${id}`),
 };
 

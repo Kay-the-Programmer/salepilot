@@ -1,6 +1,7 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getCurrentUser } from '../services/authService';
+import { useSession } from '../hooks/useSession';
+import { GRACE_DAYS, shopLock } from '../utils/shopAccess';
 
 /**
  * A quiet strip warning that the trial or subscription is about to run out,
@@ -18,8 +19,6 @@ import { getCurrentUser } from '../services/authService';
  * The hard stop is `SubscriptionRequiredHost`, and only after grace.
  */
 
-/** Grace days the server allows after expiry; mirrors SUBSCRIPTION_GRACE_DAYS. */
-const GRACE_DAYS = 3;
 /** Start warning this many days before the end date. */
 const WARN_WITHIN_DAYS = 3;
 
@@ -31,9 +30,10 @@ const TrialBanner: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [dismissed, setDismissed] = useState(false);
-    const user = getCurrentUser();
+    const user = useSession();
 
-    const state = useMemo(() => {
+    const state = (() => {
+        if (shopLock(user)) return null; // the takeover says it
         const status = user?.subscriptionStatus;
         const endsAt = user?.subscriptionEndsAt ? new Date(user.subscriptionEndsAt).getTime() : NaN;
         if (!status || !Number.isFinite(endsAt)) return null;
@@ -69,7 +69,7 @@ const TrialBanner: React.FC = () => {
             };
         }
         return null;
-    }, [user?.subscriptionStatus, user?.subscriptionEndsAt]);
+    })();
 
     // Never in the way of the billing page itself, or sign-in.
     const path = location.pathname;

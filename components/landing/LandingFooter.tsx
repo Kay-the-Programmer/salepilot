@@ -36,6 +36,7 @@ const LandingFooter: React.FC = () => (
                     <ul className="space-y-2.5 text-sm">
                         <li><Link to="/support" className="hover:text-white transition-colors">Support</Link></li>
                         <li><Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link></li>
+                        <li><Link to="/privacy#cookies" className="hover:text-white transition-colors">Cookie settings</Link></li>
                         <li><Link to="/terms" className="hover:text-white transition-colors">Terms</Link></li>
                         <li><Link to="/login" className="hover:text-white transition-colors">Log in</Link></li>
                     </ul>

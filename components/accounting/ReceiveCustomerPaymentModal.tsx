@@ -6,15 +6,14 @@ import { useToast } from '../../contexts/ToastContext';
 import { Modal } from '../ui/Modal';
 import { XMarkIcon } from '../icons';
 import { toDateInputValue } from '../../utils/date';
-import { allocatePayment, byDueThenIssued, isOpen, outstanding, settlementInvalid, totalOutstanding } from './settlement';
+import { allocatePayment, byDueThenIssued, isOpen, owedOnSale, settlementInvalid, totalOutstanding } from './settlement';
 
-/** What a customer still owes on one invoice. */
-const dueOn = (s: Sale) => outstanding(s.total, s.amountPaid);
+const dueOn = (s: Sale) => owedOnSale(s);
 
 /** Their unpaid invoices in the order the server settles them: due date, then sale date. */
 export const openInvoicesOf = (sales: Sale[], customerId: string): Sale[] =>
     sales
-        .filter(s => s.customerId === customerId && s.paymentStatus !== 'paid' && isOpen(dueOn(s)))
+        .filter(s => s.customerId === customerId && s.paymentStatus !== 'paid' && s.fulfillmentStatus !== 'cancelled' && isOpen(dueOn(s)))
         .sort(byDueThenIssued<Sale>(s => s.dueDate, s => s.timestamp));
 
 /**
@@ -25,7 +24,7 @@ export const openInvoicesOf = (sales: Sale[], customerId: string): Sale[] =>
 const ReceiveCustomerPaymentModal: React.FC<{
     isOpen: boolean;
     onClose: () => void;
-    customers: Customer[];
+    customers: Pick<Customer, 'id' | 'name'>[];
     sales: Sale[];
     storeSettings: StoreSettings;
     /** Pre-selected customer. */
@@ -83,7 +82,7 @@ const ReceiveCustomerPaymentModal: React.FC<{
         try {
             const res = await api.post<{ applied: { saleId: string; amount: number; fullyPaid: boolean }[]; remainingOwed: number }>(
                 `/customers/${who}/payments`,
-                { amount: value, method, reference: reference.trim() || undefined, date: new Date(`${date}T12:00:00`).toISOString() },
+                { amount: value, method, reference: reference.trim() || undefined, saleIds: open.map(s => s.transactionId), date: new Date(`${date}T12:00:00`).toISOString() },
             );
             if ((res as any)?.offline) {
                 showToast('Offline: payment saved on this device and will be applied when it syncs.', 'info');

@@ -34,6 +34,27 @@ export default [
                 ],
             },
             {
+                id: 'import-customers',
+                title: 'Import customers from your phone',
+                summary: 'Bring in the people already in your contacts.',
+                apps: ['web'],
+                keywords: ['import', 'phone contacts', 'vcf', 'phone book', 'customers'],
+                blocks: [
+                    { p: "If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it." },
+                    {
+                        steps: [
+                            "On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.",
+                            "Open **Customers**.",
+                            "Choose **Import**, then **Choose contact file**, and pick the file.",
+                            "Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.",
+                            "Tap the button at the bottom to add them.",
+                        ],
+                    },
+                    { p: "Names, numbers, emails and addresses come in. Photos and private notes do not. If somebody has more than one number, the others are kept in their notes." },
+                    { note: "Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import." },
+                ],
+            },
+            {
                 id: 'customer-history',
                 title: 'What a customer has bought',
                 summary: 'Every sale, every payment, in one place.',
@@ -41,6 +62,8 @@ export default [
                 keywords: ['history', 'purchases', 'customer', 'profile', 'statement'],
                 blocks: [
                     { p: "Open any customer in **Customers** and you get their whole story: every sale, what they paid and how, what they still owe, their loyalty points, and any messages you have exchanged." },
+                    { p: "The same page shows their room bookings, quotes and invoices, online and scanned orders, open bills, reward codes, follow-ups, complaints and any debt reminders they were sent. A section only appears when there is something in it." },
+                    { p: "**Tags** are your own labels, such as Builder or Pays late. Add them under the customer's name, then use **Any tag** above the customer list to see everybody with that tag." },
                     { p: "This is the screen to open before you give someone credit, or when a regular asks what they bought last time." },
                 ],
             },
@@ -62,6 +85,47 @@ export default [
                     { p: "**Customers owe you** in the **Books** app lists everybody with a balance and how old each debt is, so you can see at a glance who has been owing for sixty days and who paid last week." },
                     { p: "You can produce a statement for a customer — a list of what they bought, what they paid, and what is left — and send it to them." },
                     { tip: "Set a limit for everyone you give credit to, even a limit you think is generous. An account with no limit is how a K500 favour becomes a K12,000 problem." },
+                ],
+            },
+            {
+                id: 'debt-reminders',
+                title: 'Automatic debt reminders',
+                summary: 'Ask for what you are owed without having to remember.',
+                apps: ['web'],
+                keywords: ['debt', 'reminder', 'owe', 'overdue', 'credit', 'collect', 'automatic'],
+                blocks: [
+                    { p: "SalePilot can message customers who owe you: once shortly before an invoice is due, then every few days after it is late, until they pay or you have asked enough times. It is off until an owner turns it on." },
+                    {
+                        steps: [
+                            "Open **Customers**, then **Follow-ups**, then **Debt reminders**.",
+                            "Choose SMS or WhatsApp, and check the wording.",
+                            "Set how often to ask, when to stop, and the time of day.",
+                            "Look at **Who would be asked today**. Those are the people who will hear from you.",
+                            "Turn the switch on.",
+                        ],
+                    },
+                    { p: "A customer gets one message for everything overdue, never more than one a day, and nothing in the evening. The debt is checked again just before each message, so somebody who has just paid is left alone." },
+                    { p: "To leave somebody out, open them and choose **Pause automatic reminders**. A customer who replies STOP on WhatsApp is paused for you, and is taken off offers too." },
+                    { note: "Every credit sale now has a due date. An older one without a date counts as due 30 days after the sale, and you can change that number of days." },
+                    { warn: "Each SMS is charged for, and SMS is part of the Shop plan and above. WhatsApp needs a template approved by Meta; the screen shows the wording to submit." },
+                ],
+            },
+            {
+                id: 'follow-ups',
+                title: 'Follow-ups and complaints',
+                summary: 'What you promised a customer, and what went wrong.',
+                apps: ['web'],
+                keywords: ['follow-up', 'task', 'complaint', 'call back', 'promise', 'problem'],
+                blocks: [
+                    { p: "When you promise to ring somebody back or get something in for them, write it down as a follow-up. On the morning it is due, a notice appears in your notifications." },
+                    {
+                        steps: [
+                            "Open the customer and choose **Add** beside Follow-ups, or open **Follow-ups** and choose **New follow-up**.",
+                            "Say what needs doing, when, and who should do it.",
+                            "Tick it off when it is done. The name of whoever did it is kept.",
+                        ],
+                    },
+                    { p: "**Complaints** work the same way. Log what went wrong, then choose **Resolve** and say how you put it right. A complaint is kept even if the customer is later deleted." },
                 ],
             },
             {
@@ -95,6 +159,9 @@ export default [
                     { p: "**Sending a receipt** needs nothing set up: finish a sale with a phone number on it and choose the WhatsApp option on the receipt screen." },
                     { p: "**The two-way inbox** needs your shop's WhatsApp Business number connected. Once it is, messages customers send arrive in the inbox, anybody with permission can answer, and the whole conversation is kept against that customer." },
                     { warn: "If the top of the screen says **Replies not working**, you can send but nothing customers write back reaches you. Choose **Fix it**: the App Secret from your Meta app is missing or is not the right one." },
+                    { p: "**Automatic replies** are off until you turn them on under **Connect**. While they are on, an AI assistant answers customers for you; while they are off, messages wait in the inbox for your staff." },
+                    { p: "**Offers go only to customers who said yes.** Tick **Agreed to hear about offers** when you add or edit a customer. Broadcasts and campaigns leave everybody else out, and a customer who replies STOP is taken off for you." },
+                    { note: "WhatsApp delivers ordinary text only to somebody who wrote to you in the last 24 hours. To reach anybody else, such as customers who have gone quiet, send a template approved in WhatsApp Manager." },
                     { note: "Because the conversation hangs off the customer record, the next person to serve them can see what was already discussed. That is the point of a shared inbox rather than somebody's personal phone." },
                 ],
             },

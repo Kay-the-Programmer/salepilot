@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { SubNav } from '../standalone/SubNav';
 import { StoreSettings } from '../../types';
 import { Icon } from '../crm/CrmBits';
@@ -15,8 +16,10 @@ interface Props {
     /** Owners/admins see the end-of-day summary (it shows profit and till variance). */
     canSeeSummary: boolean;
     onViewItems: () => void;
-    onStockTake: () => void;
-    onBuyStock?: () => void;
+    /** Opens the products screen on this product's fix, or on all of them. */
+    onFix: (productId: string | 'all') => void;
+    onReceive: (productId: string) => void;
+    onOpenProduct: (productId: string) => void;
 }
 
 const ISSUE: Record<StockIssueKind, { label: string; why: string; action: string }> = {
@@ -55,7 +58,7 @@ const Empty: React.FC<{ icon: string; title: string; text: string }> = ({ icon, 
  * stock problems, prices that keep the margin, and today's summary. Changes
  * apply only to what the owner ticks, and the server recomputes each one.
  */
-export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSummary, onViewItems, onStockTake, onBuyStock }) => {
+export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSummary, onViewItems, onFix, onReceive, onOpenProduct }) => {
     const { showToast } = useToast();
     const [tab, setTab] = useState<Tab>('problems');
     const [problems, setProblems] = useState<StockHealthRow[] | null>(null);
@@ -111,9 +114,9 @@ export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSumma
     };
 
     const fixFor = (row: StockHealthRow) => {
-        if (row.fix === 'count') return onStockTake;
-        if (row.fix === 'receive' && onBuyStock) return onBuyStock;
-        return onViewItems;
+        if (row.fix === 'receive') return () => onReceive(row.productId);
+        if (row.fix === 'discount') return () => onOpenProduct(row.productId);
+        return () => onFix(row.productId);
     };
 
     const loading = problems === null && !error;
@@ -133,11 +136,11 @@ export const InventoryAutopilot: React.FC<Props> = ({ storeSettings, canSeeSumma
                 <p className="crm-pagehead__sub">Your stock and prices, checked against your own sales. Nothing changes until you tick it and confirm.</p>
             </div>
 
-            <div className="crm-bento crm-bento--3" style={{ marginBottom: 20 }}>
-                <div className={`crm-stat${urgent ? ' ap-stat--alert' : ''}`}><div><p className="crm-stat__label">Problems to fix</p><p className="crm-stat__value">{problems ? urgent : '–'}</p></div></div>
-                <div className="crm-stat"><div><p className="crm-stat__label">Reorder points to update</p><p className="crm-stat__value">{reorder ? reorder.length : '–'}</p></div></div>
-                <div className={`crm-stat${prices?.length ? ' ap-stat--alert' : ''}`}><div><p className="crm-stat__label">Prices losing margin</p><p className="crm-stat__value">{prices ? prices.length : '–'}</p></div></div>
-            </div>
+            <StatGrid cols={3} label="Stock helper figures">
+                <StatCard icon="error" label="Problems to fix" value={problems ? urgent : '–'} tone={urgent ? 'warn' : 'neutral'} />
+                <StatCard icon="update" label="Reorder points to update" value={reorder ? reorder.length : '–'} />
+                <StatCard icon="trending_down" label="Prices losing margin" value={prices ? prices.length : '–'} tone={prices?.length ? 'warn' : 'neutral'} />
+            </StatGrid>
 
             <SubNav items={tabs} value={tab} onChange={setTab} ariaLabel="Stock helper checks" />
 

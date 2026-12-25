@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { api } from '../../services/api';
 import { useNavigate } from 'react-router-dom';
 import { formatDate } from '../../utils/date';
@@ -222,30 +223,12 @@ const SuperAdminStores: React.FC = () => {
                 </div>
 
                 {/* Stats Summary */}
-                <div className="sp-statgrid sp-statgrid--4">
-                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
-                        <div className="text-xs font-semibold text-brand-text-muted">Total Stores</div>
-                        <div className="sp-statcard__value font-extrabold text-brand-text mt-1">{stores.length}</div>
-                    </div>
-                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
-                        <div className="text-xs font-semibold text-brand-text-muted">Active</div>
-                        <div className="sp-statcard__value font-extrabold text-success mt-1">
-                            {stores.filter(s => s.status === 'active').length}
-                        </div>
-                    </div>
-                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
-                        <div className="text-xs font-semibold text-brand-text-muted">On Trial</div>
-                        <div className="sp-statcard__value font-extrabold text-sp-amber mt-1">
-                            {stores.filter(s => s.subscriptionStatus === 'trial').length}
-                        </div>
-                    </div>
-                    <div className="sp-statcard bg-surface rounded-2xl border border-brand-border">
-                        <div className="text-xs font-semibold text-brand-text-muted">Suspended</div>
-                        <div className="sp-statcard__value font-extrabold text-danger mt-1">
-                            {stores.filter(s => s.status === 'suspended').length}
-                        </div>
-                    </div>
-                </div>
+                <StatGrid cols={4} label="Key figures">
+                    <StatCard icon="apartment" label="Total stores" value={stores.length} />
+                    <StatCard icon="verified" label="Active" value={stores.filter(s => s.status === 'active').length} />
+                    <StatCard icon="schedule" label="On trial" value={stores.filter(s => s.subscriptionStatus === 'trial').length} />
+                    <StatCard icon="block" label="Suspended" value={stores.filter(s => s.status === 'suspended').length} />
+                </StatGrid>
 
                 {/* Bulk Actions Bar */}
                 {selectedStores.length > 0 && (

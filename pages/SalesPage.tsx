@@ -3,6 +3,7 @@ import { SalesHistoryView } from '@/components/sales/SalesHistoryView';
 import { SubNav } from '@/components/standalone/SubNav';
 import { Suspense, lazy } from 'react';
 import TableOrdersView from '@/components/sales/TableOrdersView';
+import CollectView from '@/components/sales/CollectView';
 import OpenTabsView from '@/components/sales/OpenTabsView';
 import { can } from '@/utils/rbac';
 import { formatCurrency } from '@/utils/currency';
@@ -30,6 +31,10 @@ const SalesPage: React.FC<SalesPageProps> = props => {
         canSeeOnline, openTabs, tabsLoading, tabsError, refreshTabs, queue, lastAdded, recallBill, printBill,
         voidBill, total,
     } = till;
+
+    // Table orders are optional: only for a shop that has them switched on, or
+    // still has one waiting.
+    const tableOrders = queue.enabled || queue.pendingCount > 0;
 
     return (
         <div className="sale">
@@ -59,9 +64,16 @@ const SalesPage: React.FC<SalesPageProps> = props => {
                     userRole={user?.role}
                     onSaleChanged={onSaleChanged}
                 />
+            ) : posView === 'collect' ? (
+                <CollectView
+                    storeSettings={storeSettings}
+                    canManageReminders={can(user?.role, 'customers:manage')}
+                    onPaid={onSaleChanged}
+                    onStartSelling={() => setPosView('sell')}
+                />
             ) : posView === 'orders' ? (
                 <div className="flex flex-col h-full min-h-0">
-                    {canSeeOnline && (
+                    {canSeeOnline && tableOrders && (
                         <div className="px-4 pt-3 pb-2">
                             <SubNav
                                 items={[{ id: 'table' as const, label: 'Table orders', count: queue.pendingCount }, { id: 'online' as const, label: 'Online orders' }]}
@@ -75,7 +87,7 @@ const SalesPage: React.FC<SalesPageProps> = props => {
                         </div>
                     )}
                     <div className="flex-1 min-h-0 overflow-auto">
-                        {ordersTab === 'online' && canSeeOnline ? (
+                        {canSeeOnline && (ordersTab === 'online' || !tableOrders) ? (
                             <Suspense fallback={<div className="p-6 text-brand-text-muted">Loading online orders…</div>}>
                                 <OnlineOrdersView storeSettings={storeSettings} onDataRefresh={onSaleChanged} embedded />
                             </Suspense>

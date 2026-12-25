@@ -1,30 +1,25 @@
 import React, { useState } from 'react';
-import InventoryViewTabs, { InventoryView, ViewsInUse } from './InventoryViewTabs';
-import { useNavigate } from 'react-router-dom';
-import { Product, Category, StoreSettings, User } from '../../types';
-import Logo from '../../assets/logo.png';
+import { Product, Category, StoreSettings } from '../../types';
 import ProductRow from './ProductRow';
+import { isCounted } from '../../utils/itemKind';
+import type { ProductIssue } from '../../utils/productChecks';
 import InventoryActionsSheet, { InventoryAction } from './InventoryActionsSheet';
 
 interface InventoryMobileShellProps {
-    products: Product[]; // already filtered + sorted
+    products: Product[]; // this page of them, already filtered + sorted
+    /** The way to the rest of them, under the list. */
+    pager?: React.ReactNode;
     categories: Category[];
     storeSettings: StoreSettings;
-    user: User;
     searchTerm: string;
     setSearchTerm: (s: string) => void;
     categoryFilter: string; // 'all' or a category id
     setCategoryFilter: (id: string) => void;
     /** Which half of the app the phone is looking at. */
     activeTab: 'products' | 'categories';
-    /** Which optional views (Sizes, Expiry) this shop uses. */
-    viewsInUse?: ViewsInUse;
-    /** The section's four views; sizes and expiry arrive ready-made in depthSlot. */
-    view?: InventoryView;
-    onViewChange?: (v: InventoryView) => void;
+    /** The Sizes or Expiry screen, ready-made, shown in place of the list. */
     depthSlot?: React.ReactNode;
     topSlot?: React.ReactNode;
-    setActiveTab: (tab: 'products' | 'categories') => void;
     /**
      * The categories list, rendered when that tab is on.
      *
@@ -41,6 +36,9 @@ interface InventoryMobileShellProps {
     onScan: () => void;
     /** Opens the stock sheet from a card; omit to hide the + Stock button. */
     onQuickStock?: (product: Product) => void;
+    /** Given while the list is showing what needs fixing. */
+    issues?: ReadonlyMap<string, ProductIssue>;
+    onFixIssue?: (issue: ProductIssue) => void;
     canManage: boolean;
     isLoading: boolean;
     /** Opens the type-a-barcode lookup. */
@@ -54,9 +52,9 @@ interface InventoryMobileShellProps {
     onWholesale?: () => void;
     /** Stock-health / category / sort filters, built by the page (shared with desktop). */
     filterBar?: React.ReactNode;
-    /** When rendered inside the standalone Inventory app (which already has a top
-     *  bar), hide this shell's brand row so there's only one mobile header. */
-    embedded?: boolean;
+    /** Views this shop does not use yet, offered under More. */
+    onOpenSizes?: () => void;
+    onOpenExpiry?: () => void;
 }
 
 /** A 24×24 stroked path, the icon shape every row in the actions sheet uses. */
@@ -67,13 +65,20 @@ const Glyph: React.FC<{ d: string }> = ({ d }) => (
     </svg>
 );
 
+/** Used week in, week out: buttons in the toolbar where there is room. */
+export const MAIN_ACTIONS = ['low-stock', 'import-csv'];
+/** Most used first. */
+const ORDER = [...MAIN_ACTIONS, 'wholesale', 'lookup', 'new-category', 'archived', 'export-csv', 'sizes', 'expiry'];
+
 /**
- * Everything that is not search, scan or Add: the same list on a phone and on
- * desktop, behind one More button, so the toolbar holds three things.
+ * Everything that is not search, scan or Add. On a wide screen the main ones
+ * are buttons and the rest sit behind More; on a phone they are all behind
+ * More, the main ones on top.
  */
-export function buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, canManage }: {
+export function buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, onOpenSizes, onOpenExpiry, canManage }: {
     onManualLookup: () => void; showArchived: boolean; setShowArchived: (v: boolean) => void;
     onExportLowStock: () => void; onExportCsv: () => void; onImportCsv?: () => void; onAddCategory?: () => void; onWholesale?: () => void; canManage: boolean;
+    onOpenSizes?: () => void; onOpenExpiry?: () => void;
 }): InventoryAction[] {
 const actions: InventoryAction[] = [
     {
@@ -135,24 +140,44 @@ if (canManage && onAddCategory) {
     });
 }
 
-    return actions;
+if (onOpenSizes) {
+    actions.push({
+        id: 'sizes',
+        label: 'Sizes & colours',
+        hint: 'One product in several sizes: clothes, shoes, paint',
+        icon: <Glyph d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 0 0 3.182 0l4.318-4.318a2.25 2.25 0 0 0 0-3.182L11.16 3.66A2.25 2.25 0 0 0 9.568 3ZM6.75 6.75h.008v.008H6.75V6.75Z" />,
+        onClick: onOpenSizes,
+    });
+}
+if (onOpenExpiry) {
+    actions.push({
+        id: 'expiry',
+        label: 'Expiry dates',
+        hint: 'Batches with use-by dates: food, medicine',
+        icon: <Glyph d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25A2.25 2.25 0 0 1 18.75 21H5.25A2.25 2.25 0 0 1 3 18.75Zm0-7.5h18" />,
+        onClick: onOpenExpiry,
+    });
+}
+
+    return actions.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
 }
 
 export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     products,
+    pager,
     categories,
     storeSettings,
-    user,
     searchTerm,
     setSearchTerm,
     activeTab,
-    setActiveTab,
     categoriesSlot,
     onSelectProduct,
     selectedProductId,
     onAddProduct,
     onScan,
     onQuickStock,
+    issues,
+    onFixIssue,
     canManage,
     isLoading,
     onManualLookup,
@@ -163,62 +188,27 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
     onExportLowStock,
     onAddCategory,
     onWholesale,
-    embedded = false,
-    view,
-    viewsInUse,
-    onViewChange,
+    onOpenSizes,
+    onOpenExpiry,
     depthSlot,
     topSlot,
     filterBar,
 }) => {
-    const navigate = useNavigate();
     const [actionsOpen, setActionsOpen] = useState(false);
     const onProducts = activeTab === 'products';
 
     const categoryName = (id?: string) => (id ? (categories.find(c => c.id === id)?.name || 'Uncategorized') : 'Uncategorized');
 
-    const initials = (user?.name || user?.email || 'U')
-        .replace(/[^a-zA-Z ]/g, '').trim().split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase() || 'U';
-
     // Everything the desktop toolbar offers that will not fit on a phone's
     // top row. The view-mode toggle is deliberately absent: the phone has one
     // view, cards, so there is nothing to toggle between.
-    const actions = buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, canManage });
+    const actions = buildInventoryActions({ onManualLookup, showArchived, setShowArchived, onExportLowStock, onExportCsv, onImportCsv, onAddCategory, onWholesale, onOpenSizes, onOpenExpiry, canManage });
 
     return (
-        // ONE scroller for the whole view. The tabs and category chips scroll
-        // away with the list and only the search row stays pinned, so a short
+        // ONE scroller for the whole view. The filters scroll away with the list and only the search row stays pinned, so a short
         // phone gives the products the room, not three stacked header rows.
         <div className="md:hidden flex-1 min-h-0 overflow-y-auto bg-background">
-            {!embedded && (
-            <header className="bg-surface px-4 py-3">
-                {!embedded && (
-                    <div className="flex items-center justify-between">
-                        <img src={Logo} alt="SalePilot" className="h-8 w-auto object-contain" />
-                        <div className="flex items-center gap-3">
-                            <button
-                                onClick={() => navigate('/notify')}
-                                className="relative p-2 text-brand-text-muted rounded-full hover:bg-surface-variant active:scale-90 transition-transform"
-                                aria-label="Notifications"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-                            </button>
-                            <div className="w-8 h-8 rounded-full bg-success-muted text-primary flex items-center justify-center text-xs font-bold">
-                                {initials}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </header>
-            )}
-
-            {/* The section's views — Products, Categories, Sizes, Expiry. */}
-            <div className="bg-surface px-4 border-b border-brand-border">
-                <InventoryViewTabs inUse={viewsInUse} value={view ?? activeTab} onChange={v => (onViewChange ? onViewChange(v) : (v === 'products' || v === 'categories') && setActiveTab(v))} />
-            </div>
-
             {depthSlot ? <div className="pb-32">{depthSlot}</div> : <>
-            {topSlot && <div className="[&>*]:!my-0 px-3 pt-3">{topSlot}</div>}
             <div className="sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-brand-border px-4 py-2 flex flex-col gap-2">
 
                 {/* Search (with inline scan) + Add */}
@@ -231,9 +221,9 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder={onProducts ? 'Search products or SKUs…' : 'Search categories…'}
+                        placeholder={onProducts ? 'Search' : 'Search categories…'}
                         aria-label={onProducts ? 'Search products' : 'Search categories'}
-                        className="w-full bg-transparent border-none outline-none focus:ring-0 text-sm mx-2 text-brand-text placeholder:text-brand-text-muted"
+                        className="w-full h-full bg-transparent border-none outline-none focus:ring-0 text-sm mx-2 text-brand-text placeholder:text-brand-text-muted"
                     />
                     {searchTerm && (
                         <button
@@ -287,6 +277,8 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
 
             </div>
 
+            {topSlot && <div className="[&>*]:!my-0 px-3 pt-3">{topSlot}</div>}
+
             {/* Categories — the very same list the desktop renders, handed in
                 by the page rather than rebuilt here. */}
             {!onProducts && (
@@ -324,19 +316,25 @@ export const InventoryMobileShell: React.FC<InventoryMobileShellProps> = ({
                         )}
                     </div>
                 ) : (
-                    <div className="bg-surface rounded-xl border border-brand-border divide-y divide-brand-border overflow-hidden">
-                        {products.map(p => (
-                            <ProductRow
+                    <>
+                    <div id="product-rows" className="scroll-mt-20 bg-surface rounded-xl border border-brand-border divide-y divide-brand-border overflow-hidden">
+                        {products.map(p => {
+                            const issue = issues?.get(p.id);
+                            return <ProductRow
                                 key={p.id}
                                 product={p}
                                 categoryName={categoryName(p.categoryId)}
                                 storeSettings={storeSettings}
                                 isSelected={selectedProductId === p.id}
                                 onSelect={() => onSelectProduct(p)}
-                                onQuickStock={onQuickStock ? () => onQuickStock(p) : undefined}
-                            />
-                        ))}
+                                onQuickStock={onQuickStock && isCounted(p) ? () => onQuickStock(p) : undefined}
+                                issue={issue}
+                                onFix={issue && onFixIssue ? () => onFixIssue(issue) : undefined}
+                            />;
+                        })}
                     </div>
+                    {pager}
+                    </>
                 )}
             </main>
             )}

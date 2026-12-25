@@ -12,7 +12,7 @@ export const RailThemeButton: React.FC = () => {
     return (
         <button type="button" className="crm-rail__item" onClick={cycleTheme} title="Switch theme — auto, light or dark">
             <Icon name={THEME_PREFERENCE_ICON[preference]} size={22} />
-            {THEME_PREFERENCE_LABEL[preference]}
+            <span className="sp-rail__label">{THEME_PREFERENCE_LABEL[preference]}</span>
         </button>
     );
 };

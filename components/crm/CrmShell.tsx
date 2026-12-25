@@ -2,7 +2,7 @@ import React from 'react';
 import { User } from '../../types';
 import AppShell, { AppShellNavItem } from '../standalone/AppShell';
 
-export type CrmSection = 'dashboard' | 'customers' | 'whatsapp' | 'loyalty';
+export type CrmSection = 'dashboard' | 'customers' | 'whatsapp' | 'loyalty' | 'followups';
 
 interface CrmShellProps {
     active: CrmSection;
@@ -18,6 +18,7 @@ const NAV: AppShellNavItem<CrmSection>[] = [
     // No Dashboard tab: the customer figures are a strip on top of Customers
     // (GET /metrics). Insights keeps the analysis — segments and growth.
     { id: 'customers', label: 'Customers', icon: 'group' },
+    { id: 'followups', label: 'Follow-ups', icon: 'task_alt' },
     { id: 'whatsapp', label: 'WhatsApp', icon: 'chat' },
     { id: 'loyalty', label: 'Rewards', icon: 'card_membership' },
     { id: 'dashboard', label: 'Insights', icon: 'insights' },

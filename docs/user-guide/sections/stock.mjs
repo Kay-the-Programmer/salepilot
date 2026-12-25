@@ -23,6 +23,7 @@ export default [
                             "Say how you buy it. **One at a time**: type what one costs. **By the crate**: type the price of the whole crate and how many are in it, and SalePilot works out the cost of one.",
                             "Put in the **selling price** of one. SalePilot shows the profit on each one, and warns you if one costs more than it sells for.",
                             "Put in how many you have now.",
+                            "Read the sentence that sums it up. If it does not sound right, one of the numbers is wrong.",
                             "Choose **Save product**.",
                         ],
                         only: ['web'],
@@ -47,6 +48,7 @@ export default [
                         ],
                         only: ['android'],
                     },
+                    { p: "**It checks as you type.** If something looks like a slip (a crate's price as the cost of one, an extra zero, a barcode in the wrong box, an item you already have), a note appears beside it with a button that puts it right. If the number is correct, choose **It's right** and carry on.", only: ['web'] },
                     { tip: "The cost price is the one people skip, and it is the most valuable field in the whole app. Without it, SalePilot can tell you your takings but not your profit." },
                     { p: "Under **More details** are the fields you will want eventually but not today: brand, supplier, description, a photo, weight and size, and your own custom attributes.", only: ['web'] },
                 ],
@@ -94,9 +96,9 @@ export default [
                     { p: "A barcode belongs to the product. Record it once and any till in the shop can scan it." },
                     {
                         steps: [
-                            "Open the product.",
-                            "Find the **Barcode** field under Identification.",
-                            "Either type the number printed under the bars, or choose the scan button and scan the item.",
+                            "Open the product and choose **Edit**.",
+                            "Find the **Barcode** box, just under the name.",
+                            "Either type the number printed under the bars, or choose **Scan** and scan the item. If another product already has it, you are told which.",
                             "Save.",
                         ],
                         only: ['web'],
@@ -125,7 +127,7 @@ export default [
                     { p: "Keep them broad and few. Drinks, Groceries, Household, Airtime — not fourteen categories with two products in each." },
                     {
                         steps: [
-                            "Open **Stock** and go to the categories list, or add one straight from the product form.",
+                            "Open **Stock** and choose **Categories** in the row at the top, or add one straight from the product form.",
                             "Give it a name.",
                             "Save, then choose it on each product that belongs in it.",
                         ],
@@ -155,9 +157,9 @@ export default [
                     {
                         steps: [
                             "Open **Stock** and find the product.",
-                            "Use the stock button on its row, or open the product and choose **Adjust Stock**.",
-                            "Choose that you are receiving stock, and type how many came in.",
-                            "If the price you paid has changed, update the cost price at the same time.",
+                            "Use the **+ Stock** button on its row, or open the product and choose **Change stock**.",
+                            "**Came in** is already chosen. Type how many, or choose **Count in crates**.",
+                            "If you paid a different price this time, choose **Price changed?** before you save.",
                             "Save. Stock goes up and the movement is recorded with your name on it.",
                         ],
                         only: ['web'],
@@ -193,11 +195,22 @@ export default [
                     { p: "Stock goes missing for honest reasons — a bottle breaks, milk goes off, something walks out of the door. Record it, because a stock figure you know is wrong is worse than no stock figure at all." },
                     {
                         steps: [
+                            "Open the product and choose **Change stock**.",
+                            "Choose **Went out**, then what happened: damaged or expired, stolen or missing, or your own use.",
+                            "Type how many. You cannot take out more than the app says you have.",
+                            "If the number in the app is simply wrong, choose **I counted it** and type what is on the shelf.",
+                            "Save.",
+                        ],
+                        only: ['web'],
+                    },
+                    {
+                        steps: [
                             "Open the product and choose **Adjust Stock**.",
                             "Choose the reason: damage, expiry, loss, or a correction.",
                             "Type the number coming out (or going in, for a correction upwards).",
                             "Save.",
                         ],
+                        only: ['desktop', 'android'],
                     },
                     { p: "Each adjustment is kept with its reason, the date and who did it, and you can see the whole history on the product. That history is how you notice that one line keeps going missing." },
                     { warn: "Do not fix a wrong stock figure by selling the difference on the till. That records takings you never had and tax you never charged. Use an adjustment." },
@@ -242,7 +255,8 @@ export default [
                 keywords: ['low stock', 'reorder', 'alert', 'out of stock', 'safety stock', 'running low'],
                 blocks: [
                     { p: "Running out of the thing that sells best is the most expensive mistake a small shop makes, and it is entirely avoidable." },
-                    { p: "On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe." },
+                    { p: "On each product, fill in **Warn me when I am down to**. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe.", only: ['web'] },
+                    { p: "On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe.", only: ['desktop', 'android'] },
                     { p: "Anything at or below its reorder point shows up in the alerts, on the dashboard, and in the low-stock list you can export and take to your supplier.", only: ['web'] },
                     { p: "Anything at or below its reorder point is flagged in **Inventory**, and you can export the low-stock list as a PDF to take to your supplier.", only: ['desktop'] },
                     { p: "Anything at or below its reorder point is flagged in **Inventory** and on your reports.", only: ['android'] },
@@ -268,6 +282,25 @@ export default [
                 ],
             },
             {
+                id: 'needs-a-look',
+                title: 'Fix products that need a look',
+                summary: 'Go through items sold at a loss, entered twice, below zero, or missing a price or cost.',
+                apps: ['web'],
+                keywords: ['mistake', 'wrong price', 'loss', 'duplicate', 'twice', 'missing cost', 'no price', 'fix'],
+                blocks: [
+                    { p: "When something in your products looks wrong, a box at the top of **Stock** says how many need a look. It goes away when there is nothing to fix." },
+                    {
+                        steps: [
+                            "Choose **Fix them**. The worst problem opens first, with its fix on the same screen. To start with a particular product, choose **Fix** beside it.",
+                            "Correct the price, the cost or the count, then choose **Save and next**. It is saved before the next one opens.",
+                            "For an item entered twice, pick the one to keep and say how many there are altogether. The other is archived. If they really are two products, choose **They are different products**.",
+                            "Not sure about one? Choose **Skip for now**. To stop, choose **Continue later**. Everything you saved stays saved, and **Fix them** carries on with what is left.",
+                        ],
+                    },
+                    { note: "What you mark as right is remembered on the device you used. If the price or the cost changes later, it is checked again." },
+                ],
+            },
+            {
                 id: 'bulk-changes',
                 title: 'Change many products at once',
                 summary: 'Reprice a whole category, move products, archive what you no longer sell.',
@@ -279,11 +312,12 @@ export default [
                         steps: [
                             "Open **Stock** and tick the products you want to change.",
                             "Choose the repricing action and say how: a percentage up or down, or a fixed amount.",
-                            "Apply. Every ticked product is changed, and you are told if any failed.",
+                            "If some prices would end up below cost, they are listed and left alone unless you tick **Change them anyway**.",
+                            "Apply. You are told if any failed.",
                         ],
                     },
                     { p: "The same selection can move products to a different category, or archive them. **Archiving** takes a product off the till without deleting its history, which is what you want for something you no longer stock — the sales you already made still count." },
-                    { p: "**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch." },
+                    { p: "**Loading a lot of products at once.** Use **Export CSV** to get a spreadsheet of what you have, fill in rows in the same shape, and use **Import CSV** to load it back. Export first and use that file as your template, rather than building one from scratch. Rows that look like a mistake are listed for you to check before anything is saved." },
                     { warn: "Check a couple of products after a bulk reprice before you open the shop. A percentage applied to the wrong selection is a bad morning." },
                 ],
             },

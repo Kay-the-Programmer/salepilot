@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Customer, StoreSettings } from '../../types';
 import LocationPickerModal from '../ui/LocationPickerModal';
 import { Icon } from './CrmBits';
+import { Banner, Disclosure, Field, Sheet } from '../standalone/AppKit';
 import { getCurrentUser } from '../../services/authService';
-import { initials, avatarColor, formatMoney } from './crmModel';
+import { formatMoney } from './crmModel';
+import '../contacts/contacts.css';
 
 interface CrmCustomerFormProps {
     isOpen: boolean;
@@ -15,10 +17,8 @@ interface CrmCustomerFormProps {
 }
 
 /**
- * Add / Edit customer — CRM-styled task sheet. The logic structure is preserved
- * verbatim from components/customers/CustomerFormModal: same state shape, the
- * same name-required validation, the same address + map-picker flow, and the
- * same finalCustomer payload (id / createdAt). Only the presentation changed.
+ * Add / edit a customer. A name and a number is enough, so those come first
+ * and the rest waits behind "Address, store credit and notes".
  */
 const getInitialState = (): Omit<Customer, 'id' | 'createdAt'> => ({
     name: '',
@@ -34,10 +34,12 @@ export const CrmCustomerForm: React.FC<CrmCustomerFormProps> = ({ isOpen, onClos
     const [customer, setCustomer] = useState(getInitialState());
     const [error, setError] = useState('');
     const [isMapOpen, setIsMapOpen] = useState(false);
+    const [more, setMore] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
             setError('');
+            setMore(!!(customerToEdit?.notes || customerToEdit?.address?.street || customerToEdit?.address?.city));
             if (customerToEdit) {
                 const initialData = { ...getInitialState(), ...customerToEdit };
                 if (!initialData.address) {
@@ -78,6 +80,9 @@ export const CrmCustomerForm: React.FC<CrmCustomerFormProps> = ({ isOpen, onClos
             id: customerToEdit?.id || `cust_${new Date().toISOString()}`,
             createdAt: customerToEdit?.createdAt || new Date().toISOString(),
         };
+        // Sent only when changed here: a customer may have replied STOP while
+        // this form was open, and saving a new address must not undo that.
+        if (customerToEdit && !!customer.marketingOptIn === !!customerToEdit.marketingOptIn) delete finalCustomer.marketingOptIn;
         setSaving(true);
         try { await onSave(finalCustomer); } finally { setSaving(false); }
     };
@@ -89,201 +94,115 @@ export const CrmCustomerForm: React.FC<CrmCustomerFormProps> = ({ isOpen, onClos
     const currency = storeSettings?.currency?.symbol ?? '$';
 
     return (
-        <div className="crm-form-overlay" role="dialog" aria-modal="true" aria-label={customerToEdit ? 'Edit customer' : 'Add new customer'}>
-            <header className="crm-form-bar">
-                <div className="crm-form-bar__left">
-                    <button type="button" className="crm-iconbtn" aria-label="Close" onClick={onClose} style={{ color: 'var(--c-primary)' }}>
-                        <Icon name="close" />
-                    </button>
-                    <h1 className="crm-form-bar__title">{customerToEdit ? 'Edit Customer' : 'Add New Customer'}</h1>
-                </div>
-                <span className="crm-form-bar__ctx"><Icon name="storefront" size={18} /> {storeSettings?.name || 'SalePilot CRM'}</span>
-            </header>
+        <>
+            <Sheet
+                title={customerToEdit ? 'Edit customer' : 'Add customer'}
+                subtitle={customerToEdit
+                    ? `Store credit ${formatMoney(customerToEdit.storeCredit || 0, storeSettings)} · Owes ${formatMoney(customerToEdit.accountBalance || 0, storeSettings)}`
+                    : undefined}
+                // Escape on the map closes nothing behind it.
+                onClose={() => { if (!isMapOpen) onClose(); }}
+                footerRow
+                footer={<>
+                    <button type="button" className="ak-btn-ghost" onClick={onClose}>Cancel</button>
+                    <button type="submit" form="crm-customer-form" className="ak-btn" disabled={saving}>{saving ? 'Saving…' : 'Save customer'}</button>
+                </>}
+            >
+                <form id="crm-customer-form" className="ct-form" onSubmit={handleSubmit} noValidate>
+                    {error && <Banner tone="bad" icon="error">{error}</Banner>}
+                    <Field label="Full name">
+                        <input className="ak-input" name="name" value={customer.name} onChange={handleChange} placeholder="e.g. Mary Banda" autoFocus />
+                    </Field>
+                    <Field label="Phone number">
+                        <input className="ak-input" name="phone" type="tel" value={customer.phone || ''} onChange={handleChange} placeholder="0977 123456" />
+                    </Field>
+                    <Field label="Email">
+                        <input className="ak-input" name="email" type="email" value={customer.email || ''} onChange={handleChange} placeholder="Optional" />
+                    </Field>
 
-            <form id="crm-customer-form" onSubmit={handleSubmit} className="crm-form-scroll">
-                <div className="crm-form-inner">
-                    {error && (
-                        <div className="crm-form-error" role="alert">
-                            <Icon name="error" size={20} fill={1} /> {error}
+                    <div>
+                        <label className="ct-check">
+                            <input
+                                type="checkbox"
+                                checked={customer.marketingOptIn === true}
+                                onChange={e => setCustomer(prev => ({ ...prev, marketingOptIn: e.target.checked }))}
+                            />
+                            Agreed to hear about offers
+                        </label>
+                        <p className="ak-note" style={{ margin: 0 }}>Tick this only if they said yes. If they reply STOP on WhatsApp it is turned off.</p>
+                    </div>
+
+                    {storeSettings?.wholesaleEnabled && (
+                        <div>
+                            <label className="ct-check">
+                                <input
+                                    type="checkbox"
+                                    checked={customer.isWholesale === true}
+                                    disabled={!mayPrice}
+                                    onChange={e => setCustomer(prev => ({ ...prev, isWholesale: e.target.checked }))}
+                                />
+                                Wholesale buyer
+                            </label>
+                            <p className="ak-note" style={{ margin: 0 }}>
+                                {mayPrice ? 'The till charges them your wholesale prices.' : 'Only an owner or manager can change this.'}
+                            </p>
                         </div>
                     )}
 
-                    <div className="crm-form-grid">
-                        {/* Identity column */}
-                        <div className="crm-form-identity">
-                            <div className="crm-form-avatar">
-                                <span className="crm-form-avatar__ring" style={{ background: avatarColor(customer.name || '?') }}>
-                                    {customer.name.trim() ? initials(customer.name) : <Icon name="person" size={64} />}
-                                </span>
-                            </div>
-                            <div>
-                                <p className="crm-form-minihint"><Icon name="auto_awesome" size={16} fill={1} /> Avatar from initials</p>
-                                <p className="crm-form-identity__hint">A clean monogram is generated automatically from the customer's name.</p>
-                            </div>
-
-                            {customerToEdit && (
-                                <div className="crm-form-summary">
-                                    <div className="crm-form-summary__row">
-                                        <span className="crm-form-summary__label">Store Credit</span>
-                                        <span className="crm-form-summary__value">{formatMoney(customer.storeCredit || 0, storeSettings)}</span>
-                                    </div>
-                                    <div className="crm-form-summary__row">
-                                        <span className="crm-form-summary__label">A/R Balance</span>
-                                        <span className="crm-form-summary__value">{formatMoney(customer.accountBalance || 0, storeSettings)}</span>
-                                    </div>
-                                </div>
-                            )}
+                    <Disclosure label="Address, store credit and notes" open={more} onToggle={() => setMore(v => !v)}>
+                        <Field label="Street">
+                            <input className="ak-input" name="street" value={customer.address?.street || ''} onChange={handleAddressChange} placeholder="12 Cairo Road" />
+                        </Field>
+                        <button type="button" className="ak-btn-ghost" onClick={() => setIsMapOpen(true)}>
+                            <Icon name="location_on" size={18} /> Pick on map
+                        </button>
+                        <div className="ak-form" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))' }}>
+                            <Field label="Town or city">
+                                <input className="ak-input" name="city" value={customer.address?.city || ''} onChange={handleAddressChange} placeholder="Lusaka" />
+                            </Field>
+                            <Field label="Province">
+                                <input className="ak-input" name="state" value={customer.address?.state || ''} onChange={handleAddressChange} />
+                            </Field>
+                            <Field label="Postal code">
+                                <input className="ak-input" name="zip" value={customer.address?.zip || ''} onChange={handleAddressChange} />
+                            </Field>
                         </div>
-
-                        {/* Form fields */}
-                        <div className="crm-form-fields">
-                            <section className="crm-form-section">
-                                <div className="crm-form-section__head">
-                                    <h2 className="crm-form-section__title">Customer Details</h2>
-                                </div>
-
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="cf-name">Full Name</label>
-                                    <input
-                                        id="cf-name" className="crm-input" name="name" type="text"
-                                        value={customer.name} onChange={handleChange}
-                                        placeholder="e.g. Jane Doe" autoFocus required
-                                    />
-                                </div>
-
-                                <div className="crm-form-row crm-form-row--2">
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="cf-phone">Phone Number</label>
-                                        <input
-                                            id="cf-phone" className="crm-input" name="phone" type="tel"
-                                            value={customer.phone || ''} onChange={handleChange}
-                                            placeholder="+1 (555) 000-0000"
-                                        />
-                                    </div>
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="cf-email">Email Address</label>
-                                        <input
-                                            id="cf-email" className="crm-input" name="email" type="email"
-                                            value={customer.email || ''} onChange={handleChange}
-                                            placeholder="jane@example.com"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="cf-credit">Store Credit</label>
-                                    <div className="crm-input-affix">
-                                        <span className="crm-input-affix__prefix">{currency}</span>
-                                        <input
-                                            id="cf-credit" className="crm-input" name="storeCredit" type="number"
-                                            min="0" step="0.01"
-                                            value={customer.storeCredit?.toString() || '0'} onChange={handleChange}
-                                        />
-                                    </div>
-                                    <p className="crm-input-group__hint">Prepaid balance the customer can spend in store.</p>
-                                </div>
-
-                                {storeSettings?.wholesaleEnabled && (
-                                    <div className="crm-input-group">
-                                        <label htmlFor="cf-wholesale" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, fontWeight: 600 }}>
-                                            <input
-                                                id="cf-wholesale" type="checkbox" style={{ width: 20, height: 20 }}
-                                                checked={customer.isWholesale === true}
-                                                disabled={!mayPrice}
-                                                onChange={e => setCustomer(prev => ({ ...prev, isWholesale: e.target.checked }))}
-                                            />
-                                            Wholesale buyer
-                                        </label>
-                                        <p className="crm-input-group__hint">
-                                            {mayPrice
-                                                ? 'The till charges them your wholesale prices.'
-                                                : 'Only an owner or manager can change this.'}
-                                        </p>
-                                    </div>
-                                )}
-                            </section>
-
-                            <section className="crm-form-section">
-                                <div className="crm-form-section__head">
-                                    <h2 className="crm-form-section__title">Location Details</h2>
-                                    <button type="button" className="crm-link" onClick={() => setIsMapOpen(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                                        <Icon name="location_on" size={18} /> Pick from Map
-                                    </button>
-                                </div>
-
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="cf-street">Street Address</label>
-                                    <input
-                                        id="cf-street" className="crm-input" name="street" type="text"
-                                        value={customer.address?.street || ''} onChange={handleAddressChange}
-                                        placeholder="123 Commerce Way"
-                                    />
-                                </div>
-                                <div className="crm-form-row crm-form-row--3">
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="cf-city">City</label>
-                                        <input id="cf-city" className="crm-input" name="city" type="text" value={customer.address?.city || ''} onChange={handleAddressChange} placeholder="New York" />
-                                    </div>
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="cf-state">State</label>
-                                        <input id="cf-state" className="crm-input" name="state" type="text" value={customer.address?.state || ''} onChange={handleAddressChange} placeholder="NY" />
-                                    </div>
-                                    <div className="crm-input-group">
-                                        <label className="crm-input-group__label" htmlFor="cf-zip">Zip Code</label>
-                                        <input id="cf-zip" className="crm-input" name="zip" type="text" value={customer.address?.zip || ''} onChange={handleAddressChange} placeholder="10001" />
-                                    </div>
-                                </div>
-                            </section>
-
-                            <section className="crm-form-section">
-                                <div className="crm-form-section__head">
-                                    <h2 className="crm-form-section__title">Notes</h2>
-                                </div>
-                                <div className="crm-input-group">
-                                    <label className="crm-input-group__label" htmlFor="cf-notes">Customer Notes</label>
-                                    <textarea
-                                        id="cf-notes" className="crm-input" name="notes" rows={4}
-                                        value={customer.notes || ''} onChange={handleChange}
-                                        placeholder="Key preferences, loyalty status, or behavioural notes..."
-                                    />
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-                </div>
-            </form>
-
-            <footer className="crm-form-foot">
-                <div className="crm-form-foot__inner">
-                    <button type="button" className="crm-btn crm-btn--ghost" onClick={onClose} style={{ color: 'var(--c-on-surface-variant)', padding: '14px 24px' }}>
-                        Discard
-                    </button>
-                    <button type="submit" form="crm-customer-form" className="crm-btn crm-btn--primary" style={{ padding: '14px 28px', opacity: saving ? 0.6 : 1 }} disabled={saving}>
-                        <Icon name="person_add" size={20} /> {saving ? 'Saving…' : customerToEdit ? 'Save Changes' : 'Save Customer'}
-                    </button>
-                </div>
-            </footer>
+                        <Field label={`Store credit (${currency})`} hint="Prepaid balance the customer can spend in store.">
+                            <input
+                                className="ak-input" name="storeCredit" type="number" inputMode="decimal" min="0" step="0.01"
+                                value={customer.storeCredit?.toString() || '0'} onChange={handleChange}
+                            />
+                        </Field>
+                        <Field label="Notes">
+                            <textarea className="ak-input" name="notes" rows={3} value={customer.notes || ''} onChange={handleChange} placeholder="What they like, who they are" />
+                        </Field>
+                    </Disclosure>
+                </form>
+            </Sheet>
 
             {isMapOpen && (
-                <LocationPickerModal
-                    isOpen={isMapOpen}
-                    onClose={() => setIsMapOpen(false)}
-                    onSelect={(loc: any) => {
-                        setCustomer(prev => ({
-                            ...prev,
-                            address: {
-                                street: loc.details?.street || loc.address.split(',')[0] || '',
-                                city: loc.details?.city || '',
-                                state: loc.details?.state || '',
-                                zip: loc.details?.zip || '',
-                            },
-                        }));
-                        setIsMapOpen(false);
-                    }}
-                    title="Set Customer Location"
-                />
+                // Above the sheet, whose layer is higher than the map's own.
+                <div style={{ position: 'relative', zIndex: 2100 }}>
+                    <LocationPickerModal
+                        isOpen={isMapOpen}
+                        onClose={() => setIsMapOpen(false)}
+                        onSelect={(loc: any) => {
+                            setCustomer(prev => ({
+                                ...prev,
+                                address: {
+                                    street: loc.details?.street || loc.address.split(',')[0] || '',
+                                    city: loc.details?.city || '',
+                                    state: loc.details?.state || '',
+                                    zip: loc.details?.zip || '',
+                                },
+                            }));
+                            setIsMapOpen(false);
+                        }}
+                        title="Set Customer Location"
+                    />
+                </div>
             )}
-        </div>
+        </>
     );
 };
 

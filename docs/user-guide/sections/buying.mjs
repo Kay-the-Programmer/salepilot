@@ -28,6 +28,27 @@ export default [
                 ],
             },
             {
+                id: 'import-suppliers',
+                title: 'Import suppliers from your phone',
+                summary: 'Bring in the people you already buy from.',
+                apps: ['web'],
+                keywords: ['import', 'phone contacts', 'vcf', 'phone book', 'supplier'],
+                blocks: [
+                    { p: "If they are already in your phone, there is no need to type them again. Phones save contacts as a .vcf file, and SalePilot reads it." },
+                    {
+                        steps: [
+                            "On your phone, open **Contacts** and export or share the ones you want. Save the .vcf file.",
+                            "Open **Buy Stock** and go to **Suppliers**.",
+                            "Choose **Import**, then **Choose contact file**, and pick the file.",
+                            "Tick the ones to add. Nobody is ticked for you, because a phone book is family as well as business.",
+                            "Tap the button at the bottom to add them.",
+                        ],
+                    },
+                    { p: "A contact with a company is saved under the company, with the person as who to ask for. Photos and private notes are left out." },
+                    { note: "Anyone whose number or email you already have is marked **Already saved** and is not added twice. You need to be online to import." },
+                ],
+            },
+            {
                 id: 'purchase-order',
                 title: 'Place an order with a supplier',
                 summary: 'A purchase order is a written record of what you asked for.',

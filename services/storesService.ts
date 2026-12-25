@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, getOnlineStatus, syncOfflineMutations } from './api';
 import { User } from '../types';
 
 export type RegisterStoreResponse = {
@@ -94,6 +94,9 @@ export async function getMyStoresSummary(days: number): Promise<MyStoresSummary>
 
 /** Switch the active business (only among owned stores); returns the refreshed user. */
 export async function switchStore(storeId: string): Promise<User> {
+  // Send what was done offline here while the server still has us in this shop.
+  // Anything that will not go now is kept and sent when this shop is reopened.
+  if (getOnlineStatus()) await syncOfflineMutations().catch(() => { /* kept for later */ });
   await api.post('/stores/switch', { storeId }, { skipQueue: true });
   return api.get<User>('/auth/me');
 }

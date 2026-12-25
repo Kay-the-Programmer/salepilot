@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { api } from '../services/api';
 import SocketService from '../services/socketService';
 import { Sale, StoreSettings, Payment } from '../types';
+import { owedOnSale } from '../components/accounting/settlement';
 import RecordOrderPaymentModal from '../components/orders/RecordOrderPaymentModal';
 import OrderDetailsModal from '../components/orders/OrderDetailsModal';
 import { useConfirm } from '../components/ui/useConfirm';
@@ -17,6 +18,8 @@ import { HiOutlineXMark, HiOutlineBanknotes } from 'react-icons/hi2';
 import { useToast } from '../contexts/ToastContext';
 import { errorText } from '../services/apiErrorMessages';
 import OrderActions from '../components/orders/OrderActions';
+import ManagerOverrideModal from '../components/sales/ManagerOverrideModal';
+import { overrideRequestFrom } from '../services/overrides';
 
 
 
@@ -45,6 +48,10 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
     const [total, setTotal] = useState(0);
 
     const { confirm } = useConfirm();
+    /** A cancel that hands back more than this user may give unaided. */
+    const [pendingApproval, setPendingApproval] = useState<
+        (NonNullable<ReturnType<typeof overrideRequestFrom>> & { orderId: string }) | null
+    >(null);
 
     useEffect(() => {
         fetchOrders();
@@ -108,7 +115,7 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
     };
 
     const handleMarkAsPaid = async (order: Sale) => {
-        const remaining = Number(order.total) - Number(order.amountPaid || 0);
+        const remaining = owedOnSale(order);
         if (remaining <= 0.01) {
             showToast('Order is already fully paid.', 'info');
             return;
@@ -122,7 +129,7 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
             fetchOrders();
             if (selectedOrder && selectedOrder.transactionId === order.transactionId) {
                 const updatedOrder = { ...selectedOrder, amountPaid: (Number(selectedOrder.amountPaid || 0) + Number(payment.amount)) };
-                if (Number(updatedOrder.amountPaid) >= Number(updatedOrder.total)) {
+                if (owedOnSale(updatedOrder) <= 0) {
                     updatedOrder.paymentStatus = 'paid';
                 }
                 setSelectedOrder(updatedOrder);
@@ -136,9 +143,9 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
         }
     };
 
-    const proceedWithUpdateStatus = async (orderId: string, newStatus: NonNullable<Sale['fulfillmentStatus']>) => {
+    const proceedWithUpdateStatus = async (orderId: string, newStatus: NonNullable<Sale['fulfillmentStatus']>, overrideId?: string) => {
         try {
-            await api.put(`/sales/${orderId}/fulfillment`, { status: newStatus });
+            await api.put(`/sales/${orderId}/fulfillment`, { status: newStatus, ...(overrideId ? { overrideId } : {}) });
             fetchOrders();
             if (selectedOrder && selectedOrder.transactionId === orderId) {
                 setSelectedOrder({ ...selectedOrder, fulfillmentStatus: newStatus });
@@ -148,6 +155,11 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
             onDataRefresh?.();
             return true;
         } catch (error: any) {
+            const needed = overrideRequestFrom(error);
+            if (needed) {
+                setPendingApproval({ ...needed, orderId });
+                return false;
+            }
             const errorMessage = error.body?.error || error.body?.message || error.message || 'Failed to update status';
             showToast(errorMessage, 'error');
             return false;
@@ -294,7 +306,18 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
                 />
             )}
 
-
+            <ManagerOverrideModal
+                isOpen={!!pendingApproval}
+                action={pendingApproval?.action ?? null}
+                amount={pendingApproval?.amount ?? 0}
+                storeSettings={storeSettings}
+                onCancel={() => setPendingApproval(null)}
+                onApproved={(overrideId) => {
+                    const orderId = pendingApproval?.orderId;
+                    setPendingApproval(null);
+                    if (orderId) void proceedWithUpdateStatus(orderId, 'cancelled', overrideId);
+                }}
+            />
         </div>
     );
 }

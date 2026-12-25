@@ -3,7 +3,8 @@ import { useLocation } from "react-router-dom";
 import { logPageView, setUserId, setUserProperties } from "../utils/analytics";
 import { getCurrentUser } from "../../services/authService";
 
-const usePageTracking = () => {
+/** `consent` is the answer about analytics cookies: agreeing counts the page already open. */
+const usePageTracking = (consent: string | null) => {
     const location = useLocation();
 
     useEffect(() => {
@@ -19,7 +20,7 @@ const usePageTracking = () => {
             }
             logPageView(location.pathname + location.search);
         }
-    }, [location]);
+    }, [location, consent]);
 };
 
 export default usePageTracking;

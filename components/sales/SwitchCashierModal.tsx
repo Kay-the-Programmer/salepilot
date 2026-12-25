@@ -13,20 +13,23 @@ const SwitchCashierModal: React.FC<{ isOpen: boolean; onClose: () => void; curre
     const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState<{ text: string; ok?: boolean } | null>(null);
     const [hasPin, setHasPin] = useState<boolean | null>(null);
+    /** The PIN is an admin's, so their password is wanted too. */
+    const [askPassword, setAskPassword] = useState(false);
+    const [password, setPassword] = useState('');
 
     useEffect(() => {
         if (!isOpen) return;
-        setPin(''); setMsg(null); setMode('switch');
+        setPin(''); setMsg(null); setMode('switch'); setAskPassword(false); setPassword('');
         getTillPin().then(r => setHasPin(r.hasTillPin)).catch(() => setHasPin(null));
     }, [isOpen]);
 
     const submit = async (value = pin) => {
-        if (value.length < 4 || busy) return;
+        if (value.length < 4 || busy || (askPassword && !password)) return;
         setBusy(true);
         setMsg(null);
         try {
             if (mode === 'switch') {
-                const u = await switchCashier(value);
+                const u = await switchCashier(value, askPassword ? password : undefined);
                 setMsg({ text: `Over to ${u.name}…`, ok: true });
                 setTimeout(() => window.location.reload(), 300);
             } else {
@@ -38,6 +41,9 @@ const SwitchCashierModal: React.FC<{ isOpen: boolean; onClose: () => void; curre
             }
         } catch (e: any) {
             setMsg({ text: e?.message || 'That didn’t work.' });
+            setPassword('');
+            if (e?.body?.code === 'PASSWORD_REQUIRED') { setAskPassword(true); return; }
+            setAskPassword(false);
             setPin('');
         } finally {
             setBusy(false);
@@ -48,6 +54,8 @@ const SwitchCashierModal: React.FC<{ isOpen: boolean; onClose: () => void; curre
     useEffect(() => {
         if (!isOpen) return;
         const onKey = (e: KeyboardEvent) => {
+            // Typing the password: only Enter and Escape are for us.
+            if (askPassword && !['Enter', 'Escape'].includes(e.key)) return;
             if (/^\d$/.test(e.key)) setPin(p => (p.length < 6 ? p + e.key : p));
             else if (e.key === 'Backspace') setPin(p => p.slice(0, -1));
             else if (e.key === 'Enter') void submit();
@@ -77,15 +85,23 @@ const SwitchCashierModal: React.FC<{ isOpen: boolean; onClose: () => void; curre
                     ))}
                 </div>
                 {msg && <p className={`text-sm text-center mb-3 ${msg.ok ? 'text-success' : 'text-danger'}`}>{msg.text}</p>}
-                <div className="grid grid-cols-3 gap-2">
+                {askPassword ? (
+                    <div className="space-y-2">
+                        <input type="password" autoFocus autoComplete="off" aria-label="Admin password" placeholder="Admin password"
+                            className="w-full h-12 rounded-xl px-3 bg-surface-variant text-brand-text border border-brand-border"
+                            value={password} disabled={busy} onChange={e => setPassword(e.target.value)} />
+                        <button type="button" className={`${key} w-full !bg-primary !text-on-primary`} disabled={busy || !password}
+                            onClick={() => void submit()}>Switch</button>
+                    </div>
+                ) : <div className="grid grid-cols-3 gap-2">
                     {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} type="button" className={key} disabled={busy} onClick={() => press(d)}>{d}</button>)}
                     <button type="button" className={key} disabled={busy || !pin} onClick={() => setPin(p => p.slice(0, -1))} aria-label="Delete">⌫</button>
                     <button type="button" className={key} disabled={busy} onClick={() => press('0')}>0</button>
                     <button type="button" className={`${key} !bg-primary !text-on-primary`} disabled={busy || pin.length < 4} onClick={() => void submit()} aria-label="OK">OK</button>
-                </div>
+                </div>}
                 <div className="flex justify-between mt-4 text-sm">
                     <button type="button" className="font-semibold text-primary"
-                        onClick={() => { setMode(mode === 'switch' ? 'set' : 'switch'); setPin(''); setMsg(null); }}>
+                        onClick={() => { setMode(mode === 'switch' ? 'set' : 'switch'); setPin(''); setMsg(null); setAskPassword(false); setPassword(''); }}>
                         {mode === 'switch' ? (hasPin ? 'Change my PIN' : 'Set my PIN') : 'Back'}
                     </button>
                     <button type="button" className="text-brand-text-muted hover:text-brand-text" onClick={onClose}>Close</button>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import ListGridToggle from '../ui/ListGridToggle';
@@ -22,25 +23,14 @@ const OrdersMetrics: React.FC<OrdersMetricsProps> = ({
     setViewMode
 }) => {
     return (
-        <div className="px-6 py-3 border-brand-border bg-transparent flex flex-row items-center justify-between gap-4">
-            <div className="overflow-x-auto no-scrollbar w-full md:w-auto">
-                {/* Velocity metric strip — label-md caption over a display-weight value */}
-                <div className="grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:items-stretch md:gap-6 md:min-w-max py-1">
-                    {[
-                        { label: 'Total Orders', value: stats.total, accent: false },
-                        { label: 'Pending', value: stats.pending, accent: false },
-                        { label: 'Revenue', value: formatCurrency(stats.revenue, storeSettings), accent: true },
-                        { label: 'Avg Value', value: formatCurrency(stats.avgOrderValue, storeSettings), accent: false }
-                    ].map((s, i) => (
-                        <div key={i} className="flex flex-col justify-center md:pr-6 md:border-r border-brand-border md:last:border-r-0 md:last:pr-0">
-                            <span className="text-xs font-semibold text-brand-text-muted uppercase tracking-wider mb-1">{s.label}</span>
-                            <span className={`text-xl font-bold tracking-tight tnum leading-none ${s.accent ? 'text-primary' : 'text-brand-text'}`}>{s.value}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            <div className="hidden md:flex items-center">
+        <div className="px-4 sm:px-6 pt-3">
+            <StatGrid cols={4} label="Order figures">
+                <StatCard icon="shopping_cart" label="Orders" value={stats.total} />
+                <StatCard icon="schedule" label="Pending" value={stats.pending} />
+                <StatCard icon="payments" label="Order value" value={formatCurrency(stats.revenue, storeSettings)} />
+                <StatCard icon="analytics" label="Average order" value={formatCurrency(stats.avgOrderValue, storeSettings)} />
+            </StatGrid>
+            <div className="hidden md:flex justify-end mb-3">
                 <ListGridToggle viewMode={viewMode} onViewModeChange={setViewMode} />
             </div>
         </div>

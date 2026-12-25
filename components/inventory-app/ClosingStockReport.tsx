@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import { Product, Category, StoreSettings, User } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { formatMoney } from '../crm/crmModel';
@@ -213,65 +214,12 @@ export const ClosingStockReport: React.FC<ClosingStockReportProps> = ({
                 </div>
             </div>
 
-            {/* Bento Valuation Metrics */}
-            <div className="inv-metrics closing-metrics">
-                {/* Metric 1: Cost Valuation */}
-                <div className="inv-metric" style={{ borderColor: 'rgba(0, 43, 107, 0.15)' }}>
-                    <div className="inv-metric__top">
-                        <span className="inv-metric__icon inv-metric__icon--p">
-                            <Icon name="account_balance_wallet" size={24} />
-                        </span>
-                    </div>
-                    <div>
-                        <p className="inv-metric__label">Worth at cost</p>
-                        <p className="inv-metric__value" style={{ color: 'var(--c-primary)' }}>
-                            {formatMoney(summary.totalCostValue, storeSettings)}
-                        </p>
-                        <p className="inv-metric__sub">
-                            Money tied up on your shelves
-                        </p>
-                    </div>
-                </div>
-
-                {/* Metric 2: Retail Valuation */}
-                <div className="inv-metric">
-                    <div className="inv-metric__top">
-                        <span className="inv-metric__icon inv-metric__icon--s">
-                            <Icon name="storefront" size={24} />
-                        </span>
-                    </div>
-                    <div>
-                        <p className="inv-metric__label">Worth at selling price</p>
-                        <p className="inv-metric__value">
-                            {formatMoney(summary.totalRetailValue, storeSettings)}
-                        </p>
-                        <p className="inv-metric__sub">
-                            If everything sells at today’s prices
-                        </p>
-                    </div>
-                </div>
-
-                {/* Metric 3: Potential Profit & Margin */}
-                <div className="inv-metric">
-                    <div className="inv-metric__top">
-                        <span className="inv-metric__icon" style={{ background: 'rgba(46, 125, 50, 0.12)', color: '#2e7d32' }}>
-                            <Icon name="trending_up" size={24} />
-                        </span>
-                        <span className="inv-metric__chip" style={{ background: 'rgba(46, 125, 50, 0.16)', color: '#1b5e20' }}>
-                            {summary.overallMarginPct.toFixed(1)}% Margin
-                        </span>
-                    </div>
-                    <div>
-                        <p className="inv-metric__label">Profit still on the shelf</p>
-                        <p className="inv-metric__value" style={{ color: '#2e7d32' }}>
-                            {formatMoney(summary.potentialProfit, storeSettings)}
-                        </p>
-                        <p className="inv-metric__sub">
-                            Shelf margin ({summary.totalUnits.toLocaleString()} total units on hand)
-                        </p>
-                    </div>
-                </div>
-            </div>
+            <StatGrid cols={3} label="Stock value">
+                <StatCard icon="account_balance_wallet" label="Worth at cost" value={formatMoney(summary.totalCostValue, storeSettings)} note="Money tied up on your shelves" />
+                <StatCard icon="storefront" label="Worth at selling price" value={formatMoney(summary.totalRetailValue, storeSettings)} note="If everything sells at today’s prices" />
+                <StatCard icon="trending_up" label="Profit still on the shelf" value={formatMoney(summary.potentialProfit, storeSettings)}
+                    note={`${summary.overallMarginPct.toFixed(1)}% margin on ${summary.totalUnits.toLocaleString()} units`} />
+            </StatGrid>
 
             {/* Missing Cost Notice (if any) */}
             {summary.missingCostCount > 0 && (

@@ -3,6 +3,7 @@ import { isCounted } from '../utils/itemKind';
 import { Product, Category, StoreSettings } from '../types';
 import UnifiedListGrid from './ui/UnifiedListGrid';
 import ProductRow, { ProductTableHead } from './inventory/ProductRow';
+import type { ProductIssue } from '../utils/productChecks';
 
 interface Props {
   products: Product[];
@@ -23,6 +24,12 @@ interface Props {
   bulkSelectedIds?: Set<string>;
   /** Providing this turns the tick boxes on. */
   onToggleBulkSelect?: (productId: string) => void;
+  showProfit?: boolean;
+  /** The narrow list beside an open product: name, price and stock only. */
+  compact?: boolean;
+  /** Given while the list is showing what needs fixing. */
+  issues?: ReadonlyMap<string, ProductIssue>;
+  onFixIssue?: (issue: ProductIssue) => void;
 }
 
 const ProductList: React.FC<Props> = React.memo(({
@@ -38,13 +45,22 @@ const ProductList: React.FC<Props> = React.memo(({
   bulkSelectedIds,
   onToggleBulkSelect,
   onAdjustStock,
+  showProfit = false,
+  compact = false,
+  issues,
+  onFixIssue,
 }) => {
   // Category is optional, so an unset one reads as "Uncategorized" rather than
   // a bare dash — matching the mobile shell and the reports.
   const getCategoryName = (categoryId?: string) =>
     (categoryId && categories.find(c => c.id === categoryId)?.name) || 'Uncategorized';
 
-  const rowProps = (product: Product, isSelected: boolean) => ({
+  const rowProps = (product: Product, isSelected: boolean) => {
+    const issue = issues?.get(product.id);
+    return ({
+    showProfit,
+    issue,
+    onFix: issue && onFixIssue ? () => onFixIssue(issue) : undefined,
     product,
     categoryName: getCategoryName(product.categoryId),
     storeSettings,
@@ -53,8 +69,9 @@ const ProductList: React.FC<Props> = React.memo(({
     bulkChecked: bulkSelectedIds?.has(product.id),
     onToggleBulk: onToggleBulkSelect ? () => onToggleBulkSelect(product.id) : undefined,
     // Only a counted item has stock to adjust (utils/itemKind).
-    onQuickStock: onAdjustStock && isCounted(product) ? () => onAdjustStock(product) : undefined,
-  });
+    onQuickStock: onAdjustStock && !compact && isCounted(product) ? () => onAdjustStock(product) : undefined,
+    });
+  };
 
   const hasRows = !isLoading && !error && products.length > 0;
 
@@ -62,8 +79,8 @@ const ProductList: React.FC<Props> = React.memo(({
   // Grid mode (a tile per product) is kept for callers that ask for it.
   return (
     <div className={hasRows && viewMode === 'list' ? 'bg-surface rounded-xl border border-brand-border overflow-hidden' : ''}>
-      {hasRows && viewMode === 'list' && (
-        <ProductTableHead hasStockButton={!!onAdjustStock} hasBulk={!!onToggleBulkSelect} />
+      {hasRows && viewMode === 'list' && !compact && (
+        <ProductTableHead hasBulk={!!onToggleBulkSelect} showProfit={showProfit} />
       )}
       <UnifiedListGrid<Product>
         items={products}
@@ -86,7 +103,7 @@ const ProductList: React.FC<Props> = React.memo(({
             <ProductRow {...rowProps(product, isSelected)} />
           </div>
         )}
-        renderListItem={(product, _i, isSelected) => <ProductRow table {...rowProps(product, isSelected)} />}
+        renderListItem={(product, _i, isSelected) => <ProductRow table={!compact} {...rowProps(product, isSelected)} />}
       />
     </div>
   );

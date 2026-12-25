@@ -74,6 +74,7 @@ export const ProcureApp: React.FC<ProcureAppProps> = ({
                 onSaveSupplier={onSaveSupplier}
                 onDeleteSupplier={onDeleteSupplier}
                 onPlaceOrder={placeOrder}
+                onRefresh={onRefresh}
             />
         );
     } else if (section === 'orders' || section === 'dashboard') {

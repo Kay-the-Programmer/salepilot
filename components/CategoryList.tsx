@@ -404,26 +404,6 @@ const CategoryList: React.FC<CategoryListProps> = React.memo(({
 
     return (
         <div className="p-2 md:p-4">
-            {/* Header stats — flat tonal tiles, one glance each */}
-            <div className="mb-4 grid grid-cols-3 gap-3">
-                <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Categories</p>
-                    <p className="text-2xl font-bold tracking-tight text-brand-text tnum">{categories.length}</p>
-                </div>
-                <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">Top-level</p>
-                    <p className="text-2xl font-bold tracking-tight text-brand-text tnum">
-                        {categories.filter(c => !c.parentId).length}
-                    </p>
-                </div>
-                <div className="bg-surface border border-brand-border rounded-lg p-4">
-                    <p className="text-2xs font-black text-brand-text-muted tracking-[0.15em] uppercase mb-1.5">With attributes</p>
-                    <p className="text-2xl font-bold tracking-tight text-brand-text tnum">
-                        {categories.filter(c => c.attributes.length > 0).length}
-                    </p>
-                </div>
-            </div>
-
             {/* Category list container */}
             <div className="bg-surface border border-brand-border rounded-lg overflow-hidden">
                 {/* Desktop header */}

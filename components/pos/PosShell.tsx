@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { PlaceRail } from '../standalone/GlobalNav';
+import NavRail from '../standalone/NavRail';
 import { User } from '../../types';
 import { BroadcastStrip } from '../PriorityNotificationModal';
 import PosIcon from '../sales/PosIcon';
@@ -44,8 +45,8 @@ export const PosShell: React.FC<PosShellProps> = ({
     // "Point of Sale / Inventory Manager" pair is now just Till and Stock.
     const themeButton = (
         <button type="button" className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm font-semibold text-brand-text-muted hover:bg-surface-variant hover:text-brand-text transition" onClick={cycleTheme}>
-            <PosIcon name={THEME_PREFERENCE_ICON[preference]} size={22} />
-            {THEME_PREFERENCE_LABEL[preference]}
+            <PosIcon name={THEME_PREFERENCE_ICON[preference]} size={22} className="sp-rail__icon" />
+            <span className="sp-rail__label">{THEME_PREFERENCE_LABEL[preference]}</span>
         </button>
     );
     const renderNav = (inDrawer: boolean) => (
@@ -63,9 +64,9 @@ export const PosShell: React.FC<PosShellProps> = ({
 
     return (
         <div className="posshell">
-            <aside className="posshell__rail posshell__rail--desktop" aria-label="POS navigation">
+            <NavRail className="posshell__rail posshell__rail--desktop" label="POS navigation">
                 {renderNav(false)}
-            </aside>
+            </NavRail>
 
             {drawerOpen && (
                 <>

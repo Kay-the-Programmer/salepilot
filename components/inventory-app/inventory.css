@@ -6,39 +6,6 @@
 
 .inv-rail-sub { font-size: var(--fs-xs); font-weight: 500; color: var(--c-on-surface-variant); }
 
-/* Bento metrics */
-.inv-metrics { display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 28px; }
-@media (min-width: 768px) { .inv-metrics { grid-template-columns: repeat(3, 1fr); } }
-
-.inv-metric {
-  position: relative;
-  min-height: 168px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 22px;
-  border-radius: var(--c-radius-xl);
-  background: var(--c-surface-lowest);
-  border: 1px solid rgba(26, 26, 46, 0.05);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.06);
-  transition: transform 0.25s var(--c-ease), box-shadow 0.25s var(--c-ease);
-}
-.inv-metric:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -12px rgba(0, 101, 75, 0.18); }
-.inv-metric--alert { background: rgba(255, 218, 214, 0.35); border-color: rgba(186, 26, 26, 0.12); }
-.inv-metric__top { display: flex; align-items: flex-start; justify-content: space-between; }
-.inv-metric__icon { width: 48px; height: 48px; border-radius: var(--c-radius-lg); display: inline-flex; align-items: center; justify-content: center; }
-.inv-metric__icon--p { background: rgba(0, 43, 107, 0.1); color: var(--c-primary); }
-.inv-metric__icon--s { background: rgba(255, 165, 53, 0.14); color: var(--c-secondary); }
-.inv-metric__icon--e { background: var(--c-error-container); color: var(--c-error); }
-.inv-metric__chip { font-size: var(--fs-xs); font-weight: 700; padding: 4px 10px; border-radius: var(--c-radius-pill); }
-.inv-metric__chip--p { color: var(--c-primary); background: rgba(0, 43, 107, 0.18); }
-.inv-metric__chip--e { color: var(--c-error); background: transparent; border: 1px solid rgba(186, 26, 26, 0.25); }
-.inv-metric__chip--s { color: var(--c-secondary); background: rgba(255, 165, 53, 0.18); }
-.inv-metric__label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-outline); margin: 0 0 4px; }
-.inv-metric--alert .inv-metric__label { color: rgba(147, 0, 10, 0.7); }
-.inv-metric__value { font-size: var(--fs-3xl); line-height: 1; font-weight: 700; letter-spacing: -0.01em; color: var(--c-on-bg); margin: 0; }
-.inv-metric--alert .inv-metric__value { color: var(--c-on-error-container); }
-.inv-metric__value small { font-size: var(--fs-base); font-weight: 400; color: var(--c-outline); margin-left: 4px; }
-.inv-metric__sub { font-size: var(--fs-xs); color: var(--c-outline); margin: 6px 0 0; }
-
 /* "Recorded, not stocked / not priced yet" strip under the metrics. */
 .inv-pending {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -232,18 +199,6 @@
   .closing-report-head .closing-actions {
     display: none !important;
   }
-  .closing-metrics {
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 12px !important;
-    margin-bottom: 16px !important;
-  }
-  .inv-metric {
-    min-height: auto !important;
-    box-shadow: none !important;
-    border: 1px solid #d1d5db !important;
-    padding: 12px !important;
-    break-inside: avoid;
-  }
   .closing-table th {
     background: #002b6b !important;
     color: #ffffff !important;
@@ -262,7 +217,6 @@
 
 
 /* ── Autopilot (Velocity brand: navy #002B6B, orange #FF7F27; dark mode via the same tokens) ── */
-.ap-stat--alert .crm-stat__value { color: rgb(var(--color-accent)); }
 .ap-sev { flex-shrink: 0; }
 .ap-sev--high { color: var(--c-error); }
 .ap-sev--medium { color: rgb(var(--color-accent)); }
@@ -280,7 +234,6 @@
 .dark .closing-pill--negative { background: #93000a; color: #ffdad6; }
 .dark .closing-missing-chip { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
 .dark .inv-insight__btn:hover { background: var(--c-surface-container-highest, #2d3133); color: var(--c-on-surface, #eef1f3); }
-.dark .inv-metric--alert { background: rgba(147, 0, 10, 0.28); border-color: rgba(255, 84, 73, 0.25); }
 
 /* Wholesale price list: a short spreadsheet on desktop, cards on a phone. */
 .wsp-start { max-width: 520px; margin: 24px auto; padding: 32px 24px; text-align: center; color: var(--c-on-surface-variant); }

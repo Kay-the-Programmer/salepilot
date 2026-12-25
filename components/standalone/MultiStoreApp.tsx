@@ -16,6 +16,7 @@ import '../crm/crm.css';
 import { useToast } from '../../contexts/ToastContext';
 import { errorText } from '../../services/apiErrorMessages';
 import SidebarBrand from './SidebarBrand';
+import NavRail from './NavRail';
 import StandaloneTopBar from './StandaloneTopBar';
 import { SectionTabs, useRoomyChrome } from './GlobalNav';
 
@@ -418,7 +419,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
     return (
         <div className="crm">
             {/* Desktop rail */}
-            <aside className="crm-rail" aria-label="Business Manager navigation">
+            <NavRail className="crm-rail" label="Business Manager navigation">
                 <SidebarBrand label="Business Manager" />
 
                 <nav className="crm-rail__nav">
@@ -431,7 +432,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                             onClick={() => setSection(item.id)}
                         >
                             <Icon name={item.icon} size={22} fill={section === item.id ? 1 : 0} />
-                            {item.label}
+                            <span className="sp-rail__label">{item.label}</span>
                         </button>
                     ))}
                 </nav>
@@ -439,7 +440,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                 <div className="crm-rail__foot">
                     <RailThemeButton />
                     <button type="button" className="crm-rail__item crm-rail__item--logout" onClick={onLogout}>
-                        <Icon name="logout" size={22} /> Logout
+                        <Icon name="logout" size={22} /> <span className="sp-rail__label">Logout</span>
                     </button>
                     <div className="crm-rail__user">
                         <Avatar name={user?.name} src={(user as any)?.profilePicture} size={36} />
@@ -449,7 +450,7 @@ export const MultiStoreApp: React.FC<MultiStoreAppProps> = ({ user, onLogout, on
                         </div>
                     </div>
                 </div>
-            </aside>
+            </NavRail>
 
             {/* Content column */}
             <div className="crm-body">

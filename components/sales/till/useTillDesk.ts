@@ -65,6 +65,9 @@ export const useTillDesk = (
 
     const [posMenuOpen, setPosMenuOpen] = useState(false);
 
+    /** "Pay later" is open on the payment step, waiting for a due date. */
+    const [showPayLater, setShowPayLater] = useState(false);
+
     const [appliedStoreCredit, setAppliedStoreCredit] = useState(0);
 
     const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
@@ -188,8 +191,13 @@ export const useTillDesk = (
         }
     }, [cart.length]);
 
+    // Leaving the payment step forgets it, so the next sale starts at "paid".
+    useEffect(() => {
+        if (cartView === 'cart') setShowPayLater(false);
+    }, [cartView]);
+
     return {
-        closeCashDrawer, posMenuOpen, setPosMenuOpen, appliedStoreCredit, setAppliedStoreCredit,
+        closeCashDrawer, posMenuOpen, setPosMenuOpen, showPayLater, setShowPayLater, appliedStoreCredit, setAppliedStoreCredit,
         selectedPaymentMethod, setSelectedPaymentMethod, cashReceived, setCashReceived, isProcessing,
         setIsProcessing, processingRef, todayStr, saleDate, setSaleDate, cashInputRef, searchInputRef,
         focusSearch, showHeldPanel, setShowHeldPanel, mobileMoneyNumber, setMobileMoneyNumber,

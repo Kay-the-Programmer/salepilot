@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { api } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
 import { formatRelativeDate } from '../../utils/date';
@@ -7,9 +8,6 @@ import {
     ChatBubbleLeftRightIcon,
     ClockIcon,
     SearchIcon,
-    CheckCircleIcon,
-    ExclamationTriangleIcon,
-    SparklesIcon,
     UserCircleIcon,
     BuildingStorefrontIcon,
 } from '../../components/icons';
@@ -198,35 +196,12 @@ const SuperAdminFeedback: React.FC = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="sp-statgrid sp-statgrid--4">
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-sp-green-soft text-sp-green-dark flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><ChatBubbleLeftRightIcon className="w-6 h-6" /></span>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Total feedback</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.total ?? '—'}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.last7 ?? 0} in last 7 days</p>
-                    </div>
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-sp-amber-soft text-sp-amber flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><ExclamationTriangleIcon className="w-6 h-6" /></span>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Open items</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.openCount ?? '—'}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.newCount ?? 0} brand new</p>
-                    </div>
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-success-muted text-success flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><SparklesIcon className="w-6 h-6" /></span>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Avg rating</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-success tnum">
-                            {stats?.avgRating ? stats.avgRating.toFixed(1) : '—'}
-                            <span className="text-base text-brand-text-muted font-bold"> / 5</span>
-                        </p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.ratedCount ?? 0} rated</p>
-                    </div>
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-info-muted text-info flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5"><CheckCircleIcon className="w-6 h-6" /></span>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Resolved</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats?.byStatus?.resolved ?? 0}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats?.byStatus?.dismissed ?? 0} dismissed</p>
-                    </div>
-                </div>
+                <StatGrid cols={4} label="Key figures">
+                    <StatCard icon="forum" label="Total feedback" value={stats?.total ?? '—'} note={`${stats?.last7 ?? 0} in last 7 days`} />
+                    <StatCard icon="error" label="Open items" value={stats?.openCount ?? '—'} note={`${stats?.newCount ?? 0} brand new`} tone={stats?.openCount ? 'warn' : 'neutral'} />
+                    <StatCard icon="star" label="Average rating" value={stats?.avgRating ? `${stats.avgRating.toFixed(1)} / 5` : '—'} note={`${stats?.ratedCount ?? 0} rated`} />
+                    <StatCard icon="check_circle" label="Resolved" value={stats?.byStatus?.resolved ?? 0} note={`${stats?.byStatus?.dismissed ?? 0} dismissed`} />
+                </StatGrid>
 
                 {/* Analytics row: type mix, ratings, 30-day trend */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

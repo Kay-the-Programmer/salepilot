@@ -9,10 +9,12 @@ import CrmCustomerProfile from './CrmCustomerProfile';
 import CrmLoyalty from './CrmLoyalty';
 import CrmInsights from './CrmInsights';
 import CrmWhatsApp from './CrmWhatsApp';
+import CrmFollowups from './CrmFollowups';
 import CrmRewardsSettings from './CrmRewardsSettings';
 import SendMessageModal, { Channel } from './SendMessageModal';
+import ImportContactsSheet from '../contacts/ImportContactsSheet';
 import { useConfirm } from '../ui/useConfirm';
-import { buildOverview, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, formatMoney } from './crmModel';
+import { buildOverview, toServerFigures, ServerFigures, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, formatMoney } from './crmModel';
 import loyaltyService, { RedemptionRow } from './loyaltyService';
 import { smsService, SmsConfig } from '../../services/smsService';
 import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
@@ -58,6 +60,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [search, setSearch] = useState('');
     const [formOpen, setFormOpen] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [editing, setEditing] = useState<Customer | null>(null);
     const [messageTarget, setMessageTarget] = useState<Customer | null>(null);
     const [rewardsOpen, setRewardsOpen] = useState(false);
@@ -68,6 +71,8 @@ export const CrmApp: React.FC<CrmAppProps> = ({
     const [ledger, setLedger] = useState<RedemptionRow[]>([]);
     /** Points earned per customer, from the backend ledger (never derived here). */
     const [earned, setEarned] = useState<Map<string, number>>(new Map());
+    /** Spend and visits over the whole history. Null until loaded, or offline. */
+    const [figures, setFigures] = useState<ServerFigures | null>(null);
     const [smsInfo, setSmsInfo] = useState<SmsConfig | null>(null);
     const [waInfo, setWaInfo] = useState<WhatsAppStatus | null>(null);
     const [waLoading, setWaLoading] = useState(true);
@@ -117,14 +122,28 @@ export const CrmApp: React.FC<CrmAppProps> = ({
         return () => { active = false; };
     }, [storeId]);
 
+    // Reloaded with the sales list, so a new sale, refund or redemption shows.
+    useEffect(() => { setFigures(null); }, [storeId]);
+    useEffect(() => {
+        let active = true;
+        crmService.getCustomerFigures()
+            .then(f => { if (active && Array.isArray(f?.customers)) setFigures(toServerFigures(f)); })
+            .catch(() => { /* the loaded sales stand in */ });
+        return () => { active = false; };
+    }, [storeId, sales, ledger]);
+
     // `sales` is still a dependency: a new sale changes spend, tiers and
     // recency even though it no longer determines the points balance.
     const overview = useMemo(
-        () => buildOverview(customers, sales, config, ledger, earned),
-        [customers, sales, config, ledger, earned],
+        () => buildOverview(customers, sales, config, ledger, earned, figures),
+        [customers, sales, config, ledger, earned, figures],
     );
 
-    useEffect(() => { setSelectedId(null); }, [section]);
+    // Only on leaving: arriving at Customers may be to open one of them, from
+    // Follow-ups, Rewards or a link.
+    useEffect(() => { if (section !== 'customers') setSelectedId(null); }, [section]);
+
+    const knownTags = useMemo(() => [...new Set(customers.flatMap(c => c.tags ?? []))].sort((a, b) => a.localeCompare(b)), [customers]);
 
     const openCustomer = (id: string) => { onNavigate('customers'); setSelectedId(id); };
     const goSection = (s: CrmSection) => { setSelectedId(null); setRewardsOpen(false); onNavigate(s); };
@@ -133,6 +152,10 @@ export const CrmApp: React.FC<CrmAppProps> = ({
     const openAdd = () => {
         if (!canManage) { notify('You do not have permission to add customers.', 'warning'); return; }
         setEditing(null); setFormOpen(true);
+    };
+    const openImport = () => {
+        if (!canManage) { notify('You do not have permission to add customers.', 'warning'); return; }
+        setImportOpen(true);
     };
     const openEdit = (c: Customer) => {
         if (!canManage) { notify('You do not have permission to edit customers.', 'warning'); return; }
@@ -247,7 +270,12 @@ export const CrmApp: React.FC<CrmAppProps> = ({
      * WhatsApp isn't owned, sends the owner to the upgrade screen.
      */
     const handleReengage = () => {
-        const atRisk = overview.metrics.filter(m => m.isChurnRisk && m.customer.phone?.trim()).map(m => m.customer.id);
+        const reachable = overview.metrics.filter(m => m.isChurnRisk && m.customer.phone?.trim());
+        const atRisk = reachable.filter(m => m.customer.marketingOptIn).map(m => m.customer.id);
+        if (reachable.length > 0 && atRisk.length === 0) {
+            notify('None of your at-risk customers has agreed to hear about offers. Ask them, then tick it on their profile under Edit.', 'info');
+            return;
+        }
         if (atRisk.length === 0) {
             notify(overview.churnCount > 0
                 ? 'Your at-risk customers have no phone numbers on file — add one to reach them.'
@@ -281,6 +309,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                 storeSettings={storeSettings}
                 config={config}
                 canManage={canManage}
+                knownTags={knownTags}
                 messagingEntitled={messagingEntitled}
                 onBack={() => setSelectedId(null)}
                 onEdit={() => openEdit(selected.customer)}
@@ -299,13 +328,19 @@ export const CrmApp: React.FC<CrmAppProps> = ({
             </div>
             <CrmCustomers
                 overview={overview}
+                tags={knownTags}
                 storeSettings={storeSettings}
                 search={search}
                 onSearch={setSearch}
                 onOpenCustomer={openCustomer}
                 onAddCustomer={openAdd}
+                onImport={openImport}
             />
             </>
+        );
+    } else if (section === 'followups') {
+        content = (
+            <CrmFollowups customers={customers} storeSettings={storeSettings} canManage={canManage} onNotify={notify} onOpenCustomer={openCustomer} />
         );
     } else if (section === 'whatsapp') {
         content = (
@@ -334,7 +369,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                     onConfigure={openRewardsSettings}
                     onOpenCustomer={openCustomer}
                 />
-                <CrmScanRewards embedded />
+                <CrmScanRewards embedded storeSettings={storeSettings} />
             </>
         );
     } else {
@@ -368,6 +403,10 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                     customerToEdit={editing}
                     storeSettings={storeSettings}
                 />
+            )}
+
+            {importOpen && (
+                <ImportContactsSheet kind="customers" existing={customers} onClose={() => setImportOpen(false)} onImported={onRefreshData} />
             )}
 
             {messageTarget && (

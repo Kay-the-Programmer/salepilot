@@ -3,8 +3,9 @@ import { StoreSettings, User } from '../../types';
 import { api } from '../../services/api';
 import { Icon } from '../crm/CrmBits';
 import { formatMoney } from '../crm/crmModel';
-import { DashDelta, DashRange, rangeDates, rangeLabel } from './dashboardModel';
-import { DeltaChip } from './DashBits';
+import { DashRange, rangeDates, rangeLabel } from './dashboardModel';
+import { QuickActions } from './DashBits';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import PeriodPicker from './PeriodPicker';
 import { CARD_META, ReportCardKey, Scorecard } from '../../utils/reportCards';
 
@@ -133,86 +134,60 @@ export const RoleScorecard: React.FC<RoleScorecardProps> = ({
         );
     }
 
-    // Shaped as the shared DeltaChip expects, so the cashier's comparison reads
-    // exactly like the owner's on the main dashboard.
+    // Left out when there is nothing to compare with, rather than claiming a
+    // 100% rise off a zero baseline.
     const trend = m.myTrend;
-    const revenueDelta: DashDelta | null = trend
-        ? {
-            pct: trend.previousRevenue > 0
-                ? ((trend.revenue - trend.previousRevenue) / trend.previousRevenue) * 100
-                : 0,
-            up: trend.revenue >= trend.previousRevenue,
-            // Nothing to compare against: the chip says "new" rather than
-            // claiming a 100% rise off a zero baseline.
-            isNew: trend.previousRevenue <= 0,
-            comparable: true,
-        }
+    const revenueDelta = trend && trend.previousRevenue > 0
+        ? ((trend.revenue - trend.previousRevenue) / trend.previousRevenue) * 100
         : null;
 
     return (
         <main className="crm-main crm-section-fade">
             {header}
 
-            <div className="dash-bento-top">
-                <div className="dash-highlights">
-                    {has('my_sales') && m.mySales && (
-                        <div className="dash-stat dash-stat--feature">
-                            <div className="dash-stat__head">
-                                <span className="dash-stat__label">{label}'s Sales</span>
-                                {revenueDelta !== null && <DeltaChip delta={revenueDelta} small />}
-                            </div>
-                            <div>
-                                <span className="dash-stat__value">{formatMoney(m.mySales.revenue, storeSettings)}</span>
-                                <p className="dash-stat__sub">Rung up by you</p>
-                            </div>
-                        </div>
+            {has('my_sales') && m.mySales && (
+                <StatGrid cols={2}>
+                    <StatCard big icon="payments" label={`${label}'s sales`} value={formatMoney(m.mySales.revenue, storeSettings)} delta={revenueDelta} note="Rung up by you" />
+                    {has('store_takings') && m.storeTakings && (
+                        <StatCard big icon="storefront" label="The shop's takings" value={formatMoney(m.storeTakings.revenue, storeSettings)}
+                            note={`${m.storeTakings.transactions.toLocaleString()} transactions, whole shop`} />
                     )}
+                </StatGrid>
+            )}
+            {!(has('my_sales') && m.mySales) && has('store_takings') && m.storeTakings && (
+                <StatGrid cols={2}>
+                    <StatCard big icon="storefront" label="The shop's takings" value={formatMoney(m.storeTakings.revenue, storeSettings)}
+                        note={`${m.storeTakings.transactions.toLocaleString()} transactions, whole shop`} />
+                </StatGrid>
+            )}
 
-                    {has('my_basket') && m.myBasket && (
-                        <div className="dash-stat">
-                            <div className="dash-stat__head">
-                                <span className="dash-stat__label">My Average Sale</span>
-                                <span className="dash-stat__chip"><Icon name="shopping_basket" size={18} /></span>
-                            </div>
-                            <div>
-                                <span className="dash-stat__value dash-stat__value--sm">{formatMoney(m.myBasket.averageBasket, storeSettings)}</span>
-                                <p className="dash-stat__sub">Per transaction</p>
-                            </div>
-                        </div>
-                    )}
+            <StatGrid cols={4}>
+                {has('my_basket') && m.myBasket && (
+                    <StatCard icon="shopping_basket" label="My average sale" value={formatMoney(m.myBasket.averageBasket, storeSettings)} note="Per transaction" />
+                )}
+                {has('my_transactions') && m.myTransactions && (
+                    <StatCard icon="receipt_long" label="My transactions" value={m.myTransactions.transactions.toLocaleString()}
+                        note={`${m.myTransactions.units.toLocaleString()} ${m.myTransactions.units === 1 ? 'item' : 'items'} sold`} />
+                )}
+                {has('my_credit_given') && m.myCreditGiven && (
+                    <StatCard icon="schedule" label="Credit I gave" value={formatMoney(m.myCreditGiven.outstanding, storeSettings)}
+                        note={`${m.myCreditGiven.sales} ${m.myCreditGiven.sales === 1 ? 'sale' : 'sales'} still owing`} tone={m.myCreditGiven.sales > 0 ? 'warn' : 'neutral'} />
+                )}
+                {has('my_returns') && m.myReturns && (
+                    <StatCard icon="assignment_return" label="Returns I processed" value={m.myReturns.returns.toLocaleString()}
+                        note={`${formatMoney(m.myReturns.refunded, storeSettings)} refunded`} />
+                )}
+                {has('low_stock') && m.lowStock && (
+                    <StatCard icon="inventory" label="Running low" value={`${m.lowStock.count.toLocaleString()} ${m.lowStock.count === 1 ? 'item' : 'items'}`}
+                        tone={m.lowStock.count > 0 ? 'warn' : 'neutral'} onClick={onInventory} hint="Open stock"
+                        note={m.lowStock.outOfStock > 0 ? `${m.lowStock.outOfStock} already out` : (m.lowStock.items[0]?.name || 'All stocked up')} />
+                )}
+            </StatGrid>
 
-                    {has('my_transactions') && m.myTransactions && (
-                        <div className="dash-stat">
-                            <div className="dash-stat__head">
-                                <span className="dash-stat__label">My Transactions</span>
-                                <span className="dash-stat__chip"><Icon name="receipt_long" size={18} /></span>
-                            </div>
-                            <div>
-                                <span className="dash-stat__value dash-stat__value--sm">{m.myTransactions.transactions.toLocaleString()}</span>
-                                <p className="dash-stat__sub">{m.myTransactions.units.toLocaleString()} {m.myTransactions.units === 1 ? 'item' : 'items'} sold</p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                <div className="dash-quick">
-                    <div className="dash-quick__head">
-                        <h2 className="dash-quick__title">Quick Actions</h2>
-                    </div>
-                    <div className="dash-quick__group">
-                        <button type="button" className="dash-quick__primary" onClick={onNewSale}>
-                            <Icon name="add_shopping_cart" size={22} />
-                            New Sale
-                        </button>
-                        <div className="dash-quick__row">
-                            <button type="button" className="dash-quick__btn" onClick={onInventory}>
-                                <Icon name="inventory_2" size={20} />
-                                Stock
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <QuickActions actions={[
+                { icon: 'add_shopping_cart', label: 'New Sale', run: onNewSale, primary: true },
+                { icon: 'inventory_2', label: 'Stock', run: onInventory },
+            ]} />
 
             <div className="dash-lower">
                 {has('my_top_items') && (
@@ -264,66 +239,6 @@ export const RoleScorecard: React.FC<RoleScorecardProps> = ({
                             </div>
                         )}
                     </section>
-                )}
-            </div>
-
-            {has('store_takings') && m.storeTakings && (
-                <div className="dash-bento-top" style={{ marginTop: 16 }}>
-                    <div className="dash-highlights">
-                        <div className="dash-stat dash-stat--feature">
-                            <div className="dash-stat__head">
-                                <span className="dash-stat__label">The Shop's Takings</span>
-                                <span className="dash-stat__chip"><Icon name="storefront" size={18} /></span>
-                            </div>
-                            <div>
-                                <span className="dash-stat__value">{formatMoney(m.storeTakings.revenue, storeSettings)}</span>
-                                <p className="dash-stat__sub">{m.storeTakings.transactions.toLocaleString()} transactions, whole shop</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <div className="dash-metrics">
-                {has('my_credit_given') && m.myCreditGiven && (
-                    <div className="dash-mini">
-                        <span className={`dash-mini__icon ${m.myCreditGiven.sales > 0 ? 'dash-mini__icon--s' : 'dash-mini__icon--p'}`}>
-                            <Icon name="schedule" size={22} />
-                        </span>
-                        <div>
-                            <p className="dash-mini__label">Credit I Gave</p>
-                            <p className="dash-mini__value">{formatMoney(m.myCreditGiven.outstanding, storeSettings)}</p>
-                            <p className="dash-stat__sub">{m.myCreditGiven.sales} {m.myCreditGiven.sales === 1 ? 'sale' : 'sales'} still owing</p>
-                        </div>
-                    </div>
-                )}
-
-                {has('my_returns') && m.myReturns && (
-                    <div className="dash-mini">
-                        <span className="dash-mini__icon dash-mini__icon--t"><Icon name="assignment_return" size={22} /></span>
-                        <div>
-                            <p className="dash-mini__label">Returns I Processed</p>
-                            <p className="dash-mini__value">{m.myReturns.returns.toLocaleString()}</p>
-                            <p className="dash-stat__sub">{formatMoney(m.myReturns.refunded, storeSettings)} refunded</p>
-                        </div>
-                    </div>
-                )}
-
-                {has('low_stock') && m.lowStock && (
-                    <button type="button" className="dash-mini dash-mini--btn" onClick={onInventory}>
-                        <span className={`dash-mini__icon ${m.lowStock.count > 0 ? 'dash-mini__icon--s' : 'dash-mini__icon--p'}`}>
-                            <Icon name="inventory" size={22} />
-                        </span>
-                        <div>
-                            <p className="dash-mini__label">Running Low</p>
-                            <p className="dash-mini__value">{m.lowStock.count.toLocaleString()} {m.lowStock.count === 1 ? 'item' : 'items'}</p>
-                            <p className="dash-stat__sub">
-                                {m.lowStock.outOfStock > 0
-                                    ? `${m.lowStock.outOfStock} already out`
-                                    : (m.lowStock.items[0]?.name || 'All stocked up')}
-                            </p>
-                        </div>
-                    </button>
                 )}
             </div>
         </main>

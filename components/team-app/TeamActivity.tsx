@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { StatCard, StatGrid } from '../ui/StatCard';
 import type { AuditLog } from '../../types';
 import { formatTimeAgo } from '../../utils/date';
 import { Avatar, Icon } from '../crm/CrmBits';
@@ -66,11 +67,11 @@ export const TeamActivity: React.FC<{ logs: AuditLog[] }> = ({ logs }) => {
 
             {/* Three figures in one compact strip: on a phone the list is what
                 you came for, so it starts on the first screen. */}
-            <div className="team-mini-stats">
-                <div className="team-mini-stat"><p className="team-mini-stat__label">Recent actions</p><p className="team-mini-stat__value">{logs.length}</p></div>
-                <div className="team-mini-stat"><p className="team-mini-stat__label">People</p><p className="team-mini-stat__value">{people}</p></div>
-                <div className="team-mini-stat"><p className="team-mini-stat__label">Worth a look</p><p className="team-mini-stat__value" style={critical ? { color: 'var(--c-error)' } : undefined}>{critical}</p></div>
-            </div>
+            <StatGrid cols={3} label="Activity figures">
+                <StatCard icon="history" label="Recent actions" value={logs.length} />
+                <StatCard icon="group" label="People" value={people} />
+                <StatCard icon="flag" label="Worth a look" value={critical} tone={critical ? 'danger' : 'neutral'} />
+            </StatGrid>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 20 }}>
                 <div className="crm-search" style={{ maxWidth: 420 }}>

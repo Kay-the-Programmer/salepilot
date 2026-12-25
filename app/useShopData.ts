@@ -20,7 +20,8 @@ import {
     RecurringExpense,
 } from '@/types';
 import { kindOf, isPurchasable, isCounted, sellsAtTill } from '@/utils/itemKind';
-import { getCurrentUser, verifySession, logout } from '@/services/authService';
+import { getCurrentUser, refreshSession, logout, SESSION_UPDATED_EVENT } from '@/services/authService';
+import { shopLock } from '@/utils/shopAccess';
 import { useLogoutModal } from '@/contexts/LogoutModalContext';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { getOnlineStatus, api, getPendingMutationCount, syncOfflineMutations, shopWriteCount, SESSION_EXPIRED_EVENT } from '@/services/api';
@@ -521,17 +522,10 @@ export const useShopData = () => {
                 // Where to land is known from the saved session, so go now and let
                 // the server confirm it behind the screen.
                 landOn(localUser);
-                try {
-                    const verifiedUser = await verifySession();
-                    // Signed out, or signed in as somebody else, in the meantime.
-                    if (getCurrentUser()?.token !== localUser.token) return;
-                    const authedUser = { ...verifiedUser, token: localUser.token } as User;
-                    setCurrentUser(authedUser);
-                    try { localStorage.setItem('salePilotUser', JSON.stringify(authedUser)); } catch { }
-                    landOn(authedUser);
-                } catch (error) {
-                    console.log("Session verification failed, running in offline mode.");
-                }
+                // The session itself is brought up to date by useSessionRefresh, for
+                // cookie sign-ins too; here it only decides where to land.
+                const fresh = await refreshSession();
+                if (fresh) landOn(fresh);
             }
             setIsAuthLoading(false);
         };
@@ -551,6 +545,25 @@ export const useShopData = () => {
         };
         checkSession();
     }, []);
+
+    // The session was brought up to date, or ended, outside these screens.
+    useEffect(() => {
+        const onUpdated = () => {
+            const user = getCurrentUser();
+            if (!user) closeShop();
+            setCurrentUser(user);
+        };
+        window.addEventListener(SESSION_UPDATED_EVENT, onUpdated);
+        return () => window.removeEventListener(SESSION_UPDATED_EVENT, onUpdated);
+    }, [closeShop]);
+
+    // Every list was refused while the shop was shut, so ask again once it opens.
+    const locked = !!shopLock(currentUser);
+    const wasLocked = useRef(locked);
+    useEffect(() => {
+        if (wasLocked.current && !locked && storeId) fetchData();
+        wasLocked.current = locked;
+    }, [locked, storeId, fetchData]);
 
     useEffect(() => {
         if (!storeId) return;

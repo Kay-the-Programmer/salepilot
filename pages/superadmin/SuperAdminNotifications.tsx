@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { api } from '../../services/api';
 import { formatRelativeDate as formatDate } from '../../utils/date';
@@ -248,40 +249,11 @@ const SuperAdminNotifications: React.FC = () => {
                 </div>
 
                 {/* Stats Grid */}
-                <div className="sp-statgrid sp-statgrid--3">
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <div className="flex items-start justify-between">
-                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-sp-green-soft text-sp-green-dark flex items-center justify-center">
-                                <EnvelopeIcon className="w-6 h-6" />
-                            </span>
-                        </div>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Total broadcasts</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{stats.total}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">{stats.today} sent today</p>
-                    </div>
-
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl">
-                        <div className="flex items-start justify-between">
-                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-success-muted text-success flex items-center justify-center">
-                                <EyeIcon className="w-6 h-6" />
-                            </span>
-                        </div>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Avg read rate</p>
-                        <p className="mt-1 text-3xl font-extrabold tracking-tight text-success tnum">{(stats.readRate * 100).toFixed(0)}%</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">Across all broadcasts</p>
-                    </div>
-
-                    <div className="sp-statcard bg-surface border border-brand-border rounded-2xl sm:col-span-2 lg:col-span-1">
-                        <div className="flex items-start justify-between">
-                            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg [&>svg]:w-4 [&>svg]:h-4 sm:[&>svg]:w-5 sm:[&>svg]:h-5 bg-sp-amber-soft text-sp-amber flex items-center justify-center">
-                                <UsersIcon className="w-6 h-6" />
-                            </span>
-                        </div>
-                        <p className="mt-2 text-xs font-semibold text-brand-text-muted">Active stores</p>
-                        <p className="sp-statcard__value mt-0.5 font-extrabold tracking-tight text-brand-text">{activeStores ?? '—'}</p>
-                        <p className="mt-1 text-xs font-semibold text-brand-text-muted">Will get the next broadcast</p>
-                    </div>
-                </div>
+                <StatGrid cols={3} label="Key figures">
+                    <StatCard icon="campaign" label="Total broadcasts" value={stats.total} note={`${stats.today} sent today`} />
+                    <StatCard icon="visibility" label="Average read rate" value={`${(stats.readRate * 100).toFixed(0)}%`} note="Across all broadcasts" />
+                    <StatCard icon="storefront" label="Active stores" value={activeStores ?? '—'} note="Will get the next broadcast" />
+                </StatGrid>
 
                 {/* Main Content Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

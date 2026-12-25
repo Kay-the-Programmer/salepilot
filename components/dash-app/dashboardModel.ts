@@ -4,6 +4,7 @@ import { saleNetOfRefunds } from '../../utils/revenue';
 import { num, parseApiDate } from '../crm/crmModel';
 import { thresholdFor } from '../purchase-orders/poModel';
 import type { MetricsResponse, MetricValue } from '../../services/metrics';
+import { entryLines, HistoryEntry } from '../sales/salesHistoryModel';
 
 /**
  * Business Dashboard domain model — every figure is DERIVED client-side from the
@@ -166,6 +167,8 @@ export interface TopProduct {
 
 export interface ActivityRow {
     id: string;
+    /** A refund is an entry of its own, with a negative total. */
+    kind?: 'sale' | 'refund';
     customer: string;
     total: number;
     ts: string;
@@ -356,11 +359,11 @@ export const buildDashboard = (
         .map(s => ({
             id: s.transactionId,
             customer: s.customerName || s.customerDetails?.name || 'Walk-in customer',
-            total: saleNet(s),
+            total: num(s.total) + num(s.totalRefunded) + num(s.storeCreditUsed),
             ts: s.timestamp,
             channel: s.channel === 'online' ? 'online' : 'pos',
             status: s.paymentStatus || 'paid',
-            itemCount: (s.cart || []).reduce((n, i) => n + netQty(i), 0),
+            itemCount: (s.cart || []).reduce((n, i) => n + num(i.quantity), 0),
         }));
 
     // Stock health — offline fallback only; online, GET /metrics replaces it.
@@ -455,6 +458,9 @@ export const rangeLabel = (range: DashRange): string => {
 
 /* ------------------------------------------------------------------------- */
 
+/** A delta as a signed percentage for the stat card; null when there is nothing to compare. */
+export const signedPct = (d: DashDelta): number | null => (!d.comparable || d.isNew ? null : d.up ? Math.abs(d.pct) : -Math.abs(d.pct));
+
 const deltaOf = (m: MetricValue | undefined, comparable: boolean): DashDelta => {
     if (!m || !comparable || m.prev == null) return { pct: 0, up: true, isNew: false, comparable: false };
     if (m.prev <= 0) return { pct: m.value > 0 ? 100 : 0, up: m.value >= 0, isNew: m.value > 0, comparable: true };
@@ -502,6 +508,18 @@ export const applyServerMetrics = (local: DashboardOverview, res: MetricsRespons
         outOfStockCount: m.out_of_stock?.value ?? local.outOfStockCount,
     };
 };
+
+/** Sales History entries as recent-activity rows: refunds listed beside sales. */
+export const activityRows = (entries: HistoryEntry[]): ActivityRow[] => entries.filter(e => !e.cancelled).slice(0, 6).map(e => ({
+    id: `${e.kind}:${e.id}`,
+    kind: e.kind,
+    customer: e.sale?.customerName || 'Walk-in customer',
+    total: e.amount,
+    ts: e.timestamp,
+    channel: e.sale?.channel === 'online' ? 'online' : 'pos',
+    status: e.sale?.paymentStatus || 'paid',
+    itemCount: entryLines(e).reduce((n, i) => n + i.quantity, 0),
+}));
 
 /** A DashRange as /metrics query parameters (custom ranges as local days). */
 export const metricsQueryFor = (range: DashRange) => {

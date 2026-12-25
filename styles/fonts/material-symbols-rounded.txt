@@ -5,7 +5,6 @@ account_balance_wallet
 account_circle
 add
 add_a_photo
-add_business
 add_circle
 add_comment
 add_photo_alternate
@@ -67,7 +66,6 @@ close
 cloud_off
 cloud_upload
 code
-contact_phone
 content_copy
 cookie
 create
@@ -98,6 +96,7 @@ error
 error_outline
 event
 event_available
+event_busy
 event_seat
 expand
 expand_less
@@ -118,7 +117,6 @@ gpp_bad
 group
 group_off
 groups
-handshake
 hardware
 height
 help
@@ -126,6 +124,7 @@ history
 history_toggle_off
 home
 hotel
+hourglass_empty
 hourglass_top
 how_to_reg
 html
@@ -141,6 +140,7 @@ inventory
 inventory_2
 ios
 join
+keep
 key
 kitchen
 label
@@ -210,6 +210,7 @@ pending_actions
 percent
 person
 person_add
+person_off
 person_search
 phone
 photo_camera
@@ -258,6 +259,7 @@ reviews
 rocket_launch
 room
 route
+rule
 rule_settings
 running_with_errors
 save
@@ -311,6 +313,7 @@ table_restaurant
 table_view
 tabs
 tapas
+task
 task_alt
 terminal
 thumb_up
@@ -328,6 +331,8 @@ tv
 undo
 unfold_less
 unfold_more
+unsubscribe
+upcoming
 update
 upgrade
 upload

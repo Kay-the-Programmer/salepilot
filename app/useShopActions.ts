@@ -12,10 +12,12 @@ import {
     User,
 } from '@/types';
 import { api } from '@/services/api';
+import { owedOnSale } from '@/components/accounting/settlement';
 import { rememberBusinessMode } from '@/utils/hospitality';
 import { logEvent } from '@/src/utils/analytics';
 import { dbService } from '@/services/dbService';
 import { isNetworkError } from '@/services/apiErrorMessages';
+import { overrideRequestFrom } from '@/services/overrides';
 import { saveUser, changePassword, getCurrentUser } from '@/services/authService';
 import { getLastPageKey, getSuperModeKey, PERMISSIONS, DEFAULT_PAGES } from '@/app/access';
 import type { ShopData } from '@/app/useShopData';
@@ -194,7 +196,8 @@ export const useShopActions = (
             const saleWithId: Sale = {
                 ...sale,
                 transactionId: sale.transactionId || `temp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-                timestamp: sale.timestamp || new Date().toISOString()
+                timestamp: sale.timestamp || new Date().toISOString(),
+                ...(currentUser?.soldByToken ? { soldBy: currentUser.soldByToken } : {}),
             };
 
             const result = await api.post<Sale>('/sales', saleWithId);
@@ -255,6 +258,8 @@ export const useShopActions = (
                 return result;
             }
         } catch (err: any) {
+            // Refused for want of a manager: the till holds the sale and asks.
+            if (overrideRequestFrom(err)) throw err;
             showToast(err.message, 'error');
             return null;
         }
@@ -268,7 +273,7 @@ export const useShopActions = (
         const currentSale = sales.find(s => s.transactionId === saleId);
         if (currentSale) {
             const newAmountPaid = (currentSale.amountPaid || 0) + payment.amount;
-            const newStatus: Sale['paymentStatus'] = newAmountPaid >= currentSale.total ? 'paid' : 'partially_paid';
+            const newStatus: Sale['paymentStatus'] = owedOnSale({ ...currentSale, amountPaid: newAmountPaid }) <= 0 ? 'paid' : 'partially_paid';
             setSales(prev => prev.map(s => s.transactionId === saleId ? {
                 ...s,
                 amountPaid: newAmountPaid,
@@ -316,6 +321,8 @@ export const useShopActions = (
             fetchData();
             return result as Return;
         } catch (err: any) {
+            // Refused for want of a manager: the refund screen asks for one.
+            if (overrideRequestFrom(err)) throw err;
             showToast(err?.body?.message || err.message, 'error');
             return null;
         }

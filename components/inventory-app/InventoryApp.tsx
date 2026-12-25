@@ -6,7 +6,6 @@ import { InventoryShell, InvSection, ItemView, isItemView } from './InventoryShe
 import { getMyStores } from '../../services/storesService';
 import { TransfersScreen } from './InventoryDepth';
 import { hasModule, MODULES } from '../../utils/entitlements';
-import MetricStrip from '../ui/MetricStrip';
 import InventoryAutopilot from './InventoryAutopilot';
 import WholesalePrices from './WholesalePrices';
 import ClosingStockReport from './ClosingStockReport';
@@ -88,7 +87,6 @@ interface InventoryAppProps {
     onPos: () => void;
     onExit: () => void;
     onLogout: () => void;
-    onGeneratePO: () => void;
     /** Reload products after a write-off, transfer or new sizes. */
     onDataChanged?: () => void;
     onUpgrade?: () => void;
@@ -107,11 +105,14 @@ let otherShopsCache: boolean | null = null;
 
 export const InventoryApp: React.FC<InventoryAppProps> = ({
     section, user, products, categories, storeSettings,
-    renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onGeneratePO, onDataChanged, onUpgrade,
+    renderItems, renderStockTakes, onNavigate, onPos, onExit, onLogout, onDataChanged, onUpgrade,
     onSettingsSaved, onOpenProduct,
 }) => {
     const [toast, setToast] = useState<string | null>(null);
     const notify = (msg: string) => setToast(msg);
+    const navigate = useNavigate();
+    /** Straight to the fix on the products screen (see `?fix=` in InventoryPage). */
+    const openItems = (what: 'fix' | 'receive', id: string) => navigate(`/inv/items?${what}=${encodeURIComponent(id)}`);
 
     useEffect(() => {
         if (!toast) return;
@@ -124,7 +125,6 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
     // `purchasing:manage`. Offering either to them only produced a 403 at the
     // end of the journey, so the CTAs are not rendered.
     const canManageStock = can(user?.role, 'inventory:manage');
-    const canRaisePo = can(user?.role, 'purchasing:manage');
 
     // Transfers appear only for an owner with a second shop to send to.
     const [hasOtherShops, setHasOtherShops] = useState(otherShopsCache ?? false);
@@ -140,18 +140,9 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
 
     let content: React.ReactNode;
     if (section === 'items' || section === 'dashboard') {
-        // The stock figures sit on top of the list they describe — the old
-        // Overview page is gone. Every number comes from GET /metrics, so it
-        // matches the home screen, Business Manager and the Android/Windows
-        // apps, and each tile opens the list already filtered to what it counts.
-        content = (
-            <>
-                <div className="mstrip-wrap">
-                    <MetricStrip scope="inventory" storeSettings={storeSettings} compact />
-                </div>
-                {renderItems('items')}
-            </>
-        );
+        // No figures on top: the filter chips carry the counts that matter here,
+        // and the rest are in Reports and Stock helper.
+        content = renderItems('items');
     } else if (isItemView(section)) {
         content = renderItems(section);
     } else if (section === 'stock-takes') {
@@ -178,8 +169,9 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
                 storeSettings={storeSettings}
                 canSeeSummary={user?.role === 'admin' || user?.role === 'superadmin'}
                 onViewItems={() => onNavigate('items')}
-                onStockTake={() => onNavigate('stock-takes')}
-                onBuyStock={canRaisePo ? onGeneratePO : undefined}
+                onFix={id => openItems('fix', id)}
+                onReceive={id => openItems('receive', id)}
+                onOpenProduct={onOpenProduct}
             />
         ) : <NoAccess />;
     } else if (section === 'transfers') {
@@ -191,7 +183,7 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
                 categories={categories}
                 storeSettings={storeSettings}
                 user={user}
-                onViewItems={() => onNavigate('items')}
+                onViewItems={canManageStock ? () => openItems('fix', 'no-cost') : () => onNavigate('items')}
                 onNotify={notify}
             />
         );
@@ -203,6 +195,8 @@ export const InventoryApp: React.FC<InventoryAppProps> = ({
         <InventoryShell
             active={section}
             hasOtherShops={hasOtherShops || section === 'transfers'}
+            usesSizes={section === 'sizes' || products.some(p => !!p.variantGroupId)}
+            usesExpiry={section === 'expiry' || products.some(p => !!p.tracksExpiry)}
             wholesale={storeSettings?.wholesaleEnabled === true || section === 'wholesale'}
             user={user}
             onNavigate={onNavigate}
