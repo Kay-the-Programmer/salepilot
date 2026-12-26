@@ -457,15 +457,6 @@
   }
 }
 
-.crm .dash-trend__hint {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-outline);
-  background: var(--c-surface-container);
-  padding: 4px 10px;
-  border-radius: var(--c-radius-pill);
-}
-
 /* ---------- Recent activity ---------- */
 .crm .dash-activity {
   padding: 0;
@@ -481,23 +472,12 @@
   border-bottom: 1px solid var(--c-outline-variant);
 }
 
-.crm .dash-activity__viewall {
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--c-primary);
-  text-decoration: underline;
-  padding: 2px 4px;
-}
-
 .crm .dash-activity__list {
   display: flex;
   flex-direction: column;
-  max-height: 360px;
-  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .crm .dash-activity__row {
@@ -529,11 +509,6 @@
   color: var(--c-primary);
 }
 
-.crm .dash-activity__icon--warn {
-  background: rgba(255, 127, 39, 0.16);
-  color: var(--c-secondary);
-}
-
 .crm .dash-activity__main {
   flex: 1;
   min-width: 0;
@@ -558,19 +533,12 @@
 .crm .dash-activity__amount {
   font-size: var(--fs-base);
   font-weight: 700;
-  color: var(--c-primary);
+  color: var(--c-on-bg);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
-
-.crm .dash-activity__foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 20px;
-  font-size: var(--fs-xs);
-  color: var(--c-outline);
-  background: var(--c-surface-low);
-}
+.crm .dash-activity__amount--out { color: rgb(var(--color-danger)); }
+.crm .dash-activity__due { color: var(--c-secondary); font-weight: 600; }
 
 /* ---------- Main dashboard on phones and small tablets ----------
    Last in the file so it wins over the wider layouts above. */
@@ -578,16 +546,11 @@
 @media (max-width: 640px) {
   .crm-main.dash-home { padding-top: 16px; }
 
-  /* The three buttons say what they are; the heading only pushed them down. */
-
   .crm .dash-home .dash-card:not(.dash-activity) { padding: 16px; }
   .crm .dash-home .dash-lower { gap: 10px; margin-bottom: 16px; }
 
-  /* One scroll, the page's: a list scrolling inside it traps the thumb. */
-  .crm .dash-home .dash-activity__list { max-height: none; overflow: visible; }
   .crm .dash-home .dash-activity__head { padding: 8px 16px; }
   .crm .dash-home .dash-activity__row { padding: 12px 16px; gap: 12px; }
-  .crm .dash-home .dash-activity__viewall { min-height: 44px; }
 
   /* The step's button drops under its text, which it had squeezed into a
      column two words wide. */
@@ -630,41 +593,6 @@
   font-weight: 700;
 }
 
-/* ---------- The owner's figures and the sum behind them ---------- */
-.crm .dash-figures { display: grid; gap: 16px; margin-bottom: 16px; }
-
-@media (min-width: 1280px) {
-  .crm .dash-figures { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-}
-
-.crm .dash-figures .mstrip { margin-bottom: 10px; }
-
-.crm .dash-figures__line {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--c-on-surface-variant);
-}
-
-.crm .dash-figures__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: rgb(var(--color-primary));
-  cursor: pointer;
-}
-
-.crm .dash-sum { padding: 16px; margin-top: 10px; border: 1px solid rgb(var(--color-border)); border-radius: 14px; background: rgb(var(--color-surface)); }
-@media (min-width: 1280px) { .crm .dash-sum { margin-top: 0; } }
-.crm .dash-figures .dash-actions { margin: 14px 0 0; }
 .crm .dash-sum ul { list-style: none; margin: 8px 0 0; padding: 0; }
 
 .crm .dash-sum__row {
@@ -700,3 +628,107 @@
 .crm .dash-sum__sub { margin: 16px 0 0; padding: 6px 8px; font-size: var(--fs-sm); font-weight: 700; }
 .crm .dash-sum__sub span { font-weight: 400; font-size: var(--fs-xs); color: var(--c-on-surface-variant); }
 .crm .dash-sum__clear { margin: 0; padding: 0 8px; font-size: var(--fs-sm); color: var(--c-on-surface-variant); }
+
+/* ============================================================
+   HOME SCREEN: four figures, performance, health, insights.
+   Sections are told apart by space and a soft lift, not by
+   outlines. Colour is kept for meaning: green for good, amber
+   for attention, red for a loss or something urgent.
+   ============================================================ */
+.crm .dash-home .dash-lower { margin-bottom: 32px; align-items: stretch; }
+.crm .dash-home .dash-card,
+.crm .dash-health__card,
+.crm .dash-home .mstrip__tile,
+.crm .dash-home .attn { border-color: transparent; box-shadow: var(--c-elev-1); }
+.crm .dash-home .dash-card { background: rgb(var(--color-surface)); }
+.crm .dash-home .dash-activity__head,
+.crm .dash-home .dash-activity__row { border-bottom-color: rgb(var(--color-border) / .7); }
+.crm .dash-home button.mstrip__tile:hover { border-color: rgb(var(--color-primary) / .45); }
+
+.crm .dash-welcome__tools { display: flex; align-items: center; gap: 10px; }
+.crm .dash-welcome__tools .dash-action { min-height: 44px; border-radius: var(--c-radius-pill); padding: 0 18px; white-space: nowrap; }
+.crm .dash-welcome__tools .dash-period__btn { min-height: 44px; }
+
+/* The four figures: the shared stat card, with the number made larger. */
+.crm .dash-key { gap: 16px; margin-bottom: 24px; }
+.crm .dash-key .mstrip__tile { padding: 18px 20px; gap: 6px; }
+.crm .dash-key .mstrip__label { font-size: var(--fs-sm); }
+.crm .dash-key .mstrip__value { font-size: var(--fs-2xl, 26px); flex: 0 0 100%; }
+/* The change and what it is measured against read as one line. */
+.crm .dash-key .mstrip__tile { flex-flow: row wrap; align-content: flex-start; align-items: center; }
+.crm .dash-key .mstrip__label { flex: 0 0 100%; }
+.crm .dash-key .mstrip__row { display: contents; }
+.crm .dash-key .mstrip__note { font-size: var(--fs-xs); }
+.crm .dash-key .mstrip__skel { height: 124px; }
+.crm .dash-key .mstrip__tile--good .mstrip__icon { color: rgb(var(--color-success)); }
+/* A loss is the one thing on the page that must not be missed. */
+.crm .dash-key .mstrip__tile--danger { background: rgb(var(--color-danger) / .07); border-color: rgb(var(--color-danger) / .35); }
+.crm .dash-key .mstrip__tile--danger .mstrip__note { color: rgb(var(--color-danger)); font-weight: 600; }
+.crm .dash-key__offline { margin: -8px 0 24px; font-size: var(--fs-sm); color: var(--c-on-surface-variant); }
+
+.crm .dash-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 32px; padding: 0; border: 0; background: none;
+  font-family: inherit; font-size: var(--fs-sm); font-weight: 700;
+  color: rgb(var(--color-primary)); cursor: pointer;
+}
+.crm .dash-link:hover { text-decoration: underline; }
+.crm .dash-link--end { align-self: flex-end; margin-top: 12px; }
+
+/* Chart */
+.crm .dash-chart__plot { position: absolute; inset: 0; border-radius: 8px; touch-action: pan-y; }
+.crm .dash-chart__area { fill: rgb(var(--color-primary) / .1); }
+.crm .dash-chart__line { fill: none; stroke: rgb(var(--color-primary)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.crm .dash-chart__dot { stroke: rgb(var(--color-primary)); stroke-linecap: round; }
+.crm .dash-chart__zero { stroke: var(--c-outline-variant); stroke-width: 1; }
+.crm .dash-chart__guide { stroke: var(--c-outline); stroke-width: 1; stroke-dasharray: 3 3; }
+.crm .dash-chart__tip {
+  position: absolute; top: 0; padding: 3px 10px; white-space: nowrap; pointer-events: none;
+  border-radius: var(--c-radius-pill); font-size: var(--fs-xs);
+  background: var(--c-inverse-surface); color: var(--c-inverse-on-surface);
+}
+
+/* Sections below the chart */
+.crm .dash-block { margin-bottom: 32px; }
+.crm .dash-block__title { display: block; margin: 0 0 12px; font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; color: var(--c-on-bg); }
+
+.crm .dash-health { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.crm .dash-health__card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 20px 12px; border: 1px solid transparent; border-radius: var(--c-radius-xl); background: rgb(var(--color-surface)); }
+.crm .dash-health__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-on-surface-variant); }
+.crm .dash-health__lines { flex: 1; width: 100%; }
+.crm .dash-health__line { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; width: 100%; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; font-family: inherit; font-size: var(--fs-sm); color: var(--c-on-surface-variant); text-align: left; }
+.crm .dash-health__line strong { font-size: var(--fs-lg); font-weight: 800; color: var(--c-on-bg); }
+.crm button.dash-health__line { cursor: pointer; }
+.crm button.dash-health__line:hover span:last-child { text-decoration: underline; }
+.crm .dash-health__dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.crm .dash-health__dot--danger { background: rgb(var(--color-danger)); }
+.crm .dash-health__dot--warn { background: rgb(var(--color-warning)); }
+.crm .dash-health__dot--good { background: rgb(var(--color-success)); }
+.crm .dash-block .attn { margin: 16px 0 0; }
+
+/* Additional insights */
+.crm .dash-more__toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 64px; padding: 14px 20px; border: 0; border-radius: var(--c-radius-xl); background: var(--c-surface-container); font-family: inherit; text-align: left; cursor: pointer; }
+.crm .dash-more__toggle:hover { background: var(--c-surface-high); }
+.crm .dash-more__toggle .dash-block__title { margin: 0; }
+.crm .dash-more__sub { display: block; margin-top: 2px; font-size: var(--fs-sm); color: var(--c-on-surface-variant); }
+.crm .dash-more__state { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 700; color: rgb(var(--color-primary)); }
+.crm .dash-more__head { margin: 24px 0 10px; font-size: var(--fs-base); font-weight: 700; color: var(--c-on-bg); }
+.crm .dash-more__money { display: grid; gap: 16px; align-items: start; }
+.crm .dash-more__money > .mstrip { margin: 0; }
+@media (min-width: 1024px) { .crm .dash-more__money { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.crm .dash-sum { padding: 16px; border-radius: 14px; background: rgb(var(--color-surface)); box-shadow: var(--c-elev-1); }
+.crm .dash-sum__title { margin: 0; padding: 0 8px; font-size: var(--fs-base); font-weight: 700; color: var(--c-on-bg); }
+
+@media (max-width: 767px) {
+  /* Till is already in the bar at the bottom. */
+  .crm .dash-welcome__tools .dash-action { display: none; }
+  .crm .dash-home .dash-welcome { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+}
+@media (max-width: 640px) {
+  .crm .dash-key { gap: 10px; margin-bottom: 16px; }
+  .crm .dash-key .mstrip__tile { padding: 14px; }
+  .crm .dash-key .mstrip__value { font-size: var(--fs-lg); }
+  .crm .dash-block, .crm .dash-home .dash-lower { margin-bottom: 24px; }
+  .crm .dash-health { gap: 10px; }
+  .crm .dash-link, .crm .dash-health__line { min-height: 44px; }
+}

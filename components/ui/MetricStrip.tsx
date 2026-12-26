@@ -41,6 +41,7 @@ const METRIC_ICON: Record<string, string> = {
     payables: 'request_quote', overdue_bills: 'event_busy', open_orders: 'local_shipping', pending_orders: 'shopping_cart',
     new_customers: 'person_add', customers: 'group', lapsing_customers: 'person_off', receivables: 'account_balance',
     occupied_tonight: 'hotel', arrivals_today: 'login', departures_today: 'logout', unpaid_stays: 'pending_actions', occupancy_pct: 'percent',
+    missing_cost: 'sell', stock_adjustments: 'rule', expiring_stock: 'event_busy', store_credit: 'savings', vat_collected: 'percent',
     open_bills: 'receipt', vat_due: 'account_balance', books_warnings: 'rule',
 };
 

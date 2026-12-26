@@ -1,7 +1,7 @@
 import { dayShiftMs, startOfTradingDay } from '../../utils/businessDay';
 import { Product, Sale, Customer, StoreSettings } from '../../types';
 import { saleNetOfRefunds } from '../../utils/revenue';
-import { num, parseApiDate } from '../crm/crmModel';
+import { formatMoney, num, parseApiDate } from '../crm/crmModel';
 import { thresholdFor } from '../purchase-orders/poModel';
 import type { MetricsResponse, MetricValue } from '../../services/metrics';
 import { entryLines, HistoryEntry } from '../sales/salesHistoryModel';
@@ -190,7 +190,6 @@ export interface DashboardOverview {
     newCustomers: number;
     grossMargin: number;       // profit / revenue (0–1), 0 when unknown
     trend: TrendPoint[];        // last 7 calendar days, oldest → newest
-    trendMax: number;
     topProducts: TopProduct[];
     activity: ActivityRow[];
     lowStockCount: number;
@@ -308,13 +307,11 @@ export const buildDashboard = (
     // whatever the picker said, so the chart and the cards above it described
     // different windows). Bucket size adapts so the chart stays readable.
     const trend: TrendPoint[] = [];
-    let trendMax = 0;
     for (const b of trendBuckets(start, end)) {
         const value = current
             .filter(s => inRange(s, b.start, b.end))
             .reduce((sum, s) => sum + saleNet(s), 0);
         trend.push({ label: b.label, value });
-        trendMax = Math.max(trendMax, value);
     }
 
     // Top products by revenue across the current window (with prior-window delta).
@@ -390,7 +387,6 @@ export const buildDashboard = (
         newCustomers,
         grossMargin,
         trend,
-        trendMax,
         topProducts,
         activity,
         lowStockCount,
@@ -458,6 +454,25 @@ export const rangeLabel = (range: DashRange): string => {
 
 /* ------------------------------------------------------------------------- */
 
+/** An amount with its minus in front of the currency: −K50.00. */
+export const signedMoney = (v: number, settings?: StoreSettings | null): string =>
+    (v < 0 ? `−${formatMoney(-v, settings)}` : formatMoney(v, settings));
+
+/** What a period's figures are compared with, in words. */
+export const comparedWith = (preset: DashPeriod | 'custom'): string => ({
+    today: 'yesterday', week: 'the 7 days before', month: 'last month', last_month: 'the month before',
+    quarter: 'last quarter', year: 'last year', all: '', custom: 'the days before',
+})[preset];
+
+/** When a sale was made: the time today, and the day as well before that. */
+export const whenLabel = (ts: string, now: number = Date.now()): string => {
+    const d = parseApiDate(ts);
+    if (!d) return '';
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    if (d.toDateString() === new Date(now).toDateString()) return time;
+    return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`;
+};
+
 /** A delta as a signed percentage for the stat card; null when there is nothing to compare. */
 export const signedPct = (d: DashDelta): number | null => (!d.comparable || d.isNew ? null : d.up ? Math.abs(d.pct) : -Math.abs(d.pct));
 
@@ -496,7 +511,6 @@ export const applyServerMetrics = (local: DashboardOverview, res: MetricsRespons
         newCustomers: m.new_customers?.value ?? local.newCustomers,
         grossMargin: m.margin_pct ? m.margin_pct.value / 100 : local.grossMargin,
         trend: trend ?? local.trend,
-        trendMax: trend ? trend.reduce((mx, p) => Math.max(mx, p.value), 0) : local.trendMax,
         topProducts: m.top_products?.items
             ? m.top_products.items.map(it => ({
                 id: it.id, name: it.name, units: it.units ?? 0, revenue: it.value,

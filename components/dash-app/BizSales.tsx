@@ -70,7 +70,7 @@ export const BizSales: React.FC<BizSalesProps> = ({ overview, storeSettings, ran
                     <p className="dash-card__sub">Net sales across {overview.rangeLabel.toLowerCase()}</p>
                 </div>
             </div>
-            <TrendChart points={overview.trend} max={overview.trendMax} storeSettings={storeSettings} height={260} />
+            <TrendChart points={overview.trend} storeSettings={storeSettings} height={260} name={`Net sales, ${overview.rangeLabel.toLowerCase()}`} />
         </section>
 
         {/* Who rang it up. Hides itself in a one-person shop, where a table of

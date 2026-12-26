@@ -36,7 +36,7 @@ const Delta: React.FC<{ pct: number; unit: string; upIsGood?: boolean }> = ({ pc
     const mag = Math.abs(pct);
     return (
         <span className={`mstrip__delta mstrip__delta--${cls}`} title="Compared with the same part of the previous period">
-            {pct > 0 ? '+' : pct < 0 ? '−' : ''}{mag < 10 ? mag.toFixed(1) : Math.round(mag)}{unit}
+            {pct > 0 ? '↑ ' : pct < 0 ? '↓ ' : ''}{mag < 10 ? mag.toFixed(1) : Math.round(mag)}{unit}
         </span>
     );
 };

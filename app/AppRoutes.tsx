@@ -348,7 +348,6 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                             onLogout={handleLogout}
                             onNewSale={() => navigate('/pos')}
                             onInventory={() => navigate('/inv/items')}
-                            onOrders={() => navigate('/pos/orders?tab=online')}
                         />
                     </Suspense>
                 </NotificationProvider>

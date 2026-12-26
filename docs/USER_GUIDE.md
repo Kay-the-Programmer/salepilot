@@ -1031,11 +1031,13 @@ The figures at the top of your dashboard are the health of the shop in five numb
 - **Margin** — gross profit as a percentage of sales. Useful because it is comparable between a quiet week and a busy one.
 - **Expenses** — rent, wages, transport, airtime. Gross profit minus expenses is what you really made.
 
-**Net sales** is what you sold less what you refunded, before tax. **How the figures add up** shows every step from sales made to net profit. Tap a figure to find its line, and tap a line to open the records behind it. *(web only)*
+The dashboard opens on four figures: **Net sales** (what you sold less what you refunded, before tax), **Net profit**, **Total expenses** and **Outstanding**. A loss turns the profit card red. Tap **Net profit** to see **How the figures add up**, every step from sales made to net profit, and tap a line to open the records behind it. *(web only)*
 
-**Customers owe you** is everything unpaid today, whatever period you picked. Tap it to see who owes. *(web only)*
+**Outstanding** is everything customers owe you today, whatever period you picked. Tap it to see who owes. *(web only)*
 
 **Discrepancies** counts things that do not match: a till that closed short or over, or stock and balances that differ from your books. It is a list to check, not money added to or taken from your profit. *(web only)*
+
+**Business health** sums up what needs looking after: stock that is out or running low, customer accounts, and open bills if your shop uses them. Tap a card to open the list. **Additional insights** at the bottom holds the rest, closed until you want it: cost of stock sold, gross profit and margin, refunds, VAT, stock value, expiring stock, average sale and new customers. *(web only)*
 
 A sale counts on the day you handed over the goods, whether the customer paid cash or took it on account. That is the honest way to measure a shop, but it means your revenue figure and your cash figure will not match — and should not.
 

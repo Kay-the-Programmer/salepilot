@@ -29,7 +29,6 @@ interface DashboardAppProps {
     onLogout: () => void;
     onNewSale: () => void;
     onInventory: () => void;
-    onOrders: () => void;
 }
 
 /**
@@ -40,7 +39,7 @@ interface DashboardAppProps {
 export const DashboardApp: React.FC<DashboardAppProps> = ({
     section, user, sales, products, customers, storeSettings,
     onNavigate, onSalesHistory, onExit, onLogout,
-    onNewSale, onInventory, onOrders,
+    onNewSale, onInventory,
 }) => {
     const navigate = useNavigate();
     const [range, setRange] = useState<DashRange>({ kind: 'preset', preset: 'week' });
@@ -104,8 +103,8 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         return recent ? { ...o, activity: recent } : o;
     }, [sales, products, customers, storeSettings, range, now, metrics, showScorecard, recent]);
 
-    // What needs doing, for anyone: a cashier sees the QR order waiting and
-    // the guest arriving, an owner also sees overdue bills and the books.
+    // What needs doing, for a cashier: the QR order waiting, the guest
+    // arriving. The owner's own screen has it under Business health.
     const attention = (
         <AttentionFeed items={metrics?.attention || []} loading={metricsLoading} />
     );
@@ -160,12 +159,9 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 range={range}
                 onRange={setRange}
                 onViewSales={() => onNavigate('sales')}
-                onViewProducts={() => onNavigate('products')}
+                onSalesHistory={onSalesHistory}
                 onNewSale={onNewSale}
-                onInventory={onInventory}
-                onOrders={onOrders}
                 firstRun={sales.length === 0}
-                attention={attention}
                 metrics={metrics}
                 metricsLoading={metricsLoading}
             >

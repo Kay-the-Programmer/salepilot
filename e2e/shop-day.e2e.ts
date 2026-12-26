@@ -334,7 +334,7 @@ test('the dashboard pages fit a phone, figures included', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     for (const path of ['/dash', '/dash/sales', '/dash/products']) {
         await page.goto(path);
-        await expect(page.getByText(ITEM).or(page.getByText('Recent Activity')).first()).toBeVisible();
+        await expect(page.getByText(ITEM).or(page.getByText('Recent transactions')).first()).toBeVisible();
         const cutOff = await page.evaluate(() => [...document.querySelectorAll('main *')]
             // Icons are words until their font arrives, so they are not measured.
             .filter(e => !e.classList.contains('msr') && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
@@ -444,11 +444,24 @@ test('Rooms, open bills and table orders show only when the shop has them on', a
 
     // Off: no card, no menu entry, no button, and old links go somewhere useful.
     await page.goto('/dash');
-    await expect(page.getByText('How the figures add up').or(page.getByText('See how this adds up')).first()).toBeVisible();
-    await expect(page.getByText(/Occupied tonight|Open bills/)).toHaveCount(0);
-    // Money owed has the card; the number of sales is in the small line.
-    await expect(page.locator('.dash-figures__line')).toContainText(/1 sale · Average sale/);
-    await page.locator('.dash-figures .mstrip__tile', { hasText: 'Customers owe you' }).click();
+    const key = page.getByRole('group', { name: 'Key figures' });
+    await expect(key.getByRole('button')).toHaveText([/^\S*Net sales/, /Net profit/, /Total expenses/, /Outstanding/]);
+    await expect(page.getByRole('heading', { name: 'Business health' })).toBeVisible();
+    await expect(page.getByText(/occupied tonight|Open bills/i)).toHaveCount(0);
+    // The rest waits, closed, until asked for.
+    const more = page.getByRole('button', { name: /Additional insights/ });
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('How the figures add up')).toHaveCount(0);
+    await more.click();
+    await expect(page.getByText('How the figures add up')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Financial details' })).toContainText(/Cost of stock sold.*Gross profit.*Gross margin.*Refunds/s);
+    await expect(page.getByRole('group', { name: 'Inventory insights' })).toContainText(/Stock value.*No cost price.*Stock differences.*Expiring/s);
+    await expect(page.getByRole('group', { name: 'Business performance' })).toContainText(/Number of sales.*1.*Average sale/s);
+    await more.click();
+    // Pressing the profit opens the sum behind it.
+    await key.getByRole('button', { name: /Net profit/ }).click();
+    await expect(page.locator('[data-line="net_profit"] .is-focus')).toBeVisible();
+    await key.getByRole('button', { name: /Outstanding/ }).click();
     await expect(page).toHaveURL(/\/books#ar_management/);
     await expect(page.getByRole('link', { name: 'Rooms' }).or(page.getByRole('button', { name: 'Rooms' }))).toHaveCount(0);
     await page.goto('/pos/bills');
