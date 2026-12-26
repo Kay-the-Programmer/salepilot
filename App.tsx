@@ -33,6 +33,8 @@ const AboutPage = lazy(() => import('@/pages/AboutPage'));
 // The page behind a table QR code. Public, and deliberately outside the app
 // shell: whoever scanned it is a customer at a table, not a user of the system.
 const MemberOrderPage = lazy(() => import('@/pages/order/MemberOrderPage'));
+// Where another SalePilot app (the Stock Importer) sends people to connect.
+const ConnectAppPage = lazy(() => import('@/pages/ConnectAppPage'));
 
 import { ThemeProvider } from './contexts/ThemeContext';
 
@@ -81,7 +83,7 @@ const RootRoute: React.FC = () => (hasSession() ? <Dashboard /> : <LandingPage /
  * coming (marketing, an auth card, or the app frame for that app) rather than
  * a spinner on an empty screen.
  */
-const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/auth/reset-password', '/auth/verify-email'];
+const AUTH_PATHS = ['/connect', '/login', '/register', '/forgot-password', '/auth/reset-password', '/auth/verify-email'];
 const PUBLIC_PATHS = ['/', '/pricing', '/about', '/privacy', '/terms', '/support'];
 const TopLevelSkeleton: React.FC = () => {
     const path = window.location.pathname;
@@ -142,6 +144,7 @@ export default function App() {
                                 <Route path="/support" element={<SupportRoute />} />
                                 {/* Scanned from a table tent: no login, no shell. */}
                                 <Route path="/order/:token" element={<MemberOrderPage />} />
+                                <Route path="/connect" element={<ConnectAppPage />} />
                                 {/*
                                   * The front door. A stranger gets the landing page — what this
                                   * is and what it costs — while anyone with a session goes
