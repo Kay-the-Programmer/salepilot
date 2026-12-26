@@ -193,7 +193,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Profile** and choose **Table codes & offers**.",
+                            "Open **More** and choose **Table codes & offers**.",
                             "Switch **Let customers order from their table** on.",
                             "Add a code for each table — **+ 10 tables** does ten at once.",
                             "Choose **Print all** to share or print the cards, then stand one on each table.",

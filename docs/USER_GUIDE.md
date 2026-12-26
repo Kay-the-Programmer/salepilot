@@ -140,9 +140,9 @@ The tabs along the bottom are the things you do most. You see the ones your job 
 - **Stock** — your products and your stock levels.
 - **Reports** — how the shop is doing, and the sales and expenses behind it.
 - **Customers** — who buys from you, and what they owe.
-- **More** — everything else, including **Staff**, **Settings**, **Activity log**, **Subscription** and this **User guide**.
+- **More** — everything else, including **Staff**, **Settings**, **Activity log** and **Subscription**.
 
-At the top of the screen, the bell shows alerts, and the circle with your initials opens your **Profile**.
+At the top of the screen, the bell shows alerts, and the circle with your initials opens your **Profile**, this **User guide** and **Sign out**.
 
 The small cloud symbol beside the shop name is the sync indicator. It tells you whether everything you have done has reached the server yet.
 
@@ -425,7 +425,7 @@ SalePilot prints to the ordinary thermal receipt printers sold everywhere — th
 4. Set the paper width to match your roll: 58mm or 80mm.
 5. Choose **Test print**. If a slip comes out, you are done.
 
-1. Open **Settings** from your Profile and go to the printer section. *(android only)*
+1. Open **More**, then **Settings**, and go to the printer section. *(android only)*
 2. Pair the printer with the phone in Android's Bluetooth settings first, then pick it here.
 3. Set the paper width to match your roll: 58mm or 80mm.
 4. Send a test print. If a slip comes out, you are done.
@@ -1325,7 +1325,7 @@ A customer at a table can scan a code, read your menu on their own phone, and se
 3. Add a code for each table — **+ 10 tables** does ten at once.
 4. Print them, cut the cards out and stand one on each table.
 
-1. Open **Profile** and choose **Table codes & offers**. *(android only)*
+1. Open **More** and choose **Table codes & offers**. *(android only)*
 2. Switch **Let customers order from their table** on.
 3. Add a code for each table — **+ 10 tables** does ten at once.
 4. Choose **Print all** to share or print the cards, then stand one on each table.
@@ -1509,7 +1509,7 @@ Read it when a number does not look right. Nearly every mystery in a shop — st
 
 Open **My Account** to change your name, your phone number or your password. *(web only)*
 
-Open your **Profile** from the circle with your initials to see your account details and manage your password. *(android only)*
+Open your **Profile** from the circle with your initials to see your account details. *(android only)*
 
 1. Choose **Change password**. *(web only)*
 2. Type your current password, then the new one twice.
@@ -1529,7 +1529,7 @@ Changing your password signs you out everywhere else. That is deliberate: if you
 
 Open **Settings** and go to **Store details**. This is your shop's identity, and it appears on every receipt, invoice and statement you give anybody. *(web only)*
 
-Open **Settings** from your Profile and go to the store section. This is your shop's identity, and it appears on every receipt you give anybody. *(android only)*
+Open **More**, then **Settings**, and go to the store section. This is your shop's identity, and it appears on every receipt you give anybody. *(android only)*
 
 - **Shop name** — the trading name a customer would recognise. *(web only)*
 - **Phone and email** — how a customer reaches you about a receipt.

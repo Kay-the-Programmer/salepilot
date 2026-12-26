@@ -115,7 +115,7 @@ export default [
                 keywords: ['password', 'security', 'account', 'profile', 'sign out', 'lost phone'],
                 blocks: [
                     { p: "Open **My Account** to change your name, your phone number or your password.", only: ['web'] },
-                    { p: "Open your **Profile** from the circle with your initials to see your account details and manage your password.", only: ['android'] },
+                    { p: "Open your **Profile** from the circle with your initials to see your account details.", only: ['android'] },
                     {
                         steps: [
                             "Choose **Change password**.",
@@ -144,7 +144,7 @@ export default [
                 keywords: ['settings', 'shop', 'store', 'name', 'address', 'tpin', 'logo'],
                 blocks: [
                     { p: "Open **Settings** and go to **Store details**. This is your shop's identity, and it appears on every receipt, invoice and statement you give anybody.", only: ['web'] },
-                    { p: "Open **Settings** from your Profile and go to the store section. This is your shop's identity, and it appears on every receipt you give anybody.", only: ['android'] },
+                    { p: "Open **More**, then **Settings**, and go to the store section. This is your shop's identity, and it appears on every receipt you give anybody.", only: ['android'] },
                     {
                         bullets: [
                             "**Shop name** — the trading name a customer would recognise.",

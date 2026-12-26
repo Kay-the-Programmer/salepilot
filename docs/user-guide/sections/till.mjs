@@ -334,7 +334,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Settings** from your Profile and go to the printer section.",
+                            "Open **More**, then **Settings**, and go to the printer section.",
                             "Pair the printer with the phone in Android's Bluetooth settings first, then pick it here.",
                             "Set the paper width to match your roll: 58mm or 80mm.",
                             "Send a test print. If a slip comes out, you are done.",
