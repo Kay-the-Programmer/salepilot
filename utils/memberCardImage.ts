@@ -18,6 +18,7 @@
  * the same everywhere, and what they see is what they get.
  */
 import QRCode from 'qrcode';
+import { CARD_FONT, cardFontReady } from './cardFont';
 
 /** CR80 — the bank-card rectangle, at 300dpi. */
 const DPI = 300;
@@ -95,7 +96,7 @@ const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 };
 
 const font = (weight: string, px: number) =>
-    `${weight} ${px}px "Hanken Grotesk", Arial, Helvetica, sans-serif`;
+    `${weight} ${px}px ${CARD_FONT}`;
 
 /** Draw one line, shrinking it until it fits. Names run long; cards do not. */
 const fit = (
@@ -150,6 +151,7 @@ export const renderMemberCard = async (opts: MemberCardOptions): Promise<string>
     canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('This browser cannot draw the card.');
+    await cardFontReady(`Member ${opts.venueName}${opts.tagline ?? ''}${opts.memberName}`);
 
     const pad = 54;
 

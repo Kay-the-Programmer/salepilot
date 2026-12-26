@@ -5,6 +5,7 @@
  * One browser page all the way through, because that is how it happens, so the
  * steps run in order and a failure skips what follows.
  */
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -332,22 +333,33 @@ test('an expense taken on account is paid later, and the books agree', async () 
 
 test('the dashboard pages fit a phone, figures included', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const path of ['/dash', '/dash/sales', '/dash/products']) {
+    for (const path of ['/dash', '/dash?show=products']) {
         await page.goto(path);
-        await expect(page.getByText(ITEM).or(page.getByText('Recent transactions')).first()).toBeVisible();
+        await expect(page.getByText(path.includes('show') ? ITEM : 'Recent transactions').first()).toBeVisible();
         const cutOff = await page.evaluate(() => [...document.querySelectorAll('main *')]
             // Icons are words until their font arrives, so they are not measured.
             .filter(e => !e.classList.contains('msr') && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
             .map(e => e.className || e.tagName));
         expect(cutOff, path).toEqual([]);
     }
-    await page.goto('/dash/sales');
+    // The old Sales and Products pages open their section of the dashboard.
+    for (const old of ['/dash/products', '/dash/sales']) {
+        await page.goto(old);
+        await expect(page).toHaveURL(/\/dash$/);
+        await expect(page.getByRole('heading', { name: 'Units Sold by Product' })).toBeVisible();
+    }
     await page.getByRole('button', { name: /This Week/ }).click();
     // Opens over the bottom bar, not behind it.
     await page.getByRole('dialog', { name: 'Choose reporting period' }).getByRole('button', { name: 'Today' }).click();
     await expect(page.getByRole('button', { name: /Today/ }).and(page.locator('.dash-period__btn'))).toBeVisible();
     // The figures beside the product, which a table used to push off the edge.
     await expect(page.getByRole('listitem').filter({ hasText: ITEM })).toContainText(/K200\.00\s*2 sold in 1 sale · 1 returned\s*Profit K40\.00/);
+    // The same period, saved as a PDF.
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Sales report' }).click();
+    const report = await saved;
+    expect(report.suggestedFilename()).toMatch(/sales.report.*\.pdf$/i);
+    expect(readFileSync((await report.path())!).subarray(0, 5).toString()).toBe('%PDF-');
     await page.setViewportSize({ width: 1280, height: 720 });
 });
 

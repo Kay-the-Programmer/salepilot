@@ -14,8 +14,9 @@ interface MoreInsightsProps {
     open: boolean;
     onToggle: () => void;
     /** The line to point at, from a figure pressed further up. */
-    focus: string | null;
-    /** Extra checks, shown at the end. Mounted only while open. */
+    focus: { line: string } | null;
+    onShowProducts: () => void;
+    /** The products sold, who sold them and other checks. Mounted only while open. */
     children?: React.ReactNode;
 }
 
@@ -26,14 +27,15 @@ const EXTRA_KEYS = ['vat_collected', 'missing_cost', 'stock_adjustments', 'expir
 const TOTALS = new Set(['revenue', 'net_profit']);
 
 /** Every figure that is not checked daily, closed until asked for. */
-export const MoreInsights: React.FC<MoreInsightsProps> = ({ metrics, range, storeSettings, open, onToggle, focus, children }) => {
+export const MoreInsights: React.FC<MoreInsightsProps> = ({ metrics, range, storeSettings, open, onToggle, focus, onShowProducts, children }) => {
     const navigate = useNavigate();
-    const sumRef = useRef<HTMLElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const line = focus?.line;
     const query = useMemo(() => (open ? { keys: EXTRA_KEYS, ...metricsQueryFor(range) } : null), [open, range]);
     const extra = useMetrics(query);
 
     useEffect(() => {
-        if (open && focus) sumRef.current?.querySelector(`[data-line="${focus}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (open && focus) bodyRef.current?.querySelector(`[data-line="${focus.line}"]`)?.scrollIntoView({ block: focus.line === 'products' ? 'start' : 'center', behavior: 'smooth' });
     }, [open, focus]);
 
     const m: Record<string, MetricValue | undefined> = { ...metrics.metrics, ...extra.data?.metrics };
@@ -56,11 +58,11 @@ export const MoreInsights: React.FC<MoreInsightsProps> = ({ metrics, range, stor
                 {l.href ? <Icon name="chevron_right" size={18} className="dash-sum__go" /> : <span className="dash-sum__go" />}
             </>
         );
-        const c = `dash-sum__row${cls}${focus === l.id ? ' is-focus' : ''}`;
+        const c = `dash-sum__row${cls}${line === l.id ? ' is-focus' : ''}`;
         return (
             <li key={l.id} data-line={l.id}>
                 {l.href
-                    ? <button type="button" className={c} onClick={() => navigate(l.href!)}>{body}</button>
+                    ? <button type="button" className={c} onClick={() => (l.id === 'cogs' ? onShowProducts() : navigate(l.href!))}>{body}</button>
                     : <div className={c}>{body}</div>}
             </li>
         );
@@ -71,26 +73,26 @@ export const MoreInsights: React.FC<MoreInsightsProps> = ({ metrics, range, stor
             <button type="button" className="dash-more__toggle" aria-expanded={open} aria-controls="dash-more" onClick={onToggle}>
                 <span>
                     <span className="dash-block__title">Additional insights</span>
-                    <span className="dash-more__sub">Financial details · Inventory insights · Business performance</span>
+                    <span className="dash-more__sub">Financial details · Inventory insights · Business performance · Products sold</span>
                 </span>
                 <span className="dash-more__state">{open ? 'Collapse' : 'Expand'} <Icon name={open ? 'expand_less' : 'expand_more'} size={20} /></span>
             </button>
 
             {open && (
-                <div id="dash-more" className="dash-more__body">
+                <div id="dash-more" className="dash-more__body" ref={bodyRef}>
                     <h4 className="dash-more__head">Financial details</h4>
                     <div className="dash-more__money">
                         <StatGrid cols={2} label="Financial details">
                             {cogs && <StatCard icon="inventory_2" label={cogs.name} value={signedMoney(Math.abs(cogs.value), storeSettings)} note="what the goods sold cost you"
-                                onClick={cogs.href ? () => navigate(cogs.href!) : undefined} hint="Open the products sold" />}
+                                onClick={onShowProducts} hint="Show the products sold" />}
                             {tiles(['gross_profit', 'margin_pct', 'refunds', 'vat_collected', 'vat_due'])}
                         </StatGrid>
                         {lines.length > 0 && (
-                            <section className="dash-sum" ref={sumRef} aria-label={m.breakdown!.label}>
+                            <section className="dash-sum" aria-label={m.breakdown!.label}>
                                 <h4 className="dash-sum__title">{m.breakdown!.label}</h4>
                                 <ul>{lines.map(l => row(l, signedMoney(l.value, storeSettings), TOTALS.has(l.id) ? ' dash-sum__row--total' : ''))}</ul>
                                 {odd && (
-                                    <div data-line="discrepancies" className={focus === 'discrepancies' ? 'is-focus' : undefined}>
+                                    <div data-line="discrepancies" className={line === 'discrepancies' ? 'is-focus' : undefined}>
                                         <h4 className="dash-sum__sub">Discrepancies <span>not part of the sum above</span></h4>
                                         {issues.length === 0
                                             ? <p className="dash-sum__clear">All clear. Nothing to check.</p>

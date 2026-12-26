@@ -1,9 +1,10 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { api } from '../../services/api';
 import { WhatsAppConversation } from '../../types';
 import { SkeletonRows } from '../ui/Skeleton';
 import { MagnifyingGlassIcon } from '../icons';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 interface ConversationListProps {
     onSelectConversation: (id: string) => void;
@@ -16,13 +17,7 @@ export default function ConversationList({ onSelectConversation, selectedId, isS
     const [isLoading, setIsLoading] = useState(true);
     const [search, setSearch] = useState('');
 
-    useEffect(() => {
-        fetchConversations();
-        const interval = setInterval(fetchConversations, 10000); // Poll every 10s
-        return () => clearInterval(interval);
-    }, []);
-
-    const fetchConversations = async () => {
+    const fetchConversations = useCallback(async () => {
         try {
             const url = isSystem ? '/whatsapp/conversations?system=true' : '/whatsapp/conversations';
             const data = await api.get<WhatsAppConversation[]>(url);
@@ -32,7 +27,8 @@ export default function ConversationList({ onSelectConversation, selectedId, isS
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [isSystem]);
+    useVisiblePolling(fetchConversations, 10000);
 
     const filtered = conversations.filter(c =>
         (c.customer_name?.toLowerCase().includes(search.toLowerCase()) || c.customer_phone.includes(search))

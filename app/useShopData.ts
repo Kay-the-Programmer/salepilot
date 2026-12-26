@@ -25,7 +25,7 @@ import { shopLock } from '@/utils/shopAccess';
 import { useLogoutModal } from '@/contexts/LogoutModalContext';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { getOnlineStatus, api, getPendingMutationCount, syncOfflineMutations, shopWriteCount, SESSION_EXPIRED_EVENT } from '@/services/api';
-import { readSavedList, readSavedSettings } from '@/services/savedLists';
+import { localEditCount, readSavedList, readSavedSettings, savedVersion } from '@/services/savedLists';
 import { logEvent } from '@/src/utils/analytics';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { rememberBusinessMode } from '@/utils/hospitality';
@@ -92,6 +92,14 @@ const needsOf = (pathname: string): ListKey[] => {
 
 /** The other lists wait this long at most for the ones on screen. */
 const HEAD_START_MS = 4000;
+
+/**
+ * Lists no open screen shows are kept only so the app opens at once, and works
+ * offline. A busy till changes sales and the ledger every minute, so their
+ * copies catch up this often instead of after every sale. Opening a screen
+ * always checks what it shows first.
+ */
+const CATCH_UP_MS = 5 * 60_000;
 
 /**
  * Everything the signed-in shop's screens read: who is signed in, the shop's
@@ -317,41 +325,113 @@ export const useShopData = () => {
     // after a sale must not take the till away from the cashier again.
     const isLoading = !!storeId && !(ready.storeId === storeId && needsOf(location.pathname).every(k => ready.keys.has(k)));
 
-    // The shop these lists are for, and the newest refresh of it. An answer that
-    // belongs to another shop, or to an older refresh, is dropped.
+    // The shop these lists are for, and which opening of it. An answer that
+    // belongs to another shop, or to an older request for the same list, is dropped.
     const openStore = useRef<string | undefined>(undefined);
-    const latestRun = useRef(0);
+    const opening = useRef(0);
     const answered = useRef<Set<ListKey>>(new Set());
 
-    const fetchData = useCallback(async () => {
-        if (!storeId) return;
-        const run = ++latestRun.current;
-        const isCurrent = () => latestRun.current === run && openStore.current === storeId;
+    // Which version of each list is on screen, by the server's name for it.
+    const shown = useRef(new Map<ListKey, string>());
+    // Lists this user may not see. Asked for again once the role, plan or
+    // settings change, which all move the version of the settings.
+    const refused = useRef(new Map<ListKey, string>());
+    const asking = useRef(new Map<ListKey, { version?: string; done: Promise<void> }>());
+    const editsSeen = useRef(0);
+    // An older server cannot say what changed; then everything is downloaded.
+    const canSayWhatChanged = useRef(true);
+    const caughtUpAt = useRef(0);
+    const catchUpTimer = useRef<number | undefined>(undefined);
 
-        const load = async (key: ListKey) => {
-            const { endpoint, set } = lists[key];
+    /**
+     * Bring the lists up to date: ask the server which ones changed, and
+     * download only those. The ones on screen first, then the rest if they are
+     * due (`all`: whether they are due or not). `glance` is for a check nobody
+     * is waiting on: if the server cannot say what changed, leave it.
+     */
+    const fetchData = useCallback(async (opts: { all?: boolean; glance?: boolean } = {}) => {
+        if (!storeId) return;
+        const turn = opening.current;
+        const isOpen = () => opening.current === turn && openStore.current === storeId;
+        if (opts.glance && (!getOnlineStatus() || !canSayWhatChanged.current)) return;
+
+        // Before the lists, never after: a change landing in between must look new.
+        let versions: Partial<Record<ListKey, string>> | null = null;
+        if (canSayWhatChanged.current) {
             try {
-                let value: any;
-                // Saved while the list was on its way: the answer predates it, and
-                // showing it would put the old price or stock back. Ask again.
-                for (let attempt = 0; attempt < 3; attempt++) {
-                    const writes = shopWriteCount();
-                    value = await api.get<any>(endpoint);
-                    if (!isCurrent()) return;
-                    if (writes === shopWriteCount()) break;
-                }
-                answered.current.add(key);
-                set(value);
+                const said = await api.get<{ storeId: string; versions: Partial<Record<ListKey, string>> }>('/sync/versions');
+                if (said?.storeId === storeId) versions = said.versions;
             } catch (err: any) {
-                if (!isCurrent()) return;
-                // Refused: what was showing is no longer theirs to see. Any other
-                // failure leaves what is on the screen alone.
-                if (err?.status === 401 || err?.status === 403) {
-                    answered.current.add(key);
-                    set(null);
-                }
+                if (err?.status === 404) canSayWhatChanged.current = false;
             }
-            markReady([key]);
+            if (!isOpen() || (!versions && opts.glance)) return;
+        }
+        // Something was changed on this device ahead of the server.
+        if (editsSeen.current !== localEditCount()) {
+            editsSeen.current = localEditCount();
+            shown.current.clear();
+        }
+
+        const load = (key: ListKey): Promise<void> => {
+            const { endpoint, saved, set } = lists[key];
+            const version = versions?.[key];
+            if (version && (shown.current.get(key) === version || refused.current.get(key) === versions?.settings)) {
+                answered.current.add(key);
+                markReady([key]);
+                return Promise.resolve();
+            }
+            // The same version is already on its way.
+            const other = asking.current.get(key);
+            if (version && other?.version === version) return other.done;
+
+            const ask = { version, done: Promise.resolve() };
+            const isCurrent = () => isOpen() && asking.current.get(key) === ask;
+            const run = async () => {
+                try {
+                    // Another tab may have downloaded this version already.
+                    const copy = key === 'settings' ? 'settings' : saved;
+                    if (version && copy && savedVersion(copy) === version) {
+                        const value = await (key === 'settings' ? readSavedSettings(true) : readSavedList(copy, true)).catch(() => undefined);
+                        if (!isCurrent()) return;
+                        if (value !== undefined) {
+                            answered.current.add(key);
+                            shown.current.set(key, version);
+                            set(value);
+                            markReady([key]);
+                            return;
+                        }
+                    }
+                    let value: any;
+                    let fromServer = false;
+                    // Saved while the list was on its way: the answer predates it, and
+                    // showing it would put the old price or stock back. Ask again.
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        const writes = shopWriteCount();
+                        fromServer = false;
+                        value = await api.get<any>(endpoint, { version, onServerAnswer: () => { fromServer = true; } });
+                        if (!isCurrent()) return;
+                        if (writes === shopWriteCount()) break;
+                    }
+                    answered.current.add(key);
+                    if (version && fromServer) shown.current.set(key, version); else shown.current.delete(key);
+                    set(value);
+                } catch (err: any) {
+                    if (!isCurrent()) return;
+                    // Refused: what was showing is no longer theirs to see. Any other
+                    // failure leaves what is on the screen alone.
+                    if (err?.status === 401 || err?.status === 403) {
+                        answered.current.add(key);
+                        shown.current.delete(key);
+                        set(null);
+                    }
+                    // 402: not in the shop's plan.
+                    if ((err?.status === 403 || err?.status === 402) && versions?.settings) refused.current.set(key, versions.settings);
+                }
+                markReady([key]);
+            };
+            asking.current.set(key, ask);
+            ask.done = run().finally(() => { if (asking.current.get(key) === ask) asking.current.delete(key); });
+            return ask.done;
         };
 
         // What is on the screen first; the rest must not compete with it for a
@@ -359,10 +439,21 @@ export const useShopData = () => {
         const first = needsOf(window.location.pathname);
         const rest = (Object.keys(lists) as ListKey[]).filter(k => !first.includes(k));
         const firstDone = Promise.all(first.map(load));
+
+        const wait = caughtUpAt.current + CATCH_UP_MS - Date.now();
+        if (versions && !opts.all && wait > 0) {
+            catchUpTimer.current ??= window.setTimeout(() => {
+                catchUpTimer.current = undefined;
+                void catchUp.current();
+            }, wait);
+            await firstDone;
+            return;
+        }
+        caughtUpAt.current = Date.now();
         await Promise.race([firstDone, new Promise(r => setTimeout(r, HEAD_START_MS))]);
-        if (!isCurrent()) return;
+        if (!isOpen()) return;
         await Promise.all([firstDone, ...rest.map(load)]);
-        if (!isCurrent()) return;
+        if (!isOpen()) return;
 
         try {
             await dbService.updateLastSync();
@@ -370,22 +461,31 @@ export const useShopData = () => {
         } catch { /* only a timestamp */ }
     }, [storeId, lists, markReady]);
 
+    const catchUp = useRef(() => Promise.resolve());
+    catchUp.current = () => fetchData({ glance: true });
+    useEffect(() => () => window.clearTimeout(catchUpTimer.current), []);
+
     /** Show what this device saved last time, until the server's answer replaces it. */
     const showSaved = useCallback(async () => {
         const show = async (keys: ListKey[]) => {
             const found = await Promise.all(keys.map(async key => {
                 try {
                     const { saved } = lists[key];
+                    // Read before the rows, so it can only be older than them.
+                    const version = key === 'settings' || saved ? savedVersion(saved ?? 'settings') : undefined;
                     const value = key === 'settings' ? await readSavedSettings(true)
                         : saved ? await readSavedList(saved, true) : undefined;
-                    return { key, value };
+                    return { key, value, version };
                 } catch {
-                    return { key, value: undefined };
+                    return { key, value: undefined, version: undefined };
                 }
             }));
             if (openStore.current !== storeId) return;
             const usable = found.filter(f => f.value !== undefined && !answered.current.has(f.key));
-            usable.forEach(f => lists[f.key].set(f.value));
+            usable.forEach(f => {
+                lists[f.key].set(f.value);
+                if (f.version) shown.current.set(f.key, f.version);
+            });
             if (usable.length) markReady(usable.map(f => f.key));
         };
         const first = needsOf(window.location.pathname);
@@ -423,7 +523,7 @@ export const useShopData = () => {
             } else {
                 showToast(`Synced ${succeeded} offline change${succeeded === 1 ? '' : 's'}.`, 'success');
             }
-            fetchData(); // Refetch to reconcile with the server's canonical state.
+            fetchData({ all: true }); // Reconcile with the server's canonical state.
         } else if (failed > 0 && !opts?.silent) {
             showToast(`Still offline — ${remaining} change${remaining === 1 ? '' : 's'} will retry automatically.`, 'info');
         }
@@ -495,8 +595,14 @@ export const useShopData = () => {
     /** Close the shop on screen: nothing of it may show under another shop or user. */
     const closeShop = useCallback(() => {
         openStore.current = undefined;
-        latestRun.current++;
+        opening.current++;
         answered.current = new Set();
+        shown.current.clear();
+        refused.current.clear();
+        asking.current.clear();
+        caughtUpAt.current = 0;
+        window.clearTimeout(catchUpTimer.current);
+        catchUpTimer.current = undefined;
         setReady({ keys: new Set() });
         Object.values(lists).forEach(l => l.set(null));
     }, [lists]);
@@ -573,6 +679,15 @@ export const useShopData = () => {
         showSaved();
         fetchData();
     }, [storeId, showSaved, fetchData, closeShop]);
+
+    // Another app was opened: make sure what it shows is current.
+    const screen = needsOf(location.pathname).join();
+    const lastScreen = useRef(screen);
+    useEffect(() => {
+        if (lastScreen.current === screen) return;
+        lastScreen.current = screen;
+        void fetchData({ glance: true });
+    }, [screen, fetchData]);
 
     // Superadmin store mode needs the store list (picker gate + top-bar select);
     // reload it here in case the mount-time preload failed or hasn't run.

@@ -15,7 +15,7 @@ import { DashPeriod, DashRange, PERIOD_LABEL, presetRange, rangeDates, rangeDays
 import { SubNav } from '../standalone/SubNav';
 import { entryLines, entryOfSale, entryTitle, HistoryEntry, HistoryPage, HistoryShow, HistorySummary, statusBadge, totalLines } from './salesHistoryModel';
 import { useToast } from '../../contexts/ToastContext';
-import { computeRefund } from '../../utils/refund';
+import { computeRefund, refundMethodsFor } from '../../utils/refund';
 
 interface SalesHistoryViewProps {
     storeSettings: StoreSettings;
@@ -31,11 +31,6 @@ interface SalesHistoryViewProps {
 }
 
 const REASONS = ['Defective / Damaged', 'Wrong Item', 'Changed Mind', 'Other'];
-const REFUND_METHODS = [
-    { value: 'original_method', label: 'Original Method' },
-    { value: 'cash', label: 'Cash' },
-    { value: 'store_credit', label: 'Store Credit' },
-];
 
 type ReturnLine = { quantity: number; reason: string; addToStock: boolean; name: string; price: number };
 
@@ -155,7 +150,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     // Reset refund builder when switching sale
     useEffect(() => {
         setItemsToReturn({});
-        setRefundMethod('original_method');
+        setRefundMethod(selectedSale ? refundMethodsFor(selectedSale, !!storeSettings.enableStoreCredit)[0].value : 'original_method');
         setRefundMode(false);
         setDateDraft(null);
     }, [selectedSale]);
@@ -672,7 +667,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                                     value={refundMethod}
                                     onChange={e => setRefundMethod(e.target.value)}
                                 >
-                                    {REFUND_METHODS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                                    {refundMethodsFor(selectedSale, !!storeSettings.enableStoreCredit).map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
                                 </select>
                             </div>
 

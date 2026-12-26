@@ -29,7 +29,8 @@ export default [
                     { p: "**Discrepancies** counts things that do not match: a till that closed short or over, or stock and balances that differ from your books. It is a list to check, not money added to or taken from your profit.", only: ['web'] },
                     { p: "**Business health** sums up what needs looking after: stock that is out or running low, customer accounts, and open bills if your shop uses them. Tap a card to open the list. **Additional insights** at the bottom holds the rest, closed until you want it: cost of stock sold, gross profit and margin, refunds, VAT, stock value, expiring stock, average sale and new customers.", only: ['web'] },
                     { p: "A sale counts on the day you handed over the goods, whether the customer paid cash or took it on account. That is the honest way to measure a shop, but it means your revenue figure and your cash figure will not match — and should not." },
-                    { p: "Change the period with the date picker at the top. Today, this week, this month, or any range you choose.", only: ['web', 'desktop'] },
+                    { p: "Change the period with the date picker at the top. Today, this week, this month, or any range you choose.", only: ['web'] },
+                    { p: "Change the period with the row at the top of **Reports**. **This till only** shows what this computer has sold.", only: ['desktop'] },
                     { p: "Change the period at the top of the **Reports** tab.", only: ['android'] },
                     { warn: "If your cost prices are missing or out of date, profit and margin are fiction while sales stays correct. That is the single commonest reason the dashboard looks wrong." },
                 ],
@@ -45,14 +46,15 @@ export default [
                     { p: "The **Reports** tab holds the detail behind the headline figures.", only: ['android'] },
                     {
                         bullets: [
-                            "**Sales** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines.",
-                            "**Products** — what sold most, what earned most, and what has not moved at all. The second and third of those are usually more useful than the first.",
+                            "**Recent transactions**, then **View all** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines.",
+                            "**View products sold** — how many of each product you sold and what each one earned, with a **PDF** and a **CSV** button. Sort by profit as well as by units: the best seller is not always the best earner.",
+                            "**Who took the money** — sales, discounts and refunds for each person. It shows in **Additional insights** once two or more people have sold.",
                         ],
                         only: ['web'],
                     },
                     { p: "You get the day's takings, the sales behind them and the expenses against them, and you can open any sale to see its lines and reprint the receipt.", only: ['android'] },
                     { tip: "The list of what has not sold is the most valuable report in the app and the least read. Money tied up in stock nobody wants is money you cannot spend on stock they do." },
-                    { p: "Any report can be exported as a PDF or a spreadsheet from the button at the top of it.", only: ['web'] },
+                    { p: "**Sales report** at the top of the dashboard saves the period you picked as a PDF: every product sold, its sales and its profit, down to your net sales.", only: ['web'] },
                     { p: "Reports can be exported as a PDF to share or print.", only: ['android'] },
                 ],
             },
@@ -77,7 +79,7 @@ export default [
                     { p: "For a printed or emailed copy choose **PDF report**, pick the period (a month, a quarter, a year or your own dates) and download it.", only: ['web'] },
                     {
                         steps: [
-                            "Choose **Record expense** from the account menu.",
+                            "On the till, open the menu behind your initial and choose **Record expense**.",
                             "Choose what kind of expense it is, type the amount, and say how it was paid.",
                             "Add a short note and save.",
                         ],

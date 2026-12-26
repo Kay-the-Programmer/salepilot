@@ -12,6 +12,8 @@
  * camera has plenty of QR to read even after a print shop scales it.
  */
 
+import { CARD_FONT, cardFontReady } from './cardFont';
+
 const DPI = 300;
 const W = Math.round(3.5 * DPI);   // 1050
 const H = Math.round(5 * DPI);     // 1500
@@ -69,7 +71,7 @@ const fitText = (
     maxWidth: number, size: number, weight: string, colour: string, tracking = 0,
 ) => {
     let px = size;
-    const font = (p: number) => `${weight} ${p}px "Hanken Grotesk", Arial, Helvetica, sans-serif`;
+    const font = (p: number) => `${weight} ${p}px ${CARD_FONT}`;
     ctx.font = font(px);
     const width = (t: string) => ctx.measureText(t).width + tracking * Math.max(0, t.length - 1);
     while (width(text) > maxWidth && px > 12) {
@@ -94,7 +96,7 @@ const fitText = (
 
 /** Wrap a quiet note into at most two centred lines. */
 const drawNote = (ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, maxWidth: number) => {
-    ctx.font = `500 30px "Hanken Grotesk", Arial, sans-serif`;
+    ctx.font = `500 30px ${CARD_FONT}`;
     ctx.fillStyle = MUTED;
     ctx.textAlign = 'center';
     const words = text.split(/\s+/);
@@ -125,6 +127,7 @@ export const renderScanCard = async (opts: ScanCardOptions): Promise<string> => 
     canvas.height = H;
     const ctx = canvas.getContext('2d');
     if (!ctx) return opts.qrDataUrl;
+    await cardFontReady(`Scan ${opts.venueName}${opts.label}${opts.headline}${opts.note ?? ''}`);
 
     const cx = W / 2;
     const pad = 70;
@@ -200,7 +203,7 @@ export const renderScanCard = async (opts: ScanCardOptions): Promise<string> => 
 
     // Which code this is — a navy pill, the only thing that changes table to table.
     const labelText = opts.label.toUpperCase();
-    ctx.font = '800 40px "Hanken Grotesk", Arial, sans-serif';
+    ctx.font = `800 40px ${CARD_FONT}`;
     const pillW = Math.min(W - pad * 2, ctx.measureText(labelText).width + 110);
     ctx.fillStyle = NAVY;
     roundRect(ctx, cx - pillW / 2, y - 54, pillW, 76, 38);
@@ -214,10 +217,7 @@ export const renderScanCard = async (opts: ScanCardOptions): Promise<string> => 
     }
 
     // The link, for a phone that cannot scan.
-    ctx.font = '500 24px "Hanken Grotesk", Arial, sans-serif';
-    ctx.fillStyle = MUTED;
-    ctx.textAlign = 'center';
-    ctx.fillText(opts.url, cx, H - 72);
+    fitText(ctx, opts.url, cx, H - 72, W - pad * 2, 24, '500', MUTED);
 
     try {
         return canvas.toDataURL('image/png');

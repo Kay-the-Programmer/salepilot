@@ -8,7 +8,8 @@
  * let 13 surfaces drift apart (DASHBOARD_METRICS_AUDIT.md).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { api, shopWriteCount } from './api';
+import { viewer } from './viewer';
 import { StoreSettings } from '../types';
 import { formatCurrency } from '../utils/currency';
 import { PAST_COSTS_FIXED_EVENT } from '../utils/storeEvents';
@@ -93,6 +94,47 @@ export const formatMetric = (m: Pick<MetricValue, 'format' | 'value'>, settings?
 };
 
 /**
+ * The last answer to each question, kept while the app is open. Working out the
+ * figures is the heaviest reading the server does, so going back to a screen
+ * just left, or flicking between tabs, uses the answer already here. Memory
+ * only, and only for the person and shop it was worked out for.
+ */
+const answers = new Map<string, { data: MetricsResponse; at: number; writes: number }>();
+const asking = new Map<string, Promise<MetricsResponse>>();
+/** Young enough to stand without asking again, unless something was saved since. */
+const FRESH_MS = 30_000;
+/** Young enough to show while the new figures are worked out. */
+const SHOW_MS = 5 * 60_000;
+
+const answerKey = (url: string) => { const v = viewer(); return `${v.id}@${v.storeId}${url}`; };
+const lastAnswer = (url: string) => {
+    const a = answers.get(answerKey(url));
+    if (!a) return undefined;
+    const age = Date.now() - a.at;
+    if (age > SHOW_MS) return undefined;
+    return { data: a.data, fresh: age < FRESH_MS && a.writes === shopWriteCount() };
+};
+
+/** Two parts of a screen asking the same thing at once share one request. */
+export const askMetrics = (url: string): Promise<MetricsResponse> => {
+    const key = answerKey(url);
+    const writes = shopWriteCount();
+    const askKey = `${writes}|${key}`;
+    let going = asking.get(askKey);
+    if (!going) {
+        going = api.get<MetricsResponse>(url, { useCache: false })
+            .then(data => {
+                if (answers.size > 40) answers.clear();
+                answers.set(key, { data, at: Date.now(), writes });
+                return data;
+            })
+            .finally(() => { asking.delete(askKey); });
+        asking.set(askKey, going);
+    }
+    return going;
+};
+
+/**
  * Live metrics for a scope or key list. Refreshes every `refreshMs` while the
  * tab is visible (operational numbers like "QR orders waiting" go stale fast)
  * and when the tab comes back into view.
@@ -108,7 +150,7 @@ export const useMetrics = (q: MetricsQuery | null, refreshMs = 60_000) => {
         if (!url) return;
         const mine = ++seq.current;
         try {
-            const res = await api.get<MetricsResponse>(url, { useCache: false });
+            const res = await askMetrics(url);
             if (mine === seq.current) { setData(res); setError(null); }
         } catch (e: any) {
             if (mine === seq.current) setError(e?.message || 'Could not load your figures.');
@@ -119,15 +161,18 @@ export const useMetrics = (q: MetricsQuery | null, refreshMs = 60_000) => {
 
     useEffect(() => {
         if (!url) { setData(null); setLoading(false); return; }
-        setLoading(true);
-        load();
+        const known = lastAnswer(url);
+        if (known) { seq.current++; setData(known.data); setError(null); }
+        setLoading(!known);
+        if (!known?.fresh) load();
         const tick = () => { if (document.visibilityState === 'visible') load(); };
+        const onReturn = () => { if (!lastAnswer(url)?.fresh) tick(); };
         const timer = refreshMs > 0 ? window.setInterval(tick, refreshMs) : undefined;
-        document.addEventListener('visibilitychange', tick);
+        document.addEventListener('visibilitychange', onReturn);
         window.addEventListener(PAST_COSTS_FIXED_EVENT, tick);
         return () => {
             if (timer) window.clearInterval(timer);
-            document.removeEventListener('visibilitychange', tick);
+            document.removeEventListener('visibilitychange', onReturn);
             window.removeEventListener(PAST_COSTS_FIXED_EVENT, tick);
         };
     }, [url, load, refreshMs]);

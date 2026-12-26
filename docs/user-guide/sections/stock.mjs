@@ -30,7 +30,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Inventory** from the account menu and choose to add a product.",
+                            "Open **Stock** in the sidebar and choose **New product**.",
                             "Type the **name** as you would say it to a customer.",
                             "Choose a **category**.",
                             "Put in the cost price — what you pay for one — and the selling price.",
@@ -40,7 +40,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open the **Inventory** tab and tap the add button.",
+                            "Open the **Stock** tab and tap **Add**.",
                             "Type the **name** as you would say it to a customer.",
                             "Choose a **category**.",
                             "Put in the cost price — what you pay for one — and the selling price.",
@@ -166,18 +166,17 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Inventory** and find the product.",
-                            "Use the receive or adjust action on it.",
-                            "Type how many came in. If you received cartons, type the number of cartons and the unit cost and SalePilot works out the total.",
+                            "Open **Stock** and choose **Receive stock** at the top, then pick the product. You can also use the menu at the end of its row.",
+                            "Type how many cartons arrived and how many are in each. SalePilot works out the total. For loose items, leave one per carton.",
+                            "Put in the carton price if it changed.",
                             "Save. Stock goes up and the movement is recorded with your name on it.",
                         ],
                         only: ['desktop'],
                     },
                     {
                         steps: [
-                            "Open the **Inventory** tab and find the product.",
-                            "Use the stock adjustment action.",
-                            "Choose that you are receiving stock and type how many came in.",
+                            "Open **More**, then **Receive stock**, and tap the product. You can scan its barcode instead of looking for it.",
+                            "Type how many came in. If they came in cartons, choose **Cartons** and type how many cartons and how many are in each. SalePilot works out the total and shows what your stock will become.",
                             "Save. Stock goes up and the movement is recorded with your name on it.",
                         ],
                         only: ['android'],
@@ -205,12 +204,21 @@ export default [
                     },
                     {
                         steps: [
+                            "Open **Stock**, find the product and choose **Adjust stock** from the menu at the end of its row.",
+                            "Choose **Set the count** to type what is really there, or **Add or take away** to type the change.",
+                            "Choose the reason: damage, expiry, loss, or a correction.",
+                            "Save.",
+                        ],
+                        only: ['desktop'],
+                    },
+                    {
+                        steps: [
                             "Open the product and choose **Adjust Stock**.",
                             "Choose the reason: damage, expiry, loss, or a correction.",
                             "Type the number coming out (or going in, for a correction upwards).",
                             "Save.",
                         ],
-                        only: ['desktop', 'android'],
+                        only: ['android'],
                     },
                     { p: "Each adjustment is kept with its reason, the date and who did it, and you can see the whole history on the product. That history is how you notice that one line keeps going missing." },
                     { warn: "Do not fix a wrong stock figure by selling the difference on the till. That records takings you never had and tax you never charged. Use an adjustment." },
@@ -220,7 +228,7 @@ export default [
                 id: 'stock-take',
                 title: 'Count your stock (a stock take)',
                 summary: 'Count the shelves, then let SalePilot correct itself to match.',
-                apps: ['web', 'desktop'],
+                apps: ['web', 'desktop', 'android'],
                 keywords: ['stock take', 'count', 'audit', 'variance', 'physical'],
                 blocks: [
                     { p: "However careful you are, the number in the app drifts away from the number on the shelf. A stock take brings them back together." },
@@ -235,12 +243,21 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Inventory** and start a stock take.",
-                            "Go round the shop and type what you actually count for each product. Scanning a barcode jumps to that line.",
-                            "Leave anything you have not counted blank.",
-                            "Finalise the count. SalePilot shows you each difference, then sets your stock to the counted figures.",
+                            "Choose **More** in the sidebar, then **Stock take**, and choose **Start counting**.",
+                            "Go round the shop and type what you actually count for each product. Press **Enter** to move to the next one.",
+                            "Leave anything you have not counted blank. **Not counted yet** shows what is left.",
+                            "Choose **Finish stock take**. SalePilot shows you each difference, then sets your stock to the counted figures.",
                         ],
                         only: ['desktop'],
+                    },
+                    {
+                        steps: [
+                            "Open **More**, then **Stock take**, and choose **Start a count**.",
+                            "Go round the shop and type what you actually count for each product, or tap the tick if the number shown is right. Each count is saved as you move on.",
+                            "Leave anything you have not counted blank. **To count** shows what is left, and **Different** shows what did not match.",
+                            "Choose **Finish count**. Your stock is then set to the counted figures.",
+                        ],
+                        only: ['android'],
                     },
                     { note: "A stock take can be left open and carried on later, which matters in a shop that cannot close for the afternoon. You can cancel it instead, and nothing changes." },
                     { tip: "Count a few categories at a time, often, rather than the whole shop once a year. You find problems while you can still do something about them." },
@@ -258,7 +275,7 @@ export default [
                     { p: "On each product, fill in **Warn me when I am down to**. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe.", only: ['web'] },
                     { p: "On each product, set a **Reorder Point** — the level at which you want to be told. For something you sell ten of a day and which takes three days to arrive, thirty is about right, plus a little to be safe.", only: ['desktop', 'android'] },
                     { p: "Anything at or below its reorder point shows up in the alerts, on the dashboard, and in the low-stock list you can export and take to your supplier.", only: ['web'] },
-                    { p: "Anything at or below its reorder point is flagged in **Inventory**, and you can export the low-stock list as a PDF to take to your supplier.", only: ['desktop'] },
+                    { p: "Anything at or below its reorder point is marked in **Stock**. Choose **Low stock** at the top to see only those, or **Low-stock report (PDF)** from the menu to take a list to your supplier.", only: ['desktop'] },
                     { p: "Anything at or below its reorder point is flagged in **Inventory** and on your reports.", only: ['android'] },
                     { tip: "Set reorder points on your top twenty lines and leave the rest alone. Twenty useful alerts beat four hundred you learn to ignore." },
                 ],

@@ -1082,9 +1082,13 @@ textarea.crm-input { height: auto; min-height: 120px; padding: 14px 16px; line-h
 /* Template send, shown in place of the composer once the 24h window has shut. */
 .crm-wachat__tpl { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--c-outline-variant); }
 .crm-wachat__tpl .crm-wachat__window { margin: 0; }
-.crm-wachat__tplrow { display: flex; gap: 10px; align-items: flex-end; }
-.crm-wachat__tplname { flex: 1 1 auto; min-width: 0; }
-.crm-wachat__tpllang { flex: 0 0 110px; }
+/* The thread stays readable above it; a long template scrolls. */
+.crm-wachat__tpl { flex: 0 1 auto; max-height: 58%; overflow-y: auto; }
+.crm-wachat__tpl .crm-input { padding: 8px 12px; }
+.crm-wachat__tpl .crm-wa-tplpick { gap: 8px; }
+.crm-wachat__tpl .crm-wa-preview { padding: 8px 12px; }
+.crm-wa-tplpick { display: flex; flex-direction: column; gap: 14px; }
+.crm-wa-tplpick .crm-field, .crm-wa-tplpick .crm-wa-preview { margin: 0; }
 .crm-wachat__tplactions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
 /* On the solid banner the pill's own tint disappears. */

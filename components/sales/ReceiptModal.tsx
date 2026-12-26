@@ -261,6 +261,10 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({ isOpen, onClose, saleData, 
                                 style={{ height: '42px', width: 'auto', maxWidth: '75%', margin: '0 auto 12px', display: 'block' }}
                             />
                             <h2 className="text-lg font-extrabold tracking-tight text-slate-900 mb-1">{storeSettings.name}</h2>
+                            {/* The same shop lines the thermal receipt prints. */}
+                            {storeSettings.address && <p className="text-xs text-slate-500">{storeSettings.address}</p>}
+                            {storeSettings.phone && <p className="text-xs text-slate-500">{storeSettings.phone}</p>}
+                            {storeSettings.tpin && <p className="text-xs text-slate-500 mb-1">TPIN: {storeSettings.tpin}</p>}
                             <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Official Receipt</p>
                         </div>
 

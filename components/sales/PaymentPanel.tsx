@@ -3,6 +3,7 @@ import { CartItem, Customer, StoreSettings } from '../../types';
 import { formatCurrency, isCashMethod, isMobileMoneyMethod, paymentMethodsOf } from '../../utils/currency';
 import { addDays } from '../sales-docs/docModel';
 import { niceDate } from '../../utils/date';
+import { taxLabel } from '../../utils/receiptEscPos';
 import PosIcon from './PosIcon';
 
 type Tender = { method: string; cashReceived?: number };
@@ -12,6 +13,8 @@ interface PaymentPanelProps {
     storeSettings: StoreSettings;
     total: number;
     subtotal: number;
+    /** The discount in money, ex-tax: what the tax was worked out after. */
+    discountAmount: number;
     taxAmount: number;
     finalAppliedCredit: number;
     selectedCustomer: Customer | null;
@@ -66,6 +69,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
     storeSettings,
     total,
     subtotal,
+    discountAmount,
     taxAmount,
     finalAppliedCredit,
     selectedCustomer,
@@ -155,7 +159,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({
                     {finalAppliedCredit > 0 && (
                         <div className="cart__discount-row"><dt>Store credit</dt><dd className="tnum">−{formatCurrency(finalAppliedCredit, storeSettings)}</dd></div>
                     )}
-                    <div><dt>Tax ({storeSettings.taxRate}%)</dt><dd className="tnum">{formatCurrency(taxAmount, storeSettings)}</dd></div>
+                    <div><dt>{taxLabel({ subtotal, discount: discountAmount, tax: taxAmount }, storeSettings)}</dt><dd className="tnum">{formatCurrency(taxAmount, storeSettings)}</dd></div>
                 </dl>
 
                 {isBackdated && (

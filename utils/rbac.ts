@@ -38,6 +38,11 @@ export type Permission =
     | 'sales:read'
     | 'sales:perform'
     | 'returns:perform'
+    // The till's drawer: `operate` opens and closes your own session, `manage`
+    // sees everyone's. `override:authorize` is a manager's PIN approval.
+    | 'cash:operate'
+    | 'cash:manage'
+    | 'override:authorize'
     | 'customers:read'
     | 'customers:create'
     | 'customers:manage'
@@ -62,7 +67,8 @@ export type Permission =
 const STORE_PERMISSIONS: Permission[] = [
     'users:manage', 'settings:read', 'settings:manage', 'accounting:manage', 'expenses:manage', 'expenses:record', 'sales_docs:create', 'sales_docs:manage',
     'billing:manage', 'audit:read', 'inventory:read', 'inventory:manage', 'suppliers:manage',
-    'purchasing:manage', 'sales:read', 'sales:perform', 'returns:perform', 'customers:read',
+    'purchasing:manage', 'sales:read', 'sales:perform', 'returns:perform',
+    'cash:operate', 'cash:manage', 'override:authorize', 'customers:read',
     'customers:create', 'customers:manage', 'reports:dashboard', 'reports:sales',
     'messaging:read', 'messaging:send', 'messaging:manage',
     'tabs:operate', 'tabs:void',
@@ -81,7 +87,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
         'ai:use',
     ],
     staff: [
-        'inventory:read', 'sales:read', 'sales:perform', 'returns:perform', 'customers:read',
+        'inventory:read', 'sales:read', 'sales:perform', 'returns:perform', 'cash:operate', 'customers:read',
         'customers:create', 'reports:sales', 'settings:read',
         'expenses:record', 'sales_docs:create', 'tabs:operate',
         'bookings:operate',
@@ -128,10 +134,8 @@ export const PAGE_ACCESS: Record<string, Role[]> = {
     // — their own sales, never the shop's margins. Page access and capability
     // are two different gates, and this is the case they were separated for.
     //
-    // Opening the page without that branch would have been a leak: Dashboard.tsx
-    // reads the dashboard section off the URL, so /dash/sales would have given a
-    // cashier BizSales and its per-product profit table. Both halves land
-    // together, and `/reports/product-sales` strips cost and profit for anyone
+    // Opening the page without that branch would have been a leak: the owner's
+    // screen holds the per-product profit table. Both halves land together, and `/reports/product-sales` strips cost and profit for anyone
     // without `reports:dashboard` as well.
     'dash':                     ['admin', 'inventory_manager', 'staff'],
     // Kept as the permission key for the Business Dashboard (/dash), which

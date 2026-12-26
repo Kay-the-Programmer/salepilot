@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
+import { taxLabel } from '../../utils/receiptEscPos';
 import PosIcon from './PosIcon';
 
 interface CheckoutActionsProps {
@@ -101,7 +102,7 @@ export const CheckoutActions: React.FC<CheckoutActionsProps> = ({
                     <div className="cart__discount-row"><dt>Store credit</dt><dd className="tnum">−{formatCurrency(finalAppliedCredit, storeSettings)}</dd></div>
                 )}
                 {taxAmount > 0 && (
-                    <div><dt>Tax ({storeSettings.taxRate}%)</dt><dd className="tnum">{formatCurrency(taxAmount, storeSettings)}</dd></div>
+                    <div><dt>{taxLabel({ subtotal, discount: discountAmount, tax: taxAmount }, storeSettings)}</dt><dd className="tnum">{formatCurrency(taxAmount, storeSettings)}</dd></div>
                 )}
             </dl>
 

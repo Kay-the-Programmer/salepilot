@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { StoreSettings, User } from '../../types';
 import { Icon } from '../crm/CrmBits';
 import { DashboardOverview, DashRange, signedMoney, whenLabel } from './dashboardModel';
@@ -6,6 +7,10 @@ import { TrendChart } from './DashBits';
 import KeyFigures from './KeyFigures';
 import BusinessHealth from './BusinessHealth';
 import MoreInsights from './MoreInsights';
+import ByCashierPanel from './ByCashierPanel';
+import { ProductSalesReport } from '../reports/sales/ProductSalesReport';
+import { downloadSalesReport, ReportPeriod } from '../reports/sales/salesReportPdf';
+import { useToast } from '../../contexts/ToastContext';
 import PeriodPicker from './PeriodPicker';
 import TodayChecks from './TodayChecks';
 import type { MetricsResponse } from '../../services/metrics';
@@ -17,8 +22,8 @@ interface BizOverviewProps {
     user: User;
     range: DashRange;
     onRange: (r: DashRange) => void;
-    /** The Sales page: what sold, and who sold it. */
-    onViewSales: () => void;
+    /** The days the figures cover, for the tables and the PDF report. */
+    period: ReportPeriod;
     /** Every sale and refund. */
     onSalesHistory: () => void;
     onNewSale: () => void;
@@ -48,13 +53,42 @@ const RECENT = 5;
  */
 export const BizOverview: React.FC<BizOverviewProps> = ({
     overview, storeSettings, user, range, onRange,
-    onViewSales, onSalesHistory, onNewSale,
+    period, onSalesHistory, onNewSale,
     children, firstRun, metrics = null, metricsLoading,
 }) => {
     const firstName = user?.name?.split(' ')[0] || 'there';
     const [view, setView] = useState<'sales' | 'profit'>('sales');
-    const [insights, setInsights] = useState<{ open: boolean; focus: string | null }>({ open: false, focus: null });
-    const explain = (focus: string) => setInsights({ open: true, focus });
+    const [insights, setInsights] = useState<{ open: boolean; focus: { line: string } | null }>({ open: false, focus: null });
+    // A new object each time, so pressing the same figure again scrolls again.
+    const explain = (line: string) => setInsights({ open: true, focus: { line } });
+
+    // `?show=products`: where links to the old Sales and Products pages land.
+    // The address is then cleaned, so Back does not open it again.
+    const { search } = useLocation();
+    const navigate = useNavigate();
+    useEffect(() => {
+        const params = new URLSearchParams(search);
+        const show = params.get('show');
+        if (!show) return;
+        params.delete('show');
+        navigate({ search: params.toString() }, { replace: true });
+        explain(show);
+    }, [search, navigate]);
+
+    const { showToast } = useToast();
+    const [preparing, setPreparing] = useState(false);
+    const savePdf = async () => {
+        if (preparing || !storeSettings) return;
+        setPreparing(true);
+        try {
+            if (!(await downloadSalesReport(period, storeSettings, user?.name))) showToast('Nothing was sold in this period, so there is no report to make.', 'info');
+        } catch (e) {
+            console.error('[dash] sales report failed', e);
+            showToast('The report could not be made. Check your connection and try again.', 'error');
+        } finally {
+            setPreparing(false);
+        }
+    };
 
     // Absent offline, and from a server that does not send it yet.
     const profitTrend = metrics?.metrics.profit_trend?.series;
@@ -70,7 +104,11 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                 </div>
                 <div className="dash-welcome__tools">
                     <PeriodPicker range={range} onRange={onRange} />
-                    <button type="button" className="dash-action dash-action--primary" onClick={onNewSale}>
+                    <button type="button" className="dash-action" onClick={savePdf} disabled={preparing || !!metricsLoading || !storeSettings} aria-busy={preparing}
+                        title={`Save the sales report for ${overview.rangeLabel.toLowerCase()} as a PDF`}>
+                        <Icon name="picture_as_pdf" size={20} /> {preparing ? 'Preparing…' : 'Sales report'}
+                    </button>
+                    <button type="button" className="dash-action dash-action--primary dash-action--sell" onClick={onNewSale}>
                         <Icon name="add_shopping_cart" size={20} /> New sale
                     </button>
                 </div>
@@ -96,7 +134,7 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
                         </div>
                         <TrendChart points={profit ? profitTrend! : overview.trend} storeSettings={storeSettings} height={270}
                             name={`${profit ? 'Net profit' : 'Net sales'}, ${overview.rangeLabel.toLowerCase()}`} />
-                        <button type="button" className="dash-link dash-link--end" onClick={onViewSales}>View all <Icon name="arrow_forward" size={16} /></button>
+                        <button type="button" className="dash-link dash-link--end" onClick={() => explain('products')}>View products sold <Icon name="arrow_forward" size={16} /></button>
                     </section>
 
                     <section className="dash-card dash-activity" aria-labelledby="dash-recent">
@@ -143,7 +181,16 @@ export const BizOverview: React.FC<BizOverviewProps> = ({
 
             {!firstRun && metrics?.metrics.revenue && (
                 <MoreInsights metrics={metrics} range={range} storeSettings={storeSettings} open={insights.open} focus={insights.focus}
+                    onShowProducts={() => explain('products')}
                     onToggle={() => setInsights(s => ({ open: !s.open, focus: null }))}>
+                    {storeSettings && (
+                        <div data-line="products" className="dash-more__products">
+                            <ProductSalesReport storeSettings={storeSettings} startDate={period.startDate} endDate={period.endDate}
+                                startDay={period.startDay} endDay={period.endDay} preparedBy={user?.name} />
+                        </div>
+                    )}
+                    {/* Hides itself in a one-person shop, where it would say nothing new. */}
+                    <ByCashierPanel storeSettings={storeSettings} startDate={period.startDate} endDate={period.endDate} rangeLabel={overview.rangeLabel} />
                     {(user?.role === 'superadmin' || hasModule(storeSettings, MODULES.AI_ASSISTANT)) && <TodayChecks />}
                 </MoreInsights>
             )}

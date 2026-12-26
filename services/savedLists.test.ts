@@ -139,3 +139,59 @@ describe('reading a list', () => {
         expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ 'X-CSRF-Token': 'secret', 'Content-Type': 'application/json' });
     });
 });
+
+describe('the version of a saved copy', () => {
+    const row = [{ id: 'p1' }];
+
+    it('is kept with the copy, for its owner only', async () => {
+        await m.saveList('products', row, true, undefined, 'v1');
+        expect(m.savedVersion('products')).toBe('v1');
+        signIn('cashier', 'staff');
+        expect(m.savedVersion('products')).toBeUndefined();
+        signIn('owner', 'admin', 's2');
+        expect(m.savedVersion('products')).toBeUndefined();
+    });
+
+    it('is not carried over to the next person’s copy', async () => {
+        await m.saveList('products', row, true, undefined, 'v1');
+        signIn('cashier', 'staff');
+        await m.saveList('products', row, true);
+        expect(m.savedVersion('products')).toBeUndefined();
+    });
+
+    it('is not given to a filtered view', async () => {
+        await m.saveList('products', row, false, undefined, 'v1');
+        expect(m.savedVersion('products')).toBeUndefined();
+    });
+
+    it('goes when a change is made here that the server has not seen', async () => {
+        await m.saveList('products', row, true, undefined, 'v1');
+        const edits = m.localEditCount();
+        vi.stubGlobal('navigator', { onLine: false });
+        await m.api.put('/products/p1', { id: 'p1', price: 5 }).catch(() => undefined);
+        expect(m.savedVersion('products')).toBeUndefined();
+        expect(m.localEditCount()).toBeGreaterThan(edits);
+    });
+
+    it('goes when the server refuses the list, and at sign-out', async () => {
+        await m.saveList('products', row, true, undefined, 'v1');
+        await m.forgetSavedList('products');
+        expect(m.savedVersion('products')).toBeUndefined();
+        await m.saveList('products', row, true, undefined, 'v2');
+        await m.forgetAllSaved();
+        expect(m.savedVersion('products')).toBeUndefined();
+    });
+
+    it('says whether an answer came from the server or from the copy', async () => {
+        await m.saveList('products', row, true);
+        let fromServer = 0;
+        vi.stubGlobal('fetch', answer(500, {}));
+        expect(await m.api.get('/products', { onServerAnswer: () => { fromServer++; } })).toHaveLength(1);
+        expect(fromServer).toBe(0);
+        vi.stubGlobal('fetch', answer(200, row));
+        await m.api.get('/products', { version: 'v3', onServerAnswer: () => { fromServer++; } });
+        await settled();
+        expect(fromServer).toBe(1);
+        expect(m.savedVersion('products')).toBe('v3');
+    });
+});

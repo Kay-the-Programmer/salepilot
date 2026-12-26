@@ -29,6 +29,20 @@ export interface WhatsAppStatus {
     displayPhoneNumber?: string | null;
 }
 
+/** A template held by Meta for this shop. */
+export interface MetaTemplate {
+    name: string;
+    language: string;
+    status: string;
+    category: string;
+    body: string;
+    /** How many {{n}} values it needs. */
+    params: number;
+    sendable: boolean;
+    /** Why it cannot be sent, or null. */
+    reason: string | null;
+}
+
 /** What to tell the shop when it can send but never hears back, or null. */
 export const repliesProblem = (s: WhatsAppStatus | null): string | null => {
     if (!s?.configured || !s.enabled) return null;
@@ -91,6 +105,13 @@ export const whatsappService = {
      * Meta says — connected as who, on which number, or why not.
      */
     test: () => api.get<{ ok: boolean; message: string; number?: string | null; name?: string | null; quality?: string | null; code?: number | null }>('/whatsapp/test'),
+
+    /** The shop's templates at Meta, sendable ones first. */
+    getTemplates: () => api.get<MetaTemplate[]>('/whatsapp/templates'),
+
+    /** Send a new template to Meta for approval. */
+    submitTemplate: (t: { name: string; body: string; category: 'UTILITY' | 'MARKETING'; language: string }) =>
+        api.post<{ name: string; status: string }>('/whatsapp/templates', t, { skipQueue: true }),
 
     /** Conversations for the current store, most-recent first. */
     getConversations: () => api.get<WhatsAppConversation[]>('/whatsapp/conversations'),

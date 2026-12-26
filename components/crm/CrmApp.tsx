@@ -17,7 +17,8 @@ import { useConfirm } from '../ui/useConfirm';
 import { buildOverview, toServerFigures, ServerFigures, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, formatMoney } from './crmModel';
 import loyaltyService, { RedemptionRow } from './loyaltyService';
 import { smsService, SmsConfig } from '../../services/smsService';
-import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
+import type { TemplateChoice } from './WaTemplatePicker';
+import { whatsappService, repliesProblem, WhatsAppStatus } from '../../services/whatsappService';
 import { crmService } from '../../services/crmService';
 import { hasModule, MODULES, WHATSAPP_FREE } from '../../utils/entitlements';
 import { useToast } from '../../contexts/ToastContext';
@@ -218,7 +219,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
         }
     };
 
-    const handleSent = async (channel: Channel, body: string) => {
+    const handleSent = async (channel: Channel, body: string, template?: TemplateChoice) => {
         const target = messageTarget;
         setMessageTarget(null);
         if (!target) return;
@@ -242,7 +243,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
             // WhatsApp Business via the Meta Cloud API (backend).
             notify(`Sending WhatsApp to ${target.name}…`);
             try {
-                const res = await whatsappService.send({ to: target.phone, message: body, customerId: target.id }) as any;
+                const res = await whatsappService.send({ to: target.phone, customerId: target.id, ...(template ? { template } : { message: body }) }) as any;
                 notify(res.success
                     ? `WhatsApp message sent to ${target.name}.`
                     : `WhatsApp not delivered: ${res.status || res.message || 'failed'}.`, res.success ? 'success' : 'error');
@@ -423,6 +424,7 @@ export const CrmApp: React.FC<CrmAppProps> = ({
                     whatsappEnabled={waInfo?.enabled ?? false}
                     whatsappEntitled={whatsappEntitled}
                     whatsappNumber={waInfo?.displayPhoneNumber}
+                    whatsappRepliesWork={!repliesProblem(waInfo)}
                     onClose={() => setMessageTarget(null)}
                     onSent={handleSent}
                 />

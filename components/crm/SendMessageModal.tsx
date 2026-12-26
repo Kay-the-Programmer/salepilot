@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Customer } from '../../types';
 import { Icon, Avatar } from './CrmBits';
 import { CustomerMetrics } from './crmModel';
+import { WaTemplatePicker, TemplateChoice, useReplyWindows } from './WaTemplatePicker';
 import { previewSmsText, smsSegments } from '../../utils/smsSegments';
 
 interface SendMessageModalProps {
@@ -24,7 +25,9 @@ interface SendMessageModalProps {
     /** Business number shown to customers, if known. */
     whatsappNumber?: string | null;
     onClose: () => void;
-    onSent: (channel: Channel, body: string) => void;
+    /** False while customers' replies are turned away, so who wrote is unknown. */
+    whatsappRepliesWork?: boolean;
+    onSent: (channel: Channel, body: string, template?: TemplateChoice) => void;
 }
 
 export type Channel = 'whatsapp' | 'sms' | 'email';
@@ -45,7 +48,7 @@ const CHANNELS: { id: Channel; label: string; icon: string }[] = [
 export const SendMessageModal: React.FC<SendMessageModalProps> = ({
     customer, metrics, storeName = 'SalePilot Shop',
     smsConfigured = true, smsSandbox = false, smsEntitled = true, smsDisplayName, smsSenderId,
-    whatsappConfigured = false, whatsappEnabled = false, whatsappEntitled = false, whatsappNumber,
+    whatsappConfigured = false, whatsappEnabled = false, whatsappEntitled = false, whatsappNumber, whatsappRepliesWork = true,
     onClose, onSent,
 }) => {
     const firstName = useMemo(() => customer.name.trim().split(/\s+/)[0] || customer.name, [customer.name]);
@@ -91,7 +94,10 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
     const isReady = channel === 'whatsapp' ? waReady
         : channel === 'sms' ? smsReadyChannel
             : !!customer.email;
-    const canSend = personalized.trim().length > 0 && isReady;
+    const windowOpen = useReplyWindows(waReady && whatsappRepliesWork);
+    const [choice, setChoice] = useState<TemplateChoice | null>(null);
+    const needsTemplate = channel === 'whatsapp' && waReady && !!windowOpen && !windowOpen(customer.phone);
+    const canSend = isReady && (needsTemplate ? !!choice : personalized.trim().length > 0);
 
     const destination = channel === 'email' ? customer.email : customer.phone;
 
@@ -102,7 +108,10 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
             if (!whatsappEntitled) return { tone: 'warn', text: 'WhatsApp messaging is a premium add-on. Unlock it from Subscription to message customers here.' };
             if (!whatsappConfigured) return { tone: 'warn', text: 'WhatsApp isn\'t connected yet. Ask your admin to add Meta Cloud API credentials in WhatsApp Settings.' };
             if (!whatsappEnabled) return { tone: 'warn', text: 'WhatsApp is connected but switched off. Turn it on in WhatsApp Settings.' };
-            return { tone: 'info', text: `Sent over WhatsApp Business${whatsappNumber ? ` from ${whatsappNumber}` : ''}. Free-form replies reach customers within 24h of their last message; outside that, only approved templates send.` };
+            const from = `Sent over WhatsApp Business${whatsappNumber ? ` from ${whatsappNumber}` : ''}.`;
+            return { tone: 'info', text: needsTemplate
+                ? `${from} ${firstName} hasn't written to you in the last 24 hours, so WhatsApp only delivers an approved template.`
+                : `${from} Your own words reach customers who wrote to you in the last 24 hours.` };
         }
         if (channel === 'sms') {
             if (!customer.phone) return { tone: 'warn', text: 'No phone number on file for this customer.' };
@@ -173,6 +182,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
                         </div>
                     )}
 
+                    {needsTemplate ? <WaTemplatePicker onChange={setChoice} firstValue={firstName} /> : <>
                     {/* Templates */}
                     <div className="crm-field">
                         <span className="crm-field__label">Templates</span>
@@ -214,6 +224,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
                             </div>
                         </div>
                     </div>
+                    </>}
                 </div>
 
                 <div className="crm-modal__foot">
@@ -222,7 +233,7 @@ export const SendMessageModal: React.FC<SendMessageModalProps> = ({
                         className="crm-btn crm-btn--filled crm-btn--block"
                         disabled={!canSend}
                         style={{ opacity: canSend ? 1 : 0.5, cursor: canSend ? 'pointer' : 'not-allowed', padding: 14 }}
-                        onClick={() => canSend && onSent(channel, personalized)}
+                        onClick={() => canSend && onSent(channel, personalized, needsTemplate && choice ? choice : undefined)}
                     >
                         Send {channel === 'whatsapp' ? 'on WhatsApp' : channel === 'sms' ? 'SMS' : 'Email'} <Icon name="send" size={20} />
                     </button>

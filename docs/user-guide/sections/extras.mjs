@@ -184,7 +184,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open the account menu at the top right of the till and choose **Table codes & offers**.",
+                            "Open the menu behind your initial at the top right of the till and choose **Table codes & offers**.",
                             "Switch **Let customers order from their table** on.",
                             "Add a code for each table — **+ 10 tables** does ten at once.",
                             "Print them, cut the cards out and stand one on each table.",

@@ -25,9 +25,9 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Sync diagnostics** from the account menu (or press **F1**). It lists what has been sent and what is still waiting.",
+                            "Open **Sync diagnostics** from the menu behind your initial on the till (or press **F1**). It lists what has been sent and what is still waiting.",
                             "Get the till onto a working connection and leave the app open for a minute.",
-                            "Use the refresh button beside your name to pull down the latest from the server.",
+                            "Use the refresh button at the top of the till to pull down the latest from the server.",
                         ],
                         only: ['desktop'],
                     },
@@ -131,13 +131,13 @@ export default [
                 apps: ['desktop'],
                 keywords: ['web app', 'browser', 'elsewhere', 'missing', 'books', 'suppliers'],
                 blocks: [
-                    { p: "This app is deliberately narrow: it is built to be fast and reliable at a counter, so it holds selling, refunds, receipts, stock and your dashboard. Everything else is in the SalePilot web app, signed in with the same email and password." },
+                    { p: "This app is deliberately narrow: it is built to be fast and reliable at a counter, so it holds selling, refunds, receipts, stock, customers and your reports. Everything else is in the SalePilot web app, signed in with the same email and password." },
                     {
                         bullets: [
                             "**The books** — ledger, statements, cash flow, VAT.",
                             "**Suppliers and purchase orders** — placing and receiving orders, supplier bills.",
                             "**Quotes and invoices** — paperwork for business customers.",
-                            "**Customers** — the full customer list, accounts, loyalty and the WhatsApp inbox.",
+                            "**Keeping in touch with customers** — loyalty, statements and the WhatsApp inbox.",
                             "**Staff** — adding logins and setting roles.",
                             "**Settings** — shop details, currency, tax, receipts and payment methods.",
                             "**Plan and billing** — choosing and paying for your plan.",

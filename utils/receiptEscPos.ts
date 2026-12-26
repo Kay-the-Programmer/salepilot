@@ -197,7 +197,10 @@ const money0 = (n: number): string => n.toFixed(2);
  * With tax-inclusive prices the wording changes too: nothing was added at the
  * till, so the receipt says what the marked price already contained.
  */
-export const taxLabel = (sale: Sale, settings: StoreSettings): string => {
+export const taxLabel = (
+    sale: Pick<Sale, 'subtotal' | 'discount' | 'tax'>,
+    settings: StoreSettings,
+): string => {
     const rate = Number(settings.taxRate) || 0;
     const taxed = Math.round((sale.subtotal - sale.discount) * rate) / 100;
     const wholeBasketAtStandardRate = Math.abs(taxed - sale.tax) < 0.02;

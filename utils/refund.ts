@@ -114,3 +114,26 @@ export const computeRefund = (
     }
     return { amount, tax, net: round2(amount - tax) };
 };
+
+/**
+ * How a refund on a sale can be given back, the likeliest first. The same rule
+ * as `refundMethodsFor` on the Windows till: the server refuses money on a sale
+ * nobody has paid for, and refuses credit with no customer to hold it, so
+ * neither is offered.
+ */
+export const refundMethodsFor = (
+    sale: { customerId?: string | null; total: number; amountPaid: number },
+    storeCreditOn: boolean,
+): { value: string; label: string }[] => {
+    const hasCustomer = !!sale.customerId;
+    const paid = Number(sale.amountPaid) || 0;
+    const owes = (Number(sale.total) || 0) - paid > 0.005;
+    const offAccount = { value: 'on_account', label: 'Off what they owe' };
+    return [
+        ...(hasCustomer && owes && paid <= 0.005 ? [offAccount] : []),
+        { value: 'original_method', label: 'Original Method' },
+        { value: 'cash', label: 'Cash' },
+        ...(hasCustomer && owes && paid > 0.005 ? [offAccount] : []),
+        ...(hasCustomer && storeCreditOn ? [{ value: 'store_credit', label: 'Store Credit' }] : []),
+    ];
+};

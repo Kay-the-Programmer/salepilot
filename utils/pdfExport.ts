@@ -47,7 +47,7 @@ export const generateLowStockPDF = async (
             product.name,
             (product.categoryId ? categoryMap.get(product.categoryId) : null) || 'Uncategorized',
             `${pdfNumber(product.stock)} ${product.unitOfMeasure === 'kg' ? 'kg' : 'units'}`,
-            pdfNumber(product.reorderPoint ?? storeSettings.lowStockThreshold),
+            pdfNumber(product.reorderPoint || storeSettings.lowStockThreshold),
             product.costPrice ? pdfMoney(product.costPrice, storeSettings) : 'N/A',
         ]),
         columnStyles: {

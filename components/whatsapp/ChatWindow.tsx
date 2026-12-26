@@ -1,10 +1,11 @@
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../../services/api';
 import { WhatsAppMessage } from '../../types';
 import { Sk } from '../ui/Skeleton';
 import { ArrowLeftIcon } from '../icons';
 import { useToast } from '../../contexts/ToastContext';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 interface ChatWindowProps {
     conversationId: string;
@@ -21,27 +22,22 @@ export default function ChatWindow({ conversationId, onBack, isSystem }: ChatWin
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        fetchMessages();
-        const interval = setInterval(fetchMessages, 3000); // Poll frequently for chat
-        return () => clearInterval(interval);
-    }, [conversationId]);
-
-    useEffect(() => {
         scrollToBottom();
     }, [messages]);
 
-    const fetchMessages = async () => {
+    const fetchMessages = useCallback(async () => {
         try {
             const url = isSystem
                 ? `/whatsapp/conversations/${conversationId}/messages?system=true`
                 : `/whatsapp/conversations/${conversationId}/messages`;
             const data = await api.get<WhatsAppMessage[]>(url);
             setMessages(data || []);
-            if (isLoading) setIsLoading(false);
+            setIsLoading(false);
         } catch (error) {
             console.error('Failed to load messages', error);
         }
-    };
+    }, [conversationId, isSystem]);
+    useVisiblePolling(fetchMessages, 3000);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

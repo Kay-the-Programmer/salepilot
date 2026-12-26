@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StoreSettings, WhatsAppConversation, WhatsAppMessage } from '../../types';
 import { Icon, Avatar } from './CrmBits';
 import { parseApiDate } from './crmModel';
-import { whatsappService, WhatsAppStatus } from '../../services/whatsappService';
+import { whatsappService, repliesProblem, WhatsAppStatus } from '../../services/whatsappService';
+import { WaTemplatePicker, TemplateChoice } from './WaTemplatePicker';
+import { useVisiblePolling } from '../../hooks/useVisiblePolling';
 
 interface CrmInboxProps {
     status: WhatsAppStatus | null;
@@ -57,35 +59,6 @@ const windowHoursLeft = (lastInboundAt?: string | null): number | null => {
     return left > 0 ? left : null;
 };
 
-/**
- * Run `load` now and every `ms` while the tab is visible. A hidden tab stops
- * fetching (a shop leaves the inbox open all day); coming back refreshes at
- * once instead of waiting out the interval.
- */
-const useVisiblePolling = (load: () => void, ms: number, enabled: boolean) => {
-    useEffect(() => {
-        if (!enabled) return;
-        let timer: ReturnType<typeof setInterval> | null = null;
-        const start = () => { if (!timer) timer = setInterval(load, ms); };
-        const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
-        const onVis = () => { if (document.hidden) stop(); else { load(); start(); } };
-        load();
-        if (!document.hidden) start();
-        document.addEventListener('visibilitychange', onVis);
-        return () => { stop(); document.removeEventListener('visibilitychange', onVis); };
-    }, [load, ms, enabled]);
-};
-
-type TemplateDraft = { name: string; language: string; params: string[] };
-const TEMPLATE_KEY = 'sp.wa.lastTemplate';
-const readLastTemplate = (): TemplateDraft => {
-    try {
-        const t = JSON.parse(localStorage.getItem(TEMPLATE_KEY) || 'null');
-        if (t && typeof t.name === 'string') return { name: t.name, language: t.language || 'en_US', params: [] };
-    } catch { /* ignore */ }
-    return { name: '', language: 'en_US', params: [] };
-};
-
 /** The tick a sent message wears, exactly as WhatsApp reads it. */
 const Ticks: React.FC<{ status?: WhatsAppMessage['status'] }> = ({ status }) => {
     if (status === 'failed') return <Icon name="error" size={14} fill={1} />;
@@ -122,7 +95,7 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
     const [loadingMsgs, setLoadingMsgs] = useState(false);
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
-    const [tplDraft, setTplDraft] = useState<TemplateDraft>(readLastTemplate);
+    const [tplDraft, setTplDraft] = useState<TemplateChoice | null>(null);
     const threadRef = useRef<HTMLDivElement>(null);
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -201,11 +174,12 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
     }, [messages]);
 
     const hoursLeft = windowHoursLeft(selected?.last_inbound_at);
-    // The window is only a worry once the customer has written at least once;
-    // a thread we opened ourselves is a first contact, not a late reply.
-    const windowShut = !!selected?.last_inbound_at && hoursLeft === null;
+    // Someone who has never written is as unreachable by free text as someone
+    // who wrote last week. Unless replies are being turned away: then we cannot
+    // know whether they wrote, so the shop is not stopped.
+    const windowShut = !!selected && hoursLeft === null && (!!selected.last_inbound_at || !repliesProblem(status));
 
-    const send = async (text: string, template?: TemplateDraft) => {
+    const send = async (text: string, template?: TemplateChoice) => {
         const content = template
             ? `[Template: ${template.name}]${template.params.length ? ' ' + template.params.join(' · ') : ''}`
             : text.trim();
@@ -229,10 +203,6 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
             await whatsappService.reply(template
                 ? { conversationId: selectedId, template }
                 : { conversationId: selectedId, content });
-            if (template) {
-                try { localStorage.setItem(TEMPLATE_KEY, JSON.stringify({ name: template.name, language: template.language })); } catch { /* ignore */ }
-                setTplDraft(d => ({ ...d, params: [] }));
-            }
             const data = await whatsappService.getMessages(selectedId);
             setMessages(Array.isArray(data) ? data : []);
             loadConversations().then(setConversations).catch(() => { /* list refreshes on its own */ });
@@ -252,11 +222,9 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
         }
     };
 
-    const tplValid = /^[a-z0-9_]+$/.test(tplDraft.name.trim()) && tplDraft.params.every(v => v.trim());
     const sendTemplate = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!tplValid) return;
-        void send('', { name: tplDraft.name.trim(), language: tplDraft.language.trim() || 'en_US', params: tplDraft.params.map(v => v.trim()) });
+        if (tplDraft) void send('', tplDraft);
     };
 
     const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); void send(draft); };
@@ -449,39 +417,15 @@ export const CrmInbox: React.FC<CrmInboxProps> = ({ status, statusLoading, onUpg
                                     <div className="crm-wachat__window crm-wachat__window--shut">
                                         <Icon name="schedule" size={16} fill={1} />
                                         <span>
-                                            It's been over 24 hours since {selected.customer_name?.split(' ')[0] || 'this customer'} last wrote,
-                                            so WhatsApp won't deliver a plain reply. Send an approved template instead — once they answer, you can chat freely again.
+                                            {selected.last_inbound_at
+                                                ? `It's been over 24 hours since ${selected.customer_name?.split(' ')[0] || 'this customer'} last wrote`
+                                                : `${selected.customer_name?.split(' ')[0] || 'This customer'} hasn't written to you yet`},
+                                            so WhatsApp won't deliver your own words. Send an approved template instead. Once they answer, you can chat freely.
                                         </span>
                                     </div>
-                                    <div className="crm-wachat__tplrow">
-                                        <label className="crm-field crm-wachat__tplname">
-                                            <span className="crm-field__label">Template name (as approved in Meta)</span>
-                                            <input value={tplDraft.name} placeholder="e.g. order_update"
-                                                onChange={e => setTplDraft(d => ({ ...d, name: e.target.value.toLowerCase().replace(/\s+/g, '_') }))} />
-                                        </label>
-                                        <label className="crm-field crm-wachat__tpllang">
-                                            <span className="crm-field__label">Language</span>
-                                            <input value={tplDraft.language} placeholder="en_US"
-                                                onChange={e => setTplDraft(d => ({ ...d, language: e.target.value }))} />
-                                        </label>
-                                    </div>
-                                    {tplDraft.params.map((v, i) => (
-                                        <div className="crm-wachat__tplrow" key={i}>
-                                            <label className="crm-field crm-wachat__tplname">
-                                                <span className="crm-field__label">{`Value for {{${i + 1}}}`}</span>
-                                                <input value={v} onChange={e => setTplDraft(d => ({ ...d, params: d.params.map((p, j) => j === i ? e.target.value : p) }))} />
-                                            </label>
-                                            <button type="button" className="crm-iconbtn" aria-label={`Remove value ${i + 1}`}
-                                                onClick={() => setTplDraft(d => ({ ...d, params: d.params.filter((_, j) => j !== i) }))}>
-                                                <Icon name="close" size={18} />
-                                            </button>
-                                        </div>
-                                    ))}
+                                    <WaTemplatePicker key={selected.id} onChange={setTplDraft} firstValue={selected.customer_name?.split(' ')[0] || ''} />
                                     <div className="crm-wachat__tplactions">
-                                        <button type="button" className="crm-btn" onClick={() => setTplDraft(d => ({ ...d, params: [...d.params, ''] }))}>
-                                            <Icon name="add" size={18} /> Add value
-                                        </button>
-                                        <button type="submit" className="crm-btn crm-btn--filled" disabled={sending || !tplValid}>
+                                        <button type="submit" className="crm-btn crm-btn--filled" disabled={sending || !tplDraft}>
                                             <Icon name={sending ? 'hourglass_top' : 'send'} size={18} fill={1} /> Send template
                                         </button>
                                     </div>

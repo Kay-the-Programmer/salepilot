@@ -114,37 +114,35 @@ What you see depends on your role and your plan. A cashier sees the Till and lit
 
 ### Finding your way around
 
-*The till is the home screen; everything else hangs off the account menu.* — SalePilot for Windows
+*The sidebar holds the main places; the till has its own menu.* — SalePilot for Windows
 
 This app opens on the till, because that is what it is for. The catalogue of what you sell fills the screen, and the sale you are building sits down the right-hand side.
 
-Everything else is behind your name in the top right corner. Choose it to open the account menu:
+The sidebar on the left takes you between the main places. You see the ones your role uses:
 
-- **Inventory** — stock levels, products, stock takes and deliveries.
-- **Sales history** — today's and earlier sales, and a second copy of any receipt.
-- **Process return** — money back out of the till.
-- **Exchange items** — swap goods for other goods.
-- **Record payment** — take money against an invoice or an account.
-- **Record expense** — petty cash out of the till.
-- **Receipt options** — whether a receipt prints by itself after each sale.
-- **Receipt printer** — connect and test the printer.
-- **Sync diagnostics** — what has been sent to the server and what is still waiting.
-- **Keyboard shortcuts** — the keys that save the most time.
-- **User guide** — this guide.
+- **Till** — sell. At the top of it, **Collect** takes money customers owe and **History** shows past sales.
+- **Stock** — products, stock levels, deliveries and stock takes.
+- **Reports** — how the shop is doing. Cashiers see **My figures** instead.
+- **Customers** — who they are, and who owes you.
+- **More** — stock take, settings, this guide and signing out.
 
-> **Tip.** The refresh button next to your name pulls down the latest products and prices. The time under it tells you when the catalogue was last updated.
+Your initial in the top right corner of the till opens the till's own menu: **Cash drawer**, **Process return**, **Exchange items**, **Record expense**, **Receipt options**, **Receipt printer**, **Table codes & offers**, **Sync diagnostics** and **Keyboard shortcuts**.
+
+> **Tip.** The refresh button at the top of the till pulls down the latest products and prices. Point at it to see when they were last updated.
 
 ### Finding your way around
 
-*Three tabs at the bottom, your account at the top.* — SalePilot for Android
+*Four tabs at the bottom, and More for the rest.* — SalePilot for Android
 
-There are three tabs along the bottom, and they are the three things you do most:
+The tabs along the bottom are the things you do most. You see the ones your job needs:
 
+- **Till** — ring up a sale and take payment.
+- **Stock** — your products and your stock levels.
 - **Reports** — how the shop is doing, and the sales and expenses behind it.
-- **POS** — the till: ring up a sale and take payment.
-- **Inventory** — your products and your stock levels.
+- **Customers** — who buys from you, and what they owe.
+- **More** — everything else, including **Staff**, **Settings**, **Activity log**, **Subscription** and this **User guide**.
 
-At the top of the screen, the bell shows alerts, and the circle with your initials opens your account. From there you reach **Profile**, and from Profile: **Settings**, **Staff Management**, **Audit Trail**, **Manage Subscription** and this **User guide**.
+At the top of the screen, the bell shows alerts, and the circle with your initials opens your **Profile**.
 
 The small cloud symbol beside the shop name is the sync indicator. It tells you whether everything you have done has reached the server yet.
 
@@ -158,7 +156,7 @@ As the trial nears its end you will see a banner at the top of the screen counti
 
 As the trial nears its end you will see a banner at the top of the screen counting the days left, and the owner can choose a plan in the web app or on Android. *(desktop only)*
 
-As the trial nears its end you will see a banner at the top of the screen counting the days left. Open **Manage Subscription** from your Profile to see your plan and the days remaining. *(android only)*
+As the trial nears its end you will see a banner at the top of the screen counting the days left. Tap it, or open **Subscription** from **More**, to see your plan and the days remaining. *(android only)*
 
 When the trial ends you pay for one of three plans. There is also a short grace period after a payment is due, so a till never dies in the middle of a trading day over a payment that has not cleared yet.
 
@@ -198,8 +196,8 @@ This is the one thing you will do a thousand times, so it is built to be as few 
 4. Choose how they paid. For cash, type what they handed over and the change is worked out for you.
 5. The sale is done. Stock comes down, the money is recorded, and the receipt appears or prints.
 
-1. Find the item on the **Products** tab: tap it, search for it, or scan its barcode. *(android only)*
-2. The cart counter at the top shows how many lines are in the sale. Open the cart to change quantities.
+1. Find the item on the **Till**: tap it, search for it, or scan its barcode. *(android only)*
+2. The bar at the bottom shows how many items are in the sale and the total. Tap **View order** to change quantities.
 3. Choose **Pay**.
 4. Tap how they paid. For cash, tap the amount they gave you or type it under **Other amount**, and the change is shown.
 5. The sale is done, and the receipt screen appears.
@@ -291,7 +289,7 @@ Every morning something is due or overdue, SalePilot puts a notification in your
 
 To collect it, open **Collect** at the top of the till. Whoever should have paid first is on top. *(web only)*
 
-To collect it, choose **Record payment** from the account menu. Whoever should have paid first is on top. *(desktop only)*
+To collect it, choose **Collect** at the top of the till. Whoever should have paid first is on top. *(desktop only)*
 
 To collect it, open the sale from the sales history and choose **Record payment**. *(android only)*
 
@@ -313,11 +311,11 @@ A customer goes back for one more thing and there are three people behind them. 
 
 1. Choose **Hold** (or press **Ctrl + H**). The cart clears and the basket is kept. *(desktop only)*
 2. Serve the next customer normally.
-3. To bring it back, open **Held sales** from the top bar and choose it.
+3. To bring it back, open **Held sales** at the top of the till and choose **Resume**.
 
-1. Choose **Hold**. The cart clears and the basket is kept. *(android only)*
+1. Open the order, tap the menu at the top and choose **Hold sale**. The till clears and the basket is kept. *(android only)*
 2. Serve the next customer normally.
-3. Open the held sales list from the cart to bring it back.
+3. To bring it back, tap the **held sales** button on the till and choose it.
 
 > **Good to know.** A held sale lives on the device that held it and nothing has been sold yet — no stock has moved and no money is recorded. It is a basket, not a sale.
 
@@ -335,11 +333,11 @@ A refund always starts from the sale it came from. That is what keeps your stock
 4. Say how the money is going back — cash out of the till, or as store credit.
 5. Confirm. The refund is recorded against the original sale and the stock goes back in.
 
-1. Open **Process return** from the account menu. *(desktop only)*
+1. Open **Process return** from the menu behind your initial. *(desktop only)*
 2. Find the original sale.
-3. Tick the lines coming back and how many of each.
+3. Tick the lines coming back and how many of each. Untick **Put back in stock** for anything you cannot sell again.
 4. Say how the money is going back.
-5. Confirm. The refund is recorded against the original sale and the stock goes back in.
+5. Choose **Refund**. It is recorded against the original sale.
 
 1. Open the sale from **Reports** or the till's sales history. *(android only)*
 2. Choose the return option.
@@ -360,7 +358,7 @@ Your shop can require a manager's approval for refunds. If so, a manager types t
 
 Someone brings back a shirt and wants a different size. That is two things at once: the first shirt comes back, the second one goes out, and only the difference in price changes hands.
 
-1. Open **Exchange items** from the account menu. *(desktop only)*
+1. Open **Exchange items** from the menu behind your initial. *(desktop only)*
 2. Find the original sale and tick what is coming back.
 3. Add what they are taking instead.
 4. SalePilot shows the difference. If they owe more, take it as a normal payment; if you owe them, hand it back.
@@ -377,7 +375,7 @@ Someone brings back a shirt and wants a different size. That is two things at on
 
 When a customer comes in to pay off what they owe, that is not a new sale — nothing leaves the shop. Record it as a payment.
 
-1. On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.
+1. On the web, open **Collect** at the top of the till. On Windows it is in the same place. On Android, open the unpaid sale from the sales history.
 2. Find the customer. What they owe and when it was due are shown.
 3. Type what they are paying and choose how they paid.
 4. Confirm. Their balance comes down and the money is recorded as received today.
@@ -401,11 +399,11 @@ The receipt carries your shop name, address, phone and TPIN from the shop's sett
 
 **To change what happens automatically** after each sale, open **Receipt Details** from the till menu — print every time without asking, show the receipt screen, or neither. *(web only)*
 
-**To change what happens automatically** after each sale, open **Receipt options** from the account menu — print every time without asking, show the receipt dialog, or neither. *(desktop only)*
+**To change what happens automatically** after each sale, open **Settings** under **More**, or **Receipt options** from the menu behind your initial — print every time without asking, show the receipt dialog, or neither. *(desktop only)*
 
 **To give somebody a second copy**, open **Sales History**, find the sale and print or send the receipt again. The last sale is also one tap away as **Last Receipt** in the till menu. *(web only)*
 
-**To give somebody a second copy**, open **Sales history** from the account menu, find the sale and print it again. *(desktop only)*
+**To give somebody a second copy**, choose **History** at the top of the till, find the sale and print it again. *(desktop only)*
 
 **To give somebody a second copy**, open the sale from the sales history and use the receipt option there. *(android only)*
 
@@ -421,9 +419,9 @@ SalePilot prints to the ordinary thermal receipt printers sold everywhere — th
 4. Set the paper width to match the roll you actually use: 58mm or 80mm. Getting this wrong is what makes receipts come out cut off or half-width.
 5. Choose **Test print**. If a slip comes out, you are done.
 
-1. Open **Receipt printer** from the account menu. *(desktop only)*
-2. Choose how the printer is connected — a COM port for a cabled printer, or Bluetooth.
-3. Pick the port or the paired printer.
+1. Open **Receipt printer** from the menu behind your initial, or from **Settings** under **More**. *(desktop only)*
+2. Choose how the printer is connected: **USB**, **Windows** for one already set up on the computer, **Bluetooth**, or **Network**.
+3. Pick the printer from the list.
 4. Set the paper width to match your roll: 58mm or 80mm.
 5. Choose **Test print**. If a slip comes out, you are done.
 
@@ -479,7 +477,7 @@ A keyboard is faster than a mouse once your hands know where things are. These w
 
 > **Good to know.** A plug-in or Bluetooth scanner works everywhere except inside a text box, because inside a box its keystrokes are just typing. Click away from the search field if a scan does not register.
 
-The same list is in the app under **Keyboard shortcuts** in the account menu.
+The same list is in the app under **Keyboard shortcuts** in the menu behind your initial.
 
 ### Selling when the internet is down
 
@@ -492,7 +490,7 @@ While you are offline, the sync indicator changes and tells you how many things 
 - **Works offline:** ringing up sales, taking cash, printing receipts, looking up products and prices, holding sales, recording expenses.
 - **Needs a connection:** anything shared between people and devices as it happens — opening or settling a table bill, taking a room booking, a mobile-money prompt, loading a report, or adding a staff login.
 
-You can see exactly what is waiting in **Sync diagnostics** in the account menu, including anything that failed and why. *(desktop only)*
+You can see exactly what is waiting in **Sync diagnostics** in the menu behind your initial, including anything that failed and why. *(desktop only)*
 
 Tap the sync indicator to see what is waiting to be sent. *(web, android only)*
 
@@ -519,13 +517,13 @@ A product is anything you sell: a bag of mealie meal, an hour of labour, a room 
 7. Read the sentence that sums it up. If it does not sound right, one of the numbers is wrong.
 8. Choose **Save product**.
 
-1. Open **Inventory** from the account menu and choose to add a product. *(desktop only)*
+1. Open **Stock** in the sidebar and choose **New product**. *(desktop only)*
 2. Type the **name** as you would say it to a customer.
 3. Choose a **category**.
 4. Put in the cost price — what you pay for one — and the selling price.
 5. Put in how many you have now, and save.
 
-1. Open the **Inventory** tab and tap the add button. *(android only)*
+1. Open the **Stock** tab and tap **Add**. *(android only)*
 2. Type the **name** as you would say it to a customer.
 3. Choose a **category**.
 4. Put in the cost price — what you pay for one — and the selling price.
@@ -620,15 +618,14 @@ Every time goods come in, stock has to go up. There are two ways, and which one 
 4. If you paid a different price this time, choose **Price changed?** before you save.
 5. Save. Stock goes up and the movement is recorded with your name on it.
 
-1. Open **Inventory** and find the product. *(desktop only)*
-2. Use the receive or adjust action on it.
-3. Type how many came in. If you received cartons, type the number of cartons and the unit cost and SalePilot works out the total.
+1. Open **Stock** and choose **Receive stock** at the top, then pick the product. You can also use the menu at the end of its row. *(desktop only)*
+2. Type how many cartons arrived and how many are in each. SalePilot works out the total. For loose items, leave one per carton.
+3. Put in the carton price if it changed.
 4. Save. Stock goes up and the movement is recorded with your name on it.
 
-1. Open the **Inventory** tab and find the product. *(android only)*
-2. Use the stock adjustment action.
-3. Choose that you are receiving stock and type how many came in.
-4. Save. Stock goes up and the movement is recorded with your name on it.
+1. Open **More**, then **Receive stock**, and tap the product. You can scan its barcode instead of looking for it. *(android only)*
+2. Type how many came in. If they came in cartons, choose **Cartons** and type how many cartons and how many are in each. SalePilot works out the total and shows what your stock will become.
+3. Save. Stock goes up and the movement is recorded with your name on it.
 
 > **Tip.** Do it as the delivery is unpacked, not at the end of the week. Stock figures are only as good as the last time somebody told the truth to the app.
 
@@ -644,7 +641,12 @@ Stock goes missing for honest reasons — a bottle breaks, milk goes off, someth
 4. If the number in the app is simply wrong, choose **I counted it** and type what is on the shelf.
 5. Save.
 
-1. Open the product and choose **Adjust Stock**. *(desktop, android only)*
+1. Open **Stock**, find the product and choose **Adjust stock** from the menu at the end of its row. *(desktop only)*
+2. Choose **Set the count** to type what is really there, or **Add or take away** to type the change.
+3. Choose the reason: damage, expiry, loss, or a correction.
+4. Save.
+
+1. Open the product and choose **Adjust Stock**. *(android only)*
 2. Choose the reason: damage, expiry, loss, or a correction.
 3. Type the number coming out (or going in, for a correction upwards).
 4. Save.
@@ -655,7 +657,7 @@ Each adjustment is kept with its reason, the date and who did it, and you can se
 
 ### Count your stock (a stock take)
 
-*Count the shelves, then let SalePilot correct itself to match.* — SalePilot web app, SalePilot for Windows
+*Count the shelves, then let SalePilot correct itself to match.* — SalePilot web app, SalePilot for Windows, SalePilot for Android
 
 However careful you are, the number in the app drifts away from the number on the shelf. A stock take brings them back together.
 
@@ -664,10 +666,15 @@ However careful you are, the number in the app drifts away from the number on th
 3. Leave anything you have not counted blank. Only what you count is changed.
 4. When you are finished, finalise the count. SalePilot shows you each difference, then sets your stock to the counted figures.
 
-1. Open **Inventory** and start a stock take. *(desktop only)*
-2. Go round the shop and type what you actually count for each product. Scanning a barcode jumps to that line.
-3. Leave anything you have not counted blank.
-4. Finalise the count. SalePilot shows you each difference, then sets your stock to the counted figures.
+1. Choose **More** in the sidebar, then **Stock take**, and choose **Start counting**. *(desktop only)*
+2. Go round the shop and type what you actually count for each product. Press **Enter** to move to the next one.
+3. Leave anything you have not counted blank. **Not counted yet** shows what is left.
+4. Choose **Finish stock take**. SalePilot shows you each difference, then sets your stock to the counted figures.
+
+1. Open **More**, then **Stock take**, and choose **Start a count**. *(android only)*
+2. Go round the shop and type what you actually count for each product, or tap the tick if the number shown is right. Each count is saved as you move on.
+3. Leave anything you have not counted blank. **To count** shows what is left, and **Different** shows what did not match.
+4. Choose **Finish count**. Your stock is then set to the counted figures.
 
 > **Good to know.** A stock take can be left open and carried on later, which matters in a shop that cannot close for the afternoon. You can cancel it instead, and nothing changes.
 
@@ -687,7 +694,7 @@ On each product, set a **Reorder Point** — the level at which you want to be t
 
 Anything at or below its reorder point shows up in the alerts, on the dashboard, and in the low-stock list you can export and take to your supplier. *(web only)*
 
-Anything at or below its reorder point is flagged in **Inventory**, and you can export the low-stock list as a PDF to take to your supplier. *(desktop only)*
+Anything at or below its reorder point is marked in **Stock**. Choose **Low stock** at the top to see only those, or **Low-stock report (PDF)** from the menu to take a list to your supplier. *(desktop only)*
 
 Anything at or below its reorder point is flagged in **Inventory** and on your reports. *(android only)*
 
@@ -784,7 +791,10 @@ Most customers get added at the till, which is the right moment — you have the
 2. Fill in the name and the phone number. Everything else — email, address, a note — is optional.
 3. Save.
 
-1. Put the customer on a sale at the till and save them there. *(desktop, android only)*
+1. Put the customer on a sale at the till and save them there, or open **Customers** in the sidebar and choose **Add customer**. *(desktop only)*
+2. **Customers** also shows who owes you. Choose **Owes** to see only them, and **Collect** to take a payment.
+
+1. Put the customer on a sale at the till and save them there. *(android only)*
 2. Their full record, including what they owe and what they have bought, lives in the web app under **Customers**.
 
 > **Good to know.** SalePilot matches a phone number on its last nine digits, so a number typed with the country code and the same number typed without it are treated as the same person. You will not end up with two records for one customer because of how it was typed.
@@ -1041,7 +1051,9 @@ The dashboard opens on four figures: **Net sales** (what you sold less what you 
 
 A sale counts on the day you handed over the goods, whether the customer paid cash or took it on account. That is the honest way to measure a shop, but it means your revenue figure and your cash figure will not match — and should not.
 
-Change the period with the date picker at the top. Today, this week, this month, or any range you choose. *(web, desktop only)*
+Change the period with the date picker at the top. Today, this week, this month, or any range you choose. *(web only)*
+
+Change the period with the row at the top of **Reports**. **This till only** shows what this computer has sold. *(desktop only)*
 
 Change the period at the top of the **Reports** tab. *(android only)*
 
@@ -1055,14 +1067,15 @@ Open **Reports** for the detail behind the headline figures. *(web only)*
 
 The **Reports** tab holds the detail behind the headline figures. *(android only)*
 
-- **Sales** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines. *(web only)*
-- **Products** — what sold most, what earned most, and what has not moved at all. The second and third of those are usually more useful than the first.
+- **Recent transactions**, then **View all** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines. *(web only)*
+- **View products sold** — how many of each product you sold and what each one earned, with a **PDF** and a **CSV** button. Sort by profit as well as by units: the best seller is not always the best earner.
+- **Who took the money** — sales, discounts and refunds for each person. It shows in **Additional insights** once two or more people have sold.
 
 You get the day's takings, the sales behind them and the expenses against them, and you can open any sale to see its lines and reprint the receipt. *(android only)*
 
 > **Tip.** The list of what has not sold is the most valuable report in the app and the least read. Money tied up in stock nobody wants is money you cannot spend on stock they do.
 
-Any report can be exported as a PDF or a spreadsheet from the button at the top of it. *(web only)*
+**Sales report** at the top of the dashboard saves the period you picked as a PDF: every product sold, its sales and its profit, down to your net sales. *(web only)*
 
 Reports can be exported as a PDF to share or print. *(android only)*
 
@@ -1082,7 +1095,7 @@ Took something and will pay later? Record it as **On account (pay later)**. **St
 
 For a printed or emailed copy choose **PDF report**, pick the period (a month, a quarter, a year or your own dates) and download it. *(web only)*
 
-1. Choose **Record expense** from the account menu. *(desktop only)*
+1. On the till, open the menu behind your initial and choose **Record expense**. *(desktop only)*
 2. Choose what kind of expense it is, type the amount, and say how it was paid.
 3. Add a short note and save.
 
@@ -1307,7 +1320,7 @@ A customer at a table can scan a code, read your menu on their own phone, and se
 3. Add a code for each table — **+ 10 tables** does ten at once.
 4. Choose **Print them all**, cut the cards out and stand one on each table.
 
-1. Open the account menu at the top right of the till and choose **Table codes & offers**. *(desktop only)*
+1. Open the menu behind your initial at the top right of the till and choose **Table codes & offers**. *(desktop only)*
 2. Switch **Let customers order from their table** on.
 3. Add a code for each table — **+ 10 tables** does ten at once.
 4. Print them, cut the cards out and stand one on each table.
@@ -1425,7 +1438,7 @@ The portfolio overview at the top adds up what all the shops did — combined ta
 3. Choose their role — see the next article for what each one can do.
 4. Save. They can sign in with that email address and the password you set.
 
-1. Open your Profile and choose **Staff Management**. *(android only)*
+1. Open **More** and choose **Staff**. *(android only)*
 2. Add a member: their name, email address and phone number.
 3. Choose their role.
 4. Save. They can sign in with that email address and the password you set.
@@ -1484,7 +1497,7 @@ A manager's approval PIN is not the same thing as a till PIN. If your managers h
 
 Open **Staff** → **Activity** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes. *(web only)*
 
-Open **Audit Trail** from your Profile for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes. *(android only)*
+Open **Activity log** from **More** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes. *(android only)*
 
 Each line says who, what and when. You cannot edit it and neither can anybody else, which is what makes it worth having.
 
@@ -1583,7 +1596,7 @@ The bell at the top of every screen opens **Notifications**, which holds everyth
 
 There are three plans, priced per shop per month. The current prices are in **Settings** → **Plan & billing**. *(web only)*
 
-There are three plans, priced per shop per month. The current prices are on the **Manage Subscription** screen. *(android only)*
+There are three plans, priced per shop per month. The current prices are on the **Subscription** screen. *(android only)*
 
 Everything needed to ring up a sale and know what it was worth is in the cheapest plan: the till, selling offline, stock of any size, true margin, the sales dashboard, cash-up, suppliers and purchase orders, customers and loyalty, the WhatsApp inbox, mobile money at the counter, restaurant mode and the tax engine. You never lose the ability to trade by being on the smallest plan.
 
@@ -1602,7 +1615,7 @@ Paying for a year costs less than paying monthly. Every plan includes a monthly 
 3. Choose **Pay** and follow the checkout — mobile money or card.
 4. Once the payment clears, everything in that plan unlocks straight away.
 
-1. Open your Profile and choose **Manage Subscription**. *(android only)*
+1. Open **More** and choose **Subscription**. *(android only)*
 2. Choose the plan you want and whether to pay monthly or yearly.
 3. Follow the checkout — mobile money or card.
 4. Once the payment clears, everything in that plan unlocks straight away.
@@ -1639,9 +1652,9 @@ Work done on a device with no connection sits on that device until it can be sen
 2. Get the device onto a working connection and leave the app open for a minute.
 3. Refresh the other device.
 
-1. Open **Sync diagnostics** from the account menu (or press **F1**). It lists what has been sent and what is still waiting. *(desktop only)*
+1. Open **Sync diagnostics** from the menu behind your initial on the till (or press **F1**). It lists what has been sent and what is still waiting. *(desktop only)*
 2. Get the till onto a working connection and leave the app open for a minute.
-3. Use the refresh button beside your name to pull down the latest from the server.
+3. Use the refresh button at the top of the till to pull down the latest from the server.
 
 If something has been sitting in the queue for a long time, it may have been refused — an item that no longer exists, say. The diagnostics screen says why. *(desktop only)*
 
@@ -1714,12 +1727,12 @@ If the password reset email does not arrive, check your junk folder, and check y
 
 *This app is the till and the stockroom. The rest lives in a browser.* — SalePilot for Windows
 
-This app is deliberately narrow: it is built to be fast and reliable at a counter, so it holds selling, refunds, receipts, stock and your dashboard. Everything else is in the SalePilot web app, signed in with the same email and password.
+This app is deliberately narrow: it is built to be fast and reliable at a counter, so it holds selling, refunds, receipts, stock, customers and your reports. Everything else is in the SalePilot web app, signed in with the same email and password.
 
 - **The books** — ledger, statements, cash flow, VAT.
 - **Suppliers and purchase orders** — placing and receiving orders, supplier bills.
 - **Quotes and invoices** — paperwork for business customers.
-- **Customers** — the full customer list, accounts, loyalty and the WhatsApp inbox.
+- **Keeping in touch with customers** — loyalty, statements and the WhatsApp inbox.
 - **Staff** — adding logins and setting roles.
 - **Settings** — shop details, currency, tax, receipts and payment methods.
 - **Plan and billing** — choosing and paying for your plan.

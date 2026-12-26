@@ -72,59 +72,6 @@
    inside a .crm scope. */
 
 
-/* ---------- Section heads ---------- */
-.crm .dash-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.crm .dash-eyebrow {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--c-on-surface-variant);
-}
-
-/* Phones and small tablets: every figure on screen at once, the takings across
-   the top and the other two side by side. The change sits under its figure. */
-
-/* ---------- Sales and Products pages ---------- */
-.crm .dash-sales__head {
-  flex-flow: row wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-@media (max-width: 640px) {
-  .crm-main.dash-sales { padding-top: 16px; }
-  .crm .dash-sales__head { align-items: center; gap: 10px; margin-bottom: 14px; }
-  .crm .dash-sales__head .crm-pagehead__title { font-size: var(--fs-xl); }
-  /* The title and the period fit on one line without it. */
-  .crm .dash-sales__head .crm-pagehead__sub { display: none; }
-  .crm .dash-sales .dash-card { padding: 16px; }
-  .crm .dash-sales .crm-panel__head { padding: 14px 16px; }
-  .crm .dash-sales .crm-panel__head .crm-link { min-height: 44px; flex-shrink: 0; }
-  .crm .dash-sales .crm-activity__row { padding: 12px 16px; gap: 12px; }
-}
-
-/* ---------- Bento grid (chart + performers) ---------- */
-.crm .dash-bento {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-@media (min-width: 1024px) {
-  .crm .dash-bento {
-    grid-template-columns: 2fr 1fr;
-  }
-}
-
 .crm .dash-card {
   background: var(--c-surface-lowest);
   border: 1px solid rgba(189, 201, 194, 0.25);
@@ -155,37 +102,6 @@
   font-size: var(--fs-sm);
   color: var(--c-on-surface-variant);
   margin: 2px 0 0;
-}
-
-.crm .dash-card__cta {
-  margin-top: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 12px;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--c-on-bg);
-  background: var(--c-surface-high);
-  border-radius: var(--c-radius-lg);
-  transition: background-color 0.15s var(--c-ease), transform 0.12s var(--c-ease);
-}
-
-.crm .dash-card__cta:hover {
-  background: var(--c-surface-highest);
-}
-
-.crm .dash-card__cta:active {
-  transform: scale(0.98);
-}
-
-.crm .dash-card--performers {
-  justify-content: space-between;
 }
 
 /* ---------- Trend chart ---------- */
@@ -260,28 +176,7 @@
   max-width: 280px;
 }
 
-/* ---------- Top performers ---------- */
-.crm .dash-performers {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.crm .dash-product {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--c-radius-lg);
-  background: var(--c-surface-low);
-  border: 1px solid rgba(189, 201, 194, 0.2);
-  transition: background-color 0.15s var(--c-ease);
-}
-
-.crm .dash-product:hover {
-  background: var(--c-surface-container);
-}
-
+/* ---------- Round-cornered icon tile (who took the money) ---------- */
 .crm .dash-product__art {
   width: 52px;
   height: 52px;
@@ -294,124 +189,6 @@
   background: var(--c-surface-lowest);
   border: 1px solid rgba(189, 201, 194, 0.4);
   color: var(--c-on-surface-variant);
-}
-
-.crm .dash-product__art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.crm .dash-product__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.crm .dash-product__name {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--c-on-bg);
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.crm .dash-product__meta {
-  font-size: var(--fs-xs);
-  color: var(--c-on-surface-variant);
-  margin: 2px 0 0;
-}
-
-.crm .dash-product__right {
-  text-align: right;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
-.crm .dash-product__rev {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--c-primary);
-  margin: 0;
-}
-
-@media (max-width: 560px) {
-
-  /* Three small counts fit side by side, leaving room for the best sellers. */
-  .crm .dash-products .dash-sales__head .crm-pagehead__eyebrow { display: none; }
-
-  /* The rank sits on the picture's corner, which gives the name its width. */
-  .crm .dash-products .dash-rank { position: relative; padding: 14px 16px; gap: 12px; }
-  .crm .dash-products .dash-rank .dash-product__art { width: 44px; height: 44px; }
-  .crm .dash-products .dash-rank__no {
-    position: absolute; left: 8px; top: 8px; z-index: 1;
-    width: 22px; height: 22px;
-    box-shadow: 0 0 0 2px var(--c-surface-lowest);
-  }
-  .crm .dash-products .dash-product__name {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-}
-
-/* ---------- Ranked product list (Products section) ---------- */
-.crm .dash-ranklist {
-  display: flex;
-  flex-direction: column;
-}
-
-.crm .dash-rank {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  border-top: 1px solid rgba(189, 201, 194, 0.18);
-}
-
-.crm .dash-rank:first-child {
-  border-top: none;
-}
-
-.crm .dash-rank__no {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--c-surface-container);
-  color: var(--c-on-surface-variant);
-  font-size: var(--fs-xs);
-  font-weight: 800;
-}
-
-.crm .dash-rank__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.crm .dash-rank__track {
-  height: 8px;
-  width: 100%;
-  max-width: 280px;
-  margin: 8px 0 6px;
-  background: var(--c-surface-container);
-  border-radius: var(--c-radius-pill);
-  overflow: hidden;
-}
-
-.crm .dash-rank__fill {
-  height: 100%;
-  background: var(--c-primary-container);
-  border-radius: var(--c-radius-pill);
-  transition: width 0.8s var(--c-ease);
 }
 
 /* ---------- Empty (cards) ---------- */
@@ -647,6 +424,9 @@
 
 .crm .dash-welcome__tools { display: flex; align-items: center; gap: 10px; }
 .crm .dash-welcome__tools .dash-action { min-height: 44px; border-radius: var(--c-radius-pill); padding: 0 18px; white-space: nowrap; }
+.crm .dash-action:disabled { opacity: .6; cursor: default; }
+.crm .dash-more__products { margin: 24px 0 16px; scroll-margin-top: 72px; }
+.crm .dash-more__products > div { border-color: transparent; box-shadow: var(--c-elev-1); }
 .crm .dash-welcome__tools .dash-period__btn { min-height: 44px; }
 
 /* The four figures: the shared stat card, with the number made larger. */
@@ -721,8 +501,9 @@
 
 @media (max-width: 767px) {
   /* Till is already in the bar at the bottom. */
-  .crm .dash-welcome__tools .dash-action { display: none; }
-  .crm .dash-home .dash-welcome { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .crm .dash-welcome__tools .dash-action--sell { display: none; }
+  .crm .dash-welcome__tools { justify-content: space-between; }
+  .crm .dash-home .dash-welcome { gap: 12px; margin-bottom: 16px; }
 }
 @media (max-width: 640px) {
   .crm .dash-key { gap: 10px; margin-bottom: 16px; }

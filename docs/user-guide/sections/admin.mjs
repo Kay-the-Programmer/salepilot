@@ -25,7 +25,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open your Profile and choose **Staff Management**.",
+                            "Open **More** and choose **Staff**.",
                             "Add a member: their name, email address and phone number.",
                             "Choose their role.",
                             "Save. They can sign in with that email address and the password you set.",
@@ -102,7 +102,7 @@ export default [
                 keywords: ['audit', 'activity', 'log', 'history', 'who', 'changed'],
                 blocks: [
                     { p: "Open **Staff** → **Activity** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals, logins, settings changes.", only: ['web'] },
-                    { p: "Open **Audit Trail** from your Profile for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes.", only: ['android'] },
+                    { p: "Open **Activity log** from **More** for a dated list of everything that happened in the shop: sales, refunds, price changes, stock adjustments, approvals and settings changes.", only: ['android'] },
                     { p: "Each line says who, what and when. You cannot edit it and neither can anybody else, which is what makes it worth having." },
                     { p: "Read it when a number does not look right. Nearly every mystery in a shop — stock that has gone, a price nobody remembers changing, a refund that was not discussed — is a line in this log." },
                 ],
@@ -232,7 +232,7 @@ export default [
                 keywords: ['plan', 'pricing', 'till', 'shop', 'branches', 'upgrade', 'features'],
                 blocks: [
                     { p: "There are three plans, priced per shop per month. The current prices are in **Settings** → **Plan & billing**.", only: ['web'] },
-                    { p: "There are three plans, priced per shop per month. The current prices are on the **Manage Subscription** screen.", only: ['android'] },
+                    { p: "There are three plans, priced per shop per month. The current prices are on the **Subscription** screen.", only: ['android'] },
                     { p: "Everything needed to ring up a sale and know what it was worth is in the cheapest plan: the till, selling offline, stock of any size, true margin, the sales dashboard, cash-up, suppliers and purchase orders, customers and loyalty, the WhatsApp inbox, mobile money at the counter, restaurant mode and the tax engine. You never lose the ability to trade by being on the smallest plan." },
                     {
                         bullets: [
@@ -262,7 +262,7 @@ export default [
                     },
                     {
                         steps: [
-                            "Open your Profile and choose **Manage Subscription**.",
+                            "Open **More** and choose **Subscription**.",
                             "Choose the plan you want and whether to pay monthly or yearly.",
                             "Follow the checkout — mobile money or card.",
                             "Once the payment clears, everything in that plan unlocks straight away.",

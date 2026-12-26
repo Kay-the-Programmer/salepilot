@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from './CrmBits';
+import { WaTemplatePicker } from './WaTemplatePicker';
 import { WhatsAppStatus } from '../../services/whatsappService';
 import { whatsappCampaignService, WaCampaign, CreateCampaignInput } from '../../services/whatsappCampaignService';
 
@@ -61,7 +62,7 @@ export const CrmWhatsAppCampaigns: React.FC<CrmWhatsAppCampaignsProps> = ({ stat
     const buildInput = (): CreateCampaignInput | null => {
         if (!form.name.trim()) { onNotify('Give the campaign a name.'); return null; }
         if (form.messageMode === 'text' && !form.messageText.trim()) { onNotify('Add a message.'); return null; }
-        if (form.messageMode === 'template' && !form.templateName.trim()) { onNotify('Enter the approved template name.'); return null; }
+        if (form.messageMode === 'template' && !form.templateName.trim()) { onNotify('Choose an approved template and fill in its values.'); return null; }
 
         const input: CreateCampaignInput = {
             name: form.name.trim(),
@@ -225,21 +226,11 @@ export const CrmWhatsAppCampaigns: React.FC<CrmWhatsAppCampaignsProps> = ({ stat
                         </>
                     ) : (
                         <>
-                            <div className="crm-wa-camp__grid">
-                                <label className="crm-field">
-                                    <span className="crm-field__label">Template name</span>
-                                    <input className="crm-input" value={form.templateName} onChange={e => set('templateName', e.target.value)} placeholder="e.g. weekend_promo" />
-                                </label>
-                                <label className="crm-field">
-                                    <span className="crm-field__label">Language</span>
-                                    <input className="crm-input" value={form.templateLang} onChange={e => set('templateLang', e.target.value)} placeholder="en_US" />
-                                </label>
-                            </div>
-                            <label className="crm-field">
-                                <span className="crm-field__label">Body variables (optional)</span>
-                                <input className="crm-input" value={form.templateParams} onChange={e => set('templateParams', e.target.value)} placeholder="[Name] | PROMO20 — separate with |" />
-                                <span className="crm-wa-hint">Fills the template's {`{{1}}, {{2}}…`} in order. Must be a template approved in WhatsApp Manager.</span>
-                            </label>
+                            <WaTemplatePicker
+                                firstValue="[Name]"
+                                hint="[Name] is filled in for each customer."
+                                onChange={c => setForm(f => ({ ...f, templateName: c?.name || '', templateLang: c?.language || 'en_US', templateParams: c?.params.join(' | ') || '' }))}
+                            />
                         </>
                     )}
 

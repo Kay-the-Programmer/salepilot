@@ -50,44 +50,44 @@ colors:
   surface-variant: '#e0e3e5'
 typography:
   display-price:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 48px
     fontWeight: '700'
     lineHeight: 56px
     letterSpacing: -0.02em
   headline-lg:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 32px
     fontWeight: '600'
     lineHeight: 40px
   headline-md:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 24px
     fontWeight: '600'
     lineHeight: 32px
   body-lg:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 18px
     fontWeight: '400'
     lineHeight: 28px
   body-md:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 16px
     fontWeight: '400'
     lineHeight: 24px
   label-xl:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 20px
     fontWeight: '600'
     lineHeight: 24px
     letterSpacing: 0.01em
   label-md:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 14px
     fontWeight: '500'
     lineHeight: 20px
   headline-lg-mobile:
-    fontFamily: Hanken Grotesk
+    fontFamily: Plus Jakarta Sans
     fontSize: 24px
     fontWeight: '600'
     lineHeight: 32px
@@ -124,7 +124,7 @@ The palette is anchored by the logo's deep navy and vibrant orange.
 
 ## Typography
 
-**Hanken Grotesk** is selected for its exceptional legibility and contemporary, sharp terminals which mirror the "bolt" energy in the logo. 
+**Plus Jakarta Sans** is used on the web and in the Android app for its legibility and clean, contemporary shapes, which mirror the "bolt" energy in the logo. 
 
 In a POS context, typography is a functional tool. Prices use the `display-price` role to ensure they are readable from a distance for both the operator and customer. Labels use a slightly heavier weight (`500`+) to ensure they don't wash out against colored backgrounds. The system uses a strict vertical rhythm to maintain a sense of order in data-heavy list views.
 

@@ -29,7 +29,7 @@ keep working.
 |-------|-----|-------|
 | `/pos`, `/pos/history`, `/pos/dashboard` | POS Terminal | `/pos/history` = Sales History & Refunds (returns live here). `/pos/inventory` redirects to `/inv/items`. In hospitality mode the same screen gains menu-section tabs, menu tiles, an "Open bills" view (`posView === 'tabs'`) and "Save to bill" in place of Hold. |
 | `/hustle` | — | **Withheld from launch** as a separate app (`HUSTLE_APP_ENABLED`). The same keypad is the POS's "Quick" mode, reachable from the mode toggle while selling, so this redirects to `/pos`. |
-| `/dash`, `/dash/sales`, `/dash/products` | Business Dashboard | |
+| `/dash` | Business Dashboard | `/dash/sales` and `/dash/products` redirect to `/dash?show=products` |
 | `/reports` | — | **Retired.** Was a second analytics surface over the same `/reports/dashboard` data as the Business Dashboard, with no launcher tile. Permanent redirect to `/dash`. |
 | `/orders` | Orders | Online order management (Velocity-styled). |
 | `/crm`, `/crm/customers`, `/crm/loyalty`, `/crm/insights` | CRM | |

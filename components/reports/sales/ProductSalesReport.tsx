@@ -7,32 +7,12 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useNavigate } from 'react-router-dom';
 import { getCurrentUser } from '../../../services/authService';
 import { can } from '../../../utils/rbac';
+import { netSalesSteps, ProductSalesRow, ProductSalesTotals, saveSalesReportPdf, signed } from './salesReportPdf';
 import FixPastSalesSheet from '../../products/FixPastSales';
 import {
     ChevronLeftIcon,
     ChevronRightIcon,
 } from '../../icons';
-
-export interface ProductSalesRow {
-    productId: string;
-    name: string;
-    sku: string | null;
-    categoryName: string;
-    grossQuantity: number;
-    returnedQuantity: number;
-    quantity: number;
-    revenue: number;
-    cost: number;
-    profit: number;
-    transactionCount: number;
-    /**
-     * How sure the cost is, by item kind (server: reports.controller costBasisOf):
-     * actual (stock), estimate / partial (a dish with a plate cost), unknown
-     * (a dish with none — its margin is NOT 100%), none (a room: income only).
-     */
-    costBasis?: 'actual' | 'estimate' | 'partial' | 'unknown' | 'none';
-    estimatedProfit?: number | null;
-}
 
 /** The profit cell, honest about what kind of figure it is. */
 const ProfitCell: React.FC<{ r: ProductSalesRow; storeSettings: StoreSettings }> = ({ r, storeSettings }) => {
@@ -117,19 +97,11 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     const fromDay = startDay || startDate;
     const toDay = endDay || endDate;
     const [rows, setRows] = useState<ProductSalesRow[] | null>(null);
-    const [totals, setTotals] = useState<{ products: number; quantity: number; revenue: number; profit: number; returnedQuantity?: number;
-        returnsValue?: number; delivery?: number; cancelled?: number; other?: number; netRevenue?: number } | null>(null);
+    const [totals, setTotals] = useState<ProductSalesTotals | null>(null);
     // From the products' total to Net sales, the dashboard's figure. Absent
     // when the report is searched: part of the list has no shop-wide net.
     const hasNet = totals?.netRevenue != null;
-    const steps = hasNet ? [
-        { label: 'Less returns', amount: -(totals.returnsValue ?? 0) },
-        { label: 'Delivery', amount: totals.delivery ?? 0 },
-        { label: 'Sales cancelled on another day', amount: totals.cancelled ?? 0 },
-        // Each line is rounded to the cent, so a few can be left over.
-        { label: Math.abs(totals.other ?? 0) < 1 ? 'Rounding' : 'Other income and adjustments', amount: totals.other ?? 0 },
-    ].filter(x => Math.abs(x.amount) >= 0.005) : [];
-    const signed = (v: number, format: (x: number) => string) => (v < 0 ? `−${format(-v)}` : format(v));
+    const steps = netSalesSteps(totals);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
@@ -165,7 +137,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
         try {
             const qs = new URLSearchParams({ startDate, endDate, sortBy, sortOrder });
             if (query) qs.set('search', query);
-            const res = await api.get<{ items: ProductSalesRow[]; totals: typeof totals }>(`/reports/product-sales?${qs.toString()}`);
+            const res = await api.get<{ items: ProductSalesRow[]; totals: ProductSalesTotals | null }>(`/reports/product-sales?${qs.toString()}`);
             setRows(res?.items || []);
             setTotals(res?.totals || null);
         } catch (err: any) {
@@ -177,7 +149,10 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
     }, [startDate, endDate, sortBy, sortOrder, query]);
 
     useEffect(() => { fetchRows(); }, [fetchRows]);
-    useEffect(() => { setPage(1); }, [query, sortBy, sortOrder, startDate, endDate, pageSize]);
+    // By day, not by instant: "this week" ends now, and now moves with every
+    // refresh, which would blank the table and lose the reader's page.
+    useEffect(() => { setRows(null); }, [fromDay, toDay]);
+    useEffect(() => { setPage(1); }, [query, sortBy, sortOrder, fromDay, toDay, pageSize]);
 
     const pageCount = rows ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
     const visible = useMemo(
@@ -204,93 +179,9 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
         downloadCsv(`product_sales_${fromDay}_to_${toDay}.csv`, [headers, ...body]);
     };
 
-    /**
-     * Same table as a printable PDF — what a store hands to an owner or files
-     * for the day. A single-day range says so in the header rather than
-     * repeating the date twice.
-     */
     const exportPdf = async () => {
         if (!rows || rows.length === 0) return;
-        const {
-            createPdf, drawPdfHeader, drawPdfTable, drawPdfFooterAsync, savePdf,
-            pdfMoney, pdfNumber, pdfFileName, loadStoreLogo, PDF_NAVY,
-        } = await import('../../../utils/pdfDocument');
-        const doc = createPdf();
-        const longDate = (d: string) =>
-            new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-
-        // The header states exactly what the reader is holding: which day(s),
-        // how the rows are ordered, and — when a search is active — that this is
-        // a filtered subset, so a partial total is never mistaken for the day's.
-        const meta = [
-            fromDay === toDay ? longDate(fromDay) : `${longDate(fromDay)} — ${longDate(toDay)}`,
-            `${pdfNumber(totals?.quantity ?? 0)} units · ${pdfNumber(totals?.products ?? 0)} products`,
-            `Sorted by ${SORT_LABEL[sortBy]} (${sortOrder === 'desc' ? 'high to low' : 'low to high'})`,
-        ];
-        if (query) meta.push(`Filtered by "${query}"`);
-        if (preparedBy) meta.push(`Prepared by ${preparedBy}`);
-
-        const startY = drawPdfHeader(doc, {
-            title: 'Product Sales',
-            settings: storeSettings,
-            logo: await loadStoreLogo(storeSettings),
-            meta,
-        });
-
-        drawPdfTable(doc, {
-            startY,
-            head: [['Product', 'SKU', 'Units Sold', 'Returned', 'Sales', 'Revenue', 'Profit']],
-            body: rows.map(r => [
-                r.name,
-                r.sku || '—',
-                pdfNumber(r.quantity),
-                r.returnedQuantity ? pdfNumber(r.returnedQuantity) : '',
-                pdfNumber(r.transactionCount),
-                pdfMoney(r.revenue, storeSettings),
-                pdfMoney(r.profit, storeSettings),
-            ]),
-            foot: totals ? [[
-                'Total',
-                '',
-                pdfNumber(totals.quantity),
-                totals.returnedQuantity ? pdfNumber(totals.returnedQuantity) : '',
-                '',
-                pdfMoney(totals.revenue, storeSettings),
-                pdfMoney(totals.profit, storeSettings),
-            ], ...(hasNet ? [...steps, { label: 'Net sales', amount: totals.netRevenue! }].map(x => [
-                { content: x.label, colSpan: 5 }, signed(x.amount, v => pdfMoney(v, storeSettings)), '',
-            ]) : [])] : undefined,
-            showFoot: 'lastPage',
-            // Fixed widths for the figures so they line up down the page; the
-            // product name takes the remainder and wraps rather than pushing the
-            // money columns off their edges.
-            columnStyles: {
-                0: { cellWidth: 'auto' },
-                1: { cellWidth: 70 },
-                2: { cellWidth: 56, halign: 'right' },
-                3: { cellWidth: 52, halign: 'right' },
-                4: { cellWidth: 40, halign: 'right' },
-                5: { cellWidth: 78, halign: 'right' },
-                6: { cellWidth: 78, halign: 'right' },
-            },
-            // A totals row must read as one: bold, navy, ruled off from the body.
-            footStyles: {
-                fontStyle: 'bold',
-                fillColor: false,
-                textColor: PDF_NAVY,
-                lineWidth: { top: 1 },
-                lineColor: PDF_NAVY,
-            },
-        });
-
-        // Footer stamps "<store> · Generated <date time>" and "Page n of m" on
-        // every page — called last so the page count is final.
-        await drawPdfFooterAsync(doc, storeSettings);
-        savePdf(doc, pdfFileName(
-            'Product Sales',
-            storeSettings,
-            fromDay === toDay ? fromDay : `${fromDay}_to_${toDay}`,
-        ));
+        await saveSalesReportPdf({ rows, totals, storeSettings, fromDay, toDay, preparedBy, query, sortedBy: `${SORT_LABEL[sortBy]} (${sortOrder === 'desc' ? 'high to low' : 'low to high'})` });
     };
 
     return (
@@ -367,7 +258,7 @@ export const ProductSalesReport: React.FC<ProductSalesReportProps> = ({ storeSet
                 </div>
             </div>
 
-            {isLoading ? (
+            {isLoading && !rows ? (
                 <div className="space-y-2">
                     {Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className="h-10 rounded-lg bg-surface-variant/60 animate-pulse" />

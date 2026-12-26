@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Product, Sale, Customer, StoreSettings, User } from '../../types';
-import { DashboardShell, DashSection } from './DashboardShell';
+import { Product, Sale, StoreSettings, User } from '../../types';
+import { DashboardShell } from './DashboardShell';
 import BizOverview from './BizOverview';
-import BizSales from './BizSales';
-import BizProducts from './BizProducts';
 import SetupChecklist from './SetupChecklist';
-import { ActivityRow, activityRows, buildDashboard, DashRange, applyServerMetrics, metricsQueryFor, rangeDates } from './dashboardModel';
+import { ActivityRow, activityRows, buildDashboard, DashRange, applyServerMetrics, metricsQueryFor, rangeDates, rangeDaysOf, windowFor } from './dashboardModel';
 import { api } from '../../services/api';
 import type { HistoryPage } from '../sales/salesHistoryModel';
 import { useMetrics } from '../../services/metrics';
@@ -17,13 +15,11 @@ import '../crm/crm.css';
 import './dash.css';
 
 interface DashboardAppProps {
-    section: DashSection;
     user: User;
     sales: Sale[];
     products: Product[];
-    customers: Customer[];
     storeSettings: StoreSettings | null;
-    onNavigate: (section: DashSection) => void;
+    onHome: () => void;
     onSalesHistory: () => void;
     onExit: () => void;
     onLogout: () => void;
@@ -37,8 +33,8 @@ interface DashboardAppProps {
  * from the sales / products / customers the host already loaded.
  */
 export const DashboardApp: React.FC<DashboardAppProps> = ({
-    section, user, sales, products, customers, storeSettings,
-    onNavigate, onSalesHistory, onExit, onLogout,
+    user, sales, products, storeSettings,
+    onHome, onSalesHistory, onExit, onLogout,
     onNewSale, onInventory,
 }) => {
     const navigate = useNavigate();
@@ -48,13 +44,9 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
      * A role without `reports:dashboard` gets its own scorecard, NOT a thinner
      * version of this one.
      *
-     * This decides the whole branch, and it ignores `section` on purpose. The
-     * section comes straight off the URL in Dashboard.tsx with no capability
-     * check of its own, so the moment `staff` could open /dash at all, typing
-     * /dash/sales would otherwise have rendered BizSales — and BizSales mounts
-     * ProductSalesReport, which is per-product cost, profit and margin. There
-     * must be no URL that reaches it, which is why the test for this branch is
-     * on the role and not on the path.
+     * This decides the whole branch, on the role and never on the address: the
+     * owner's screen mounts ProductSalesReport, which is per-product cost,
+     * profit and margin, and there must be no URL that takes a cashier to it.
      */
     const showScorecard = !canReadDashboard(user?.role);
 
@@ -99,9 +91,18 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     }, [range, now, sales, showScorecard]);
 
     const overview = useMemo(() => {
-        const o = applyServerMetrics(buildDashboard(sales, products, customers, storeSettings, range, now), showScorecard ? null : metrics);
+        const o = applyServerMetrics(buildDashboard(sales, products, storeSettings, range, now), showScorecard ? null : metrics);
         return recent ? { ...o, activity: recent } : o;
-    }, [sales, products, customers, storeSettings, range, now, metrics, showScorecard, recent]);
+    }, [sales, products, storeSettings, range, now, metrics, showScorecard, recent]);
+
+    // The days the figures were counted over, for the tables and the report. The
+    // server's own when it answered: it knows the shop's timezone.
+    const period = useMemo(() => {
+        const p = metrics?.period;
+        if (p) return { startDate: p.start, endDate: p.end, startDay: p.startDay, endDay: p.endDay };
+        const w = windowFor(range, now);
+        return { ...rangeDates(range, now), ...rangeDaysOf(w.start, w.end) };
+    }, [metrics?.period, range, now]);
 
     // What needs doing, for a cashier: the QR order waiting, the guest
     // arriving. The owner's own screen has it under Business health.
@@ -126,30 +127,6 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
             />
             </>
         );
-    } else if (section === 'sales') {
-        content = (
-            <BizSales
-                overview={overview}
-                storeSettings={storeSettings}
-                range={range}
-                onRange={setRange}
-                now={now}
-                onSalesHistory={onSalesHistory}
-                preparedBy={user?.name}
-                metrics={metrics}
-            />
-        );
-    } else if (section === 'products') {
-        content = (
-            <BizProducts
-                overview={overview}
-                storeSettings={storeSettings}
-                range={range}
-                onRange={setRange}
-                onInventory={onInventory}
-                onStockList={(f) => navigate(`/inv/items?filter=${f}`)}
-            />
-        );
     } else {
         content = (
             <BizOverview
@@ -158,7 +135,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
                 user={user}
                 range={range}
                 onRange={setRange}
-                onViewSales={() => onNavigate('sales')}
+                period={period}
                 onSalesHistory={onSalesHistory}
                 onNewSale={onNewSale}
                 firstRun={sales.length === 0}
@@ -181,9 +158,8 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
 
     return (
         <DashboardShell
-            active={showScorecard ? 'overview' : section}
             user={user}
-            onNavigate={onNavigate}
+            onHome={onHome}
             onExit={onExit}
             onLogout={onLogout}
         >

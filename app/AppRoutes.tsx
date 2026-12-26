@@ -319,7 +319,7 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         );
     }
 
-    // ── Standalone Business Dashboard app (/dash, /dash/sales, /dash/products) ──
+    // ── Standalone Business Dashboard app (/dash) ──
     // A modern reskin of the /reports overview that opens from the app switcher as its
     // own focused app; every figure is derived from the live sales / products /
     // customers already loaded above (no extra endpoints).
@@ -330,19 +330,16 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
         if (!dashAllowedPages.includes('reports')) {
             return <Navigate to="/" replace />;
         }
-        const dashSection = (dashParts[2] === 'sales' ? 'sales' : dashParts[2] === 'products' ? 'products' : 'overview') as 'overview' | 'sales' | 'products';
         return (
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
                     <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
                         <DashboardApp
-                            section={dashSection}
                             user={currentUser}
                             sales={sales}
                             products={products}
-                            customers={customers}
                             storeSettings={storeSettings}
-                            onNavigate={(s) => navigate(s === 'overview' ? '/dash' : `/dash/${s}`)}
+                            onHome={() => navigate('/dash')}
                             onSalesHistory={() => navigate('/pos/history')}
                             onExit={() => navigate('/')}
                             onLogout={handleLogout}

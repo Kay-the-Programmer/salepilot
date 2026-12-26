@@ -97,8 +97,16 @@ export const NotificationProvider: React.FC<{ children: ReactNode; user: User | 
     useEffect(() => {
         if (!user?.id) return; // don't even schedule if not authenticated
         const timer = setTimeout(() => fetchNotifications(), 500);
-        const interval = setInterval(fetchNotifications, 30000); // 30s poll
-        return () => { clearTimeout(timer); clearInterval(interval); };
+        // Every 30s while somebody can see it. A hidden tab asks nothing (push
+        // still reaches it) and catches up when it is looked at again.
+        const look = () => { if (!document.hidden) void fetchNotifications(); };
+        const interval = setInterval(look, 30000);
+        document.addEventListener('visibilitychange', look);
+        return () => {
+            clearTimeout(timer);
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', look);
+        };
     }, [fetchNotifications, user?.id]);
 
     // FCM Foreground Message Listener

@@ -1,9 +1,9 @@
 import { dayShiftMs, startOfTradingDay } from '../../utils/businessDay';
-import { Product, Sale, Customer, StoreSettings } from '../../types';
+import { Product, Sale, StoreSettings } from '../../types';
 import { saleNetOfRefunds } from '../../utils/revenue';
 import { formatMoney, num, parseApiDate } from '../crm/crmModel';
 import { thresholdFor } from '../purchase-orders/poModel';
-import type { MetricsResponse, MetricValue } from '../../services/metrics';
+import type { MetricsResponse } from '../../services/metrics';
 import { entryLines, HistoryEntry } from '../sales/salesHistoryModel';
 
 /**
@@ -141,28 +141,9 @@ export const windowFor = (range: DashRange, now: number = Date.now()): DashWindo
  */
 const saleNet = saleNetOfRefunds;
 
-export interface DashDelta {
-    /** Percentage change vs the prior comparable window. */
-    pct: number;
-    up: boolean;
-    /** True when there is no prior baseline to compare against. */
-    isNew: boolean;
-    /** False when the range has no prior period at all (All Time) — render nothing. */
-    comparable: boolean;
-}
-
 export interface TrendPoint {
     label: string;
     value: number;
-}
-
-export interface TopProduct {
-    id: string;
-    name: string;
-    image?: string;
-    units: number;
-    revenue: number;
-    delta: DashDelta;
 }
 
 export interface ActivityRow {
@@ -178,30 +159,15 @@ export interface ActivityRow {
 }
 
 export interface DashboardOverview {
-    period: DashPeriod;
     /** Human label for the active range (preset name or formatted custom dates). */
     rangeLabel: string;
     revenue: number;
     orders: number;
-    aov: number;
-    revenueDelta: DashDelta;
-    ordersDelta: DashDelta;
-    aovDelta: DashDelta;
-    newCustomers: number;
-    grossMargin: number;       // profit / revenue (0–1), 0 when unknown
-    trend: TrendPoint[];        // last 7 calendar days, oldest → newest
-    topProducts: TopProduct[];
+    trend: TrendPoint[];
     activity: ActivityRow[];
     lowStockCount: number;
     outOfStockCount: number;
 }
-
-const delta = (cur: number, prev: number, comparable = true): DashDelta => {
-    if (!comparable) return { pct: 0, up: true, isNew: false, comparable: false };
-    if (prev <= 0) return { pct: cur > 0 ? 100 : 0, up: cur >= 0, isNew: cur > 0, comparable: true };
-    const pct = ((cur - prev) / prev) * 100;
-    return { pct: Math.abs(pct), up: pct >= 0, isNew: false, comparable: true };
-};
 
 /**
  * Split a window into 6–13 readable buckets: hours for a single day, days for a
@@ -260,48 +226,18 @@ const inRange = (s: Sale, start: number, end: number): boolean => {
 export const buildDashboard = (
     sales: Sale[],
     products: Product[],
-    customers: Customer[],
     _storeSettings: StoreSettings | null,
     range: DashRange = { kind: 'preset', preset: 'week' },
     now = Date.now(),
 ): DashboardOverview => {
-    const { start, end, prevStart, prevEnd, comparable } = rangeWindow(range, now);
+    const { start, end } = rangeWindow(range, now);
 
     const notCancelled = (s: Sale) => (s as any).fulfillmentStatus !== 'cancelled';
     const current = sales.filter(s => notCancelled(s) && inRange(s, start, end));
-    const prior = sales.filter(s => notCancelled(s) && inRange(s, prevStart, prevEnd));
 
     // Offline fallback only — online, applyServerMetrics replaces every figure.
     const revenue = current.reduce((sum, s) => sum + saleNet(s), 0);
-    const prevRevenue = prior.reduce((sum, s) => sum + saleNet(s), 0);
     const orders = current.length;
-    const prevOrders = prior.length;
-    const aov = orders ? revenue / orders : 0;
-    const prevAov = prevOrders ? prevRevenue / prevOrders : 0;
-
-    // Net quantity actually kept by the customer (sold less any per-line returns).
-    const netQty = (item: { quantity: number; returnedQuantity?: number }) =>
-        Math.max(0, num(item.quantity) - num(item.returnedQuantity));
-
-    // Gross margin from cart cost data when available.
-    let cost = 0;
-    let revenueWithCost = 0;
-    for (const s of current) {
-        for (const item of s.cart || []) {
-            if (item.costPrice != null) {
-                const q = netQty(item);
-                cost += num(item.costPrice) * q;
-                revenueWithCost += num(item.price) * q;
-            }
-        }
-    }
-    const grossMargin = revenueWithCost > 0 ? Math.max(0, (revenueWithCost - cost) / revenueWithCost) : 0;
-
-    // New customers in the current window.
-    const newCustomers = customers.filter(c => {
-        const d = parseApiDate(c.createdAt);
-        return d && d.getTime() >= start && d.getTime() < end;
-    }).length;
 
     // Trend across THE SELECTED PERIOD (it used to be pinned to the last 7 days
     // whatever the picker said, so the chart and the cards above it described
@@ -313,38 +249,6 @@ export const buildDashboard = (
             .reduce((sum, s) => sum + saleNet(s), 0);
         trend.push({ label: b.label, value });
     }
-
-    // Top products by revenue across the current window (with prior-window delta).
-    const productById = new Map(products.map(p => [p.id, p]));
-    const agg = new Map<string, { name: string; units: number; revenue: number }>();
-    const priorRevenue = new Map<string, number>();
-    for (const s of current) {
-        for (const item of s.cart || []) {
-            const key = item.productId || item.name;
-            const q = netQty(item);
-            const row = agg.get(key) || { name: item.name, units: 0, revenue: 0 };
-            row.units += q;
-            row.revenue += num(item.price) * q;
-            agg.set(key, row);
-        }
-    }
-    for (const s of prior) {
-        for (const item of s.cart || []) {
-            const key = item.productId || item.name;
-            priorRevenue.set(key, (priorRevenue.get(key) || 0) + num(item.price) * netQty(item));
-        }
-    }
-    const topProducts: TopProduct[] = [...agg.entries()]
-        .map(([id, row]) => ({
-            id,
-            name: row.name,
-            image: productById.get(id)?.imageUrls?.[0],
-            units: row.units,
-            revenue: row.revenue,
-            delta: delta(row.revenue, priorRevenue.get(id) || 0, comparable),
-        }))
-        .sort((a, b) => b.revenue - a.revenue)
-        .slice(0, 5);
 
     // Recent activity — the newest sales WITHIN THE SELECTED PERIOD. This list
     // used to ignore the picker entirely (and include cancelled sales at a zero
@@ -376,18 +280,10 @@ export const buildDashboard = (
     }
 
     return {
-        period: range.kind === 'preset' ? range.preset : 'today',
         rangeLabel: rangeLabel(range),
         revenue,
         orders,
-        aov,
-        revenueDelta: delta(revenue, prevRevenue, comparable),
-        ordersDelta: delta(orders, prevOrders, comparable),
-        aovDelta: delta(aov, prevAov, comparable),
-        newCustomers,
-        grossMargin,
         trend,
-        topProducts,
         activity,
         lowStockCount,
         outOfStockCount,
@@ -473,16 +369,6 @@ export const whenLabel = (ts: string, now: number = Date.now()): string => {
     return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`;
 };
 
-/** A delta as a signed percentage for the stat card; null when there is nothing to compare. */
-export const signedPct = (d: DashDelta): number | null => (!d.comparable || d.isNew ? null : d.up ? Math.abs(d.pct) : -Math.abs(d.pct));
-
-const deltaOf = (m: MetricValue | undefined, comparable: boolean): DashDelta => {
-    if (!m || !comparable || m.prev == null) return { pct: 0, up: true, isNew: false, comparable: false };
-    if (m.prev <= 0) return { pct: m.value > 0 ? 100 : 0, up: m.value >= 0, isNew: m.value > 0, comparable: true };
-    const pct = m.deltaPct ?? ((m.value - m.prev) / m.prev) * 100;
-    return { pct: Math.abs(pct), up: pct >= 0, isNew: false, comparable: true };
-};
-
 /**
  * Put the server's figures over the client-derived overview.
  *
@@ -497,27 +383,13 @@ const deltaOf = (m: MetricValue | undefined, comparable: boolean): DashDelta => 
 export const applyServerMetrics = (local: DashboardOverview, res: MetricsResponse | null): DashboardOverview => {
     if (!res) return local;
     const m = res.metrics;
-    const comparable = res.period.comparable;
     const trend = m.revenue_trend?.series;
     return {
         ...local,
         rangeLabel: local.rangeLabel,
         revenue: m.revenue?.value ?? local.revenue,
         orders: m.orders?.value ?? local.orders,
-        aov: m.aov?.value ?? local.aov,
-        revenueDelta: m.revenue ? deltaOf(m.revenue, comparable) : local.revenueDelta,
-        ordersDelta: m.orders ? deltaOf(m.orders, comparable) : local.ordersDelta,
-        aovDelta: m.aov ? deltaOf(m.aov, comparable) : local.aovDelta,
-        newCustomers: m.new_customers?.value ?? local.newCustomers,
-        grossMargin: m.margin_pct ? m.margin_pct.value / 100 : local.grossMargin,
         trend: trend ?? local.trend,
-        topProducts: m.top_products?.items
-            ? m.top_products.items.map(it => ({
-                id: it.id, name: it.name, units: it.units ?? 0, revenue: it.value,
-                image: local.topProducts.find(t => t.id === it.id)?.image,
-                delta: { pct: 0, up: true, isNew: false, comparable: false },
-            }))
-            : local.topProducts,
         lowStockCount: m.low_stock?.value ?? local.lowStockCount,
         outOfStockCount: m.out_of_stock?.value ?? local.outOfStockCount,
     };

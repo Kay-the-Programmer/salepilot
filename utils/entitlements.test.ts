@@ -84,14 +84,14 @@ describe('tier table mirror', () => {
         expect(cheapestPlanWith(MODULES.MULTI_SHOP)).toBe('plan_enterprise');
     });
 
-    it('puts a lodge’s rooms on Branches only', () => {
+    it('puts a lodge’s rooms on Shop and up, as the server does', () => {
         // Unlike a bar's open bill — which is core, because it IS ringing up a
         // sale — rooms ship a booking layer: availability across dates, and one
         // room never let twice. That is a job of its own, so it is gated.
         expect(PLAN_MODULES.plan_basic).not.toContain(MODULES.LODGE);
-        expect(PLAN_MODULES.plan_pro).not.toContain(MODULES.LODGE);
+        expect(PLAN_MODULES.plan_pro).toContain(MODULES.LODGE);
         expect(PLAN_MODULES.plan_enterprise).toContain(MODULES.LODGE);
-        expect(cheapestPlanWith(MODULES.LODGE)).toBe('plan_enterprise');
+        expect(cheapestPlanWith(MODULES.LODGE)).toBe('plan_pro');
         expect(CORE_MODULES).not.toContain(MODULES.LODGE);
     });
 

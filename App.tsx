@@ -173,10 +173,10 @@ export default function App() {
                                 <Route path="/pos/inventory" element={<Dashboard />} />
                                 <Route path="/pos/dashboard" element={<Dashboard />} />
 
-                                {/* Standalone Business Dashboard app (own shell: Dashboard / Sales / Products) */}
+                                {/* Standalone Business Dashboard app (one page; its old Sales and Products pages are sections of it) */}
                                 <Route path="/dash" element={<Dashboard />} />
-                                <Route path="/dash/sales" element={<Dashboard />} />
-                                <Route path="/dash/products" element={<Dashboard />} />
+                                <Route path="/dash/sales" element={<Navigate to="/dash?show=products" replace />} />
+                                <Route path="/dash/products" element={<Navigate to="/dash?show=products" replace />} />
 
                                 {/* Standalone CRM app (own shell: Dashboard / Customers / Loyalty / Insights) */}
                                 <Route path="/crm" element={<Dashboard />} />

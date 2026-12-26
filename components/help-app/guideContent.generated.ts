@@ -695,7 +695,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "steps",
                         "items": [
-                            "On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.",
+                            "On the web, open **Collect** at the top of the till. On Windows it is in the same place. On Android, open the unpaid sale from the sales history.",
                             "Find the customer. What they owe and when it was due are shown.",
                             "Type what they are paying and choose how they paid.",
                             "Confirm. Their balance comes down and the money is recorded as received today."
@@ -2103,8 +2103,9 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     {
                         "type": "bullets",
                         "items": [
-                            "**Sales** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines.",
-                            "**Products** — what sold most, what earned most, and what has not moved at all. The second and third of those are usually more useful than the first."
+                            "**Recent transactions**, then **View all** — every sale in the period, with its payment method, its cashier and its customer. Search it, filter it, open any sale to see the lines.",
+                            "**View products sold** — how many of each product you sold and what each one earned, with a **PDF** and a **CSV** button. Sort by profit as well as by units: the best seller is not always the best earner.",
+                            "**Who took the money** — sales, discounts and refunds for each person. It shows in **Additional insights** once two or more people have sold."
                         ]
                     },
                     {
@@ -2113,7 +2114,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "Any report can be exported as a PDF or a spreadsheet from the button at the top of it."
+                        "text": "**Sales report** at the top of the dashboard saves the period you picked as a PDF: every product sold, its sales and its profit, down to your net sales."
                     }
                 ]
             },

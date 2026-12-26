@@ -7,6 +7,8 @@ import CrmInbox from './CrmInbox';
 import CrmWhatsAppConnect from './CrmWhatsAppConnect';
 import CrmWhatsAppCampaigns from './CrmWhatsAppCampaigns';
 import { whatsappService, repliesProblem, WhatsAppStatus } from '../../services/whatsappService';
+import { WaTemplatePicker, TemplateChoice, useReplyWindows } from './WaTemplatePicker';
+import MetaTemplates, { MetaDraft } from './MetaTemplates';
 import whatsappTemplates, { WaTemplate, applyTemplate } from './whatsappTemplates';
 
 interface CrmWhatsAppProps {
@@ -143,6 +145,7 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
                     templates={templates}
                     storeName={storeName}
                     canSend={ready}
+                    repliesWork={!deaf}
                     prefill={prefill}
                     onNotify={onNotify}
                 />
@@ -173,6 +176,8 @@ export const CrmWhatsApp: React.FC<CrmWhatsAppProps> = ({
                 <TemplatesTool
                     templates={templates}
                     setTemplates={setTemplates}
+                    storeName={storeName}
+                    canManage={canManage}
                     confirm={confirm}
                     onUse={(t) => { setPrefill(p => ({ body: t.body, n: (p?.n || 0) + 1 })); setTool('compose'); }}
                     onNotify={onNotify}
@@ -243,9 +248,11 @@ const ComposeTool: React.FC<{
     templates: WaTemplate[];
     storeName?: string;
     canSend: boolean;
+    /** False while customers' replies are turned away, so who wrote is unknown. */
+    repliesWork: boolean;
     prefill?: { body: string; n: number } | null;
     onNotify: (m: string) => void;
-}> = ({ customers, templates, storeName, canSend, prefill, onNotify }) => {
+}> = ({ customers, templates, storeName, canSend, repliesWork, prefill, onNotify }) => {
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [body, setBody] = useState('');
@@ -260,14 +267,18 @@ const ComposeTool: React.FC<{
     }, [customers, search]);
 
     const selected = customers.find(c => c.id === selectedId) || null;
+    const windowOpen = useReplyWindows(canSend && repliesWork);
+    const [choice, setChoice] = useState<TemplateChoice | null>(null);
+    const needsTemplate = !!selected && !!windowOpen && !windowOpen(selected.phone);
+    const complete = needsTemplate ? !!choice : !!body.trim();
     const preview = selected ? applyTemplate(body, { name: firstName(selected.name), store: storeName }) : body;
 
     const send = async () => {
-        if (!selected || !selected.phone || !body.trim() || sending) return;
+        if (!selected || !selected.phone || !complete || sending) return;
         setSending(true);
         try {
             const message = applyTemplate(body, { name: firstName(selected.name), store: storeName });
-            const res = await whatsappService.send({ to: selected.phone, message, customerId: selected.id });
+            const res = await whatsappService.send({ to: selected.phone, customerId: selected.id, ...(needsTemplate && choice ? { template: choice } : { message }) });
             if (res.success) { onNotify(`WhatsApp sent to ${selected.name}.`); setBody(''); }
             else onNotify(`Not delivered: ${res.status || res.message || 'failed'}.`);
         } catch (e: any) {
@@ -305,8 +316,16 @@ const ComposeTool: React.FC<{
             </div>
 
             <div className="crm-wa-pane">
-                <Composer value={body} onChange={setBody} templates={templates} />
-                {selected && body.trim() && (
+                {needsTemplate ? (
+                    <>
+                        <div className="crm-channel-note crm-channel-note--info" style={{ marginBottom: 12 }}>
+                            <Icon name="info" size={16} fill={1} />
+                            <span>{firstName(selected.name)} hasn't written to you in the last 24 hours, so WhatsApp only delivers an approved template. Once they answer, you can write freely.</span>
+                        </div>
+                        <WaTemplatePicker key={selected.id} onChange={setChoice} firstValue={firstName(selected.name)} />
+                    </>
+                ) : <Composer value={body} onChange={setBody} templates={templates} />}
+                {!needsTemplate && selected && body.trim() && (
                     <div className="crm-wa-preview">
                         <span className="crm-wa-preview__cap">Preview to {selected.name}</span>
                         <p>{preview}</p>
@@ -315,8 +334,8 @@ const ComposeTool: React.FC<{
                 <button
                     type="button"
                     className="crm-btn crm-btn--filled crm-btn--block"
-                    disabled={!selected || !body.trim() || !canSend || sending}
-                    style={{ padding: 14, marginTop: 14, opacity: (!selected || !body.trim() || !canSend || sending) ? 0.5 : 1 }}
+                    disabled={!selected || !complete || !canSend || sending}
+                    style={{ padding: 14, marginTop: 14, opacity: (!selected || !complete || !canSend || sending) ? 0.5 : 1 }}
                     onClick={send}
                 >
                     {sending ? 'Sending…' : selected ? `Send to ${selected.name}` : 'Select a customer'} <Icon name="send" size={20} />
@@ -342,9 +361,7 @@ const BroadcastTool: React.FC<{
     const customers = useMemo(() => everyone.filter(c => c.marketingOptIn), [everyone]);
     const leftOut = everyone.length - customers.length;
     const [mode, setMode] = useState<'text' | 'template'>('text');
-    const [tplName, setTplName] = useState('');
-    const [tplLang, setTplLang] = useState('en_US');
-    const [tplParams, setTplParams] = useState('');
+    const [choice, setChoice] = useState<TemplateChoice | null>(null);
     const [search, setSearch] = useState('');
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [body, setBody] = useState('');
@@ -380,14 +397,14 @@ const BroadcastTool: React.FC<{
 
     const recipients = useMemo(() => customers.filter(c => selected.has(c.id)), [customers, selected]);
 
-    const ready = mode === 'template' ? /^[a-z0-9_]+$/.test(tplName) : !!body.trim();
+    const ready = mode === 'template' ? !!choice : !!body.trim();
 
     const send = async () => {
         if (recipients.length === 0 || !ready) return;
         const ok = await confirm({
             title: `Send to ${recipients.length} customer${recipients.length === 1 ? '' : 's'}?`,
             message: mode === 'template'
-                ? `Each recipient gets your approved template "${tplName}" on WhatsApp.`
+                ? `Each recipient gets your approved template "${choice?.name}" on WhatsApp.`
                 : 'Each recipient gets a personalized copy on WhatsApp. Customers who have not written to you in the last 24 hours will be left out; use a template to reach them.',
             confirmLabel: `Send ${recipients.length}`,
         });
@@ -401,8 +418,8 @@ const BroadcastTool: React.FC<{
                 const fill = (text: string) => applyTemplate(text, { name: firstName(c.name), store: storeName });
                 const res = await whatsappService.send({
                     to: c.phone!, customerId: c.id, marketing: true,
-                    ...(mode === 'template'
-                        ? { template: { name: tplName, language: tplLang.trim() || 'en_US', params: tplParams.split('|').map(p => fill(p.trim())).filter(Boolean) } }
+                    ...(mode === 'template' && choice
+                        ? { template: { ...choice, params: choice.params.map(fill) } }
                         : { message: fill(body) }),
                 });
                 if (res.success) sent++;
@@ -469,29 +486,14 @@ const BroadcastTool: React.FC<{
                     <span className="crm-wa-hint">
                         {mode === 'text'
                             ? 'Reaches only customers who wrote to you in the last 24 hours.'
-                            : 'Reaches customers at any time. The template must already be approved in WhatsApp Manager.'}
+                            : 'Reaches customers at any time.'}
                     </span>
                 </div>
                 {mode === 'text' ? (
                     <Composer value={body} onChange={setBody} templates={templates} placeholder="Write your broadcast…" />
                 ) : (
                     <>
-                        <div className="crm-wa-camp__grid">
-                            <label className="crm-field">
-                                <span className="crm-field__label">Template name</span>
-                                <input className="crm-input" value={tplName} placeholder="e.g. we_miss_you"
-                                    onChange={e => setTplName(e.target.value.trim().toLowerCase().replace(/\s+/g, '_'))} />
-                            </label>
-                            <label className="crm-field">
-                                <span className="crm-field__label">Language</span>
-                                <input className="crm-input" value={tplLang} onChange={e => setTplLang(e.target.value)} placeholder="en_US" />
-                            </label>
-                        </div>
-                        <label className="crm-field">
-                            <span className="crm-field__label">Template values (optional)</span>
-                            <input className="crm-input" value={tplParams} onChange={e => setTplParams(e.target.value)} placeholder="[Name] | [Store]" />
-                            <span className="crm-wa-hint">{'Fills {{1}}, {{2}}… in order. Put | between them.'}</span>
-                        </label>
+                        <WaTemplatePicker onChange={setChoice} firstValue="[Name]" hint="[Name] and [Store] are filled in for each recipient." />
                     </>
                 )}
                 {progress && (
@@ -519,13 +521,16 @@ const BroadcastTool: React.FC<{
 const TemplatesTool: React.FC<{
     templates: WaTemplate[];
     setTemplates: React.Dispatch<React.SetStateAction<WaTemplate[]>>;
+    storeName?: string;
+    canManage: boolean;
     confirm: (o: { title: string; message: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
     onUse: (t: WaTemplate) => void;
     onNotify: (m: string) => void;
-}> = ({ templates, setTemplates, confirm, onUse, onNotify }) => {
+}> = ({ templates, setTemplates, storeName, canManage, confirm, onUse, onNotify }) => {
     // `id: ''` marks a template that doesn't exist on the server yet.
     const [editing, setEditing] = useState<WaTemplate | null>(null);
     const [busy, setBusy] = useState(false);
+    const [metaDraft, setMetaDraft] = useState<MetaDraft | null>(null);
 
     const startAdd = () => setEditing({ id: '', label: '', body: '' });
     const startEdit = (t: WaTemplate) => setEditing({ ...t });
@@ -569,9 +574,13 @@ const TemplatesTool: React.FC<{
 
     return (
         <div>
+            <MetaTemplates canManage={canManage} storeName={storeName} draft={metaDraft} setDraft={setMetaDraft} onNotify={onNotify} />
             <div className="crm-wa-tplbar">
-                <p className="crm-panel__sub" style={{ margin: 0 }}>Reusable messages. Use <code>[Name]</code> and <code>[Store]</code> to personalize.</p>
-                <button type="button" className="crm-btn crm-btn--filled" onClick={startAdd}><Icon name="add" size={18} /> New template</button>
+                <div>
+                    <h2 className="crm-wa-tpl__name" style={{ margin: 0 }}>Saved messages</h2>
+                    <p className="crm-panel__sub" style={{ margin: 0 }}>Quick wording for customers who wrote in the last 24 hours. Use <code>[Name]</code> and <code>[Store]</code> to personalize.</p>
+                </div>
+                <button type="button" className="crm-btn" onClick={startAdd}><Icon name="add" size={18} /> New saved message</button>
             </div>
 
             {editing && (
@@ -597,6 +606,8 @@ const TemplatesTool: React.FC<{
                         <div className="crm-wa-tpl__head">
                             <span className="crm-wa-tpl__name">{t.label}</span>
                             <div className="crm-wa-tpl__actions">
+                                {canManage && <button type="button" className="crm-iconbtn" aria-label="Send for approval" title="Send to WhatsApp for approval"
+                                    onClick={() => { setMetaDraft({ name: t.label, body: t.body }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Icon name="verified" size={18} /></button>}
                                 <button type="button" className="crm-iconbtn" aria-label="Use" title="Use in New Message" onClick={() => onUse(t)}><Icon name="send" size={18} /></button>
                                 <button type="button" className="crm-iconbtn" aria-label="Edit" title="Edit" onClick={() => startEdit(t)}><Icon name="edit" size={18} /></button>
                                 <button type="button" className="crm-iconbtn" aria-label="Delete" title="Delete" onClick={() => remove(t)}><Icon name="delete" size={18} /></button>

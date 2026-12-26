@@ -1,6 +1,6 @@
 
 import { dbService, genClientRequestId, STORE_KEY_PATHS } from './dbService';
-import { currentViewer, forgetSavedList, readSavedList, readSavedSettings, saveList, saveSettings } from './savedLists';
+import { currentViewer, forgetSavedList, forgetVersions, readSavedList, readSavedSettings, saveList, saveSettings } from './savedLists';
 
 // Determine API base URL
 // Priority:
@@ -354,6 +354,7 @@ async function queueAndReturn<T>(
   bodyEcho?: any,
   meta: { clientRequestId?: string; optimistic?: { store: string; key: any } } = {}
 ): Promise<T & { offline: true }> {
+  forgetVersions();
   const clientRequestId = meta.clientRequestId || genClientRequestId();
   const serialized = serializeOptionsForQueue(options);
   // Persist where the optimistic placeholder lives so a successful replay can
@@ -516,7 +517,15 @@ export function __resetInFlightMutations(): void {
 }
 
 const liveApi = {
-  async get<T>(endpoint: string, options: { useCache?: boolean; store?: string } = {}): Promise<T> {
+  /**
+   * `version` is the server's name for the list as it stood before this was
+   * asked, kept with the saved copy. `onServerAnswer` runs only when the answer
+   * came from the server, not from the copy that stands in when it fails.
+   */
+  async get<T>(
+    endpoint: string,
+    options: { useCache?: boolean; store?: string; version?: string; onServerAnswer?: () => void } = {},
+  ): Promise<T> {
     const isOnline = getOnlineStatus();
     const cacheStore = options.store || ENDPOINT_TO_STORE[endpoint.split('?')[0]];
 
@@ -537,13 +546,14 @@ const liveApi = {
     const askedFor = currentViewer();
     try {
       const data = await request<T>(endpoint, { method: 'GET' });
+      options.onServerAnswer?.();
 
       // Keep a copy in the background; the caller does not wait for it.
       if (cacheStore === 'settings' && data) {
-        saveSettings(data, askedFor).catch(() => { /* best-effort */ });
+        saveSettings(data, askedFor, options.version).catch(() => { /* best-effort */ });
       } else if (cacheStore && Array.isArray(data)) {
         // With a query string it is a filtered view, not the whole list.
-        saveList(cacheStore, data, !endpoint.includes('?'), askedFor).catch(() => { /* best-effort */ });
+        saveList(cacheStore, data, !endpoint.includes('?'), askedFor, options.version).catch(() => { /* best-effort */ });
       }
 
       return data;

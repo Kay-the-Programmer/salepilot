@@ -37,8 +37,8 @@ export default [
                     },
                     {
                         steps: [
-                            "Find the item on the **Products** tab: tap it, search for it, or scan its barcode.",
-                            "The cart counter at the top shows how many lines are in the sale. Open the cart to change quantities.",
+                            "Find the item on the **Till**: tap it, search for it, or scan its barcode.",
+                            "The bar at the bottom shows how many items are in the sale and the total. Tap **View order** to change quantities.",
                             "Choose **Pay**.",
                             "Tap how they paid. For cash, tap the amount they gave you or type it under **Other amount**, and the change is shown.",
                             "The sale is done, and the receipt screen appears.",
@@ -146,7 +146,7 @@ export default [
                     },
                     { p: "Every morning something is due or overdue, SalePilot puts a notification in your shop saying how much to collect and who to start with. To message the customers themselves, turn on **Debt reminders** under **Customers**, **Follow-ups** in the web app." },
                     { p: "To collect it, open **Collect** at the top of the till. Whoever should have paid first is on top.", only: ['web'] },
-                    { p: "To collect it, choose **Record payment** from the account menu. Whoever should have paid first is on top.", only: ['desktop'] },
+                    { p: "To collect it, choose **Collect** at the top of the till. Whoever should have paid first is on top.", only: ['desktop'] },
                     { p: "To collect it, open the sale from the sales history and choose **Record payment**.", only: ['android'] },
                     { p: "A customer can be given a credit limit, and SalePilot will warn you when a sale would take them past it.", only: ['web'] },
                     { warn: "Money owed to you is not money you have. The sales reports count it as revenue the moment you hand over the goods, which is correct — but check **Customers owe you** regularly so revenue on paper does not quietly become a debt nobody chases.", only: ['web'] },
@@ -173,15 +173,15 @@ export default [
                         steps: [
                             "Choose **Hold** (or press **Ctrl + H**). The cart clears and the basket is kept.",
                             "Serve the next customer normally.",
-                            "To bring it back, open **Held sales** from the top bar and choose it.",
+                            "To bring it back, open **Held sales** at the top of the till and choose **Resume**.",
                         ],
                         only: ['desktop'],
                     },
                     {
                         steps: [
-                            "Choose **Hold**. The cart clears and the basket is kept.",
+                            "Open the order, tap the menu at the top and choose **Hold sale**. The till clears and the basket is kept.",
                             "Serve the next customer normally.",
-                            "Open the held sales list from the cart to bring it back.",
+                            "To bring it back, tap the **held sales** button on the till and choose it.",
                         ],
                         only: ['android'],
                     },
@@ -209,11 +209,11 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Process return** from the account menu.",
+                            "Open **Process return** from the menu behind your initial.",
                             "Find the original sale.",
-                            "Tick the lines coming back and how many of each.",
+                            "Tick the lines coming back and how many of each. Untick **Put back in stock** for anything you cannot sell again.",
                             "Say how the money is going back.",
-                            "Confirm. The refund is recorded against the original sale and the stock goes back in.",
+                            "Choose **Refund**. It is recorded against the original sale.",
                         ],
                         only: ['desktop'],
                     },
@@ -242,7 +242,7 @@ export default [
                     { p: "Someone brings back a shirt and wants a different size. That is two things at once: the first shirt comes back, the second one goes out, and only the difference in price changes hands." },
                     {
                         steps: [
-                            "Open **Exchange items** from the account menu.",
+                            "Open **Exchange items** from the menu behind your initial.",
                             "Find the original sale and tick what is coming back.",
                             "Add what they are taking instead.",
                             "SalePilot shows the difference. If they owe more, take it as a normal payment; if you owe them, hand it back.",
@@ -270,7 +270,7 @@ export default [
                     { p: "When a customer comes in to pay off what they owe, that is not a new sale — nothing leaves the shop. Record it as a payment." },
                     {
                         steps: [
-                            "On the web, open **Collect** at the top of the till. On Windows, choose **Record payment** from the account menu. On Android, open the unpaid sale from the sales history.",
+                            "On the web, open **Collect** at the top of the till. On Windows it is in the same place. On Android, open the unpaid sale from the sales history.",
                             "Find the customer. What they owe and when it was due are shown.",
                             "Type what they are paying and choose how they paid.",
                             "Confirm. Their balance comes down and the money is recorded as received today.",
@@ -298,9 +298,9 @@ export default [
                     { p: "The receipt carries your shop name, address, phone and TPIN from **Settings**, the cashier who served them, the items with tax shown the way your shop is set up, and the payment method.", only: ['web'] },
                     { p: "The receipt carries your shop name, address, phone and TPIN from the shop's settings, the cashier who served them, the items with tax shown, and the payment method.", only: ['desktop', 'android'] },
                     { p: "**To change what happens automatically** after each sale, open **Receipt Details** from the till menu — print every time without asking, show the receipt screen, or neither.", only: ['web'] },
-                    { p: "**To change what happens automatically** after each sale, open **Receipt options** from the account menu — print every time without asking, show the receipt dialog, or neither.", only: ['desktop'] },
+                    { p: "**To change what happens automatically** after each sale, open **Settings** under **More**, or **Receipt options** from the menu behind your initial — print every time without asking, show the receipt dialog, or neither.", only: ['desktop'] },
                     { p: "**To give somebody a second copy**, open **Sales History**, find the sale and print or send the receipt again. The last sale is also one tap away as **Last Receipt** in the till menu.", only: ['web'] },
-                    { p: "**To give somebody a second copy**, open **Sales history** from the account menu, find the sale and print it again.", only: ['desktop'] },
+                    { p: "**To give somebody a second copy**, choose **History** at the top of the till, find the sale and print it again.", only: ['desktop'] },
                     { p: "**To give somebody a second copy**, open the sale from the sales history and use the receipt option there.", only: ['android'] },
                 ],
             },
@@ -324,9 +324,9 @@ export default [
                     },
                     {
                         steps: [
-                            "Open **Receipt printer** from the account menu.",
-                            "Choose how the printer is connected — a COM port for a cabled printer, or Bluetooth.",
-                            "Pick the port or the paired printer.",
+                            "Open **Receipt printer** from the menu behind your initial, or from **Settings** under **More**.",
+                            "Choose how the printer is connected: **USB**, **Windows** for one already set up on the computer, **Bluetooth**, or **Network**.",
+                            "Pick the printer from the list.",
                             "Set the paper width to match your roll: 58mm or 80mm.",
                             "Choose **Test print**. If a slip comes out, you are done.",
                         ],
@@ -397,7 +397,7 @@ export default [
                         ],
                     },
                     { note: "A plug-in or Bluetooth scanner works everywhere except inside a text box, because inside a box its keystrokes are just typing. Click away from the search field if a scan does not register." },
-                    { p: "The same list is in the app under **Keyboard shortcuts** in the account menu." },
+                    { p: "The same list is in the app under **Keyboard shortcuts** in the menu behind your initial." },
                 ],
             },
             {
@@ -415,7 +415,7 @@ export default [
                             "**Needs a connection:** anything shared between people and devices as it happens — opening or settling a table bill, taking a room booking, a mobile-money prompt, loading a report, or adding a staff login.",
                         ],
                     },
-                    { p: "You can see exactly what is waiting in **Sync diagnostics** in the account menu, including anything that failed and why.", only: ['desktop'] },
+                    { p: "You can see exactly what is waiting in **Sync diagnostics** in the menu behind your initial, including anything that failed and why.", only: ['desktop'] },
                     { p: "Tap the sync indicator to see what is waiting to be sent.", only: ['web', 'android'] },
                     { warn: "Do not uninstall the app or clear its data while the indicator says there is still something waiting. That queue is on the device, and only the device can send it." },
                     { note: "Every queued sale carries its own identity, so if it is sent twice — a flaky connection, a retry — the server still records exactly one sale. You cannot double up your takings this way." },

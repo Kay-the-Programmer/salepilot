@@ -157,6 +157,7 @@ export const TillCartPane = ({ till }: { till: Till }) => {
                                 storeSettings={storeSettings}
                                 total={total}
                                 subtotal={subtotal}
+                                discountAmount={discountAmount}
                                 taxAmount={taxAmount}
                                 finalAppliedCredit={finalAppliedCredit}
                                 selectedCustomer={selectedCustomer}

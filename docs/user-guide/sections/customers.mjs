@@ -25,10 +25,17 @@ export default [
                     },
                     {
                         steps: [
+                            "Put the customer on a sale at the till and save them there, or open **Customers** in the sidebar and choose **Add customer**.",
+                            "**Customers** also shows who owes you. Choose **Owes** to see only them, and **Collect** to take a payment.",
+                        ],
+                        only: ['desktop'],
+                    },
+                    {
+                        steps: [
                             "Put the customer on a sale at the till and save them there.",
                             "Their full record, including what they owe and what they have bought, lives in the web app under **Customers**.",
                         ],
-                        only: ['desktop', 'android'],
+                        only: ['android'],
                     },
                     { note: "SalePilot matches a phone number on its last nine digits, so a number typed with the country code and the same number typed without it are treated as the same person. You will not end up with two records for one customer because of how it was typed." },
                 ],
