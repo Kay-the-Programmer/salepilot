@@ -93,6 +93,8 @@ export default [
                         ],
                         only: ['android'],
                     },
+                    { p: "Tap any expense to see everything recorded about it. An owner or admin can **Edit** or **Delete** it there.", only: ['android'] },
+                    { p: "Took something and will pay later? Record it as **On account (pay later)**. When you pay, open the expense and choose **Mark as paid**.", only: ['android'] },
                     { p: "Each kind of expense is tied to an account in the books, so recording it here also puts it in the right place in your ledger without you thinking about accounting at all.", only: ['web'] },
                     { p: "A cost that comes out of the till in cash — a delivery fee, a bag of ice — should be recorded here, not left as a difference in the drawer at cash-up." },
                     { tip: "Record expenses the day they happen. A notebook you write up at month end always ends up missing a third of them, and the third you forget is why your profit looks better than your bank balance." },

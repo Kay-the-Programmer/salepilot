@@ -17,7 +17,7 @@ export default [
                     {
                         steps: [
                             "Open **Staff** and go to **Team**.",
-                            "Choose to add a member. Put in their name, their email address and a phone number.",
+                            "Choose to add a member. Put in their name, their email address and a password.",
                             "Choose their role — see the next article for what each one can do.",
                             "Save. They can sign in with that email address and the password you set.",
                         ],
@@ -26,7 +26,7 @@ export default [
                     {
                         steps: [
                             "Open **More** and choose **Staff**.",
-                            "Add a member: their name, email address and phone number.",
+                            "Add a member: their name, email address and a password.",
                             "Choose their role.",
                             "Save. They can sign in with that email address and the password you set.",
                         ],

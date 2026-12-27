@@ -301,7 +301,7 @@ export default [
                     { p: "**To change what happens automatically** after each sale, open **Settings** under **More**, or **Receipt options** from the menu behind your initial — print every time without asking, show the receipt dialog, or neither.", only: ['desktop'] },
                     { p: "**To give somebody a second copy**, open **Sales History**, find the sale and print or send the receipt again. The last sale is also one tap away as **Last Receipt** in the till menu.", only: ['web'] },
                     { p: "**To give somebody a second copy**, choose **History** at the top of the till, find the sale and print it again.", only: ['desktop'] },
-                    { p: "**To give somebody a second copy**, open the sale from the sales history and use the receipt option there.", only: ['android'] },
+                    { p: "**To give somebody a second copy**, open the sale from the sales history. **Print receipt** sends it to your receipt printer, and **Share PDF** sends it by WhatsApp or email.", only: ['android'] },
                 ],
             },
             {
@@ -335,7 +335,7 @@ export default [
                     {
                         steps: [
                             "Open **More**, then **Settings**, and go to the printer section.",
-                            "Pair the printer with the phone in Android's Bluetooth settings first, then pick it here.",
+                            "Switch the printer on and keep it close. SalePilot looks for printers nearby: tap yours when it appears. If the phone asks for a code, try 0000 or 1234. On a phone older than Android 12, pair it in the phone's Bluetooth settings first, then pick it here.",
                             "Set the paper width to match your roll: 58mm or 80mm.",
                             "Send a test print. If a slip comes out, you are done.",
                         ],

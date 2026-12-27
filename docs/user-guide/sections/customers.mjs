@@ -32,8 +32,9 @@ export default [
                     },
                     {
                         steps: [
-                            "Put the customer on a sale at the till and save them there.",
-                            "Their full record, including what they owe and what they have bought, lives in the web app under **Customers**.",
+                            "Put the customer on a sale at the till and save them there, or open **Customers** and choose **Add**.",
+                            "To correct their details, tap their name, then **Edit**. Only an owner or admin can edit or delete a customer.",
+                            "What they have bought is in the web app under **Customers**.",
                         ],
                         only: ['android'],
                     },

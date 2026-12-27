@@ -2897,7 +2897,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "type": "steps",
                         "items": [
                             "Open **Staff** and go to **Team**.",
-                            "Choose to add a member. Put in their name, their email address and a phone number.",
+                            "Choose to add a member. Put in their name, their email address and a password.",
                             "Choose their role — see the next article for what each one can do.",
                             "Save. They can sign in with that email address and the password you set."
                         ]

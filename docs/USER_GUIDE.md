@@ -405,7 +405,7 @@ The receipt carries your shop name, address, phone and TPIN from the shop's sett
 
 **To give somebody a second copy**, choose **History** at the top of the till, find the sale and print it again. *(desktop only)*
 
-**To give somebody a second copy**, open the sale from the sales history and use the receipt option there. *(android only)*
+**To give somebody a second copy**, open the sale from the sales history. **Print receipt** sends it to your receipt printer, and **Share PDF** sends it by WhatsApp or email. *(android only)*
 
 ### Set up a receipt printer
 
@@ -426,7 +426,7 @@ SalePilot prints to the ordinary thermal receipt printers sold everywhere — th
 5. Choose **Test print**. If a slip comes out, you are done.
 
 1. Open **More**, then **Settings**, and go to the printer section. *(android only)*
-2. Pair the printer with the phone in Android's Bluetooth settings first, then pick it here.
+2. Switch the printer on and keep it close. SalePilot looks for printers nearby: tap yours when it appears. If the phone asks for a code, try 0000 or 1234. On a phone older than Android 12, pair it in the phone's Bluetooth settings first, then pick it here.
 3. Set the paper width to match your roll: 58mm or 80mm.
 4. Send a test print. If a slip comes out, you are done.
 
@@ -794,8 +794,9 @@ Most customers get added at the till, which is the right moment — you have the
 1. Put the customer on a sale at the till and save them there, or open **Customers** in the sidebar and choose **Add customer**. *(desktop only)*
 2. **Customers** also shows who owes you. Choose **Owes** to see only them, and **Collect** to take a payment.
 
-1. Put the customer on a sale at the till and save them there. *(android only)*
-2. Their full record, including what they owe and what they have bought, lives in the web app under **Customers**.
+1. Put the customer on a sale at the till and save them there, or open **Customers** and choose **Add**. *(android only)*
+2. To correct their details, tap their name, then **Edit**. Only an owner or admin can edit or delete a customer.
+3. What they have bought is in the web app under **Customers**.
 
 > **Good to know.** SalePilot matches a phone number on its last nine digits, so a number typed with the country code and the same number typed without it are treated as the same person. You will not end up with two records for one customer because of how it was typed.
 
@@ -1102,6 +1103,10 @@ For a printed or emailed copy choose **PDF report**, pick the period (a month, a
 1. Open the **Reports** tab and go to expenses, then record one. *(android only)*
 2. Choose what kind of expense it is, type the amount, and say how it was paid.
 3. Add a short note and save.
+
+Tap any expense to see everything recorded about it. An owner or admin can **Edit** or **Delete** it there. *(android only)*
+
+Took something and will pay later? Record it as **On account (pay later)**. When you pay, open the expense and choose **Mark as paid**. *(android only)*
 
 Each kind of expense is tied to an account in the books, so recording it here also puts it in the right place in your ledger without you thinking about accounting at all. *(web only)*
 
@@ -1434,12 +1439,12 @@ The portfolio overview at the top adds up what all the shops did — combined ta
 *One login each. Never a shared one.* — SalePilot web app, SalePilot for Android
 
 1. Open **Staff** and go to **Team**. *(web only)*
-2. Choose to add a member. Put in their name, their email address and a phone number.
+2. Choose to add a member. Put in their name, their email address and a password.
 3. Choose their role — see the next article for what each one can do.
 4. Save. They can sign in with that email address and the password you set.
 
 1. Open **More** and choose **Staff**. *(android only)*
-2. Add a member: their name, email address and phone number.
+2. Add a member: their name, email address and a password.
 3. Choose their role.
 4. Save. They can sign in with that email address and the password you set.
 
