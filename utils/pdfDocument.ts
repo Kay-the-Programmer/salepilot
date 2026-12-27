@@ -23,7 +23,7 @@ import SalePilotMarkUrl from '../assets/salepilot.png';
 
 /** Velocity palette, in RGB for jsPDF. */
 export const PDF_NAVY: [number, number, number] = [0, 43, 107];
-export const PDF_ORANGE: [number, number, number] = [255, 127, 39];
+
 /** Row banding — white / faint navy tint. */
 export const PDF_ZEBRA: [number, number, number] = [240, 244, 250];
 /** Serial numbers, red like the pre-printed pads. */

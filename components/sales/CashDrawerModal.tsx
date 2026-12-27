@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import PosIcon from './PosIcon';
 import { StoreSettings } from '@/types.ts';
 import { formatCurrency } from '@/utils/currency.ts';
+import { round2 } from '../../utils/money';
 import {
     CashSession,
     addMovement,
@@ -69,7 +70,7 @@ const CashDrawerModal: React.FC<CashDrawerModalProps> = ({ isOpen, onClose, stor
     const [byNote, setByNote] = useState(true);
     const [noteCounts, setNoteCounts] = useState<Record<string, string>>({});
     const denoms = denominationsFor(storeSettings.currency?.code);
-    const noteTotal = Math.round(denoms.reduce((a, d) => a + d * (parseInt(noteCounts[String(d)] || '0', 10) || 0), 0) * 100) / 100;
+    const noteTotal = round2(denoms.reduce((a, d) => a + d * (parseInt(noteCounts[String(d)] || '0', 10) || 0), 0));
     // A drawer opening the server refused for want of a manager, held so the
     // approval can be applied without the cashier starting again.
     const [pendingApproval, setPendingApproval] = useState<

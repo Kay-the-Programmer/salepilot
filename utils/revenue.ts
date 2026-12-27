@@ -1,34 +1,19 @@
 import { Sale } from '../types';
+import { num, round2 } from './money';
 
 /**
- * The platform's definition of revenue, client side.
+ * What ONE sale was worth, for lists that show sales or customers one by one.
  *
- * This mirrors `s-back/src/utils/revenue.ts`, which holds the same definition
- * as SQL fragments. The arithmetic is small enough that every screen had
- * simply written it out again — `(s.subtotal || 0) - (s.discount || 0)`
- * appeared inline in the dashboard, the accounting KPI, the cash-flow chart,
- * the tax report and the receipt builder. Small and copied is exactly the
- * combination that drifts: when tax classes landed, five places had to be
- * found by hand, and the one that was missed would not have failed a test —
- * it would just have shown a different number on one screen.
+ * Totals and profit are never added up here: they are the server's, from the
+ * ledger (GET /metrics, /reports/dashboard, /accounting/summary), because this
+ * device holds only some of the sales and none of the stock losses.
  *
- *   accrual · ex-tax · net of discount · excludes cancelled
+ * Same definition as `s-back/src/utils/revenue.ts`:
+ *   accrual · without tax · net of discount · cancelled sales are zero
  *
- * Tax is money held for the revenue authority, not income, so it never counts.
- *
- * Refunds are deliberately NOT deducted by {@link saleRevenue}, matching the
- * backend: a refund belongs to the period it happens in, not the one the sale
- * was rung in, so netting it against the sale would let an August return
- * quietly reduce April. Screens that want the net-of-returns view ask for it
- * explicitly with {@link saleNetOfRefunds} — which is what the Business
- * Dashboard shows, while the Accounting Hub reports revenue gross and returns
- * on their own line.
+ * {@link saleRevenue} leaves refunds in, as the server does: a refund belongs
+ * to the day it happens. {@link saleNetOfRefunds} takes them off.
  */
-
-const num = (v: unknown): number => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v ?? 0));
-    return Number.isFinite(n) ? n : 0;
-};
 
 /** Cancelled sales never happened, financially. */
 export const isCancelled = (s: Sale): boolean =>
@@ -44,40 +29,25 @@ export const saleRevenue = (s: Sale): number => {
 };
 
 /**
+ * What a sale came to in full: refunds put back, and the part paid with store
+ * credit counted. `total` as `/sales` sends it has both taken off.
+ */
+export const fullAmountOfSale = (s: Pick<Sale, 'total' | 'originalTotal' | 'totalRefunded' | 'storeCreditUsed'>): number =>
+    round2((num(s.originalTotal) || num(s.total) + num(s.totalRefunded)) + num(s.storeCreditUsed));
+
+/**
  * The share of a sale that survived refunds, 0–1.
  *
- * Measured against what the sale was worth BEFORE the refund. `total` as it
- * comes back from `/sales` is already net of refunds, so dividing by it
- * inflated the share — a K90 refund on a K360 sale read as 90/270 = 33%
- * instead of 25%, under-reporting revenue. `originalTotal` is the pre-refund
- * figure; older cached rows that lack it are reconstructed by adding the
- * refund back.
+ * Measured against what the GOODS cost the customer, which is what a refund is
+ * worked out on: the full amount less the delivery fee. By the total alone, a
+ * K50 refund on a K100 sale half paid with store credit read as all of it.
  */
 export const survivingFraction = (s: Sale): number => {
     const refunded = num(s.totalRefunded);
     if (refunded <= 0) return 1;
-    const original = num(s.originalTotal) || num(s.total) + refunded;
-    return original > 0 ? 1 - Math.min(1, refunded / original) : 1;
+    const goods = fullAmountOfSale(s) - num((s as { deliveryFee?: number }).deliveryFee);
+    return goods > 0 ? 1 - Math.min(1, refunded / goods) : 1;
 };
 
 /** Sale-level revenue with the refunded share taken off. */
 export const saleNetOfRefunds = (s: Sale): number => saleRevenue(s) * survivingFraction(s);
-
-/** Sum of {@link saleRevenue} over a list. */
-export const totalRevenue = (sales: Sale[]): number =>
-    sales.reduce((a, s) => a + saleRevenue(s), 0);
-
-/** Sum of {@link saleNetOfRefunds} over a list. */
-export const totalRevenueNetOfRefunds = (sales: Sale[]): number =>
-    sales.reduce((a, s) => a + saleNetOfRefunds(s), 0);
-
-/**
- * The sale's discount as a factor to apply to its lines: 1 when undiscounted,
- * 0.9 for a 10%-off basket. Keeps per-product figures adding back up to the
- * sale's revenue instead of its pre-discount face value.
- */
-export const discountFactor = (s: Sale): number => {
-    const subtotal = num(s.subtotal);
-    if (subtotal <= 0) return 1;
-    return 1 - num((s as { discount?: number }).discount) / subtotal;
-};

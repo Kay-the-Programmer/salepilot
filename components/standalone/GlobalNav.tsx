@@ -11,6 +11,7 @@ import { AppDef } from './standaloneApps';
 import { useLauncherApps, placeOf } from './useLauncherApps';
 import { useAppSwitcher } from '../../contexts/AppSwitcherContext';
 import { recordAppUse } from './appUsage';
+import useSyncStatus from '../../hooks/useSyncStatus';
 
 /*
  * The navigation people already know from Shopify, Square, their bank and
@@ -81,6 +82,8 @@ export const PlaceRail: React.FC<{
     const go = useGo();
     const { openAppSwitcher } = useAppSwitcher();
     const railOpen = useContext(RailOpenContext);
+    const { failed } = useSyncStatus();
+    const navigate = useNavigate();
     const [ownerOpen, setOwnerOpen] = useState(() => railOpen && owner.some(a => a.route === route));
     // Folds away with the menu: as bare icons the list would crowd out the places.
     useEffect(() => { if (!railOpen) setOwnerOpen(false); }, [railOpen]);
@@ -130,6 +133,17 @@ export const PlaceRail: React.FC<{
             </nav>
 
             <div className="flex flex-col gap-0.5 pt-3 border-t border-brand-border">
+                {failed > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => navigate('/account/unsent')}
+                        aria-label={`${failed} change${failed === 1 ? '' : 's'} not saved`}
+                        title={`${failed} change${failed === 1 ? '' : 's'} not saved`}
+                        className={`${RAIL_ITEM} text-red-600 dark:text-red-400 hover:bg-red-500/10`}
+                    >
+                        <Sym name="warning" className="sp-rail__icon" /> <span className="sp-rail__label">{failed} not saved</span>
+                    </button>
+                )}
                 {owner.length > 0 && (
                     <>
                         <button
@@ -312,9 +326,6 @@ export const BottomTabs: React.FC<{ user: User | null | undefined; route: string
         </nav>
     );
 };
-
-/** Bottom padding a frame needs on phones so the tab bar covers nothing. */
-export const BOTTOM_TABS_SPACE = 'calc(72px + env(safe-area-inset-bottom))';
 
 export type SectionTab = { key: string; icon?: string; label: string; active?: boolean; onClick: () => void; phoneOnly?: boolean };
 

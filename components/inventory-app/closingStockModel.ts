@@ -1,6 +1,7 @@
 import { Product, Category, StoreSettings } from '../../types';
 import { num } from '../crm/crmModel';
-import { thresholdFor } from './inventoryModel';
+import { thresholdFor } from '../purchase-orders/poModel';
+import { isCounted } from '../../utils/itemKind';
 import { downloadTextFile, toCsv } from '../../utils/csv';
 
 export type ClosingStockStatus = 'in_stock' | 'low_stock' | 'out_of_stock' | 'negative';
@@ -56,15 +57,16 @@ export interface ClosingStockSummary {
 
 /**
  * Builds the complete closing stock audit and valuation report.
- * Evaluates active inventory items, calculates balance sheet cost carrying value,
- * retail potential value, category distribution, and margin metrics.
+ * Worth follows the one stock value rule (stockValueSql in s-back's
+ * services/reorder.ts), so this total is the dashboard's and the books': only
+ * items that carry a stock count, and stock below zero counts against it.
  */
 export const buildClosingStockReport = (
     products: Product[],
     categories: Category[],
     storeSettings?: StoreSettings | null,
 ): ClosingStockSummary => {
-    const active = products.filter(p => p.status !== 'archived');
+    const active = products.filter(p => p.status !== 'archived' && isCounted(p));
     const categoryMap = new Map(categories.map(c => [c.id, c.name]));
 
     let totalUnits = 0;
@@ -103,13 +105,10 @@ export const buildClosingStockReport = (
             inStockCount++;
         }
 
-        // Inventory assets are valued based on positive stock units on hand.
-        // If stock is negative, it's flagged as an anomaly.
-        const positiveUnits = Math.max(0, stock);
-        const lineCostValue = positiveUnits * costPrice;
-        const lineRetailValue = positiveUnits * retailPrice;
+        const lineCostValue = stock * costPrice;
+        const lineRetailValue = stock * retailPrice;
         const lineProfit = lineRetailValue - lineCostValue;
-        const lineMarginPct = lineRetailValue > 0 ? (lineProfit / lineRetailValue) * 100 : 0;
+        const lineMarginPct = lineRetailValue !== 0 ? (lineProfit / lineRetailValue) * 100 : 0;
 
         totalUnits += stock;
         totalCostValue += lineCostValue;

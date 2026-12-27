@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     addDays,
     chargeForStay,
-    coversNight,
     describeDay,
     deskLists,
     nightsBetween,
-    nightsInWindow,
-    rangesOverlap,
-    roomMetrics,
     roomStateOn,
     stayCartLine,
     stayLabel,
@@ -69,40 +65,6 @@ describe('nightsBetween — check-out is exclusive', () => {
     });
 });
 
-describe('rangesOverlap — the same-day turnover must be legal', () => {
-    it('lets a room be relet on the day it is vacated', () => {
-        // This is the case a lodge hits every week. Getting it wrong costs a
-        // sellable night at every changeover.
-        expect(rangesOverlap('2026-03-03', '2026-03-05', '2026-03-05', '2026-03-07')).toBe(false);
-        expect(rangesOverlap('2026-03-05', '2026-03-07', '2026-03-03', '2026-03-05')).toBe(false);
-    });
-
-    it('catches a genuine clash', () => {
-        // Overlapping tail.
-        expect(rangesOverlap('2026-03-03', '2026-03-06', '2026-03-05', '2026-03-08')).toBe(true);
-        // One stay swallowing another.
-        expect(rangesOverlap('2026-03-01', '2026-03-10', '2026-03-04', '2026-03-05')).toBe(true);
-        // Identical stays.
-        expect(rangesOverlap('2026-03-03', '2026-03-05', '2026-03-03', '2026-03-05')).toBe(true);
-        // A single night inside another.
-        expect(rangesOverlap('2026-03-03', '2026-03-05', '2026-03-04', '2026-03-05')).toBe(true);
-    });
-
-    it('leaves non-touching stays alone', () => {
-        expect(rangesOverlap('2026-03-01', '2026-03-03', '2026-03-10', '2026-03-12')).toBe(false);
-    });
-});
-
-describe('coversNight', () => {
-    it('a guest leaving today is not in tonight', () => {
-        const b = booking(); // 3rd → 5th
-        expect(coversNight(b, '2026-03-03')).toBe(true);
-        expect(coversNight(b, '2026-03-04')).toBe(true);
-        expect(coversNight(b, '2026-03-05')).toBe(false);
-        expect(coversNight(b, '2026-03-02')).toBe(false);
-    });
-});
-
 describe('addDays', () => {
     it('steps whole days across month, year and leap boundaries', () => {
         expect(addDays('2026-03-03', 1)).toBe('2026-03-04');
@@ -119,26 +81,6 @@ describe('today', () => {
         // would show a receptionist yesterday's arrivals first thing.
         const localEarlyMorning = new Date(2026, 2, 5, 1, 0, 0);
         expect(today(localEarlyMorning)).toBe('2026-03-05');
-    });
-});
-
-describe('nightsInWindow — occupancy across a period boundary', () => {
-    it('splits a stay that spans the end of a month', () => {
-        const b = booking({ checkIn: '2026-01-30', checkOut: '2026-02-03' }); // 4 nights
-        // January window: the 30th and the 31st.
-        expect(nightsInWindow(b, '2026-01-01', '2026-01-31')).toBe(2);
-        // February window: the 1st and the 2nd.
-        expect(nightsInWindow(b, '2026-02-01', '2026-02-28')).toBe(2);
-    });
-
-    it('counts nothing for a stay outside the window', () => {
-        const b = booking({ checkIn: '2026-05-01', checkOut: '2026-05-03' });
-        expect(nightsInWindow(b, '2026-03-01', '2026-03-31')).toBe(0);
-    });
-
-    it('counts a one-night stay on the last day of the window', () => {
-        const b = booking({ checkIn: '2026-03-31', checkOut: '2026-04-01' });
-        expect(nightsInWindow(b, '2026-03-01', '2026-03-31')).toBe(1);
     });
 });
 
@@ -253,38 +195,6 @@ describe('stayLabel', () => {
         expect(stayLabel(booking())).toBe('Room 101 · Jane Mwale');
         const long = stayLabel(booking({ guestName: 'A'.repeat(100) }));
         expect(long.length).toBeLessThanOrEqual(60);
-    });
-});
-
-describe('roomMetrics', () => {
-    it('works out occupancy, ADR and RevPAR', () => {
-        // 6 rooms over 30 days = 180 sellable room-nights; 90 were slept.
-        const m = roomMetrics({ roomRevenue: 40500, nightsCharged: 90, nightsStayed: 90, rooms: 6, days: 30 });
-        expect(m.availableRoomNights).toBe(180);
-        expect(m.occupancyPct).toBe(50);
-        expect(m.adr).toBe(450);
-        expect(m.revPar).toBe(225);
-    });
-
-    it('divides revenue by nights CHARGED, not nights stayed', () => {
-        // A stay spanning the period end occupies nights it was not billed for
-        // in this period. Mixing the two gives an average rate no room was sold
-        // at, so ADR uses the charged figure.
-        const m = roomMetrics({ roomRevenue: 900, nightsCharged: 2, nightsStayed: 5, rooms: 1, days: 10 });
-        expect(m.adr).toBe(450);
-        expect(m.occupancyPct).toBe(50);
-    });
-
-    it('shows zeroes rather than NaN for a lodge with no rooms yet', () => {
-        const m = roomMetrics({ roomRevenue: 0, nightsCharged: 0, nightsStayed: 0, rooms: 0, days: 30 });
-        expect(m.occupancyPct).toBe(0);
-        expect(m.adr).toBe(0);
-        expect(m.revPar).toBe(0);
-    });
-
-    it('cannot report more than full occupancy from bad data', () => {
-        const m = roomMetrics({ roomRevenue: 0, nightsCharged: 0, nightsStayed: 10, rooms: 1, days: 10 });
-        expect(m.occupancyPct).toBe(100);
     });
 });
 

@@ -15,8 +15,3 @@ export const moneySubTypeFor = (method?: string | null): MoneySubType => {
     if (/cash|notes|coins/.test(m)) return 'cash';
     return 'bank';
 };
-
-/** Methods that settle out of a balance the customer already holds. */
-export const NON_MONEY_METHODS = ['store_credit', 'accounts_receivable', 'on_account'];
-export const isMoneyMethod = (method?: string | null): boolean =>
-    !NON_MONEY_METHODS.includes(String(method ?? '').trim().toLowerCase());

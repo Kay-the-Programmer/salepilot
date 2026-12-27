@@ -1,35 +1,41 @@
 import React from 'react';
 import { StatCard, StatGrid } from '../ui/StatCard';
 import { StoreSettings } from '../../types';
-import { formatCurrency } from '../../utils/currency';
+import { formatMetric, MetricsResponse } from '../../services/metrics';
 import ListGridToggle from '../ui/ListGridToggle';
 
 interface OrdersMetricsProps {
-    stats: {
-        total: number;
-        pending: number;
-        revenue: number;
-        avgOrderValue: number;
-    };
+    /** Null until they load, and money is left out for whoever may not see it. */
+    figures: MetricsResponse | null;
     storeSettings: StoreSettings;
     viewMode: 'grid' | 'list';
     setViewMode: (mode: 'grid' | 'list') => void;
 }
 
+const CARDS = [
+    { key: 'online_orders', icon: 'shopping_cart' },
+    { key: 'online_pending', icon: 'schedule' },
+    { key: 'online_value', icon: 'payments' },
+    { key: 'online_average', icon: 'analytics' },
+];
+
 const OrdersMetrics: React.FC<OrdersMetricsProps> = ({
-    stats,
+    figures,
     storeSettings,
     viewMode,
     setViewMode
 }) => {
+    const shown = CARDS.flatMap(({ key, icon }) => {
+        const m = figures?.metrics[key];
+        return m ? [{ icon, m }] : [];
+    });
     return (
         <div className="px-4 sm:px-6 pt-3">
-            <StatGrid cols={4} label="Order figures">
-                <StatCard icon="shopping_cart" label="Orders" value={stats.total} />
-                <StatCard icon="schedule" label="Pending" value={stats.pending} />
-                <StatCard icon="payments" label="Order value" value={formatCurrency(stats.revenue, storeSettings)} />
-                <StatCard icon="analytics" label="Average order" value={formatCurrency(stats.avgOrderValue, storeSettings)} />
-            </StatGrid>
+            {shown.length > 0 && <StatGrid cols={4} label="Order figures">
+                {shown.map(({ icon, m }) => (
+                    <StatCard key={m.key} icon={icon} label={m.label} value={formatMetric(m, storeSettings)} note={m.note} />
+                ))}
+            </StatGrid>}
             <div className="hidden md:flex justify-end mb-3">
                 <ListGridToggle viewMode={viewMode} onViewModeChange={setViewMode} />
             </div>

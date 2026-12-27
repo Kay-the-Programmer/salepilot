@@ -13,6 +13,7 @@
  */
 import { api } from './api';
 import type { OpenTab } from '../types';
+import { billLines, sameLines, type ActiveBill } from '../components/sales/till/billModel';
 
 const BASE = '/hospitality/tabs';
 
@@ -64,6 +65,18 @@ export const claimTab = (id: string) =>
 
 export const releaseTab = (id: string) =>
     api.post<OpenTab>(`${BASE}/${encodeURIComponent(id)}/release`, {}, NO_QUEUE) as Promise<OpenTab>;
+
+/**
+ * Claim a bill for the cart that came off it. If another till has added a round
+ * since, the bill is handed straight back and this throws: charged as it
+ * stands, that round would be closed with the bill and never paid.
+ */
+export const claimUnchangedTab = async (bill: ActiveBill): Promise<OpenTab> => {
+    const now = await claimTab(bill.id);
+    if (!bill.lines || sameLines(billLines(now), bill.lines)) return now;
+    await releaseTab(bill.id).catch(() => { /* any till can release it */ });
+    throw new Error(`${bill.label} has changed since you opened it. Clear the cart and open the bill again.`);
+};
 
 /** The sale went through; file the bill against it. */
 export const closeTab = (id: string, saleId: string) =>

@@ -18,6 +18,7 @@
 import type { StoreSettings } from '../../types';
 import { computeTax, toTaxClass } from '../../utils/tax';
 import { formatCurrency, formatMoney } from '../../utils/currency';
+import { round2 } from '../../utils/money';
 
 /** A stay, as the API returns it. */
 export interface LodgeBooking {
@@ -130,47 +131,7 @@ export const nightsBetween = (checkIn: string, checkOut: string): number => {
     return Math.max(0, Math.round((b - a) / DAY_MS));
 };
 
-/**
- * Do two stays clash?
- *
- * Half-open ranges: `[checkIn, checkOut)`. So 3rd–5th and 5th–7th do NOT
- * overlap — that is the same-day turnover a lodge does every week, and the one
- * case worth writing a test for.
- */
-export const rangesOverlap = (
-    aIn: string, aOut: string,
-    bIn: string, bOut: string,
-): boolean => aIn < bOut && bIn < aOut;
-
-/** Does a stay cover a given night? (A guest leaving today is not in tonight.) */
-export const coversNight = (booking: Pick<LodgeBooking, 'checkIn' | 'checkOut'>, date: string): boolean =>
-    booking.checkIn <= date && booking.checkOut > date;
-
-/**
- * Nights of a stay that fall inside a reporting window, both bounds being
- * calendar days and the window inclusive of `to`.
- *
- * Used for occupancy, which is dated by the nights stayed rather than by when
- * the stay was paid for — a stay spanning a month end belongs partly to each.
- */
-export const nightsInWindow = (
-    booking: Pick<LodgeBooking, 'checkIn' | 'checkOut'>,
-    from: string,
-    to: string,
-): number => {
-    const start = booking.checkIn > from ? booking.checkIn : from;
-    const endExclusive = addDays(to, 1);
-    const end = booking.checkOut < endExclusive ? booking.checkOut : endExclusive;
-    return nightsBetween(start, end);
-};
-
 /* --------------------------------- rooms ----------------------------------- */
-
-/** The statuses that hold a room. Mirrors the server's list. */
-export const LIVE_STATUSES: LodgeBooking['status'][] = ['reserved', 'checked_in'];
-
-export const isLive = (booking: Pick<LodgeBooking, 'status'>): boolean =>
-    LIVE_STATUSES.includes(booking.status);
 
 /**
  * What a room is doing on a day.
@@ -238,7 +199,6 @@ export interface StayCharge {
     total: number;
 }
 
-const round2 = (n: number): number => Math.round((n + Number.EPSILON) * 100) / 100;
 
 /**
  * What a stay costs, through the SAME tax engine the till uses.
@@ -303,46 +263,6 @@ export const stayLabel = (booking: Pick<LodgeBooking, 'roomName' | 'guestName'>)
     `Room ${booking.roomName} · ${booking.guestName}`.slice(0, 60);
 
 /* ------------------------------- the figures ------------------------------- */
-
-export interface RoomMetrics {
-    roomRevenue: number;
-    nightsCharged: number;
-    nightsStayed: number;
-    availableRoomNights: number;
-    occupancyPct: number;
-    adr: number;
-    revPar: number;
-}
-
-/**
- * Occupancy, ADR and RevPAR from the raw counts.
- *
- * The server computes these too; this exists so the numbers can be tested
- * without a database, and so a client-side period change does not have to wait
- * for a round trip to show something sensible.
- *
- * ADR is revenue over nights CHARGED, not over nights stayed: dividing money
- * from one period by nights from another is how a lodge ends up with an average
- * nightly rate that no room has ever been sold at.
- */
-export const roomMetrics = (input: {
-    roomRevenue: number;
-    nightsCharged: number;
-    nightsStayed: number;
-    rooms: number;
-    days: number;
-}): RoomMetrics => {
-    const availableRoomNights = Math.max(0, input.rooms) * Math.max(0, input.days);
-    return {
-        roomRevenue: round2(input.roomRevenue),
-        nightsCharged: round2(input.nightsCharged),
-        nightsStayed: input.nightsStayed,
-        availableRoomNights,
-        occupancyPct: availableRoomNights > 0 ? round2((input.nightsStayed / availableRoomNights) * 100) : 0,
-        adr: input.nightsCharged > 0 ? round2(input.roomRevenue / input.nightsCharged) : 0,
-        revPar: availableRoomNights > 0 ? round2(input.roomRevenue / availableRoomNights) : 0,
-    };
-};
 
 /**
  * Money, safe while the store's settings are still loading.

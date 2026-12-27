@@ -12,7 +12,7 @@ export default [
                 title: 'Something I did has not appeared on another device',
                 summary: 'Almost always the queue, waiting for a connection.',
                 apps: ['web', 'desktop', 'android'],
-                keywords: ['sync', 'missing', 'not showing', 'offline', 'queue', 'stuck'],
+                keywords: ['sync', 'missing', 'not showing', 'offline', 'queue', 'stuck', 'not saved', 'unsent', 'try again'],
                 blocks: [
                     { p: "Work done on a device with no connection sits on that device until it can be sent. Until then, no other device knows about it." },
                     {
@@ -31,6 +31,8 @@ export default [
                         ],
                         only: ['desktop'],
                     },
+                    { p: "If a red **not saved** label shows on the till or in the menu, the server refused something: the books are closed for that day, say. Tap it, or open **My Account** and choose the **not saved** line. Each change is listed with the reason. Put the reason right, then choose **Try again**. It is recorded once, however many times you try, so do not enter it a second time.", only: ['web'] },
+                    { p: "Only the shop owner can **Remove** a change that will never go through.", only: ['web'] },
                     { p: "If something has been sitting in the queue for a long time, it may have been refused — an item that no longer exists, say. The diagnostics screen says why.", only: ['desktop'] },
                     { warn: "Do not uninstall the app or clear its data to fix a sync problem. The queue is on the device, and clearing it throws the work away." },
                 ],

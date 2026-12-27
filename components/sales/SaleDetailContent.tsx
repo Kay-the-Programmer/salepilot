@@ -1,5 +1,6 @@
 import { Sale, StoreSettings } from '@/types';
 import { formatCurrency } from '@/utils/currency';
+import { owedOnSale } from '../accounting/settlement';
 
 interface SaleDetailContentProps {
     sale: Sale;
@@ -10,7 +11,7 @@ interface SaleDetailContentProps {
 
 export default function SaleDetailContent({ sale, storeSettings, onEditDate }: SaleDetailContentProps) {
     const calculatedAmountPaid = sale.amountPaid !== undefined ? sale.amountPaid : (sale.payments?.reduce((sum, p) => sum + p.amount, 0) ?? sale.amountPaid);
-    const balanceDue = Math.max(0, sale.total - calculatedAmountPaid);
+    const balanceDue = owedOnSale({ ...sale, amountPaid: calculatedAmountPaid });
 
     let derivedPaymentStatus = sale.paymentStatus as string;
     if (sale.refundStatus && sale.refundStatus !== 'none') {

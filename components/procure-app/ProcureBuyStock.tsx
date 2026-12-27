@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { POItem, Product, PurchaseOrder, StoreSettings, Supplier } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
 import { num, formatMoney } from '../crm/crmModel';
-import { ReorderDraft, ReorderDraftItem } from '../purchase-orders/poModel';
+import { round2 } from '../../utils/money';
+import { computePoTotals, ReorderDraft, ReorderDraftItem } from '../purchase-orders/poModel';
 import { placeOrders, PlacedOrder } from '../purchase-orders/placeOrders';
 import SendOrderButtons from '../purchase-orders/SendOrderButtons';
 import { api } from '../../services/api';
@@ -120,15 +121,27 @@ const ProcureBuyStock: React.FC<Props> = ({
 
     const plan = useMemo(() => (groups || []).map(g => {
         const lines = g.lines.filter(l => qtyOf(l) > 0);
-        const subtotal = lines.reduce((s, l) => s + qtyOf(l) * num(l.costPrice), 0);
-        return { group: g, lines, subtotal, supplier: supplierOf(g) };
+        const items: POItem[] = lines.map(l => ({
+            productId: l.productId, productName: l.productName, sku: l.sku,
+            quantity: qtyOf(l), costPrice: num(l.costPrice), receivedQuantity: 0,
+        }));
+        return { group: g, lines, items, subtotal: computePoTotals(items).subtotal, supplier: supplierOf(g) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }), [groups, suppliers]);
 
     const ready = plan.filter(p => p.lines.length > 0 && p.supplier);
     const blocked = plan.filter(p => p.lines.length > 0 && !p.supplier);
-    const grandTotal = ready.reduce((s, p) => s + p.subtotal, 0) * (1 + num(storeSettings.taxRate) / 100);
-    const orderCount = new Set(ready.map(p => p.supplier!.id)).size;
+    // One order per supplier: products given a supplier here join that
+    // supplier's order rather than becoming a second one.
+    const orders = new Map<string, { supplier: Supplier; items: POItem[] }>();
+    for (const p of ready) {
+        const entry = orders.get(p.supplier!.id) || { supplier: p.supplier!, items: [] };
+        entry.items.push(...p.items);
+        orders.set(p.supplier!.id, entry);
+    }
+    // What those orders will come to, each one totalled as it will be saved.
+    const grandTotal = round2([...orders.values()].reduce((s, o) => s + computePoTotals(o.items, 0, storeSettings.taxRate).total, 0));
+    const orderCount = orders.size;
 
     const placeAll = async () => {
         if (ready.length === 0 || placing) return;
@@ -146,22 +159,8 @@ const ProcureBuyStock: React.FC<Props> = ({
             }
         }
 
-        // One order per supplier: products given a supplier here join that
-        // supplier's order rather than becoming a second one.
-        const bySupplier = new Map<string, { supplier: Supplier; items: POItem[] }>();
-        for (const p of ready) {
-            const entry = bySupplier.get(p.supplier!.id) || { supplier: p.supplier!, items: [] };
-            for (const l of p.lines) {
-                entry.items.push({
-                    productId: l.productId, productName: l.productName, sku: l.sku,
-                    quantity: qtyOf(l), costPrice: num(l.costPrice), receivedQuantity: 0,
-                });
-            }
-            bySupplier.set(p.supplier!.id, entry);
-        }
-
         const { placed: done, error } = await placeOrders(
-            Array.from(bySupplier.values()).map(({ supplier, items }) => ({
+            Array.from(orders.values()).map(({ supplier, items }) => ({
                 supplier: { id: supplier.id, name: supplier.name },
                 items,
             })),

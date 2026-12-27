@@ -37,9 +37,3 @@ export const installNumberInputWheelGuard = (): void => {
     document.addEventListener('wheel', onWheel, { capture: true, passive: true });
     installed = true;
 };
-
-export const uninstallNumberInputWheelGuard = (): void => {
-    if (!installed) return;
-    document.removeEventListener('wheel', onWheel, { capture: true });
-    installed = false;
-};

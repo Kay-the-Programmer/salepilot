@@ -2,6 +2,7 @@ import { Customer, Sale, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import type { CustomerFigures } from '../../services/crmService';
 import { formatTimeAgo } from '../../utils/date';
+import { num } from '../../utils/money';
 import { isCancelled, saleNetOfRefunds } from '../../utils/revenue';
 
 /**
@@ -16,12 +17,7 @@ import { isCancelled, saleNetOfRefunds } from '../../utils/revenue';
  *    without an explicit zone as UTC, so "x ago" is accurate instead of skewed.
  */
 
-/** Coerce a possibly-stringified numeric (DECIMAL from pg) to a finite number. */
-export const num = (v: unknown): number => {
-    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-    if (typeof v === 'string') { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; }
-    return 0;
-};
+export { num };
 
 /**
  * Parse a timestamp from the API. If the string carries no timezone designator
@@ -149,6 +145,9 @@ export interface CustomerMetrics {
     canRedeem: boolean;
 }
 
+/** What a customer earned in all, and what the server says they can spend now (absent from an older server). */
+export interface CustomerPoints { earned: number; balance?: number }
+
 /** The server's whole-history figures, keyed for lookup. */
 export interface ServerFigures {
     byCustomer: Map<string, CustomerFigures['customers'][number]>;
@@ -173,13 +172,13 @@ export const customerMetrics = (
     config: LoyaltyConfig,
     redeemedPoints: number,
     /**
-     * Points this customer has EARNED, from the backend's append-only ledger
+     * This customer's points, from the backend's append-only ledger
      * (`GET /crm/loyalty/points`). Each row was written at the rate in force
      * when that sale happened, so this is NOT re-derived from lifetime spend —
      * changing the earn rate must not re-price a balance the customer has
      * already been shown.
      */
-    earnedPoints: number,
+    points: CustomerPoints | undefined,
     /**
      * Whole-history figures. Without them (offline, or an older server) the
      * loaded sales stand in, which hold only the newest 1,000.
@@ -225,9 +224,11 @@ export const customerMetrics = (
     // setting promises; the ledger rows themselves are never rewritten.
     const expired = config.enabled && config.expiryEnabled && daysSinceLastPurchase !== null
         && daysSinceLastPurchase > config.expiryMonths * 30;
-    const pointsEarned = !config.enabled || expired ? 0 : Math.max(0, Math.round(earnedPoints));
+    const pointsEarned = !config.enabled || expired ? 0 : Math.max(0, Math.round(points?.earned ?? 0));
     const pointsRedeemed = Math.max(0, Math.round(redeemedPoints));
-    const pointsBalance = Math.max(0, pointsEarned - pointsRedeemed);
+    // The server's balance, the one it checks a redemption against. Worked out
+    // here only for a server that does not send it yet.
+    const pointsBalance = !config.enabled ? 0 : points?.balance ?? Math.max(0, pointsEarned - pointsRedeemed);
     const redeemableBlocks = config.redeemPointsPerUnit > 0 ? Math.floor(pointsBalance / config.redeemPointsPerUnit) : 0;
     const redeemableValue = redeemableBlocks * config.redeemValuePerUnit;
     const canRedeem = config.enabled && redeemableBlocks >= 1 && pointsBalance >= config.minRedeemPoints;
@@ -279,8 +280,8 @@ export const buildOverview = (
     sales: Sale[],
     config: LoyaltyConfig,
     ledger: RedemptionEntry[],
-    /** Points earned per customer id, from `GET /crm/loyalty/points`. */
-    earned: Map<string, number> = new Map(),
+    /** Points per customer id, from `GET /crm/loyalty/points`. */
+    points: Map<string, CustomerPoints> = new Map(),
     server?: ServerFigures | null,
     now = Date.now(),
 ): CrmOverview => {
@@ -289,7 +290,7 @@ export const buildOverview = (
     for (const r of ledger) redeemedByCustomer.set(r.customerId, (redeemedByCustomer.get(r.customerId) || 0) + num(r.points));
 
     const metrics = customers.map(c => customerMetrics(
-        c, sales, config, (server?.redeemed ?? redeemedByCustomer).get(c.id) || 0, earned.get(c.id) || 0, server, now,
+        c, sales, config, (server?.redeemed ?? redeemedByCustomer).get(c.id) || 0, points.get(c.id), server, now,
     ));
     const byId = new Map(metrics.map(m => [m.customer.id, m]));
 

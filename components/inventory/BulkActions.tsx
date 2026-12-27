@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Category, Product, StoreSettings } from '../../types';
 import { formatCurrency } from '@/utils/currency';
 import { Modal } from '../ui/Modal';
+import { round2 } from '../../utils/money';
 import { checkPrice } from '../../utils/productChecks';
 
 const INPUT_CLS =
@@ -28,7 +29,7 @@ export interface PriceChange {
  * that will eventually lie.
  */
 export const applyPriceChange = (product: Product, change: PriceChange): Partial<Product> => {
-    const round = (n: number) => Math.max(0, Math.round(n * 100) / 100);
+    const round = (n: number) => Math.max(0, round2(n));
 
     const next = (current: unknown): number => {
         const base = Number(current) || 0;

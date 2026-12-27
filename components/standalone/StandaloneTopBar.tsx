@@ -7,6 +7,7 @@ import NotificationsButton from './NotificationsButton';
 import SidebarBrand from './SidebarBrand';
 import ThemeToggle from './ThemeToggle';
 import { recordAppUse } from './appUsage';
+import useSyncStatus from '../../hooks/useSyncStatus';
 import './global-nav.css'; // --sp-topbar-h, the bar's height
 
 interface StandaloneTopBarProps {
@@ -25,18 +26,23 @@ interface StandaloneTopBarProps {
 
 const ICON_BTN = 'inline-flex items-center justify-center w-10 h-10 rounded-full text-brand-text-muted hover:bg-surface-variant active:scale-90 transition';
 
-/** You: your photo, or your initial. Opens My Account. */
+/**
+ * You: your photo, or your initial. Opens My Account, where unsent changes are
+ * listed, so it carries a red dot while something on this device was not saved.
+ */
 const AccountButton: React.FC<{ user: User }> = ({ user }) => {
     const navigate = useNavigate();
     const [broken, setBroken] = useState(false);
     const photo = !broken && user.profilePicture;
+    const { failed } = useSyncStatus();
     return (
-        <button type="button" onClick={() => navigate('/account')} aria-label="My account" title={user.name} className={ICON_BTN}>
+        <button type="button" onClick={() => navigate('/account')} aria-label={failed > 0 ? `My account, ${failed} not saved` : 'My account'} title={user.name} className={`${ICON_BTN} relative`}>
             <span className="w-8 h-8 rounded-full overflow-hidden bg-primary/10 text-primary text-sm font-bold flex items-center justify-center">
                 {photo
                     ? <img src={photo} alt="" onError={() => setBroken(true)} className="w-full h-full object-cover" />
                     : (user.name || '?').trim().charAt(0).toUpperCase()}
             </span>
+            {failed > 0 && <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-red-600 border-2 border-surface" />}
         </button>
     );
 };

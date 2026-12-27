@@ -238,7 +238,7 @@ export const useShopActions = (
                         const updated: Customer = {
                             ...c,
                             storeCredit: c.storeCredit - (pendingSale.storeCreditUsed || 0),
-                            accountBalance: c.accountBalance + (pendingSale.paymentStatus !== 'paid' ? pendingSale.total : 0)
+                            accountBalance: c.accountBalance + (pendingSale.paymentStatus !== 'paid' ? owedOnSale(pendingSale) : 0)
                         };
                         changedCustomer = { ...updated, storeId: currentStoreId ?? (c as any).storeId } as Customer;
                         return updated;

@@ -30,12 +30,17 @@ export const buildBillBytes = (
     const b = new EscPosBuilder(columns);
     const money = (n: number) => formatCurrency(n, settings);
 
+    // A member's promised reward is taken off when the bill reaches the till, so
+    // the paper has to show it or the table is asked for more than it pays.
+    const percent = Number(tab.offerDiscountPercent) || 0;
+    const gross = tab.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
     const totals = computeTax(
         // A line with no class recorded is standard-rated, which is what
         // toTaxClass decides — quoting a bill at zero tax and then charging it
         // at the standard rate is the one outcome a venue cannot have.
         tab.items.map(i => ({ price: i.price, quantity: i.quantity, taxClass: toTaxClass(i.taxClass) })),
-        0,
+        percent > 0 ? gross * percent / 100 : 0,
         {
             standardRatePct: Number(settings.taxRate) || 0,
             pricesIncludeTax: !!settings.pricesIncludeTax,
@@ -74,6 +79,7 @@ export const buildBillBytes = (
 
     // ── Money ──
     b.columnsRow('Subtotal', money(totals.subtotal));
+    if (totals.discount > 0) b.columnsRow(tab.offerLabel || 'Discount', `-${money(totals.discount)}`);
     if (totals.tax > 0) {
         b.columnsRow(settings.pricesIncludeTax ? 'Tax included' : 'Tax', money(totals.tax));
     }

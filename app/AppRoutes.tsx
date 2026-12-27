@@ -37,6 +37,8 @@ const NotificationsApp = lazy(() => import('@/pages/notifications/NotificationsA
 
 const ProfileApp = lazy(() => import('@/pages/profile/ProfileApp'));
 
+const UnsentChangesPage = lazy(() => import('@/pages/profile/UnsentChangesPage'));
+
 const AccountingApp = lazy(() => import('@/pages/accounting/AccountingApp'));
 
 const ExpensesApp = lazy(() => import('@/components/expenses-app/ExpensesApp'));
@@ -68,10 +70,10 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
     const {
         showToast, products, stockProducts, purchasableProducts, countedProducts, menuProducts, categories,
         customers, suppliers, sales, purchaseOrders, supplierInvoices, stockTakeSession, users, setUsers,
-        accounts, journalEntries, auditLogs, storeSettings, setStoreSettings, expenses, recurringExpenses,
+        accounts, journalEntries, auditLogs, storeSettings, setStoreSettings, recurringExpenses,
         isLoading, error, currentUser, setCurrentUser, showOtpModal, setShowOtpModal, installPrompt,
         posDrawerOpen, setPosDrawerOpen, superMode, handleInstall, navigate, location, fetchData,
-        handleLogout, handleSetWholesaleBuyer, handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct,
+        handleLogout, handleSignOutEverywhere, retryUnsent, handleSetWholesaleBuyer, handleSaveSettings, handleSaveProduct, handleDeleteProduct, handleArchiveProduct,
         handleStockChange, refreshCatalog, handleStockAdjustment, handleProcessSale, handleRecordPayment,
         handleProcessReturn, handleSaveCategory, handleSaveCustomer, handleSaveSupplier,
         handleSavePurchaseOrder, handleSaveAccount, handleSaveSupplierInvoice, handleDeleteCategory,
@@ -213,7 +215,6 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
                             suppliers={suppliers}
                             supplierInvoices={supplierInvoices}
                             purchaseOrders={purchaseOrders}
-                            expenses={expenses}
                             recurringExpenses={recurringExpenses}
                             storeSettings={storeSettings!}
                             isLoading={isLoading}
@@ -304,15 +305,20 @@ export const AppRoutes = ({ shop }: { shop: Shop }) => {
             <OnboardingProvider user={currentUser}>
                 <NotificationProvider user={currentUser}>
                     <Suspense fallback={<RouteSkeleton pathname={location.pathname} />}>
-                        <ProfileApp
-                            user={currentUser}
-                            storeSettings={storeSettings}
-                            onUpdateProfile={handleUpdateProfile}
-                            onChangePassword={handleChangePassword}
-                            onLogout={handleLogout}
-                            onInstall={handleInstall}
-                            installPrompt={installPrompt}
-                        />
+                        {accountParts[2] === 'unsent' ? (
+                            <UnsentChangesPage user={currentUser} storeSettings={storeSettings} products={products} onRetry={retryUnsent} />
+                        ) : (
+                            <ProfileApp
+                                user={currentUser}
+                                storeSettings={storeSettings}
+                                onUpdateProfile={handleUpdateProfile}
+                                onChangePassword={handleChangePassword}
+                                onLogout={handleLogout}
+                                onSignOutEverywhere={handleSignOutEverywhere}
+                                onInstall={handleInstall}
+                                installPrompt={installPrompt}
+                            />
+                        )}
                     </Suspense>
                 </NotificationProvider>
             </OnboardingProvider>

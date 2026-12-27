@@ -1,5 +1,5 @@
 import { api } from '../../services/api';
-import { LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, RedemptionEntry } from './crmModel';
+import { CustomerPoints, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, RedemptionEntry } from './crmModel';
 
 /**
  * Loyalty persistence — store-scoped, on the backend.
@@ -47,15 +47,19 @@ export const loyaltyService = {
     },
 
     /**
-     * Points EARNED per customer, from the backend's append-only ledger, as a
-     * map keyed by customer id. The CRM used to compute this in the browser
-     * from lifetime spend, which re-priced every balance whenever the earn
-     * rate changed.
+     * Points per customer, from the backend's append-only ledger, keyed by
+     * customer id: what they earned in all, and what they can spend now. Both
+     * are the server's. The CRM used to work them out in the browser from
+     * lifetime spend, which re-priced every balance whenever the earn rate
+     * changed.
      */
-    async getEarnedPoints(): Promise<Map<string, number>> {
+    async getPoints(): Promise<Map<string, CustomerPoints>> {
         try {
-            const rows = await api.get<{ customerId: string; points: number }[]>('/crm/loyalty/points');
-            return new Map((Array.isArray(rows) ? rows : []).map(r => [r.customerId, Number(r.points) || 0]));
+            const rows = await api.get<{ customerId: string; points: number; balance?: number }[]>('/crm/loyalty/points');
+            return new Map((Array.isArray(rows) ? rows : []).map(r => [r.customerId, {
+                earned: Number(r.points) || 0,
+                balance: r.balance === undefined ? undefined : Number(r.balance) || 0,
+            }]));
         } catch {
             return new Map();
         }

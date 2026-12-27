@@ -117,10 +117,6 @@ export const canReadDashboard = (role: User['role'] | undefined | null): boolean
 export const can = (role: Role | undefined, permission: Permission): boolean =>
     !!role && ROLE_PERMISSIONS[role]?.includes(permission);
 
-/** All capabilities held by a role. */
-export const permissionsForRole = (role: Role | undefined): Permission[] =>
-    role && ROLE_PERMISSIONS[role] ? [...ROLE_PERMISSIONS[role]] : [];
-
 /**
  * Canonical page → allowed-roles map. `superadmin` is handled as a wildcard in
  * the helpers below (the platform owner can reach everything), so it does not

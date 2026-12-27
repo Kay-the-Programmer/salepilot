@@ -128,7 +128,7 @@ export default [
                     {
                         bullets: [
                             "**Overview** — the health of the books at a glance, and a warning if something does not add up.",
-                            "**Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.",
+                            "**Reports** — your profit and loss, your balance sheet, and the money that came in and went out. This is the part your bank or a lender will ask for.",
                             "**Customers owe you** — everybody with an unpaid balance, oldest first.",
                             "**Bills to pay** — everybody you owe, with due dates.",
                             "**Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.",
@@ -142,16 +142,16 @@ export default [
             },
             {
                 id: 'profit-and-loss',
-                title: 'Your profit and loss, and your cash flow',
+                title: 'Your profit, and the money in and out',
                 summary: 'The two statements that answer different questions.',
                 apps: ['web'],
                 keywords: ['profit and loss', 'p&l', 'income statement', 'cash flow', 'statement'],
                 blocks: [
-                    { p: "These two live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not." },
+                    { p: "**Profit & loss** and **Money in & out** both live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not." },
                     { p: "**Profit and loss** asks: did the shop earn more than it spent over this period? It counts a sale when the goods left, whether or not the money has arrived." },
-                    { p: "**Cash flow** asks: did more money come in than went out? It counts money when it actually moved." },
+                    { p: "**Money in & out** asks: did more money come in than went out? It counts money when it actually moved, and shows Cash, Mobile Money and Bank separately." },
                     { p: "A shop can be profitable and still run out of cash — that is what happens when customers owe you and you have paid your suppliers. Reading both is how you see it coming." },
-                    { p: "Both can be exported as a PDF for a bank, a landlord or an accountant." },
+                    { p: "Tap **Export** to download either one as a spreadsheet file for a bank, a landlord or an accountant." },
                 ],
             },
             {

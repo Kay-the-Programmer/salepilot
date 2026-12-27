@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
     allocatePayment,
+    billIsLate,
     byDueThenIssued,
     isOpen,
     outstanding,
+    owedOnBill,
     owedOnSale,
     settlementInvalid,
     totalOutstanding,
@@ -153,5 +155,24 @@ describe('owedOnSale', () => {
     });
     it('reads a sale from an older server, which does not send it', () => {
         expect(owedOnSale({ total: 90, amountPaid: 20 })).toBe(70);
+    });
+});
+
+describe('a supplier bill', () => {
+    const day = (offset: number) => {
+        const d = new Date(Date.now() + offset * 864e5);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    it('owes what has not been paid, never less than nothing', () => {
+        expect(owedOnBill({ amount: '500', amountPaid: '120.50' })).toBe(379.5);
+        expect(owedOnBill({ amount: 500, amountPaid: 600 })).toBe(0);
+    });
+
+    it('is late once its due day is over, and only while something is owed', () => {
+        expect(billIsLate({ amount: 500, dueDate: day(-1) })).toBe(true);
+        expect(billIsLate({ amount: 500, dueDate: day(0) })).toBe(false);
+        expect(billIsLate({ amount: 500, amountPaid: 500, dueDate: day(-1), status: 'overdue' })).toBe(false);
+        expect(billIsLate({ amount: 500, status: 'overdue' })).toBe(true);
     });
 });

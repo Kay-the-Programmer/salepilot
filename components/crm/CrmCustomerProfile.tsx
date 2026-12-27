@@ -7,7 +7,7 @@ import { BackLink, ContactHead, ContactLine, ContactSection } from '../contacts/
 import { CustomerMetrics, LoyaltyConfig, formatMoney, formatDate, formatMonthYear, timeAgo, parseApiDate } from './crmModel';
 import { crmService, OutreachEntry } from '../../services/crmService';
 import loyaltyService, { RedemptionRow } from './loyaltyService';
-import { isPastDue, owedOnSale } from '../accounting/settlement';
+import { isPastDue, owedOnSale, totalOutstanding } from '../accounting/settlement';
 import ReceiveCustomerPaymentModal, { openInvoicesOf } from '../accounting/ReceiveCustomerPaymentModal';
 import { waChatLink } from '../../utils/whatsapp';
 import { useToast } from '../../contexts/ToastContext';
@@ -75,7 +75,7 @@ export const CrmCustomerProfile: React.FC<CrmCustomerProfileProps> = ({ metrics,
 
     // What they owe, from their unpaid invoices (oldest first).
     const unpaid = useMemo(() => openInvoicesOf(sales, c.id), [sales, c.id]);
-    const owed = Math.round(unpaid.reduce((a, s) => a + owedOnSale(s), 0) * 100) / 100;
+    const owed = totalOutstanding(unpaid, owedOnSale);
     const overdue = unpaid.filter(s => isPastDue(s.dueDate)).length;
 
     /** A polite statement for WhatsApp, sent from the shop's own phone. */

@@ -21,6 +21,10 @@
  * The last return on a sale takes exactly what is left, so cents of rounding
  * never strand on, or overrun, a sale.
  */
+import { isOpen, owedOnSale } from '../components/accounting/settlement';
+import type { Sale } from '../types';
+import { num, round2 } from './money';
+import { fullAmountOfSale } from './revenue';
 import { computeTax, toTaxClass, TaxClass } from './tax';
 
 export interface SoldLine {
@@ -46,9 +50,6 @@ export interface RefundResult {
     tax: number;
     net: number;
 }
-
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 /** The standard rate the sale was charged at, else the store's current one. */
 export const rateOfSale = (sale: SaleFigures, storeRatePct: number): number => {
@@ -122,12 +123,12 @@ export const computeRefund = (
  * neither is offered.
  */
 export const refundMethodsFor = (
-    sale: { customerId?: string | null; total: number; amountPaid: number },
+    sale: { customerId?: string | null; total: number; amountPaid: number; returnedOnAccount?: number },
     storeCreditOn: boolean,
 ): { value: string; label: string }[] => {
     const hasCustomer = !!sale.customerId;
     const paid = Number(sale.amountPaid) || 0;
-    const owes = (Number(sale.total) || 0) - paid > 0.005;
+    const owes = isOpen(owedOnSale(sale));
     const offAccount = { value: 'on_account', label: 'Off what they owe' };
     return [
         ...(hasCustomer && owes && paid <= 0.005 ? [offAccount] : []),
@@ -136,4 +137,37 @@ export const refundMethodsFor = (
         ...(hasCustomer && owes && paid > 0.005 ? [offAccount] : []),
         ...(hasCustomer && storeCreditOn ? [{ value: 'store_credit', label: 'Store Credit' }] : []),
     ];
+};
+
+/**
+ * How a refund goes back. A sale partly paid with store credit returns that
+ * share to store credit; the rest is what is handed over, taken off what they
+ * owe, or spent on an exchange. `creditBack` is what earlier returns on the
+ * sale already put back.
+ */
+export const splitRefund = (amount: number, saleTotal: number, storeCreditUsed: number, creditBack: number) => {
+    const left = Math.max(0, round2(storeCreditUsed - creditBack));
+    const storeCredit = Math.min(left, saleTotal > 0 ? round2(amount * storeCreditUsed / saleTotal) : 0);
+    return { storeCredit, handBack: round2(amount - storeCredit) };
+};
+
+/**
+ * The refund for `quantities` off a past sale, as the server will work it out:
+ * on everything the customer paid, store credit included. `amount` is the whole
+ * refund and `handBack` the part that is not store credit.
+ */
+export const refundForSale = (sale: Sale, quantities: Record<string, number>, storeRatePct: number) => {
+    const total = fullAmountOfSale(sale);
+    const credit = num(sale.storeCreditUsed), alreadyRefunded = num(sale.totalRefunded);
+    const more = sale as { deliveryFee?: number; taxBreakdown?: SaleFigures['taxBreakdown'] };
+    const r = computeRefund(
+        sale.cart.map(i => ({
+            productId: i.productId, price: num(i.price), quantity: num(i.quantity),
+            returned: num(i.returnedQuantity), taxClass: (i as { taxClass?: TaxClass }).taxClass ?? null,
+        })),
+        Object.entries(quantities).map(([productId, quantity]) => ({ productId, quantity })),
+        { subtotal: num(sale.subtotal), total, deliveryFee: num(more.deliveryFee), taxBreakdown: more.taxBreakdown ?? null, alreadyRefunded },
+        num(storeRatePct),
+    );
+    return { ...r, ...splitRefund(r.amount, total, credit, total > 0 ? round2(alreadyRefunded * credit / total) : 0) };
 };

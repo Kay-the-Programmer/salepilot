@@ -10,6 +10,7 @@
  */
 import type { Category, Product } from '../../types';
 import { parseCsvGrid } from '../products/csv';
+import { round2 } from '../../utils/money';
 
 export interface MenuSectionView {
     category: Category;
@@ -106,7 +107,7 @@ export const parseMenuPrice = (raw: string): number | null => {
     if (!cleaned || !/\d/.test(cleaned)) return null;
     const n = Number.parseFloat(cleaned);
     if (!Number.isFinite(n) || n < 0) return null;
-    return Math.round(n * 100) / 100;
+    return round2(n);
 };
 
 /** "yes"/"y"/"true"/"1" mean this item counts stock. Blank means it doesn't. */

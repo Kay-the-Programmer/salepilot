@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { api } from '../services/api';
 import SocketService from '../services/socketService';
+import { useMetrics } from '../services/metrics';
 import { Sale, StoreSettings, Payment } from '../types';
 import { owedOnSale } from '../components/accounting/settlement';
 import RecordOrderPaymentModal from '../components/orders/RecordOrderPaymentModal';
@@ -46,6 +47,9 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
     const [total, setTotal] = useState(0);
+    // Every online order's figures, from the server: this page holds only one
+    // screenful, so adding up what is loaded changed with the page and filter.
+    const { data: figures, reload: reloadFigures } = useMetrics({ scope: 'orders' });
 
     const { confirm } = useConfirm();
     /** A cancel that hands back more than this user may give unaided. */
@@ -89,6 +93,7 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
 
     const fetchOrders = async () => {
         setLoading(true);
+        void reloadFigures();
         try {
             const queryParams = new URLSearchParams({ channel: 'online' });
             if (filterStatus !== 'all') {
@@ -187,14 +192,6 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
         );
     }, [orders, searchTerm]);
 
-    const stats = useMemo(() => ({
-        total: total || orders.length,
-        pending: orders.filter(o => o.fulfillmentStatus === 'pending').length,
-        revenue: orders.reduce((sum, o) => sum + (o.paymentStatus === 'paid' ? Number(o.total) : 0), 0),
-        avgOrderValue: orders.length > 0 ?
-            orders.reduce((sum, o) => sum + Number(o.total), 0) / orders.length : 0
-    }), [orders, total]);
-
     return (
         <div className="flex flex-col h-full bg-background">
 
@@ -221,7 +218,7 @@ export default function OrdersPage({ storeSettings, onDataRefresh, embedded = fa
                     <div className="flex-1 flex flex-col min-w-0 bg-background">
                         <div className="flex-1 overflow-y-auto premium-scrollbar p-0">
                             <OrdersMetrics
-                                stats={stats}
+                                figures={figures}
                                 storeSettings={storeSettings}
                                 viewMode={viewMode}
                                 setViewMode={setViewMode}

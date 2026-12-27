@@ -34,8 +34,6 @@ export const isCounted = (p: KindLike) => { const k = kindOf(p); return k === 's
 export const sellsAtTill = (p: KindLike) => { const k = kindOf(p); return k === 'stock' || k === 'made_to_order'; };
 /** May appear on a purchase order. */
 export const isPurchasable = (p: KindLike) => isCounted(p);
-/** Created and edited in Inventory / Menu (rooms belong to the Rooms app). */
-export const isCatalogEditable = (p: KindLike) => kindOf(p) !== 'room';
 
 export const KIND_LABEL: Record<ItemKind, string> = {
     stock: 'Stock item',

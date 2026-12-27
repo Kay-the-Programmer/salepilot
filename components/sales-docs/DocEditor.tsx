@@ -4,6 +4,7 @@ import { api } from '../../services/api';
 import { computeTax, toTaxClass } from '../../utils/tax';
 import { formatCurrency } from '../../utils/currency';
 import { toDateInputValue } from '../../utils/date';
+import { num } from '../../utils/money';
 import { Icon } from '../crm/CrmBits';
 import { decimalOnly, Disclosure, Field, Sheet } from '../standalone/AppKit';
 import { CustomerPicker, ProductPicker } from './DocPickers';
@@ -27,8 +28,8 @@ interface DocEditorProps {
 
 const today = () => toDateInputValue(new Date());
 
-/**
- * A typed-in figure as a number, and never `NaN`.
+/*
+ * Typed-in figures are read with `num`, and are never `NaN`.
  *
  * Every figure on this form is a string in a box, and half of them are
  * legitimately half-typed at any moment — `''` while somebody clears a
@@ -36,11 +37,6 @@ const today = () => toDateInputValue(new Date());
  * one `NaN` anywhere in the totals makes the document total `NaN`, the Save
  * button dead and the reason invisible.
  */
-const num = (raw: string | number | undefined): number => {
-    const n = typeof raw === 'number' ? raw : Number.parseFloat(String(raw ?? ''));
-    return Number.isFinite(n) ? n : 0;
-};
-
 /**
  * A line as it is being typed.
  *

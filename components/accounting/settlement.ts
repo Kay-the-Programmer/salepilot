@@ -15,13 +15,7 @@
  */
 
 import { toDateInputValue } from '../../utils/date';
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
-
-const toNumber = (v: unknown): number => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v ?? 0));
-    return Number.isFinite(n) ? n : 0;
-};
+import { num as toNumber, round2 } from '../../utils/money';
 
 /**
  * What is still owed on one document. Never negative: an overpayment is a
@@ -36,6 +30,16 @@ export const outstanding = (total: unknown, amountPaid: unknown): number =>
  */
 export const owedOnSale = (s: { total: unknown; amountPaid?: unknown; returnedOnAccount?: unknown }): number =>
     outstanding(s.total, toNumber(s.amountPaid) + toNumber(s.returnedOnAccount));
+
+/** What the shop still owes on one supplier bill. */
+export const owedOnBill = (b: { amount: unknown; amountPaid?: unknown }): number => outstanding(b.amount, b.amountPaid);
+
+/**
+ * Is a supplier bill late? The server marks one late too; a bill with nothing
+ * left to pay never is.
+ */
+export const billIsLate = (b: { amount: unknown; amountPaid?: unknown; dueDate?: string | null; status?: string }): boolean =>
+    isOpen(owedOnBill(b)) && (b.status === 'overdue' || isPastDue(b.dueDate));
 
 /**
  * Is it late? Only once the due day is over: somebody who pays on the day they

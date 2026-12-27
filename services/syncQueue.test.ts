@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * So the queue may only be sent from the shop it was filled in, or a sale made
  * in one shop lands in the books of another.
  */
-const h = vi.hoisted(() => ({ queue: [] as any[] }));
+const h = vi.hoisted(() => ({ queue: [] as any[], forgotten: [] as string[] }));
 
 vi.mock('./dbService', () => {
   const here = (shop?: string) => h.queue.filter(i => !shop || !i.storeId || i.storeId === shop);
@@ -18,7 +18,14 @@ vi.mock('./dbService', () => {
       h.queue.push({ id: h.queue.length + 1, endpoint, options, status: 'pending', retries: 0, maxRetries: 8, timestamp: h.queue.length, ...meta });
     },
     deleteQueuedMutation: async (id: number) => { h.queue = h.queue.filter(i => i.id !== id); },
-    deadLetterMutation: async (id: number) => { h.queue.find(i => i.id === id).status = 'failed'; },
+    deadLetterMutation: async (id: number, lastError: string) => { Object.assign(h.queue.find(i => i.id === id), { status: 'failed', lastError }); },
+    getDeadLetterCount: async (shop?: string) => here(shop).filter(i => i.status === 'failed').length,
+    retryDeadLetters: async (shop?: string, id?: number) => {
+      const again = here(shop).filter(i => i.status === 'failed' && (id == null || i.id === id));
+      again.forEach(i => { i.status = 'pending'; });
+      return again.length;
+    },
+    deleteFromStore: async (store: string, key: string) => { h.forgotten.push(`${store} ${key}`); },
   };
   return {
     dbService: new Proxy({}, { get: (_t, p) => known[String(p)] ?? (async () => undefined) }),
@@ -34,7 +41,7 @@ const sent: string[] = [];
 let api: typeof import('./api');
 
 beforeEach(async () => {
-  h.queue = []; sent.length = 0; shop = 'shop-a'; online = false;
+  h.queue = []; h.forgotten = []; sent.length = 0; shop = 'shop-a'; online = false;
   reply = () => ({ status: 201, body: {} });
   vi.stubGlobal('navigator', { get onLine() { return online; } });
   vi.stubGlobal('localStorage', {
@@ -96,5 +103,58 @@ describe('the offline queue', () => {
     online = true;
     reply = () => ({ status: 409, body: { code: 'SOMETHING_ELSE' } });
     expect(await api.syncOfflineMutations()).toMatchObject({ succeeded: 0, deadLettered: 1 });
+  });
+
+  const refuse = async (...names: string[]) => {
+    for (const name of names) await api.api.post('/sales', { name, transactionId: `temp_${name}` });
+    online = true;
+    reply = () => ({ status: 423, body: { message: 'The books are closed for that date.' } });
+    await api.syncOfflineMutations();
+    sent.length = 0;
+    reply = () => ({ status: 201, body: {} });
+  };
+
+  it('keeps what was refused, with the reason, and sends only the one asked for', async () => {
+    await refuse('one', 'two');
+    const { failed, waiting } = await api.getUnsentChanges();
+    expect(waiting).toEqual([]);
+    expect(failed.map(i => i.lastError)).toEqual(Array(2).fill('The books are closed for that date.'));
+
+    // Nothing goes again by itself.
+    await api.syncOfflineMutations();
+    expect(sent).toEqual([]);
+
+    const key = failed[1].clientRequestId;
+    await api.retryFailedMutations(failed[1].id);
+    await api.syncOfflineMutations();
+    expect(sent).toEqual(['shop-a two']);
+    // The same key as the first time, or a sale that did land would be written twice.
+    expect((vi.mocked(fetch).mock.calls.at(-1)![1]!.headers as Record<string, string>)['X-Idempotency-Key']).toBe(key);
+    expect(await api.getDeadLetterCount()).toBe(1);
+
+    await api.retryFailedMutations();
+    await api.syncOfflineMutations();
+    expect(h.queue).toEqual([]);
+  });
+
+  it('shows and retries only the open shop\'s refused changes', async () => {
+    await refuse('in a');
+    shop = 'shop-b';
+    expect(await api.getUnsentChanges()).toEqual({ failed: [], waiting: [] });
+    expect(await api.retryFailedMutations()).toBe(0);
+    expect(h.queue[0].status).toBe('failed');
+  });
+
+  it('removes a refused change for good, but never one still waiting', async () => {
+    await refuse('refused');
+    online = false;
+    await api.api.post('/sales', { name: 'waiting' });
+    const { failed, waiting } = await api.getUnsentChanges();
+    h.forgotten = [];
+    await api.removeFailedMutation(waiting[0].id!);
+    expect(h.queue).toHaveLength(2);
+    await api.removeFailedMutation(failed[0].id!);
+    expect(h.queue.map(i => i.id)).toEqual([waiting[0].id]);
+    expect(h.forgotten).toEqual(['sales temp_refused']);
   });
 });

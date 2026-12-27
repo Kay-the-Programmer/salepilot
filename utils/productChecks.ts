@@ -15,6 +15,7 @@
 import type { Product, StoreSettings } from '../types';
 import { isCounted, kindOf } from './itemKind';
 import { costsTooMuch } from './costEntry';
+import { num, round2 as cents } from './money';
 import { formatCurrency } from './currency';
 
 export type CheckLevel = 'stop' | 'ask' | 'tip';
@@ -43,11 +44,6 @@ export interface Check {
     fixes?: CheckFix[];
 }
 
-const num = (v: unknown): number => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
-    return Number.isFinite(n) ? n : 0;
-};
-const cents = (n: number) => Math.round(n * 100) / 100;
 const same = (a: unknown, b: unknown) => Math.abs(num(a) - num(b)) < 0.005;
 const digits = (v: unknown) => String(v ?? '').replace(/\s/g, '');
 

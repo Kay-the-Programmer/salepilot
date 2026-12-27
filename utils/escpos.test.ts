@@ -173,3 +173,14 @@ describe('barcode', () => {
         expect(b[15]).toBeLessThanOrEqual(255);
     });
 });
+
+describe('what does not fit on one line', () => {
+    const sign = '0123456789'.repeat(5);
+    it('carries a long word over instead of cutting it', () => {
+        expect(wrap(`Sig ${sign}`, 32)).toEqual(['Sig', sign.slice(0, 32), sign.slice(32)]);
+    });
+    it('puts a long value under its label', () => {
+        const row = String.fromCharCode(...new EscPosBuilder(32).columnsRow('SDC ID', sign).build());
+        expect(row.replace(/\n/g, '')).toBe(`SDC ID${sign}`);
+    });
+});

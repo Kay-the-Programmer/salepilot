@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Product, StoreSettings } from '../../types';
 import { Sheet, Field, MoneyInput, digitsOnly } from '../standalone/AppKit';
 import { num, formatMoney } from '../crm/crmModel';
+import { round2 } from '../../utils/money';
 
 /**
  * "How does this come from the supplier?" — set a product's carton size and
@@ -14,10 +15,6 @@ import { num, formatMoney } from '../crm/crmModel';
  */
 export interface CartonSize { unitsPerCarton: number; cartonPrice: number }
 
-/** Units in a carton, or 0 when the product isn't bought by the carton. */
-export const cartonSizeOf = (p?: Pick<Product, 'unitsPerCarton' | 'unitOfMeasure'> | null): number =>
-    p && p.unitOfMeasure !== 'kg' && num(p.unitsPerCarton) > 1 ? num(p.unitsPerCarton) : 0;
-
 export const CartonSizeSheet: React.FC<{
     product: Product;
     storeSettings: StoreSettings;
@@ -29,7 +26,7 @@ export const CartonSizeSheet: React.FC<{
     const [price, setPrice] = useState(() => {
         if (num(product.cartonPrice) > 0) return String(product.cartonPrice);
         const u = num(product.unitsPerCarton);
-        return u > 1 && num(product.costPrice) > 0 ? String(Math.round(num(product.costPrice) * u * 100) / 100) : '';
+        return u > 1 && num(product.costPrice) > 0 ? String(round2(num(product.costPrice) * u)) : '';
     });
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);

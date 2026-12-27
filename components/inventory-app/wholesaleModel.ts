@@ -1,4 +1,5 @@
 import type { Product, SellPack } from '@/types';
+import { num, round2 } from '../../utils/money';
 
 /**
  * The decisions behind the Wholesale price list, kept out of the screen.
@@ -8,10 +9,6 @@ import type { Product, SellPack } from '@/types';
  */
 export interface Draft { wholesale: string; units: string; pack: string }
 
-const num = (v: unknown): number => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
-    return Number.isFinite(n) ? n : 0;
-};
 const text = (v: unknown): string => (num(v) > 0 ? String(num(v)) : '');
 
 /** The list edits one pack per product: the first. Others stay as they are. */
@@ -76,10 +73,10 @@ export const fillBlanks = (
     const ok = (unit: number) => unit > 0 && unit < shelf && !(cost > 0 && unit <= cost);
 
     if (shelf > 0 && off.wholesale > 0 && !num(d.wholesale)) {
-        if (ok(at(off.wholesale))) { next.wholesale = String(Math.round(at(off.wholesale) * 100) / 100); filled++; } else skipped++;
+        if (ok(at(off.wholesale))) { next.wholesale = String(round2(at(off.wholesale))); filled++; } else skipped++;
     }
     if (shelf > 0 && off.pack > 0 && !num(d.pack) && num(d.units) > 1) {
-        if (ok(at(off.pack))) { next.pack = String(Math.round(at(off.pack) * num(d.units) * 100) / 100); filled++; } else skipped++;
+        if (ok(at(off.pack))) { next.pack = String(round2(at(off.pack) * num(d.units))); filled++; } else skipped++;
     }
     return { draft: next, filled, skipped };
 };

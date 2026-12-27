@@ -16,15 +16,14 @@ import {
     JournalEntry,
     AuditLog,
     StoreSettings,
-    Expense,
     RecurringExpense,
 } from '@/types';
 import { kindOf, isPurchasable, isCounted, sellsAtTill } from '@/utils/itemKind';
-import { getCurrentUser, refreshSession, logout, SESSION_UPDATED_EVENT } from '@/services/authService';
+import { getCurrentUser, refreshSession, logout, signOutEverywhere, SESSION_UPDATED_EVENT } from '@/services/authService';
 import { shopLock } from '@/utils/shopAccess';
 import { useLogoutModal } from '@/contexts/LogoutModalContext';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { getOnlineStatus, api, getPendingMutationCount, syncOfflineMutations, shopWriteCount, SESSION_EXPIRED_EVENT } from '@/services/api';
+import { getOnlineStatus, api, getPendingMutationCount, retryFailedMutations, syncOfflineMutations, shopWriteCount, SESSION_EXPIRED_EVENT } from '@/services/api';
 import { localEditCount, readSavedList, readSavedSettings, savedVersion } from '@/services/savedLists';
 import { logEvent } from '@/src/utils/analytics';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -61,7 +60,7 @@ const STANDALONE_APP_REQUIRES: Record<string, string> = {
 type ListKey =
     | 'settings' | 'products' | 'categories' | 'customers' | 'suppliers' | 'sales' | 'purchaseOrders'
     | 'accounts' | 'journalEntries' | 'supplierInvoices' | 'users' | 'returns' | 'auditLogs'
-    | 'stockTake' | 'expenses' | 'recurringExpenses';
+    | 'stockTake' | 'recurringExpenses';
 
 /**
  * What each app has to have before it may draw. A list missing here shows as
@@ -80,7 +79,7 @@ const APP_NEEDS: Record<string, ListKey[]> = {
     team: ['settings', 'users', 'auditLogs'],
     books: [
         'settings', 'accounts', 'journalEntries', 'sales', 'customers', 'suppliers', 'supplierInvoices',
-        'purchaseOrders', 'expenses', 'recurringExpenses', 'users',
+        'purchaseOrders', 'recurringExpenses', 'users',
     ],
 };
 
@@ -163,7 +162,6 @@ export const useShopData = () => {
 
     const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
 
-    const [expenses, setExpenses] = useState<Expense[]>([]);
 
     const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>([]);
 
@@ -259,6 +257,9 @@ export const useShopData = () => {
     };
 
     const navigate = useNavigate();
+    // Changes on every page, so effects that must not restart then read it from here.
+    const navigateRef = useRef(navigate);
+    navigateRef.current = navigate;
 
     const location = useLocation();
 
@@ -308,7 +309,6 @@ export const useShopData = () => {
             returns: { endpoint: '/returns', saved: 'returns', set: rows(setReturns) },
             auditLogs: { endpoint: '/audit', saved: 'auditLogs', set: rows(setAuditLogs) },
             stockTake: { endpoint: '/stock-takes/active', set: (v) => setStockTakeSession(v || null) },
-            expenses: { endpoint: '/expenses', set: (v) => setExpenses(v?.items || []) },
             recurringExpenses: { endpoint: '/recurring-expenses', set: rows(setRecurringExpenses) },
         };
     }, [storeId]);
@@ -517,8 +517,10 @@ export const useShopData = () => {
         if (succeeded > 0 || deadLettered > 0) {
             if (deadLettered > 0) {
                 showToast(
-                    `Synced ${succeeded} change${succeeded === 1 ? '' : 's'}. ${deadLettered} couldn't be saved and need attention.`,
-                    'error'
+                    `${succeeded > 0 ? `Synced ${succeeded}. ` : ''}${deadLettered} change${deadLettered === 1 ? '' : 's'} couldn't be saved.`,
+                    'error',
+                    window.location.pathname === '/account/unsent' ? undefined
+                        : { action: { label: 'See why', onClick: () => navigateRef.current('/account/unsent') } },
                 );
             } else {
                 showToast(`Synced ${succeeded} offline change${succeeded === 1 ? '' : 's'}.`, 'success');
@@ -528,6 +530,13 @@ export const useShopData = () => {
             showToast(`Still offline — ${remaining} change${remaining === 1 ? '' : 's'} will retry automatically.`, 'info');
         }
     }, [showToast, fetchData]);
+
+    /** Send changes that couldn't be saved again: all of them, or one. */
+    const retryUnsent = useCallback(async (id?: number) => {
+        try { await retryFailedMutations(id); }
+        catch { showToast('Could not read the changes kept on this device. Try again.', 'error'); return; }
+        await handleSync();
+    }, [handleSync, showToast]);
 
     // React to connectivity changes (custom event bridged from online/offline).
     useEffect(() => {
@@ -752,6 +761,26 @@ export const useShopData = () => {
     };
     useMenuLogOut(handleLogout);
 
+    const handleSignOutEverywhere = async () => {
+        const sure = await confirm({
+            title: 'Sign out everywhere?',
+            message: 'You will be signed out on every phone, till, browser and connected app, including this one. Do this if you lost a device. Your staff stay signed in.',
+            confirmLabel: 'Sign out everywhere',
+            danger: true,
+        });
+        if (!sure) return;
+        try {
+            await signOutEverywhere();
+        } catch {
+            showToast('Your other devices may still be signed in. Check your connection and try again.', 'error');
+            return;
+        }
+        closeShop();
+        setCurrentUser(null);
+        logEvent('Auth', 'Sign out everywhere');
+        showToast('You are signed out on every device.', 'info');
+    };
+
     // The logo is uploaded by its own endpoint, so a `storeSettings` fetched at
     // startup would keep the old value for the rest of the session — and every
     // document printed after the upload came out unbranded. Patch it in place.
@@ -776,10 +805,11 @@ export const useShopData = () => {
         showToast, products, setProducts, stockProducts, purchasableProducts, countedProducts, menuProducts,
         categories, setCategories, customers, setCustomers, suppliers, sales, setSales, purchaseOrders,
         supplierInvoices, stockTakeSession, setStockTakeSession, users, setUsers, accounts, journalEntries,
-        auditLogs, storeSettings, setStoreSettings, expenses, recurringExpenses, isLoading, error: null as string | null,
+        auditLogs, storeSettings, setStoreSettings, recurringExpenses, isLoading, error: null as string | null,
         currentUser, setCurrentUser, isAuthLoading, showOtpModal, setShowOtpModal, confirm, installPrompt,
         posDrawerOpen, setPosDrawerOpen, superMode, setSuperMode, systemStores, setPendingSyncCount,
         handleInstall, navigate, location, fetchData, handleLogin, finishRegistration, handleLogout,
+        handleSignOutEverywhere, retryUnsent,
     };
 };
 

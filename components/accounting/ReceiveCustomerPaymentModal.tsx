@@ -6,6 +6,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { Modal } from '../ui/Modal';
 import { XMarkIcon } from '../icons';
 import { toDateInputValue } from '../../utils/date';
+import { round2 } from '../../utils/money';
 import { allocatePayment, byDueThenIssued, isOpen, owedOnSale, settlementInvalid, totalOutstanding } from './settlement';
 
 const dueOn = (s: Sale) => owedOnSale(s);
@@ -71,7 +72,7 @@ const ReceiveCustomerPaymentModal: React.FC<{
 
     if (!isOpen) return null;
 
-    const value = Math.round((parseFloat(amount) || 0) * 100) / 100;
+    const value = round2(amount);
     const invalid = settlementInvalid(who, value, owed);
 
     const submit = async (e: React.FormEvent) => {

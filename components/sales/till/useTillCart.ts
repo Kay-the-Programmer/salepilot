@@ -11,6 +11,7 @@ import { api } from '@/services/api';
 import { setPendingNewProduct } from '@/utils/pendingProduct';
 import { UNCOUNTED_CAP, SalesPageProps } from '@/components/sales/till/tillTypes';
 import { packForCode } from '@/components/sales/till/priceCart';
+import { activeBillOf, lineIdOf, newForBill } from '@/components/sales/till/billModel';
 import type { TillScreen } from '@/components/sales/till/useTillScreen';
 import type { TillOrders } from '@/components/sales/till/useTillOrders';
 import type { TillDesk } from '@/components/sales/till/useTillDesk';
@@ -75,12 +76,19 @@ export const useTillCart = (
         const availableStock = unlimited ? UNCOUNTED_CAP : realStock;
 
         if (stockInCart + step <= availableStock + 1e-9) {
+            // The first thing into an empty till is a new sale. A bill or a
+            // table order whose lines were all taken out must not be closed by it.
+            if (cart.length === 0) {
+                setActiveTab(null);
+                dropOrdersRef.current();
+            }
             if (existingItem) {
                 const newQty = Math.min(availableStock, roundQty(existingItem.quantity + step));
                 // Option B: Move to top and update quantity
                 setCart(prev => [
                     { ...existingItem, quantity: newQty },
-                    ...prev.filter(item => item.productId !== product.id)
+                    // Only that line: a bill can hold this product at another price too.
+                    ...prev.filter(item => lineIdOf(item) !== lineIdOf(existingItem))
                 ]);
                 markAdded(product.id, `${product.name}, ${newQty} in the sale`);
             } else {
@@ -124,23 +132,23 @@ export const useTillCart = (
      * to the position it held, not appended, so a cart the cashier is reading
      * off does not reshuffle under them.
      */
-    const removeFromCart = useCallback((productId: string) => {
-        const index = cart.findIndex(item => item.productId === productId);
+    const removeFromCart = useCallback((lineId: string) => {
+        const index = cart.findIndex(item => lineIdOf(item) === lineId);
         if (index === -1) return;
         const item = cart[index];
 
-        setCart(prev => prev.filter(p => p.productId !== productId));
+        setCart(prev => prev.filter(p => lineIdOf(p) !== lineId));
         showToast(`Removed "${item.name}"`, 'info', {
             action: {
                 label: 'Undo',
                 onClick: () => setCart(prev =>
-                    restoreAt(prev, item, index, p => p.productId === productId)),
+                    restoreAt(prev, item, index, p => lineIdOf(p) === lineId)),
             },
         });
     }, [cart, showToast]);
 
-    const updateQuantity = useCallback((productId: string, newQuantity: number) => {
-        const itemToUpdate = cart.find(item => item.productId === productId);
+    const updateQuantity = useCallback((lineId: string, newQuantity: number) => {
+        const itemToUpdate = cart.find(item => lineIdOf(item) === lineId);
         if (!itemToUpdate) return;
 
         // A made-to-order line has no ceiling to hit.
@@ -150,13 +158,13 @@ export const useTillCart = (
         // Counting a line down to zero is a removal, so it goes through the same
         // path — and gets the same Undo.
         if (clamped <= 0) {
-            removeFromCart(productId);
+            removeFromCart(lineId);
             return;
         }
         if (newQuantity > ceiling + 1e-9) {
             showToast(`Only ${ceiling} of ${itemToUpdate.name} in stock.`, 'warning');
         }
-        setCart(prev => prev.map(item => item.productId === productId
+        setCart(prev => prev.map(item => lineIdOf(item) === lineId
             ? { ...item, quantity: clamped }
             : item));
     }, [cart, roundQty, removeFromCart, showToast]);
@@ -197,7 +205,19 @@ export const useTillCart = (
             showToast('Nothing to put on a bill yet.', 'warning');
             return;
         }
-        const lines = cart.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        // A cart that came off this bill is mostly on it already. Sent whole,
+        // the table was charged for everything twice.
+        const lines = activeTab
+            ? newForBill(activeTab, cart)
+            : cart.map(i => ({ productId: i.productId, quantity: i.quantity }));
+        if (!lines) {
+            showToast(`Something from ${activeTab?.label} was taken out of the cart. Clear the cart, then add the new items on their own.`, 'warning', { duration: 6000 });
+            return;
+        }
+        if (lines.length === 0) {
+            showToast(`Everything here is already on ${activeTab?.label}.`, 'info');
+            return;
+        }
         setSavingToTab(true);
         try {
             const tab = activeTab
@@ -247,7 +267,7 @@ export const useTillCart = (
                 taxClass: (line.taxClass as CartItem['taxClass']) ?? product?.taxClass,
             } as CartItem;
         }));
-        setActiveTab({ id: tab.id, label: tab.label });
+        setActiveTab(activeBillOf(tab));
         // A bill opened from a table order knows whose it is. Carrying the
         // member onto the sale is what earns them the points they signed up
         // for, and carrying the reward means the cashier does not have to be
@@ -308,6 +328,9 @@ export const useTillCart = (
                 setSelectedCustomer(saved.customer || null);
                 setCustomerPhone(saved.phone || '');
                 setCustomerNameInput(saved.name || '');
+                // Without its bill the cart was sold as an ordinary sale, and
+                // the table still showed as unpaid.
+                setActiveTab(saved.bill || null);
             }
         } catch { /* storage off or corrupt: start empty */ }
     }, [posKey]);
@@ -315,9 +338,9 @@ export const useTillCart = (
     useEffect(() => {
         if (posLoadedRef.current !== posKey) return;
         try {
-            localStorage.setItem(posKey, JSON.stringify({ cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, held: heldSales }));
+            localStorage.setItem(posKey, JSON.stringify({ cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, held: heldSales, bill: cart.length ? activeTab : null }));
         } catch { /* storage full or off */ }
-    }, [posKey, cart, discount, discountType, selectedCustomer, customerPhone, customerNameInput, heldSales]);
+    }, [posKey, cart, discount, discountType, selectedCustomer, customerPhone, customerNameInput, heldSales, activeTab]);
 
     const clearCart = useCallback(() => {
         if (cart.length === 0) return;
@@ -327,7 +350,7 @@ export const useTillCart = (
 
     const handleHoldSale = () => {
         if (cart.length === 0) return;
-        setHeldSales([...heldSales, { cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, heldAt: new Date().toISOString() }]);
+        setHeldSales([...heldSales, { cart, discount, discountType, customer: selectedCustomer, phone: customerPhone, name: customerNameInput, bill: activeTab, heldAt: new Date().toISOString() }]);
         resetSale();
         showToast('Sale held for later', 'info');
     };
@@ -344,6 +367,8 @@ export const useTillCart = (
         setSelectedCustomer(h.customer);
         setCustomerPhone(h.phone || '');
         setCustomerNameInput(h.name || '');
+        dropOrdersRef.current();
+        setActiveTab(h.bill || null);
         setHeldSales(heldSales.filter((_, i) => i !== index));
         showToast(h.customer ? `${h.customer.name}'s sale is back` : `Held sale #${index + 1} recalled`, 'success');
     };

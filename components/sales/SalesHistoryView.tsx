@@ -9,13 +9,12 @@ import { formatCurrency } from '../../utils/currency';
 import SaleDetailContent from './SaleDetailContent';
 import ReceiptModal from './ReceiptModal';
 import PosIcon from './PosIcon';
-import { invalidateDashboardCache } from '../reports/reportsData';
 import PeriodPicker from '../dash-app/PeriodPicker';
 import { DashPeriod, DashRange, PERIOD_LABEL, presetRange, rangeDates, rangeDaysOf, rangeLabel, windowFor } from '../dash-app/dashboardModel';
 import { SubNav } from '../standalone/SubNav';
 import { entryLines, entryOfSale, entryTitle, HistoryEntry, HistoryPage, HistoryShow, HistorySummary, statusBadge, totalLines } from './salesHistoryModel';
 import { useToast } from '../../contexts/ToastContext';
-import { computeRefund, refundMethodsFor } from '../../utils/refund';
+import { refundForSale, refundMethodsFor } from '../../utils/refund';
 
 interface SalesHistoryViewProps {
     storeSettings: StoreSettings;
@@ -186,10 +185,8 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                 'success',
             );
             // The sale now belongs to a different day, so anything holding
-            // per-period figures is stale: the reports cards cache ranges for a
-            // minute, and the Business Dashboard computes from the app-wide
-            // sales list. Refresh all three rather than only this list.
-            invalidateDashboardCache();
+            // per-period figures is stale: refresh the app-wide sales list as well
+            // as this one.
             onSaleChanged?.();
             fetchSales();
         } catch (err: any) {
@@ -366,31 +363,13 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
     // The same rule the server applies (utils/refund mirrors services/refund):
     // each line at the tax class it was sold under, its share of the discount,
     // the rate on the receipt. So the figure on the button is the figure paid.
-    // The list's `total` is already net of earlier refunds; add them back.
-    const { refundSubtotal, refundTax, refundTotal } = useMemo(() => {
+    const { refundSubtotal, refundTax, refundTotal, refundCredit, refundHandBack } = useMemo(() => {
         if (!selectedSale || Object.keys(itemsToReturn).length === 0) {
-            return { refundSubtotal: 0, refundTax: 0, refundTotal: 0 };
+            return { refundSubtotal: 0, refundTax: 0, refundTotal: 0, refundCredit: 0, refundHandBack: 0 };
         }
-        const alreadyRefunded = Number(selectedSale.totalRefunded) || 0;
-        const r = computeRefund(
-            selectedSale.cart.map(i => ({
-                productId: i.productId,
-                price: Number(i.price) || 0,
-                quantity: Number(i.quantity) || 0,
-                returned: Number(i.returnedQuantity) || 0,
-                taxClass: (i as any).taxClass ?? null,
-            })),
-            Object.entries(itemsToReturn).map(([productId, item]) => ({ productId, quantity: item.quantity })),
-            {
-                subtotal: Number(selectedSale.subtotal) || 0,
-                total: (Number(selectedSale.total) || 0) + alreadyRefunded,
-                deliveryFee: Number((selectedSale as any).deliveryFee) || 0,
-                taxBreakdown: (selectedSale as any).taxBreakdown ?? null,
-                alreadyRefunded,
-            },
-            Number(storeSettings.taxRate) || 0,
-        );
-        return { refundSubtotal: r.net, refundTax: r.tax, refundTotal: r.amount };
+        const quantities = Object.fromEntries(Object.entries(itemsToReturn).map(([id, item]) => [id, item.quantity]));
+        const r = refundForSale(selectedSale, quantities, storeSettings.taxRate);
+        return { refundSubtotal: r.net, refundTax: r.tax, refundTotal: r.amount, refundCredit: r.storeCredit, refundHandBack: r.handBack };
     }, [itemsToReturn, selectedSale, storeSettings.taxRate]);
 
     const [refunding, setRefunding] = useState(false);
@@ -428,9 +407,10 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
             const saved = await onProcessReturn(returnInfo);
             if (saved === null) return; // refused — the error toast has said why; keep the form
             if (!(saved as any)?.offline) {
-                const paid = saved && typeof saved === 'object' && Number((saved as Return).refundAmount) >= 0
-                    ? Number((saved as Return).refundAmount) : refundTotal;
-                showToast(`Refunded ${formatCurrency(paid, storeSettings)}`, 'success');
+                const booked = saved && typeof saved === 'object' ? saved as Return & { storeCreditRestored?: number } : null;
+                const credit = booked ? Number(booked.storeCreditRestored) || 0 : refundCredit;
+                const back = booked && Number(booked.refundAmount) >= 0 ? Number(booked.refundAmount) - credit : refundHandBack;
+                showToast(`Refunded ${formatCurrency(back, storeSettings)}${credit > 0 ? `, and ${formatCurrency(credit, storeSettings)} back to their store credit` : ''}`, 'success');
             }
             setRefundMode(false);
             setSelectedSale(null);
@@ -674,6 +654,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                             <dl className="cart__totals">
                                 <div><dt>Goods (after discount)</dt><dd className="tnum">{formatCurrency(refundSubtotal, storeSettings)}</dd></div>
                                 <div><dt>Tax</dt><dd className="tnum">{formatCurrency(refundTax, storeSettings)}</dd></div>
+                                {refundCredit > 0 && <div><dt>Back to their store credit</dt><dd className="tnum">−{formatCurrency(refundCredit, storeSettings)}</dd></div>}
                             </dl>
                         </div>
                         <div className="pay__foot">
@@ -687,7 +668,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({ storeSetting
                                 <span className="cart__charge-label">
                                     <PosIcon name={refunding ? "progress_activity" : "undo"} size={22} fill={1} /> {refunding ? "Refunding…" : "Process Refund"}
                                 </span>
-                                <span className="cart__charge-total tnum">{formatCurrency(refundTotal, storeSettings)}</span>
+                                <span className="cart__charge-total tnum">{formatCurrency(refundHandBack, storeSettings)}</span>
                             </button>
                         </div>
                     </div>

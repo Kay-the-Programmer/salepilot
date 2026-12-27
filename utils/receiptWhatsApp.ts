@@ -1,4 +1,5 @@
 import { Sale, StoreSettings } from '../types';
+import { isOpen, owedOnSale } from '../components/accounting/settlement';
 import { formatCurrency } from './currency';
 import { receiptCode } from './receiptEscPos';
 import { waChatLink } from './whatsapp';
@@ -20,7 +21,8 @@ export const receiptWhatsAppText = (sale: Sale, settings: StoreSettings): string
     const paid = (sale.payments || []).map(p => `${p.method} ${m(p.amount)}`).join(', ');
     if (paid) lines.push(`Paid: ${paid}`);
     if (Number(sale.changeDue) > 0) lines.push(`Change: ${m(sale.changeDue)}`);
-    if (sale.paymentStatus !== 'paid') lines.push(`Balance due: ${m(Number(sale.total) - Number(sale.amountPaid || 0))}`);
+    const owed = sale.paymentStatus === 'paid' ? 0 : owedOnSale(sale);
+    if (isOpen(owed)) lines.push(`Balance due: ${m(owed)}`);
     if (sale.attendedBy) lines.push(`Served by ${sale.attendedBy}`);
     lines.push('', 'Thank you for shopping with us!');
     return lines.join('\n');

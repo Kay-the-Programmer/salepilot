@@ -3,6 +3,7 @@ import { SupplierInvoice, SupplierPayment, StoreSettings } from '../../types';
 import { formatCurrency } from '../../utils/currency';
 import { formatDocumentDate } from '../../utils/date';
 import { DialogHeader } from '../ui/DialogHeader';
+import { billIsLate, isOpen as isOwed, outstanding, owedOnBill } from './settlement';
 import {
     BanknotesIcon,
     BuildingOfficeIcon,
@@ -29,10 +30,11 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
     // The server's figure: it is derived from the payment rows, the same rows
     // the books were posted from, so this screen and the ledger always agree.
     const paid = Number(invoice.amountPaid) || 0;
-    const balanceDue = Math.round((invoice.amount - paid) * 100) / 100;
-    const isOverpaid = balanceDue < -0.004;
-    const isPaid = !isOverpaid && balanceDue <= 0.004;
-    const isOverdue = !isPaid && !isOverpaid && new Date(invoice.dueDate) < new Date();
+    const balanceDue = owedOnBill(invoice);
+    const overpaidBy = outstanding(paid, invoice.amount);
+    const isOverpaid = isOwed(overpaidBy);
+    const isPaid = !isOverpaid && !isOwed(balanceDue);
+    const isOverdue = billIsLate(invoice);
     const statusChip = isOverpaid
         ? 'bg-red-500/15 text-red-700 dark:text-red-400'
         : isPaid
@@ -87,7 +89,7 @@ const SupplierInvoiceDetailModal: React.FC<SupplierInvoiceDetailModalProps> = ({
                         {isOverpaid ? (
                             <div className="rounded-xl bg-danger/10 border border-danger/30 p-3 text-center">
                                 <div className="text-xs font-bold text-danger uppercase tracking-wider">Overpaid</div>
-                                <div className="text-base font-black text-danger mt-1">{formatCurrency(-balanceDue, storeSettings)}</div>
+                                <div className="text-base font-black text-danger mt-1">{formatCurrency(overpaidBy, storeSettings)}</div>
                             </div>
                         ) : (
                             <div className="rounded-xl bg-primary/10 border border-primary/20 p-3 text-center">

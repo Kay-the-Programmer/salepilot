@@ -45,10 +45,6 @@ export const productImageUrl = (product: Pick<Product, 'imageUrls'> | null | und
     return url;
 };
 
-/** True when there is a real picture to show. */
-export const hasProductImage = (product: Pick<Product, 'imageUrls'> | null | undefined): boolean =>
-    productImageUrl(product) !== null;
-
 /**
  * The one placeholder mark: a shopping bag with a tick, which reads as "stock
  * item" rather than as a brand. Inherits `currentColor` and the font size, so

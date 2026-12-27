@@ -130,16 +130,6 @@ export const register = async (name: string, email: string, password?: string, r
     return { ...normalizeUser(u), emailSent: u?.emailSent ?? u?.email_sent };
 };
 
-/** Customer self-registration */
-export const registerCustomer = async (name: string, email: string, password?: string, referralCode?: string): Promise<User> => {
-    const u = await api.post<User>('/auth/register-customer', { name, email, password, referralCode });
-    const normalized = normalizeUser(u);
-    if (normalized?.token) {
-        return persistSession(normalized);
-    }
-    return normalized;
-};
-
 /**
  * Exchanges a Firebase ID token for an app-level session.
  * Called after signInWithGoogle() on the frontend.
@@ -312,15 +302,14 @@ export const changePassword = async (passwordData: {
 
 /**
  * Ends every session for this account, this device included — the control to
- * use after losing a phone or a till. The caller must then sign in again, so
- * clear the local session rather than leaving a token the server has dropped.
+ * use after losing a phone or a till.
+ *
+ * Signs out here only once the server has done it. Signing out regardless told
+ * somebody with a lost phone that it was cut off when the request had failed.
  */
 export const signOutEverywhere = async (): Promise<void> => {
-    try {
-        await api.post('/auth/sign-out-everywhere');
-    } finally {
-        logout();
-    }
+    await api.post('/auth/sign-out-everywhere');
+    logout();
 };
 
 export const verifyEmail = async (token: string): Promise<void> => {

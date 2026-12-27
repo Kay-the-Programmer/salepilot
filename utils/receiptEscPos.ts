@@ -69,7 +69,8 @@ export const buildReceiptBytes = (
 
     // ── Header ──
     b.align('center').bold(true).size(true);
-    b.line(settings.name || 'Receipt');
+    // Double width halves the columns.
+    wrap(settings.name || 'Receipt', Math.floor(columns / 2)).forEach(l => b.line(l));
     b.size(false).bold(false);
     if (settings.address) wrap(settings.address, columns).forEach(l => b.line(l));
     if (settings.phone) b.line(settings.phone);

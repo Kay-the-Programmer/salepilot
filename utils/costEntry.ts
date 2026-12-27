@@ -6,10 +6,7 @@
  * These are the rules every cost field shares.
  */
 
-const num = (v: unknown): number => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
-    return Number.isFinite(n) ? n : 0;
-};
+import { num } from './money';
 
 /** What one costs out of a crate, or 0 until both numbers make sense. */
 export const unitCostOf = (cratePrice: unknown, perCrate: unknown): number => {

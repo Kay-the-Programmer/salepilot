@@ -14,7 +14,7 @@ import { StoreSettings } from '../types';
 import { formatCurrency } from '../utils/currency';
 import { PAST_COSTS_FIXED_EVENT } from '../utils/storeEvents';
 
-export type MetricScope = 'home' | 'sales' | 'inventory' | 'procure' | 'crm' | 'lodge' | 'bar' | 'books';
+export type MetricScope = 'home' | 'sales' | 'inventory' | 'procure' | 'crm' | 'lodge' | 'bar' | 'books' | 'orders';
 export type MetricPeriod = 'today' | 'week' | 'month' | 'last_month' | 'quarter' | 'year' | 'all';
 
 export interface AttentionItem {
@@ -79,8 +79,6 @@ export const metricsUrl = (q: MetricsQuery): string => {
     if (q.attention) p.set('attention', '1');
     return `/metrics?${p.toString()}`;
 };
-
-export const fetchMetrics = (q: MetricsQuery) => api.get<MetricsResponse>(metricsUrl(q), { useCache: false });
 
 /** Format a metric's value the way every screen should show it. */
 export const formatMetric = (m: Pick<MetricValue, 'format' | 'value'>, settings?: StoreSettings | null): string => {

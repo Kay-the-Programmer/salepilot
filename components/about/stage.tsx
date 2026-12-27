@@ -233,13 +233,6 @@ export const usePageVisible = (): boolean => {
     return visible;
 };
 
-/** Tracks the latest value without re-running an effect that reads it. */
-export const useLatest = <T,>(value: T) => {
-    const ref = useRef(value);
-    ref.current = value;
-    return ref;
-};
-
 /**
  * Blow a scene's screen up to fill the frame it is given.
  *

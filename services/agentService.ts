@@ -195,29 +195,6 @@ export const confirmAgentPlan = async (
 export const getAgentMonitor = (): Promise<MonitorReport> =>
     api.get<MonitorReport>('/agent/monitor');
 
-export const saveAgentPolicy = (policy: Partial<AgentPolicy>): Promise<{ policy: AgentPolicy; changed: string[] }> =>
-    api.put<{ policy: AgentPolicy; changed: string[] }>('/agent/policy', policy) as any;
-
-export interface AgentRun {
-    id: string;
-    userName: string | null;
-    utterance: string | null;
-    actionId: string | null;
-    status: string;
-    params: Record<string, unknown>;
-    planHash: string | null;
-    plan: AgentPlan | null;
-    asOf: string;
-    createdAt: string;
-    appliedAt: string | null;
-    appliedBy: string | null;
-    overrideId: string | null;
-    result: (AppliedResult & { authorizedBy?: string | null }) | null;
-}
-
-export const getAgentRuns = (limit = 25): Promise<AgentRun[]> =>
-    api.get<AgentRun[]>(`/agent/runs?limit=${limit}`);
-
 /** Colour and icon per severity, in one place so every surface agrees. */
 export const SEVERITY_STYLE: Record<Severity, { icon: string; className: string; label: string }> = {
     critical: { icon: 'error', className: 'm3-text-error', label: 'Critical' },

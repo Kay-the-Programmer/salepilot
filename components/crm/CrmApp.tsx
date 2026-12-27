@@ -14,7 +14,7 @@ import CrmRewardsSettings from './CrmRewardsSettings';
 import SendMessageModal, { Channel } from './SendMessageModal';
 import ImportContactsSheet from '../contacts/ImportContactsSheet';
 import { useConfirm } from '../ui/useConfirm';
-import { buildOverview, toServerFigures, ServerFigures, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, formatMoney } from './crmModel';
+import { buildOverview, toServerFigures, CustomerPoints, ServerFigures, LoyaltyConfig, DEFAULT_LOYALTY_CONFIG, formatMoney } from './crmModel';
 import loyaltyService, { RedemptionRow } from './loyaltyService';
 import { smsService, SmsConfig } from '../../services/smsService';
 import type { TemplateChoice } from './WaTemplatePicker';
@@ -70,8 +70,8 @@ export const CrmApp: React.FC<CrmAppProps> = ({
 
     const [config, setConfig] = useState<LoyaltyConfig>(DEFAULT_LOYALTY_CONFIG);
     const [ledger, setLedger] = useState<RedemptionRow[]>([]);
-    /** Points earned per customer, from the backend ledger (never derived here). */
-    const [earned, setEarned] = useState<Map<string, number>>(new Map());
+    /** Points per customer, from the backend ledger (never derived here). */
+    const [points, setPoints] = useState<Map<string, CustomerPoints>>(new Map());
     /** Spend and visits over the whole history. Null until loaded, or offline. */
     const [figures, setFigures] = useState<ServerFigures | null>(null);
     const [smsInfo, setSmsInfo] = useState<SmsConfig | null>(null);
@@ -112,14 +112,14 @@ export const CrmApp: React.FC<CrmAppProps> = ({
     // the store rather than the browser. Reload when the active store changes.
     const loadLedger = useCallback(() => {
         loyaltyService.getLedger().then(setLedger).catch(() => setLedger([]));
-        loyaltyService.getEarnedPoints().then(setEarned).catch(() => { /* keep last good map */ });
+        loyaltyService.getPoints().then(setPoints).catch(() => { /* keep last good map */ });
     }, []);
 
     useEffect(() => {
         let active = true;
         loyaltyService.getConfig().then(c => { if (active) setConfig(c); }).catch(() => { /* defaults stand */ });
         loyaltyService.getLedger().then(l => { if (active) setLedger(l); }).catch(() => { /* empty stands */ });
-        loyaltyService.getEarnedPoints().then(e => { if (active) setEarned(e); }).catch(() => { /* empty stands */ });
+        loyaltyService.getPoints().then(p => { if (active) setPoints(p); }).catch(() => { /* empty stands */ });
         return () => { active = false; };
     }, [storeId]);
 
@@ -136,8 +136,8 @@ export const CrmApp: React.FC<CrmAppProps> = ({
     // `sales` is still a dependency: a new sale changes spend, tiers and
     // recency even though it no longer determines the points balance.
     const overview = useMemo(
-        () => buildOverview(customers, sales, config, ledger, earned, figures),
-        [customers, sales, config, ledger, earned, figures],
+        () => buildOverview(customers, sales, config, ledger, points, figures),
+        [customers, sales, config, ledger, points, figures],
     );
 
     // Only on leaving: arriving at Customers may be to open one of them, from

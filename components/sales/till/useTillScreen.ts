@@ -1,3 +1,4 @@
+import type { ActiveBill } from '@/components/sales/till/billModel';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/contexts/ToastContext';
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -12,7 +13,9 @@ import { canAccessPage } from '@/utils/rbac';
 import { PosView, SalesPageProps } from '@/components/sales/till/tillTypes';
 
 /** A held sale keeps everything about the customer, not just the items. */
-type HeldSale = { cart: CartItem[]; discount: string; discountType: 'amount' | 'percentage'; customer: Customer | null; phone: string; name?: string; heldAt: string };
+type HeldSale = {
+    /** The open bill this sale pays, so that recalling it still closes the bill. */
+    bill?: ActiveBill | null; cart: CartItem[]; discount: string; discountType: 'amount' | 'percentage'; customer: Customer | null; phone: string; name?: string; heldAt: string };
 
 /** Which part of the till is showing, whose sale it is, and which dialogs are open. */
 export const useTillScreen = (

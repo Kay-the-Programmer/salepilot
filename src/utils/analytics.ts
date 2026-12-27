@@ -32,17 +32,6 @@ export const logEvent = (category: string, action: string, label?: string) => {
     }
 };
 
-/**
- * GA4 custom event with structured params (the upsell engine needs
- * `{ momentId, module, surface }`, which `logEvent`'s category/action/label
- * shape can't carry). Safe no-op when GA is not enabled.
- */
-export const trackEvent = (name: string, params: Record<string, string | number | boolean>) => {
-    if (initialized) {
-        ReactGA.event(name, params);
-    }
-};
-
 export const logPageView = (path: string) => {
     if (initialized) {
         ReactGA.send({ hitType: "pageview", page: path });

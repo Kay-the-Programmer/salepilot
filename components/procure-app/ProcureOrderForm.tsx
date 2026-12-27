@@ -5,6 +5,7 @@ import { SubNav } from '../standalone/SubNav';
 import { Supplier, Product, PurchaseOrder, POItem, StoreSettings } from '../../types';
 import { Icon, Avatar } from '../crm/CrmBits';
 import { num, formatMoney } from '../crm/crmModel';
+import { round2 } from '../../utils/money';
 import {
     computePoTotals, suggestReorder, productToPoItem, newPoIdentifiers, applyPlaceOrder, isLow, reorderQty, thresholdFor,
 } from '../purchase-orders/poModel';
@@ -424,7 +425,7 @@ export const ProcureOrderForm: React.FC<ProcureOrderFormProps> = ({
                                                         key={`${it.productId}-${ctn ? 'c' : 'u'}-${per}`}
                                                         type="text"
                                                         inputMode="decimal"
-                                                        defaultValue={num(it.costPrice) ? String(Math.round(num(it.costPrice) * (ctn ? per : 1) * 100) / 100) : ''}
+                                                        defaultValue={num(it.costPrice) ? String(round2(num(it.costPrice) * (ctn ? per : 1))) : ''}
                                                         placeholder="0.00"
                                                         onBlur={e => setCost(it.productId, (parseFloat(e.target.value) || 0) / (ctn ? per : 1))}
                                                         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}

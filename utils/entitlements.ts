@@ -65,8 +65,6 @@ export const MODULES = {
     SOCIAL_MARKETING: 'social_marketing',
 } as const;
 
-export type ModuleId = typeof MODULES[keyof typeof MODULES];
-
 /**
  * Capabilities included on every tier, because gating them would break ringing
  * up a sale or seeing what the sale was worth. Mirrors `plans.CORE_MODULES`.

@@ -33,7 +33,9 @@ const SessionExpiredHost: React.FC = () => {
 
             logout();
             showToast('Your session has ended. Please sign in again.', 'warning');
-            navigate('/login', { replace: true });
+            // The connect page asks people to sign in itself, and its address holds
+            // the request they are answering.
+            if (location.pathname !== '/connect') navigate('/login', { replace: true });
 
             // Let a genuinely new session expire later in the same tab.
             window.setTimeout(() => { handled.current = false; }, 5000);

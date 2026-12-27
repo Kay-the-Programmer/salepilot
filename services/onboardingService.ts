@@ -38,13 +38,6 @@ export async function dismissHelper(helperId: string): Promise<OnboardingState> 
     return await api.patch<OnboardingState>('/onboarding/dismiss-helper', { helperId });
 }
 
-/**
- * Reset onboarding state (for testing or allowing users to restart)
- */
-export async function resetOnboarding(): Promise<OnboardingState> {
-    return await api.post<OnboardingState>('/onboarding/reset');
-}
-
 // Export onboarding action IDs as constants for consistency
 export const ONBOARDING_ACTIONS = {
     // Inventory actions

@@ -1,6 +1,6 @@
 import { dayShiftMs, startOfTradingDay } from '../../utils/businessDay';
 import { Product, Sale, StoreSettings } from '../../types';
-import { saleNetOfRefunds } from '../../utils/revenue';
+import { fullAmountOfSale, saleNetOfRefunds } from '../../utils/revenue';
 import { formatMoney, num, parseApiDate } from '../crm/crmModel';
 import { thresholdFor } from '../purchase-orders/poModel';
 import type { MetricsResponse } from '../../services/metrics';
@@ -260,7 +260,7 @@ export const buildDashboard = (
         .map(s => ({
             id: s.transactionId,
             customer: s.customerName || s.customerDetails?.name || 'Walk-in customer',
-            total: num(s.total) + num(s.totalRefunded) + num(s.storeCreditUsed),
+            total: fullAmountOfSale(s),
             ts: s.timestamp,
             channel: s.channel === 'online' ? 'online' : 'pos',
             status: s.paymentStatus || 'paid',

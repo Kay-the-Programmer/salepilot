@@ -101,6 +101,12 @@ export class EscPosBuilder {
      * column count, which is why the width setting has to be right.
      */
     columnsRow(left: string, right: string): this {
+        // No room beside a label: the value goes under it, whole.
+        if (right.length >= this.columns) {
+            this.line(left);
+            wrap(right, this.columns).forEach(l => this.line(l));
+            return this;
+        }
         const l = left.slice(0, Math.max(0, this.columns - right.length - 1));
         const gap = Math.max(1, this.columns - l.length - right.length);
         return this.line(l + ' '.repeat(gap) + right);
@@ -233,15 +239,21 @@ export const wrap = (value: string, columns: number): string[] => {
     if (words.length === 0) return [''];
     const lines: string[] = [];
     let current = '';
-    for (const word of words) {
-        if (current.length === 0) {
-            current = word.slice(0, columns);
-        } else if (current.length + 1 + word.length <= columns) {
-            current += ' ' + word;
-        } else {
+    for (let word of words) {
+        if (current) {
+            if (current.length + 1 + word.length <= columns) {
+                current += ' ' + word;
+                continue;
+            }
             lines.push(current);
-            current = word.slice(0, columns);
         }
+        // Broken over as many lines as it takes: what was past the edge used to
+        // be dropped, and a ZRA signature is one long word.
+        while (word.length > columns) {
+            lines.push(word.slice(0, columns));
+            word = word.slice(columns);
+        }
+        current = word;
     }
     if (current) lines.push(current);
     return lines;

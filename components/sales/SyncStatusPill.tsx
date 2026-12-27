@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import PosIcon from './PosIcon';
 import useSyncStatus from '../../hooks/useSyncStatus';
 
@@ -12,48 +13,42 @@ import useSyncStatus from '../../hooks/useSyncStatus';
  *
  * Deliberately quiet while everything is normal — online with an empty queue
  * renders nothing, so the top bar stays clear during an ordinary shift.
+ *
+ * Tapping it opens the list of what is waiting or was refused.
  */
 const SyncStatusPill: React.FC = () => {
-    const { online, pending, syncing } = useSyncStatus();
+    const { online, pending, failed, syncing } = useSyncStatus();
+    const navigate = useNavigate();
 
-    if (online && pending === 0 && !syncing) return null;
+    if (online && pending === 0 && failed === 0 && !syncing) return null;
+
+    const pill = (tone: string, icon: string, label: string, title: string) => (
+        <span role="status">
+            <button type="button" className={`sale__sync sale__sync--${tone}`} title={title} onClick={() => navigate('/account/unsent')}>
+                <PosIcon name={icon} size={16} className={tone === 'syncing' ? 'sale__sync-spin' : undefined} />
+                {label}
+            </button>
+        </span>
+    );
 
     if (!online) {
-        const label = pending > 0
+        return pill('offline', 'cloud_off', pending > 0
             ? `Offline — ${pending} sale${pending === 1 ? '' : 's'} saved here`
-            : 'Offline — sales are saved on this device';
-        return (
-            <span
-                className="sale__sync sale__sync--offline"
-                title="No connection. Sales are stored on this device and sent automatically once you are back online."
-                role="status"
-            >
-                <PosIcon name="cloud_off" size={16} />
-                {label}
-            </span>
-        );
+            : 'Offline — sales are saved on this device',
+        'No connection. Sales are stored on this device and sent automatically once you are back online.');
     }
 
     if (syncing) {
-        return (
-            <span className="sale__sync sale__sync--syncing" title="Sending queued sales to the server." role="status">
-                <PosIcon name="sync" size={16} className="sale__sync-spin" />
-                Syncing{pending > 0 ? ` ${pending}` : ''}…
-            </span>
-        );
+        return pill('syncing', 'sync', `Syncing${pending > 0 ? ` ${pending}` : ''}…`, 'Sending queued sales to the server.');
+    }
+
+    // Refused changes outrank waiting ones: only these need somebody to act.
+    if (failed > 0) {
+        return pill('failed', 'warning', `${failed} not saved`, 'The server refused these. Tap to see why and try again.');
     }
 
     // Online with a non-empty queue: the retry timer will pick these up.
-    return (
-        <span
-            className="sale__sync sale__sync--pending"
-            title="These sales are saved on this device and are waiting to reach the server."
-            role="status"
-        >
-            <PosIcon name="cloud_upload" size={16} />
-            {pending} waiting to sync
-        </span>
-    );
+    return pill('pending', 'cloud_upload', `${pending} waiting to sync`, 'These sales are saved on this device and are waiting to reach the server.');
 };
 
 export default SyncStatusPill;

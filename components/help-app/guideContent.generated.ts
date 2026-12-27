@@ -2226,7 +2226,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "type": "bullets",
                         "items": [
                             "**Overview** — the health of the books at a glance, and a warning if something does not add up.",
-                            "**Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.",
+                            "**Reports** — your profit and loss, your balance sheet, and the money that came in and went out. This is the part your bank or a lender will ask for.",
                             "**Customers owe you** — everybody with an unpaid balance, oldest first.",
                             "**Bills to pay** — everybody you owe, with due dates.",
                             "**Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.",
@@ -2246,7 +2246,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
             },
             {
                 "id": "profit-and-loss",
-                "title": "Your profit and loss, and your cash flow",
+                "title": "Your profit, and the money in and out",
                 "summary": "The two statements that answer different questions.",
                 "keywords": [
                     "profit and loss",
@@ -2258,7 +2258,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                 "blocks": [
                     {
                         "type": "p",
-                        "text": "These two live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not."
+                        "text": "**Profit & loss** and **Money in & out** both live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not."
                     },
                     {
                         "type": "p",
@@ -2266,7 +2266,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "**Cash flow** asks: did more money come in than went out? It counts money when it actually moved."
+                        "text": "**Money in & out** asks: did more money come in than went out? It counts money when it actually moved, and shows Cash, Mobile Money and Bank separately."
                     },
                     {
                         "type": "p",
@@ -2274,7 +2274,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     },
                     {
                         "type": "p",
-                        "text": "Both can be exported as a PDF for a bank, a landlord or an accountant."
+                        "text": "Tap **Export** to download either one as a spreadsheet file for a bank, a landlord or an accountant."
                     }
                 ]
             },
@@ -3078,6 +3078,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                         "text": "Changing your password signs you out everywhere else. That is deliberate: if you are changing it because a phone was lost or somebody saw you type it, you want every other device cut off at the same moment. You stay signed in where you are."
                     },
                     {
+                        "type": "p",
+                        "text": "Lost a phone or a till, but your password is still safe? Open **My Account** and choose **Sign out everywhere**. It signs you out on every phone, till, browser and connected app, including the one you are holding, so you will need to sign in again. A device with no connection is signed out when it next connects. Your staff stay signed in."
+                    },
+                    {
                         "type": "tip",
                         "text": "Use a password you do not use anywhere else. The email account it is tied to is how somebody would reset it, so protect that too."
                     }
@@ -3364,7 +3368,10 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                     "not showing",
                     "offline",
                     "queue",
-                    "stuck"
+                    "stuck",
+                    "not saved",
+                    "unsent",
+                    "try again"
                 ],
                 "blocks": [
                     {
@@ -3378,6 +3385,14 @@ export const GUIDE_SECTIONS: GuideSection[] = [
                             "Get the device onto a working connection and leave the app open for a minute.",
                             "Refresh the other device."
                         ]
+                    },
+                    {
+                        "type": "p",
+                        "text": "If a red **not saved** label shows on the till or in the menu, the server refused something: the books are closed for that day, say. Tap it, or open **My Account** and choose the **not saved** line. Each change is listed with the reason. Put the reason right, then choose **Try again**. It is recorded once, however many times you try, so do not enter it a second time."
+                    },
+                    {
+                        "type": "p",
+                        "text": "Only the shop owner can **Remove** a change that will never go through."
                     },
                     {
                         "type": "warn",

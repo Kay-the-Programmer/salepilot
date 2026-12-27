@@ -57,13 +57,6 @@ export interface AvailabilityRoom extends LodgeRoom {
     clashCheckOut?: string | null;
 }
 
-export interface AvailabilityResult {
-    from: string;
-    to: string;
-    nights: number;
-    rooms: AvailabilityRoom[];
-}
-
 export interface RoomRevenueRow {
     roomName?: string;
     roomType: string;
@@ -138,12 +131,6 @@ export const confirmBooking = (id: string) =>
 
 export const updateRoom = (id: string, input: Partial<RoomInput>) =>
     api.patch<LodgeRoom>(`${BASE}/rooms/${encodeURIComponent(id)}`, input, NO_QUEUE) as Promise<LodgeRoom>;
-
-/** Which rooms are free across a range. `to` is exclusive, as everywhere here. */
-export const getAvailability = (from: string, to: string) =>
-    api.get<AvailabilityResult>(
-        `${BASE}/availability?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-    );
 
 /* -------------------------------- bookings --------------------------------- */
 

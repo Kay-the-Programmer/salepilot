@@ -125,6 +125,7 @@ export default [
                         only: ['web'],
                     },
                     { p: "Changing your password signs you out everywhere else. That is deliberate: if you are changing it because a phone was lost or somebody saw you type it, you want every other device cut off at the same moment. You stay signed in where you are." },
+                    { p: "Lost a phone or a till, but your password is still safe? Open **My Account** and choose **Sign out everywhere**. It signs you out on every phone, till, browser and connected app, including the one you are holding, so you will need to sign in again. A device with no connection is signed out when it next connects. Your staff stay signed in.", only: ['web'] },
                     { tip: "Use a password you do not use anywhere else. The email account it is tied to is how somebody would reset it, so protect that too." },
                 ],
             },

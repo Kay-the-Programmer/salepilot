@@ -1,4 +1,6 @@
 import type { Return, Sale } from '../../types';
+import { num as n, round2 } from '../../utils/money';
+import { fullAmountOfSale } from '../../utils/revenue';
 
 /**
  * Sales History as things that happened (GET /sales/activity): a refund is an
@@ -36,8 +38,6 @@ export interface HistoryPage {
     summary?: HistorySummary;
 }
 
-const n = (v: unknown) => Number(v) || 0;
-const round2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 const some = (v: number) => Math.abs(v) >= 0.005;
 
 /** A sale kept on this device, as an entry: its full amount, refunds put back. */
@@ -45,7 +45,7 @@ export const entryOfSale = (sale: Sale): HistoryEntry => ({
     kind: 'sale',
     id: sale.transactionId,
     timestamp: sale.timestamp,
-    amount: round2(n(sale.total) + n(sale.totalRefunded) + n(sale.storeCreditUsed)),
+    amount: fullAmountOfSale(sale),
     cancelled: (sale as { fulfillmentStatus?: string }).fulfillmentStatus === 'cancelled',
     sale,
 });

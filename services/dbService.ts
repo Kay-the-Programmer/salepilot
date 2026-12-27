@@ -302,12 +302,12 @@ class DBService {
         return n;
     }
 
-    /** Reset every dead-lettered item to pending — backs a "retry failed changes" action. */
-    async retryDeadLetters(storeId?: string): Promise<number> {
+    /** Reset dead-lettered items (all of them, or the one with this id) to pending. */
+    async retryDeadLetters(storeId?: string, id?: number): Promise<number> {
         const all = await this.getQueuedMutations(storeId);
         let n = 0;
         for (const it of all) {
-            if (it.status === 'failed' && it.id != null) {
+            if (it.status === 'failed' && it.id != null && (id == null || it.id === id)) {
                 it.status = 'pending';
                 it.retries = 0;
                 it.nextAttemptAt = 0;

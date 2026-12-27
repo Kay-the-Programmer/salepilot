@@ -2416,9 +2416,13 @@
   border-radius: var(--v2-radius-pill);
   font-size: var(--v2-text-xs);
   font-weight: var(--v2-weight-bold);
+  font-family: inherit;
   white-space: nowrap;
+  border: none;
+  cursor: pointer;
 }
 
+.sale__sync--failed,
 .sale__sync--offline {
   background: var(--v2-color-danger-soft);
   color: var(--v2-color-danger);

@@ -1,5 +1,4 @@
-
-import { dbService, genClientRequestId, STORE_KEY_PATHS } from './dbService';
+import { dbService, genClientRequestId, STORE_KEY_PATHS, type SyncQueueItem } from './dbService';
 import { currentViewer, forgetSavedList, forgetVersions, readSavedList, readSavedSettings, saveList, saveSettings } from './savedLists';
 
 // Determine API base URL
@@ -511,11 +510,6 @@ function dedupeMutation<T>(
   return tracked;
 }
 
-/** Test seam: forget anything still recorded as in flight. */
-export function __resetInFlightMutations(): void {
-  inFlightMutations.clear();
-}
-
 const liveApi = {
   /**
    * `version` is the server's name for the list as it stood before this was
@@ -984,7 +978,29 @@ export async function getDeadLetterCount(): Promise<number> {
   try { return await dbService.getDeadLetterCount(shopHere()); } catch { return 0; }
 }
 
-/** Reset dead-lettered mutations to pending so the next sync retries them. */
-export async function retryFailedMutations(): Promise<number> {
-  try { return await dbService.retryDeadLetters(shopHere()); } catch { return 0; }
+/** What this device still holds for the open shop, oldest first. */
+export async function getUnsentChanges(): Promise<{ failed: SyncQueueItem[]; waiting: SyncQueueItem[] }> {
+  const all = (await dbService.getQueuedMutations(shopHere())).sort((a, b) => a.timestamp - b.timestamp);
+  return { failed: all.filter(i => i.status === 'failed'), waiting: all.filter(i => i.status !== 'failed') };
+}
+
+/**
+ * Put failed changes (all of them, or one) back in the queue for the next sync.
+ * Each keeps its key, so one that did reach the server is not written twice.
+ */
+export async function retryFailedMutations(id?: number): Promise<number> {
+  const count = await dbService.retryDeadLetters(shopHere(), id);
+  emitSyncChange();
+  return count;
+}
+
+/** Give up on a failed change for good. Only ever one the server has refused. */
+export async function removeFailedMutation(id: number): Promise<void> {
+  const item = (await getUnsentChanges()).failed.find(i => i.id === id);
+  if (!item) return;
+  // A new record shown early was only ever a placeholder for this request.
+  const { _optimisticStore: store, _optimisticKey: key, method } = item.options ?? {};
+  if (method === 'POST' && store && key != null) await dbService.deleteFromStore(store, key).catch(() => undefined);
+  await dbService.deleteQueuedMutation(id);
+  emitSyncChange();
 }

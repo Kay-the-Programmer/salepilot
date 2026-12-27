@@ -1,3 +1,4 @@
+import { lineIdOf } from '@/components/sales/till/billModel';
 import React, { useState } from 'react';
 import { CartItem, Product, StoreSettings } from '../../types';
 import { buildAssetUrl } from '@/services/api';
@@ -8,8 +9,8 @@ import PosIcon from './PosIcon';
 interface CartPanelProps {
     cart: CartItem[];
     storeSettings: StoreSettings;
-    updateQuantity: (productId: string, quantity: number) => void;
-    removeFromCart: (productId: string) => void;
+    updateQuantity: (lineId: string, quantity: number) => void;
+    removeFromCart: (lineId: string) => void;
     /** The line most recently added to, and a counter that changes on every add,
      *  so the same line can flash again for a second tap. */
     lastAdded?: { productId: string; tick: number } | null;
@@ -99,7 +100,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                 const img = (item as any).imageUrls?.[0];
                 const packs = products ? cleanPacks(products.find(p => p.id === item.productId)?.sellPacks) : [];
                 return (
-                    <div className="cart__line" key={item.productId}>
+                    <div className="cart__line" key={lineIdOf(item)}>
                         {/* A quiet "got it": a brief wash over the line that
                             changed, instead of a toast on every tap. */}
                         {lastAdded?.productId === item.productId && (
@@ -128,16 +129,16 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                     type="button"
                                     className="v2-iconbtn v2-iconbtn--sm"
                                     aria-label="Decrease"
-                                    onClick={() => updateQuantity(item.productId, item.quantity - step)}
+                                    onClick={() => updateQuantity(lineIdOf(item), item.quantity - step)}
                                 >
                                     <PosIcon name="remove" size={18} />
                                 </button>
-                                <QtyInput item={item} onSet={q => updateQuantity(item.productId, q)} onDone={onQuantityDone} />
+                                <QtyInput item={item} onSet={q => updateQuantity(lineIdOf(item), q)} onDone={onQuantityDone} />
                                 <button
                                     type="button"
                                     className="v2-iconbtn v2-iconbtn--sm"
                                     aria-label="Increase"
-                                    onClick={() => updateQuantity(item.productId, item.quantity + step)}
+                                    onClick={() => updateQuantity(lineIdOf(item), item.quantity + step)}
                                 >
                                     <PosIcon name="add" size={18} />
                                 </button>
@@ -145,7 +146,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                     type="button"
                                     className="cart__remove"
                                     aria-label={`Remove ${item.name}`}
-                                    onClick={() => removeFromCart(item.productId)}
+                                    onClick={() => removeFromCart(lineIdOf(item))}
                                 >
                                     <PosIcon name="delete" size={18} />
                                 </button>
@@ -158,7 +159,7 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                                             type="button"
                                             className="cart__pack tnum"
                                             disabled={item.quantity + p.units > ceilingOf(item) + 1e-9}
-                                            onClick={() => updateQuantity(item.productId, item.quantity + p.units)}
+                                            onClick={() => updateQuantity(lineIdOf(item), item.quantity + p.units)}
                                         >
                                             + {p.name} ({p.units})
                                         </button>

@@ -19,23 +19,12 @@
  * nothing in this file decides anything about the business.
  */
 import type { StoreSettings } from '../../types';
-import { formatCurrency } from '../../utils/currency';
 
 export interface CurrencyContext {
   symbol: string;
   code: string;
   position: 'before' | 'after';
 }
-
-/**
- * Money inside the assistant's prose — "You sold K12,400 today", so no
- * trailing `.00` and whole units from a thousand up. That rounding is the
- * only thing particular to it; the grouping and the sign now come from the
- * one formatter, so a figure the assistant quotes matches the screen the
- * reader checks it against.
- */
-export const formatMoney = (amount: number, c: CurrencyContext): string =>
-  formatCurrency(amount, { currency: { symbol: c.symbol, position: c.position } }, { round: true });
 
 export const greetingWord = (d = new Date()): string => {
   const h = d.getHours();

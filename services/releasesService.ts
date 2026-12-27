@@ -56,19 +56,6 @@ export const formatBytes = (bytes: number): string => {
 export const listPublishedReleases = (platform?: ReleasePlatform) =>
     api.get<DesktopRelease[]>(`/releases/desktop${platform ? `?platform=${platform}` : ''}`);
 
-/** Resolves to null when nothing has been published yet (the API 404s). */
-export const getLatestRelease = async (
-    platform: ReleasePlatform = 'windows',
-    channel: ReleaseChannel = 'stable'
-): Promise<DesktopRelease | null> => {
-    try {
-        return await api.get<DesktopRelease>(`/releases/desktop/latest?platform=${platform}&channel=${channel}`);
-    } catch (e: any) {
-        if (e?.status === 404) return null;
-        throw e;
-    }
-};
-
 /* --------------------------- download --------------------------- */
 
 interface DownloadTicket {

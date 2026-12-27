@@ -10,7 +10,7 @@
  */
 import type { StoreSettings } from '../../types';
 import type { ChipTone } from '../standalone/AppKit';
-import { DocStatus, DocType, SalesDocument } from './types';
+import { DocStatus, SalesDocument } from './types';
 
 /** Status chips, on the app kit's five tones rather than ad-hoc colours. */
 export const STATUS_TONE: Record<DocStatus, ChipTone> = {
@@ -125,9 +125,6 @@ export const nextStep = (doc: SalesDocument): NextStep => {
             return { says: 'Not yet on the books.', action: 'issue', label: 'Issue invoice' };
     }
 };
-
-/** A delivery note and a receipt record something that already happened. */
-export const isRecordOnly = (t: DocType) => t === 'delivery_note' || t === 'receipt';
 
 /**
  * The message that goes out with a document on WhatsApp.

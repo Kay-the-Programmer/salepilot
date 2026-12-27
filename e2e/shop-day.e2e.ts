@@ -496,8 +496,10 @@ test('Rooms, open bills and table orders show only when the shop has them on', a
 test('a sale on credit needs a due date, and is collected from the till', async () => {
     const shop = (await db.query('SELECT id FROM stores WHERE name = $1', [`E2E Shop ${RUN}`])).rows[0].id;
     await db.query(`INSERT INTO customers (id, name, phone, store_id) VALUES ($1, 'Mary Banda', '0977123456', $2)`, [`mary-${RUN}`, shop]);
+    // The shop's own day. The database keeps UTC, which is still yesterday here until 2am.
+    const today = new Date().toLocaleDateString('en-CA');
     const debt = async () => (await db.query(
-        `SELECT payment_status AS st, amount_paid::float8 AS paid, total::float8 AS total, due_date - DATE(timestamp) AS days FROM sales WHERE customer_id = $1`, [`mary-${RUN}`])).rows;
+        `SELECT payment_status AS st, amount_paid::float8 AS paid, total::float8 AS total, due_date - $2::date AS days FROM sales WHERE customer_id = $1`, [`mary-${RUN}`, today])).rows;
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/pos/collect');
@@ -524,7 +526,7 @@ test('a sale on credit needs a due date, and is collected from the till', async 
     expect(sold).toMatchObject({ st: 'unpaid', paid: 0, days: 14 });
 
     // Three days past the day she promised.
-    await db.query(`UPDATE sales SET due_date = CURRENT_DATE - 3, timestamp = NOW() - INTERVAL '10 days' WHERE customer_id = $1`, [`mary-${RUN}`]);
+    await db.query(`UPDATE sales SET due_date = $2::date - 3, timestamp = NOW() - INTERVAL '10 days' WHERE customer_id = $1`, [`mary-${RUN}`, today]);
     await page.getByRole('tab', { name: /Collect/ }).click();
     await expect(page.getByText('3 days overdue')).toBeVisible();
     await page.getByRole('button', { name: 'Collect', exact: true }).last().click();

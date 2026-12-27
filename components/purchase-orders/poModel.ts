@@ -1,5 +1,5 @@
 import { Product, PurchaseOrder, POItem, StoreSettings } from '../../types';
-import { num } from '../crm/crmModel';
+import { num, round2 } from '../../utils/money';
 import { purchaseOrderMeta } from '../ui/StatusPill';
 
 /**
@@ -12,20 +12,18 @@ import { purchaseOrderMeta } from '../ui/StatusPill';
 export { purchaseOrderMeta };
 
 export const OPEN_STATUSES: PurchaseOrder['status'][] = ['draft', 'ordered', 'partially_received'];
-export const AWAITING_STATUSES: PurchaseOrder['status'][] = ['ordered', 'partially_received'];
-
-/** Units still to be received on a PO. */
-export const outstandingItems = (po: PurchaseOrder): number =>
-    (po.items || []).reduce((s, it) => s + Math.max(0, num(it.quantity) - num(it.receivedQuantity)), 0);
 
 export interface PoTotals { subtotal: number; tax: number; total: number; units: number; }
 
-/** Money totals for a set of PO items (tax as a whole-number percent). */
+/**
+ * Money totals for a set of PO items (tax as a whole-number percent), rounded
+ * as the server stores them (s-back services/purchase-order-totals.ts).
+ */
 export const computePoTotals = (items: POItem[], shippingCost = 0, taxRate = 0): PoTotals => {
-    const subtotal = items.reduce((s, it) => s + num(it.quantity) * num(it.costPrice), 0);
-    const tax = subtotal * (num(taxRate) / 100);
+    const subtotal = round2(items.reduce((s, it) => s + num(it.quantity) * num(it.costPrice), 0));
+    const tax = round2(subtotal * (num(taxRate) / 100));
     const units = items.reduce((s, it) => s + num(it.quantity), 0);
-    return { subtotal, tax, total: subtotal + num(shippingCost) + tax, units };
+    return { subtotal, tax, total: round2(subtotal + num(shippingCost) + tax), units };
 };
 
 /**

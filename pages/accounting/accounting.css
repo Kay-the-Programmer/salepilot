@@ -26,14 +26,9 @@
   color: var(--m3-on-primary);
 }
 
-/* Cash-flow bars */
+/* Sales and costs bars */
 .sp-books .bar {
   border-radius: 6px 6px 0 0;
   transition: height 0.4s ease;
 }
 
-/* Donut chart ring (conic-gradient set inline via --donut) */
-.sp-books .donut {
-  background: var(--donut);
-  border-radius: 9999px;
-}

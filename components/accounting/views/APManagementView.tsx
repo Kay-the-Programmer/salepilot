@@ -5,6 +5,7 @@ import { formatCurrency } from '../../../utils/currency';
 import { toneClass, toneDot } from '../../ui/StatusPill';
 import UnifiedRecordPaymentModal from '../UnifiedRecordPaymentModal';
 import { StatCard, StatGrid } from '../../ui/StatCard';
+import { billIsLate, isOpen, owedOnBill, totalOutstanding } from '../settlement';
 import {
     BuildingOfficeIcon,
     CalculatorIcon,
@@ -34,13 +35,9 @@ const FILTERS: { id: string; label: string }[] = [
     { id: 'paid', label: 'Paid' },
 ];
 
-// The server's figure, derived from the payment rows the books were posted
-// from, so this list, the bill and the ledger all agree.
-const paidAmount = (inv: SupplierInvoice) => Number(inv.amountPaid) || 0;
-
 const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, suppliers, storeSettings, onRecordPayment, onViewInvoice, onOpenInvoiceForm, onSupplierPaid }) => {
     const [payOpen, setPayOpen] = useState(false);
-    const anyOwed = supplierInvoices.some(i => (Number(i.amount) || 0) - (Number(i.amountPaid) || 0) > 0.004);
+    const anyOwed = supplierInvoices.some(i => isOpen(owedOnBill(i)));
     const [invoiceToPay, setInvoiceToPay] = useState<SupplierInvoice | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>('all');
     const [activeActionMenu, setActiveActionMenu] = useState<string | null>(null);
@@ -64,7 +61,7 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
 
     const invoicesWithStatus = useMemo(() => {
         return supplierInvoices.map(inv => {
-            if (inv.status !== 'paid' && new Date(inv.dueDate) < new Date()) {
+            if (billIsLate(inv)) {
                 return { ...inv, status: 'overdue' as const };
             }
             return inv;
@@ -81,8 +78,8 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
 
     // Total payables outstanding across ALL invoices (independent of the table
     // filter), never negative — mirrors the Receivables "Total Outstanding" KPI.
-    const totalOutstanding = useMemo(() =>
-        invoicesWithStatus.reduce((sum, inv) => sum + Math.max(0, inv.amount - paidAmount(inv)), 0),
+    const totalOwed = useMemo(() =>
+        totalOutstanding(invoicesWithStatus, owedOnBill),
         [invoicesWithStatus]
     );
 
@@ -126,7 +123,7 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
 
             {/* KPI row */}
             <StatGrid cols={4} label="Key figures">
-                <StatCard icon="payments" label="Outstanding" value={formatCurrency(totalOutstanding, storeSettings)} note="Owed to suppliers" />
+                <StatCard icon="payments" label="Outstanding" value={formatCurrency(totalOwed, storeSettings)} note="Owed to suppliers" />
                 <StatCard icon="event_busy" label="Overdue" value={String(overdueCount)} note="Past due date" tone={overdueCount > 0 ? 'danger' : 'neutral'} />
                 <StatCard icon="schedule" label="Unpaid" value={String(unpaidCount)} note="Awaiting payment" />
                 <StatCard icon="receipt_long" label="All invoices" value={String(invoicesWithStatus.length)} note="All time" />
@@ -210,7 +207,7 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
                             <div className="text-right">
                                 <div className="text-xs m3-text-on-surface-variant mb-0.5">Outstanding</div>
                                 <div className="text-sm font-bold m3-text-on-surface">
-                                    {formatCurrency(invoice.amount - paidAmount(invoice), storeSettings)}
+                                    {formatCurrency(owedOnBill(invoice), storeSettings)}
                                 </div>
                             </div>
                         </div>
@@ -256,7 +253,7 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
                                         {new Date(invoice.dueDate).toLocaleDateString()}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right">
-                                        <div className="text-sm font-bold m3-text-on-surface tracking-tight">{formatCurrency(invoice.amount - paidAmount(invoice), storeSettings)}</div>
+                                        <div className="text-sm font-bold m3-text-on-surface tracking-tight">{formatCurrency(owedOnBill(invoice), storeSettings)}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
                                         <StatusBadge status={invoice.status} />
@@ -298,7 +295,7 @@ const APManagementView: React.FC<APManagementViewProps> = ({ supplierInvoices, s
                     }}
                     invoiceId={invoiceToPay.id}
                     invoiceNumber={invoiceToPay.invoiceNumber}
-                    balanceDue={invoiceToPay.amount - paidAmount(invoiceToPay)}
+                    balanceDue={owedOnBill(invoiceToPay)}
                     customerOrSupplierName={invoiceToPay.supplierName}
                     paymentMethods={storeSettings.supplierPaymentMethods || storeSettings.paymentMethods}
                     onSave={onRecordPayment}

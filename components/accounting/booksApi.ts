@@ -111,7 +111,6 @@ export const getOpenInvoices = async (): Promise<Sale[]> => {
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const today = () => dayOf(new Date());
-export const startOfMonth = () => { const d = new Date(); return dayOf(new Date(d.getFullYear(), d.getMonth(), 1)); };
 
 export type PeriodPreset = 'this_month' | 'last_month' | 'this_quarter' | 'this_year' | 'last_year' | 'custom';
 export const PERIOD_PRESETS: { id: PeriodPreset; label: string }[] = [

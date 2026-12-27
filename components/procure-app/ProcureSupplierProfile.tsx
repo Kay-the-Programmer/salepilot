@@ -4,6 +4,7 @@ import { Supplier, Product, PurchaseOrder, SupplierInvoice, StoreSettings } from
 import { Icon } from '../crm/CrmBits';
 import { num, formatMoney, formatDate, parseApiDate } from '../crm/crmModel';
 import { OPEN_STATUSES } from './procureModel';
+import { billIsLate, owedOnBill, totalOutstanding } from '../accounting/settlement';
 import PoStatusChip from '../purchase-orders/PoStatusChip';
 import { ProductPlaceholderIcon, productImageUrl } from '../products/productImage';
 import { BackLink, ContactHead, ContactLine, ContactSection } from '../contacts/ContactBits';
@@ -51,14 +52,8 @@ export const ProcureSupplierProfile: React.FC<ProcureSupplierProfileProps> = ({
         const fulfillRate = itemsOrdered > 0 ? Math.round((itemsReceived / itemsOrdered) * 100) : 0;
         const avgOrder = orderCount > 0 ? totalOrdered / orderCount : 0;
 
-        let payable = 0; let overdue = 0;
-        for (const inv of invoices) {
-            const bal = Math.max(0, num(inv.amount) - num(inv.amountPaid));
-            if (inv.status === 'paid' || bal <= 0) continue;
-            payable += bal;
-            const due = inv.dueDate ? (parseApiDate(inv.dueDate)?.getTime() ?? 0) : 0;
-            if (inv.status === 'overdue' || (due && due < Date.now())) overdue += bal;
-        }
+        const payable = totalOutstanding(invoices, owedOnBill);
+        const overdue = totalOutstanding(invoices.filter(inv => billIsLate(inv)), owedOnBill);
 
         const currentOrders = [...pos]
             .sort((a, b) => {

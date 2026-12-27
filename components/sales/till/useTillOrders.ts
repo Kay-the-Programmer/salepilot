@@ -1,3 +1,4 @@
+import type { ActiveBill } from '@/components/sales/till/billModel';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { OpenTab, CustomerOrder, CartItem } from '@/types';
 import { listTabs, tabErrorMessage } from '@/services/tabs';
@@ -32,7 +33,7 @@ export const useTillOrders = (
     const [tabsError, setTabsError] = useState<string | null>(null);
 
     /** The bill this cart belongs to, if it came off one. */
-    const [activeTab, setActiveTab] = useState<{ id: string; label: string } | null>(null);
+    const [activeTab, setActiveTab] = useState<ActiveBill | null>(null);
 
     const [savingToTab, setSavingToTab] = useState(false);
 
@@ -100,6 +101,7 @@ export const useTillOrders = (
             showToast('Finish or clear the current sale first.', 'warning');
             return false;
         }
+        setActiveTab(null);
         setCart(order.items.map(line => {
             const product = products.find(pr => pr.id === line.productId);
             const tracks = line.trackStock !== false;

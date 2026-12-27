@@ -1130,7 +1130,7 @@ Rent, wages, a water bill and your own SalePilot subscription happen every month
 You do not need to understand accounting to use the parts that matter. These are the sections, and what each is for:
 
 - **Overview** — the health of the books at a glance, and a warning if something does not add up.
-- **Reports** — your profit and loss, and your cash flow. This is the part your bank or a lender will ask for.
+- **Reports** — your profit and loss, your balance sheet, and the money that came in and went out. This is the part your bank or a lender will ask for.
 - **Customers owe you** — everybody with an unpaid balance, oldest first.
 - **Bills to pay** — everybody you owe, with due dates.
 - **Expenses** — a report of what you spent, by account. You record the spending itself in the **Expenses** app.
@@ -1141,19 +1141,19 @@ You do not need to understand accounting to use the parts that matter. These are
 
 > **Careful.** Avoid making manual journal entries unless an accountant has told you exactly what to enter. Everything else in the app posts correctly on its own, and a hand-made entry is the one thing that can put the books out.
 
-### Your profit and loss, and your cash flow
+### Your profit, and the money in and out
 
 *The two statements that answer different questions.* — SalePilot web app
 
-These two live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not.
+**Profit & loss** and **Money in & out** both live under **Reports** in **Books**, and people often expect them to agree. They answer different questions, so they will not.
 
 **Profit and loss** asks: did the shop earn more than it spent over this period? It counts a sale when the goods left, whether or not the money has arrived.
 
-**Cash flow** asks: did more money come in than went out? It counts money when it actually moved.
+**Money in & out** asks: did more money come in than went out? It counts money when it actually moved, and shows Cash, Mobile Money and Bank separately.
 
 A shop can be profitable and still run out of cash — that is what happens when customers owe you and you have paid your suppliers. Reading both is how you see it coming.
 
-Both can be exported as a PDF for a bank, a landlord or an accountant.
+Tap **Export** to download either one as a spreadsheet file for a bank, a landlord or an accountant.
 
 ### Work out your VAT
 
@@ -1517,6 +1517,8 @@ Open your **Profile** from the circle with your initials to see your account det
 
 Changing your password signs you out everywhere else. That is deliberate: if you are changing it because a phone was lost or somebody saw you type it, you want every other device cut off at the same moment. You stay signed in where you are.
 
+Lost a phone or a till, but your password is still safe? Open **My Account** and choose **Sign out everywhere**. It signs you out on every phone, till, browser and connected app, including the one you are holding, so you will need to sign in again. A device with no connection is signed out when it next connects. Your staff stay signed in. *(web only)*
+
 > **Tip.** Use a password you do not use anywhere else. The email account it is tied to is how somebody would reset it, so protect that too.
 
 ## Your shop's settings
@@ -1655,6 +1657,10 @@ Work done on a device with no connection sits on that device until it can be sen
 1. Open **Sync diagnostics** from the menu behind your initial on the till (or press **F1**). It lists what has been sent and what is still waiting. *(desktop only)*
 2. Get the till onto a working connection and leave the app open for a minute.
 3. Use the refresh button at the top of the till to pull down the latest from the server.
+
+If a red **not saved** label shows on the till or in the menu, the server refused something: the books are closed for that day, say. Tap it, or open **My Account** and choose the **not saved** line. Each change is listed with the reason. Put the reason right, then choose **Try again**. It is recorded once, however many times you try, so do not enter it a second time. *(web only)*
+
+Only the shop owner can **Remove** a change that will never go through. *(web only)*
 
 If something has been sitting in the queue for a long time, it may have been refused — an item that no longer exists, say. The diagnostics screen says why. *(desktop only)*
 

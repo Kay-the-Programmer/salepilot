@@ -7,6 +7,7 @@ import type { User, StoreSettings } from '../../types';
 import StandaloneShell from '../../components/standalone/StandaloneShell';
 import EditProfileModal from '../../components/EditProfileModal';
 import ChangePasswordModal from '../../components/ChangePasswordModal';
+import useSyncStatus from '../../hooks/useSyncStatus';
 
 interface ProfileAppProps {
   user: User;
@@ -14,6 +15,7 @@ interface ProfileAppProps {
   onUpdateProfile: (data: { name: string; email: string }) => Promise<void>;
   onChangePassword: (data: { currentPassword: string; newPassword: string }) => Promise<void>;
   onLogout: () => void;
+  onSignOutEverywhere: () => void;
   onInstall?: () => void;
   installPrompt?: any;
 }
@@ -39,8 +41,9 @@ const ActionRow: React.FC<{ icon: string; label: string; onClick: () => void; da
   </button>
 );
 
-const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdateProfile, onChangePassword, onLogout, onInstall, installPrompt }) => {
+const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdateProfile, onChangePassword, onLogout, onSignOutEverywhere, onInstall, installPrompt }) => {
   const navigate = useNavigate();
+  const { failed, pending } = useSyncStatus();
   const [editOpen, setEditOpen] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   // Your own email/phone checks and your referral link are about you, not
@@ -111,6 +114,12 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
           <ActionRow icon="edit" label="Edit profile" onClick={() => setEditOpen(true)} />
           <ActionRow icon="lock" label="Change password" onClick={() => setPwOpen(true)} />
           <ActionRow icon="card_membership" label="Subscription & billing" onClick={() => navigate('/subscription')} />
+          <ActionRow
+            icon="cloud_upload"
+            label={failed > 0 ? `${failed} change${failed === 1 ? '' : 's'} not saved` : pending > 0 ? `${pending} waiting to be sent` : 'Unsent changes'}
+            onClick={() => navigate('/account/unsent')}
+            danger={failed > 0}
+          />
           {installPrompt && <ActionRow icon="install_mobile" label="Install app" onClick={() => onInstall?.()} />}
           <ActionRow icon="help" label="Help & guide" onClick={() => navigate('/user-guide')} />
         </div>
@@ -124,6 +133,7 @@ const ProfileApp: React.FC<ProfileAppProps> = ({ user, storeSettings, onUpdatePr
 
         <div className="m3-bg-surface-lowest rounded-2xl border m3-border-outline-variant shadow-sm p-1.5">
           <ActionRow icon="logout" label="Log out" onClick={onLogout} danger chevron={false} />
+          <ActionRow icon="devices" label="Sign out everywhere" onClick={onSignOutEverywhere} danger chevron={false} />
         </div>
       </div>
 

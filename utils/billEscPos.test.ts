@@ -119,3 +119,12 @@ describe('buildBillBytes', () => {
         expect(printed.endsWith('K336.40')).toBe(true);
     });
 });
+
+describe('a bill with a promised reward', () => {
+    it('takes it off, as the till will', () => {
+        const text = asText(buildBillBytes({ ...tab, offerLabel: 'Birthday', offerDiscountPercent: 10 }, settings, { paperWidth: 80 }));
+        expect(text).toMatch(/Birthday +-K29\.00/);
+        // 290 less 29, plus 16%.
+        expect(text).toContain('302.76');
+    });
+});

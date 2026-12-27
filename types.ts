@@ -1,6 +1,3 @@
-
-
-
 export interface VerificationDocument {
     id: string;
     name: string;
@@ -702,22 +699,6 @@ export interface SupplierInvoice {
     payments: SupplierPayment[];
 }
 
-export interface Expense {
-    id: string;
-    date: string;
-    description: string;
-    amount: number;
-    expenseAccountId: string;
-    expenseAccountName: string;
-    paymentAccountId: string;
-    paymentAccountName: string;
-    category?: string;
-    reference?: string;
-    createdBy: string;
-    createdAt: string;
-}
-
-
 export interface RecurringExpense {
     id: string;
     description: string;
@@ -735,35 +716,6 @@ export interface RecurringExpense {
     createdBy: string;
     createdAt: string;
     updatedAt: string;
-}
-
-export interface FinancialSummary {
-    summary: {
-        inventoryValue: number;
-        accountsReceivable: number;
-        accountsPayable: number;
-        storeCreditValue: number;
-        cashBalance: number;
-        totalAssets: number;
-        totalLiabilities: number;
-        equity: number;
-    };
-    period: {
-        revenue: number;
-        cogs: number;
-        expenses: number;
-        grossProfit: number;
-        netIncome: number;
-    };
-    checks: {
-        arMatch: boolean;
-        apMatch: boolean;
-        inventoryMatch: boolean;
-        storeCreditMatch: boolean;
-        hasProductsMissingCost: boolean;
-        productsMissingCostCount: number;
-        isTaxRatioSkewed: boolean;
-    };
 }
 
 export interface Announcement {
@@ -891,28 +843,6 @@ export interface StoreStats {
     inactive: number;
     pastDue?: number;
     canceled?: number;
-}
-
-export interface QuickAction {
-    id: string;
-    title: string;
-    description: string;
-    icon: any; // Using any for ReactNode/Component to avoid complex imports here
-    action: () => void;
-    color: string;
-}
-
-// --- Dashboard Customization Types ---
-
-export interface DashboardCardConfig {
-    id: string;
-    visible: boolean;
-    order: number;
-    label: string;
-}
-
-export interface DashboardConfig {
-    cards: DashboardCardConfig[];
 }
 
 // --- QR ordering: table codes, members and their orders ---------------------

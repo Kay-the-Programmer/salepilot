@@ -1,4 +1,3 @@
-import { totalRevenue } from '../../utils/revenue';
 import { StatCard, StatGrid } from '../../components/ui/StatCard';
 import MetricStrip from '../../components/ui/MetricStrip';
 import type { PeriodPreset } from '../../components/accounting/booksApi';
@@ -7,7 +6,7 @@ import { downloadCsv } from '../../utils/csv';
 import React, { useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type {
-  Account, JournalEntry, Sale, Expense, SupplierInvoice, StoreSettings,
+  Account, JournalEntry, Sale, SupplierInvoice, StoreSettings,
   Customer, Supplier, PurchaseOrder, RecurringExpense, Payment, SupplierPayment, User,
 } from '../../types';
 import { api } from '../../services/api';
@@ -20,7 +19,7 @@ import './accounting.css';
 
 // Rich management views — the accounting feature set, consolidated into this hub.
 import ARManagementView from '../../components/accounting/views/ARManagementView';
-import { owedOnSale } from '../../components/accounting/settlement';
+import { billIsLate, isOpen, owedOnBill, owedOnSale } from '../../components/accounting/settlement';
 import APManagementView from '../../components/accounting/views/APManagementView';
 import ExpensesView from '../../components/accounting/views/ExpensesView';
 import ChartOfAccountsView from '../../components/accounting/views/ChartOfAccountsView';
@@ -40,9 +39,10 @@ const UnifiedRecordPaymentModal = React.lazy(() => import('../../components/acco
 
 type Tab = AcctSection;
 
+/** Profit for the dates picked, and the last months, as GET /accounting/summary has them. */
 interface FinancialSummary {
-  summary: { inventoryValue: number; accountsReceivable: number; accountsPayable: number; storeCreditValue: number; cashBalance: number; totalAssets: number; totalLiabilities: number; equity: number };
   period: { revenue: number; cogs: number; expenses: number; grossProfit: number; netIncome: number };
+  trend?: { month: string; sales: number; costs: number }[];
 }
 
 interface AccountingAppProps {
@@ -53,7 +53,6 @@ interface AccountingAppProps {
   suppliers: Supplier[];
   supplierInvoices: SupplierInvoice[];
   purchaseOrders: PurchaseOrder[];
-  expenses: Expense[];
   recurringExpenses: RecurringExpense[];
   storeSettings: StoreSettings;
   isLoading: boolean;
@@ -73,23 +72,15 @@ interface AccountingAppProps {
   onLogout: () => void;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-const sameMonth = (d: Date, y: number, m: number) => d.getFullYear() === y && d.getMonth() === m;
-
 /** UTC-safe timestamp helpers (backend naive strings = server-local = UTC). */
 const tsOf = (v?: string): number => parseApiDate(v ?? null)?.getTime() ?? 0;
-const inMonth = (v: string | undefined, y: number, m: number): boolean => {
-  const d = parseApiDate(v ?? null);
-  return !!d && sameMonth(d, y, m);
-};
 const fmtLocalDate = (v?: string): string => parseApiDate(v ?? null)?.toLocaleDateString() ?? '';
 
 const TAB_NAMES = ACCT_NAV.map((n) => n.id) as string[];
 
 const AccountingApp: React.FC<AccountingAppProps> = ({
   accounts, journalEntries, sales, customers, suppliers, supplierInvoices, purchaseOrders,
-  expenses, recurringExpenses, storeSettings, isLoading, error,
+  recurringExpenses, storeSettings, isLoading, error,
   onSaveAccount, onDeleteAccount, onRecordPayment, onDataChanged,
   onSaveSupplierInvoice, onRecordSupplierPayment,
   user, users, onExit, onLogout,
@@ -106,6 +97,8 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   const navigate = useNavigate();
   const [range, setRange] = useState<DateRange>(defaultDateRange);
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [summaryTry, setSummaryTry] = useState(0);
   const fmt = (n: number) => formatCurrency(n, storeSettings);
 
   // Modal state (mirrors the legacy Accounting page so every action stays functional).
@@ -178,73 +171,32 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
     if (typeof window !== 'undefined') window.history.replaceState(null, '', `#${t}`);
   };
 
-  // Client-side fallback so the Overview still works when the summary endpoint is unreachable.
-  // Follows the standard income-statement build-up:
-  //   Net Revenue (ex-tax) − COGS = Gross Profit;  Gross Profit − Operating Expenses = Net Income.
-  const fallback = useMemo<FinancialSummary>(() => {
-    const startMs = range.start.getTime();
-    const endMs = range.end.getTime() + 86400000; // include the whole end day
-    const inRange = (v?: string) => { const t = tsOf(v); return t >= startMs && t <= endMs; };
-    const periodSales = sales.filter((s) => inRange(s.timestamp) && s.fulfillmentStatus !== 'cancelled');
-    // Revenue is net of sales tax AND discounts — one definition, in
-    // `utils/revenue`, shared with the dashboard and the backend's SQL.
-    // Gross of returns on purpose: a refund is reported in the period it
-    // happens, on its own line, not netted back against the original sale.
-    const revenue = totalRevenue(periodSales);
-    // Cost of goods sold = per-line cost × quantity captured at time of sale.
-    const cogs = periodSales.reduce(
-      (a, s) => a + (s.cart || []).reduce((c, i) => c + (i.costPrice || 0) * (i.quantity || 0), 0),
-      0,
-    );
-    const exp = expenses.filter((e) => inRange(e.date)).reduce((a, e) => a + (e.amount || 0), 0);
-    const grossProfit = revenue - cogs;
-    const netIncome = grossProfit - exp;
-    const sum = (t: Account['type']) => accounts.filter((a) => a.type === t).reduce((a, x) => a + (x.balance || 0), 0);
-    const totalAssets = sum('asset');
-    const totalLiabilities = sum('liability');
-    return {
-      summary: { inventoryValue: 0, accountsReceivable: 0, accountsPayable: 0, storeCreditValue: 0, cashBalance: 0, totalAssets, totalLiabilities, equity: totalAssets - totalLiabilities },
-      period: { revenue, cogs, expenses: exp, grossProfit, netIncome },
-    };
-  }, [accounts, sales, expenses, range]);
-
+  // Profit is the server's figure or nothing. It used to be worked out again here
+  // from the sales on this device, which left out refunds and stock losses.
   useEffect(() => {
     const toIso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
     let active = true;
-    setSummary(null); // clear stale figures so the range-aware fallback shows while the fetch is in flight
-    api.get<FinancialSummary>(`/accounting/summary?startDate=${toIso(range.start)}&endDate=${toIso(range.end)}`)
-      .then((d) => { if (active && d?.period) setSummary(d); })
-      .catch(() => { /* keep fallback */ });
+    setSummary(null);
+    setSummaryFailed(false);
+    api.get<FinancialSummary>(`/accounting/summary?startDate=${toIso(range.start)}&endDate=${toIso(range.end)}&months=6`)
+      .then((d) => { if (!active) return; if (d?.period) setSummary(d); else setSummaryFailed(true); })
+      .catch(() => { if (active) setSummaryFailed(true); });
     return () => { active = false; };
-  }, [range]);
-
-  const fin = summary || fallback;
+  }, [range, summaryTry]);
 
   /* ------------------------------ Overview data ----------------------------- */
-  const cashFlow = useMemo(() => {
-    const now = new Date();
-    const out: { label: string; income: number; expense: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const y = d.getFullYear(), m = d.getMonth();
-      // Income = net revenue (ex-tax, net of discounts), consistent with the KPI above.
-      const income = totalRevenue(sales.filter((s) => inMonth(s.timestamp, y, m)));
-      const expense = expenses.filter((e) => inMonth(e.date, y, m)).reduce((a, e) => a + (e.amount || 0), 0);
-      out.push({ label: MONTHS[m], income, expense });
-    }
-    return out;
-  }, [sales, expenses]);
-  const cashFlowMax = Math.max(1, ...cashFlow.flatMap((c) => [c.income, c.expense]));
+  const trend = summary?.trend ?? [];
+  const trendMax = Math.max(1, ...trend.flatMap((t) => [t.sales, t.costs]));
 
   const pending = useMemo(() => {
     const now = Date.now();
     return supplierInvoices
-      .map((inv) => ({ inv, due: (inv.amount || 0) - (inv.amountPaid || 0) }))
-      .filter((x) => x.due > 0.01 && x.inv.status !== 'paid')
+      .map((inv) => ({ inv, due: owedOnBill(inv) }))
+      .filter((x) => isOpen(x.due))
       .map((x) => {
         const dueTs = parseApiDate(x.inv.dueDate)?.getTime() ?? null;
         const days = dueTs !== null ? Math.round((dueTs - now) / 86400000) : 9999;
-        return { ...x, days, overdue: (dueTs !== null && days < 0) || x.inv.status === 'overdue' };
+        return { ...x, days, overdue: billIsLate(x.inv) };
       })
       .sort((a, b) => a.days - b.days)
       .slice(0, 4);
@@ -386,7 +338,9 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
   };
 
   const renderOverview = () => {
-    const margin = fin.period.revenue > 0 ? (fin.period.netIncome / fin.period.revenue) * 100 : null;
+    const p = summary?.period;
+    const margin = p && p.revenue > 0 ? (p.netIncome / p.revenue) * 100 : null;
+    const figure = (n?: number) => (n === undefined ? '—' : fmt(n));
     return (
       <div className="sp-fade-in space-y-6">
         {/* Header + encapsulated date picker */}
@@ -398,37 +352,44 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
           <AccountingDatePicker value={range} onChange={setRange} />
         </div>
 
+        {summaryFailed && (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border m3-border-outline-variant p-4 text-sm m3-text-on-surface">
+            <span>Could not load the profit figures. Check your connection and try again.</span>
+            <button onClick={() => setSummaryTry((n) => n + 1)} className="font-semibold m3-text-primary shrink-0">Try again</button>
+          </div>
+        )}
+
         {/* KPI row */}
         <StatGrid cols={4} label="Key figures">
-          <StatCard icon="payments" label="Net sales" value={fmt(fin.period.revenue)} note="After refunds and discounts, without VAT" />
-          <StatCard icon="trending_up" label="Gross profit" value={fmt(fin.period.grossProfit)} note="Sales − what the goods cost" />
-          <StatCard icon="account_balance_wallet" label="Total costs" value={fmt(fin.period.expenses + fin.period.cogs)} note="Goods sold + running costs" />
-          <StatCard icon="savings" label="Net profit" value={fmt(fin.period.netIncome)} tone={fin.period.netIncome < 0 ? 'danger' : 'neutral'}
+          <StatCard icon="payments" label="Net sales" value={figure(p?.revenue)} note="After refunds and discounts, without VAT" />
+          <StatCard icon="trending_up" label="Gross profit" value={figure(p?.grossProfit)} note="Sales − what the goods cost" />
+          <StatCard icon="account_balance_wallet" label="Total costs" value={figure(p && p.expenses + p.cogs)} note="Goods sold + running costs" />
+          <StatCard icon="savings" label="Net profit" value={figure(p?.netIncome)} tone={p && p.netIncome < 0 ? 'danger' : 'neutral'}
             note={margin !== null ? `${margin.toFixed(1)}% of sales` : undefined} />
         </StatGrid>
 
         {/* Charts + panels */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Cash flow */}
+          {/* Sales and costs by month: the same figures as the cards above */}
           <div className="lg:col-span-2 m3-bg-surface-lowest rounded-2xl p-5 shadow-sm border m3-border-outline-variant">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-bold m3-text-on-surface">Cash Flow</h3>
+                <h3 className="text-base font-bold m3-text-on-surface">Sales and costs</h3>
                 <p className="text-xs m3-text-on-surface-variant">Last 6 months</p>
               </div>
               <div className="flex items-center gap-3 text-xs">
-                <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-primary)' }} />Income</span>
-                <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-error)' }} />Expense</span>
+                <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-primary)' }} />Net sales</span>
+                <span className="flex items-center gap-1 m3-text-on-surface-variant"><span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--m3-error)' }} />Total costs</span>
               </div>
             </div>
             <div className="flex items-end justify-between gap-2 h-44">
-              {cashFlow.map((c, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+              {trend.map((t) => (
+                <div key={t.month} className="flex-1 flex flex-col items-center gap-1.5">
                   <div className="flex items-end gap-1 w-full justify-center" style={{ height: 150 }}>
-                    <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.income / cashFlowMax) * 150)}px`, background: 'var(--m3-primary)' }} title={fmt(c.income)} />
-                    <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (c.expense / cashFlowMax) * 150)}px`, background: 'var(--m3-error)' }} title={fmt(c.expense)} />
+                    <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (t.sales / trendMax) * 150)}px`, background: 'var(--m3-primary)' }} title={fmt(t.sales)} />
+                    <div className="bar w-3.5 md:w-5" style={{ height: `${Math.max(4, (t.costs / trendMax) * 150)}px`, background: 'var(--m3-error)' }} title={fmt(t.costs)} />
                   </div>
-                  <span className="text-xs m3-text-on-surface-variant">{c.label}</span>
+                  <span className="text-xs m3-text-on-surface-variant">{new Date(`${t.month}-01T00:00`).toLocaleDateString('en-GB', { month: 'short' })}</span>
                 </div>
               ))}
             </div>
@@ -521,7 +482,7 @@ const AccountingApp: React.FC<AccountingAppProps> = ({
             title="Record Supplier Payment"
             invoiceId={invoiceToPayAP.id}
             invoiceNumber={invoiceToPayAP.invoiceNumber}
-            balanceDue={invoiceToPayAP.amount - (invoiceToPayAP.amountPaid || 0)}
+            balanceDue={owedOnBill(invoiceToPayAP)}
             customerOrSupplierName={suppliers.find((s) => s.id === invoiceToPayAP.supplierId)?.name || 'Unknown Supplier'}
             paymentMethods={storeSettings.paymentMethods}
             onSave={(invoiceId, payment) => { logEvent('Accounting', 'record_supplier_payment', invoiceId); onRecordSupplierPayment(invoiceId, payment); }}

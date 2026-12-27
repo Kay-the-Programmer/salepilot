@@ -62,6 +62,18 @@ describe('closingStockModel', () => {
         expect(report.totalUnits).toBe(10);
     });
 
+    it('is worth what the dashboard and the books say: no dishes or rooms, and oversold stock counts against it', () => {
+        const report = buildClosingStockReport([
+            mockProduct({ id: 'p1', stock: 10, costPrice: 100 }),
+            mockProduct({ id: 'p2', stock: -2, costPrice: 100 }),
+            mockProduct({ id: 'dish', stock: 50, costPrice: 20, trackStock: false }),
+            mockProduct({ id: 'room', stock: 50, costPrice: 20, trackStock: false, isRoomNight: true }),
+        ], mockCategories, mockSettings);
+
+        expect(report.totalCostValue).toBe(800);
+        expect(report.totalSkus).toBe(2);
+    });
+
     it('flags items missing cost price and computes conservative valuation', () => {
         const products: Product[] = [
             mockProduct({ id: 'p1', stock: 10, costPrice: 100, price: 150 }),

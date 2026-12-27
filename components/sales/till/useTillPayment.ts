@@ -1,5 +1,5 @@
 import { Sale, Payment } from '@/types';
-import { claimTab, tabErrorMessage, releaseTab, closeTab } from '@/services/tabs';
+import { claimUnchangedTab, tabErrorMessage, releaseTab, closeTab } from '@/services/tabs';
 import { redeemReward } from '@/services/qrOrdering';
 import {
     getReceiptBehaviour,
@@ -75,7 +75,7 @@ export const useTillPayment = (
         const settlingTab = activeTab;
         if (settlingTab) {
             try {
-                await claimTab(settlingTab.id);
+                await claimUnchangedTab(settlingTab);
             } catch (err: any) {
                 showToast(
                     tabErrorMessage(err, 'Could not take payment for this bill — try again in a moment.'),

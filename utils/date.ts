@@ -51,12 +51,6 @@ export const formatLongDate = (input?: string | number | Date | null, fallback =
     return d ? d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : fallback;
 };
 
-/** Date + time, e.g. "Jun 23, 2026, 2:30 PM". */
-export const formatDateTime = (input?: string | number | Date | null, fallback = '—'): string => {
-    const d = toDate(input);
-    return d ? d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : fallback;
-};
-
 /**
  * Relative time for recent activity ("5m ago" / "3h ago" / "2d ago"), falling
  * back to a short date older than a week (year omitted when it's the current year).

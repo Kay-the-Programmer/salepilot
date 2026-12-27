@@ -3,27 +3,20 @@ import type { IconBaseProps } from "react-icons";
 import {
     HiOutlineAdjustmentsHorizontal,
     HiOutlineArchiveBox,
-    HiOutlineArrowDownTray,
     HiOutlineArrowLeft,
     HiOutlineArrowPath,
     HiOutlineArrowRight,
-    HiOutlineArrowTrendingDown,
-    HiOutlineArrowTrendingUp,
     HiOutlineArrowUpTray,
     HiOutlineArrowUturnLeft,
     HiOutlineBanknotes,
     HiOutlineBars3,
     HiOutlineBellAlert,
-    HiOutlineBolt,
-    HiOutlineBookOpen,
-    HiOutlineBuildingLibrary,
     HiOutlineBuildingOffice,
     HiOutlineBuildingStorefront,
     HiOutlineCalculator,
     HiOutlineCalendar,
     HiOutlineCalendarDays,
     HiOutlineCamera,
-    HiOutlineChartBar,
     HiOutlineChatBubbleLeftRight,
     HiOutlineCheckCircle,
     HiOutlineChevronDown,
@@ -33,10 +26,8 @@ import {
     HiOutlineClock,
     HiOutlineCreditCard,
     HiOutlineCube,
-    HiOutlineCurrencyDollar,
     HiOutlineDevicePhoneMobile,
     HiOutlineDocumentChartBar,
-    HiOutlineDocumentText,
     HiOutlineEllipsisVertical,
     HiOutlineEnvelope,
     HiOutlineExclamationTriangle,
@@ -44,22 +35,16 @@ import {
     HiOutlineFolder,
     HiOutlineFolderOpen,
     HiOutlineFunnel,
-    HiOutlineHome,
     HiOutlineInformationCircle,
     HiOutlineListBullet,
     HiOutlineMagnifyingGlass,
-    HiOutlineMapPin,
-    HiOutlineMinus,
     HiOutlinePaperAirplane,
     HiOutlinePencil,
-    HiOutlinePhone,
     HiOutlinePlus,
     HiOutlinePrinter,
     HiOutlineQrCode,
-    HiOutlineReceiptPercent,
     HiOutlineScale,
     HiOutlineShieldCheck,
-    HiOutlineShoppingBag,
     HiOutlineShoppingCart,
     HiOutlineSparkles,
     HiOutlineSquares2X2,
@@ -103,25 +88,23 @@ const sized = (Inner: React.ComponentType<IconBaseProps>) => {
 
 export const AdjustmentsHorizontalIcon = sized(HiOutlineAdjustmentsHorizontal);
 export const ArchiveBoxIcon = sized(HiOutlineArchiveBox);
-export const ArrowDownTrayIcon = sized(HiOutlineArrowDownTray);
+
 export const ArrowLeftIcon = sized(HiOutlineArrowLeft);
 export const ArrowRightIcon = sized(HiOutlineArrowRight);
-export const ArrowTrendingDownIcon = sized(HiOutlineArrowTrendingDown);
-export const ArrowTrendingUpIcon = sized(HiOutlineArrowTrendingUp);
+
 export const ArrowUpTrayIcon = sized(HiOutlineArrowUpTray);
-export const BankIcon = sized(HiOutlineBuildingLibrary);
+
 export const BanknotesIcon = sized(HiOutlineBanknotes);
 export const Bars3Icon = sized(HiOutlineBars3);
 export const BellAlertIcon = sized(HiOutlineBellAlert);
-export const BoltIcon = sized(HiOutlineBolt);
-export const BookOpenIcon = sized(HiOutlineBookOpen);
+
 export const BuildingOfficeIcon = sized(HiOutlineBuildingOffice);
 export const BuildingStorefrontIcon = sized(HiOutlineBuildingStorefront);
 export const CalculatorIcon = sized(HiOutlineCalculator);
 export const CalendarDaysIcon = sized(HiOutlineCalendarDays);
 export const CalendarIcon = sized(HiOutlineCalendar);
 export const CameraIcon = sized(HiOutlineCamera);
-export const ChartBarIcon = sized(HiOutlineChartBar);
+
 export const ChatBubbleLeftRightIcon = sized(HiOutlineChatBubbleLeftRight);
 export const CheckCircleIcon = sized(HiOutlineCheckCircle);
 export const ChevronDownIcon = sized(HiOutlineChevronDown);
@@ -131,10 +114,10 @@ export const ClipboardDocumentListIcon = sized(HiOutlineClipboardDocumentList);
 export const ClockIcon = sized(HiOutlineClock);
 export const CreditCardIcon = sized(HiOutlineCreditCard);
 export const CubeIcon = sized(HiOutlineCube);
-export const CurrencyDollarIcon = sized(HiOutlineCurrencyDollar);
+
 export const DevicePhoneMobileIcon = sized(HiOutlineDevicePhoneMobile);
 export const DocumentChartBarIcon = sized(HiOutlineDocumentChartBar);
-export const DocumentTextIcon = sized(HiOutlineDocumentText);
+
 export const EllipsisVerticalIcon = sized(HiOutlineEllipsisVertical);
 export const EnvelopeIcon = sized(HiOutlineEnvelope);
 export const ExclamationTriangleIcon = sized(HiOutlineExclamationTriangle);
@@ -143,26 +126,25 @@ export const FilterIcon = sized(HiOutlineFunnel);
 export const FolderIcon = sized(HiOutlineFolder);
 export const FolderOpenIcon = sized(HiOutlineFolderOpen);
 export const GridIcon = sized(HiOutlineSquares2X2);
-export const HomeIcon = sized(HiOutlineHome);
+
 export const InformationCircleIcon = sized(HiOutlineInformationCircle);
 export const ListIcon = sized(HiOutlineListBullet);
 export const MagnifyingGlassIcon = sized(HiOutlineMagnifyingGlass);
-export const MapPinIcon = sized(HiOutlineMapPin);
-export const MinusIcon = sized(HiOutlineMinus);
+
 export const PaperAirplaneIcon = sized(HiOutlinePaperAirplane);
 export const PencilIcon = sized(HiOutlinePencil);
-export const PhoneIcon = sized(HiOutlinePhone);
+
 export const PlusIcon = sized(HiOutlinePlus);
 export const PrinterIcon = sized(HiOutlinePrinter);
 export const QrCodeIcon = sized(HiOutlineQrCode);
-export const ReceiptPercentIcon = sized(HiOutlineReceiptPercent);
+
 export const RefreshIcon = sized(HiOutlineArrowPath);
 export const RestoreIcon = sized(HiOutlineArrowUturnLeft);
-export const Scale = sized(HiOutlineScale);
+
 export const ScaleIcon = sized(HiOutlineScale);
 export const SearchIcon = sized(HiOutlineMagnifyingGlass);
 export const ShieldCheckIcon = sized(HiOutlineShieldCheck);
-export const ShoppingBagIcon = sized(HiOutlineShoppingBag);
+
 export const ShoppingCartIcon = sized(HiOutlineShoppingCart);
 export const SparklesIcon = sized(HiOutlineSparkles);
 export const TagIcon = sized(HiOutlineTag);

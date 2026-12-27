@@ -1,11 +1,10 @@
 import { daysBetween } from '../sales-docs/docModel';
+import { round2 } from '../../utils/money';
 
 export interface OwingInvoice { saleId: string; soldAt: string; dueOn: string; dueDate: string | null; total: number; owed: number }
 export interface OwingCustomer { customerId: string; name: string; phone: string; owed: number; dueOn: string; invoices: OwingInvoice[] }
 /** GET /customers/owing. `today` is the shop's day, not this device's. */
 export interface Owing { today: string; remindersOn: boolean; customers: OwingCustomer[] }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** "3 days overdue", "Due today", "Due in 5 days". */
 export const dueLabel = (dueOn: string, today: string): { text: string; late: boolean } => {
