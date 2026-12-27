@@ -68,6 +68,16 @@ export const lookupReward = (code: string): Promise<{
 export const redeemReward = (code: string, saleId?: string | null): Promise<{ reward: MemberRewardRecord }> =>
     api.post(`${BASE}/rewards/${encodeURIComponent(code)}/redeem`, { saleId: saleId ?? null }, NO_QUEUE) as Promise<any>;
 
+// --- A guest's phone ----------------------------------------------------------
+
+/** Whose record a guest's six-digit code is asking to see. */
+export const checkMemberPhone = (code: string): Promise<{ name: string; phone: string; typedName: string }> =>
+    api.get(`${BASE}/members/phone/${encodeURIComponent(code)}`);
+
+/** Staff agree it is them, and their points appear on that phone. */
+export const confirmMemberPhone = (code: string): Promise<{ name: string }> =>
+    api.post(`${BASE}/members/phone/${encodeURIComponent(code)}`, {}, NO_QUEUE) as Promise<{ name: string }>;
+
 // --- Settings ----------------------------------------------------------------
 
 export const getSettings = (): Promise<{ settings: QrOrderSettings }> => api.get(`${BASE}/settings`);

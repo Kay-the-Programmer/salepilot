@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { User } from '../types';
-import { login, loginWithGoogle } from '../services/authService';
+import { login, loginWithGoogle, needsTwoStep } from '../services/authService';
 import VerifyEmailOtpModal from '../components/VerifyEmailOtpModal';
 import { useNavigate } from 'react-router-dom';
 import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
@@ -36,7 +36,21 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     // the OTP modal so the user can verify, then we complete the sign-in.
     const [pendingVerifyEmail, setPendingVerifyEmail] = useState<string | null>(null);
 
+    // Set while the server is waiting for the authenticator code. Google's token
+    // is kept so the code step does not open its window a second time.
+    const [twoStep, setTwoStep] = useState<{ googleToken?: string } | null>(null);
+    const [twoStepCode, setTwoStepCode] = useState('');
+
     const anyLoading = isLoading || isGoogleLoading;
+
+    /** True when the failure was only that a code is needed, or was wrong. */
+    const askForCode = (err: any, googleToken?: string): boolean => {
+        if (!needsTwoStep(err)) return false;
+        setTwoStep({ googleToken });
+        setTwoStepCode('');
+        setError(err.body.code === 'TWO_STEP_INVALID' ? err.message : null);
+        return true;
+    };
 
     // Fetched once the form is up rather than on the tap: a browser only allows
     // the Google window straight after a tap, and waiting for a download then
@@ -51,12 +65,16 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         setIsLoading(true);
         setError(null);
         try {
-            const user = await login(email, password);
+            const code = twoStep ? twoStepCode.trim() : undefined;
+            const user = twoStep?.googleToken
+                ? await loginWithGoogle(twoStep.googleToken, 'business', code)
+                : await login(email, password, code);
             // The welcome toast is owned by Dashboard.handleLogin (the single
             // choke point for every login path) — firing it here too produced a
             // second toast (visible on Google sign-in, where the wording differs).
             onLogin(user!);
         } catch (err: any) {
+            if (askForCode(err, twoStep?.googleToken)) return;
             // The account exists but its email isn't verified — the backend has
             // just re-sent an OTP. Open the verification modal instead of failing.
             if (err?.status === 403 && (err?.body?.code === 'EMAIL_NOT_VERIFIED' || err?.body?.requiresVerification)) {
@@ -76,10 +94,11 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     const handleGoogleLogin = async () => {
         setIsGoogleLoading(true);
         setError(null);
+        let token: string | undefined;
         try {
             const { signInWithGoogle } = await loadGoogleSignIn();
             const firebaseUser = await signInWithGoogle();
-            const token = await firebaseUser.getIdToken();
+            token = await firebaseUser.getIdToken();
             // Sign-ins from this page are business accounts. A first-time Google
             // user has no store yet — Dashboard routes them to /register (the
             // single registration surface) right after login.
@@ -87,6 +106,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             // Single welcome toast is fired by Dashboard.handleLogin (see above).
             onLogin(user);
         } catch (err: any) {
+            if (askForCode(err, token)) return;
             if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
             const msg = err?.message ?? 'Google Sign-In failed. Please try again.';
             setError(msg);
@@ -144,6 +164,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                             </p>
                         </div>
 
+                        {!twoStep && (<>
                         {/* Google */}
                         <button
                             type="button"
@@ -162,6 +183,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                             <span className="text-xs font-medium text-brand-text-muted">or</span>
                             <div className="h-px flex-1 bg-brand-border" />
                         </div>
+                        </>)}
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             {error && (
@@ -170,6 +192,25 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                                 </div>
                             )}
 
+                            {twoStep ? (
+                                <div>
+                                    <label htmlFor="two-step" className="mb-1.5 block text-xs font-semibold text-brand-text-muted">
+                                        Code from your authenticator app
+                                    </label>
+                                    <input
+                                        id="two-step"
+                                        autoFocus
+                                        required
+                                        autoComplete="one-time-code"
+                                        className={inputClass}
+                                        placeholder="123456"
+                                        value={twoStepCode}
+                                        onChange={(e) => setTwoStepCode(e.target.value)}
+                                        disabled={anyLoading}
+                                    />
+                                    <p className="mt-1.5 text-xs text-brand-text-muted">Lost your phone? Type a recovery code instead.</p>
+                                </div>
+                            ) : (<>
                             <div>
                                 <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-brand-text-muted">
                                     Email
@@ -224,6 +265,8 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                                 </div>
                             </div>
 
+                            </>)}
+
                             <button
                                 type="submit"
                                 disabled={anyLoading}
@@ -231,6 +274,15 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                             >
                                 {isLoading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : 'Log in'}
                             </button>
+                            {twoStep && (
+                                <button
+                                    type="button"
+                                    className="w-full text-sm font-semibold text-brand-text-muted hover:text-primary"
+                                    onClick={() => { setTwoStep(null); setError(null); }}
+                                >
+                                    Back
+                                </button>
+                            )}
                         </form>
                     </div>
 

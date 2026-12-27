@@ -181,7 +181,7 @@ self.addEventListener('push', (event) => {
       self.registration.showNotification(title, options)
     );
   } catch (error) {
-    console.error('Error handling push event:', error);
+    // Nothing to show, and nobody to tell.
 
     // Fallback if not JSON
     const text = event.data.text();

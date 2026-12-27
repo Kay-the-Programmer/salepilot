@@ -108,9 +108,13 @@ const persistSession = async (normalized: User): Promise<User> => {
     return session;
 };
 
+/** The account also needs a code from an authenticator app, or the one given was wrong. */
+export const needsTwoStep = (err: any): boolean =>
+    err?.body?.code === 'TWO_STEP_REQUIRED' || err?.body?.code === 'TWO_STEP_INVALID';
+
 /** Email / password login → backend JWT */
-export const login = async (email: string, password?: string): Promise<User> => {
-    const user = await api.post<User>('/auth/login', { email, password });
+export const login = async (email: string, password?: string, twoStepCode?: string): Promise<User> => {
+    const user = await api.post<User>('/auth/login', { email, password, twoStepCode });
     const normalized = normalizeUser(user);
     if (normalized?.token) {
         return persistSession(normalized);
@@ -125,8 +129,8 @@ export const login = async (email: string, password?: string): Promise<User> => 
  * server could not send the verification code, telling somebody to go and
  * check their inbox sends them to wait for a message that will never arrive.
  */
-export const register = async (name: string, email: string, password?: string, referralCode?: string): Promise<User & { emailSent?: boolean }> => {
-    const u = await api.post<any>('/auth/register', { name, email, password, referralCode });
+export const register = async (name: string, email: string, password?: string, referralCode?: string, guard?: { botToken?: string; faxNumber?: string }): Promise<User & { emailSent?: boolean }> => {
+    const u = await api.post<any>('/auth/register', { name, email, password, referralCode, ...guard });
     return { ...normalizeUser(u), emailSent: u?.emailSent ?? u?.email_sent };
 };
 
@@ -139,9 +143,10 @@ export const register = async (name: string, email: string, password?: string, r
  */
 export const loginWithGoogle = async (
     idToken: string,
-    role?: 'business' | 'customer'
+    role?: 'business' | 'customer',
+    twoStepCode?: string,
 ): Promise<User> => {
-    const user = await api.post<User>('/auth/google', { idToken, role });
+    const user = await api.post<User>('/auth/google', { idToken, role, twoStepCode });
     const normalized = normalizeUser(user);
     if (normalized?.token) {
         return persistSession(normalized);
@@ -310,10 +315,6 @@ export const changePassword = async (passwordData: {
 export const signOutEverywhere = async (): Promise<void> => {
     await api.post('/auth/sign-out-everywhere');
     logout();
-};
-
-export const verifyEmail = async (token: string): Promise<void> => {
-    await api.post('/auth/verify-email', { token });
 };
 
 export const resendVerificationEmail = async (email?: string): Promise<void> => {

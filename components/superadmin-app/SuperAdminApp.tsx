@@ -13,6 +13,7 @@ import SuperAdminCatalog from '../../pages/superadmin/SuperAdminCatalog';
 import SuperAdminEmails from '../../pages/superadmin/SuperAdminEmails';
 import SuperAdminFeedback from '../../pages/superadmin/SuperAdminFeedback';
 import SuperAdminAppUsage from '../../pages/superadmin/SuperAdminAppUsage';
+import SuperAdminSecurity from '../../pages/superadmin/SuperAdminSecurity';
 import SuperAdminSettings from '../../pages/superadmin/SuperAdminSettings';
 import SuperAdminDownloads from '../../pages/superadmin/SuperAdminDownloads';
 import WhatsAppConversationsPage from '../../pages/WhatsAppConversationsPage';
@@ -23,7 +24,7 @@ import NavRail from '../standalone/NavRail';
 import StandaloneTopBar from '../standalone/StandaloneTopBar';
 import { SectionTabs, useRoomyChrome } from '../standalone/GlobalNav';
 
-export type SuperSection = 'overview' | 'usage' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'settings';
+export type SuperSection = 'overview' | 'usage' | 'stores' | 'broadcasts' | 'billing' | 'catalog' | 'emails' | 'feedback' | 'whatsapp' | 'whatsapp-settings' | 'downloads' | 'security' | 'settings';
 
 interface SuperAdminAppProps {
     user: User;
@@ -50,6 +51,7 @@ const NAV: { id: SuperSection; label: string; icon: string; route: string }[] = 
     { id: 'whatsapp',   label: 'WhatsApp',   icon: 'chat',            route: '/superadmin/whatsapp' },
     { id: 'whatsapp-settings', label: 'WhatsApp Setup', icon: 'chat_paste_go', route: '/superadmin/whatsapp-settings' },
     { id: 'downloads',  label: 'Desktop App', icon: 'download',       route: '/superadmin/downloads' },
+    { id: 'security',   label: 'Security',   icon: 'verified_user',   route: '/superadmin/security' },
     { id: 'settings',   label: 'Settings',   icon: 'settings',        route: '/superadmin/settings' },
 ];
 
@@ -65,6 +67,7 @@ const sectionForSub = (subPath?: string): SuperSection => {
         case 'whatsapp': return 'whatsapp';
         case 'whatsapp-settings': return 'whatsapp-settings';
         case 'downloads': return 'downloads';
+        case 'security': return 'security';
         case 'settings': return 'settings';
         default: return 'overview';
     }
@@ -116,6 +119,9 @@ export const SuperAdminApp: React.FC<SuperAdminAppProps> = ({
             break;
         case 'downloads':
             content = <SuperAdminDownloads />;
+            break;
+        case 'security':
+            content = <SuperAdminSecurity />;
             break;
         case 'settings':
             content = <SuperAdminSettings />;

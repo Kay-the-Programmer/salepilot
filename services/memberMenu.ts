@@ -125,6 +125,7 @@ export interface MenuPayload {
     offers?: MemberOffer[];
     birthdayOffer?: MemberOffer | null;
     rewards?: MemberReward[];
+    proofCode?: string | null;
 }
 
 export interface MemberPayload {
@@ -133,6 +134,8 @@ export interface MemberPayload {
     offers?: MemberOffer[];
     birthdayOffer?: MemberOffer | null;
     rewards?: MemberReward[];
+    /** Set while staff have not yet confirmed this phone belongs to the number typed. */
+    proofCode?: string | null;
     /** Called out on its own by /join: the thing they just earned. */
     welcomeReward?: MemberReward | null;
     orders?: CustomerOrder[];

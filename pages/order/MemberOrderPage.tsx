@@ -88,6 +88,9 @@ const MemberOrderPage: React.FC = () => {
     const [member, setMember] = useState<MemberSelf | null>(null);
     const [points, setPoints] = useState<number | null>(null);
     const [offers, setOffers] = useState<MemberOffer[]>([]);
+    /** Set when the number typed was already on file and staff have not confirmed this phone. */
+    const [proofCode, setProofCode] = useState<string | null>(null);
+    const [proofOpen, setProofOpen] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -148,6 +151,7 @@ const MemberOrderPage: React.FC = () => {
             setData(payload);
             setMember(payload.member);
             setPoints(payload.points ?? null);
+            setProofCode(payload.proofCode ?? null);
             setOffers(payload.offers?.length ? payload.offers : payload.promotions || []);
             setRooms(payload.rooms || []);
             setRewards(payload.rewards || []);
@@ -178,6 +182,16 @@ const MemberOrderPage: React.FC = () => {
         return () => { cancelled = true; };
     }, [code, memberToken, justBooked?.id]);
 
+    // Only while the code is on the screen: staff are typing it in, and the
+    // points should turn up without the guest having to reload.
+    useEffect(() => {
+        if (!proofOpen || !proofCode || !memberToken) return;
+        const timer = window.setInterval(() => {
+            loadSelf(code, memberToken).then(res => { if (!res.proofCode) { setProofOpen(false); refresh(); } }).catch(() => { });
+        }, 10000);
+        return () => window.clearInterval(timer);
+    }, [proofOpen, proofCode, code, memberToken, refresh]);
+
     // The last order this phone sent, so a refresh does not lose track of it.
     useEffect(() => {
         if (!memberToken) return;
@@ -186,6 +200,7 @@ const MemberOrderPage: React.FC = () => {
             .then(res => {
                 if (cancelled) return;
                 setPoints(res.points ?? null);
+                setProofCode(res.proofCode ?? null);
                 if (res.offers?.length) setOffers(res.offers);
                 if (res.rewards) setRewards(res.rewards);
                 const live = (res.orders || []).find(o => o.status === 'pending' || o.status === 'accepted');
@@ -399,6 +414,7 @@ const MemberOrderPage: React.FC = () => {
             setMemberToken(res.memberToken);
             setMember(res.member);
             setPoints(res.points ?? null);
+            setProofCode(res.proofCode ?? null);
             if (res.offers?.length) setOffers(res.offers);
             if (res.rewards) setRewards(res.rewards);
             if (res.order) setOrder(res.order);
@@ -421,6 +437,7 @@ const MemberOrderPage: React.FC = () => {
             setMemberToken(res.memberToken);
             setMember(res.member);
             setPoints(res.points ?? null);
+            setProofCode(res.proofCode ?? null);
             if (res.offers?.length) setOffers(res.offers);
             if (res.rewards) setRewards(res.rewards);
             setData(prev => (prev ? { ...prev, birthdayOffer: res.birthdayOffer ?? null, member: res.member } : prev));
@@ -643,7 +660,25 @@ const MemberOrderPage: React.FC = () => {
               * Offered to members only, and after the venue's own welcome:
               * a stranger reading the menu is not asked to download anything.
               */}
-            {member && (
+            {member && proofCode && (
+                <section className="mord-card mord-mcard">
+                    <div className="mord-mcard__text" aria-live="polite">
+                        <strong>{proofOpen ? `Show staff this code: ${proofCode}` : 'You have been here before'}</strong>
+                        <span>
+                            {proofOpen
+                                ? 'Once they confirm it is you, your points and rewards appear here.'
+                                : 'To keep your points private, staff confirm it is you the first time you use a phone.'}
+                        </span>
+                    </div>
+                    {!proofOpen && (
+                        <button type="button" className="mord-btn mord-btn--primary" onClick={() => setProofOpen(true)}>
+                            See my points
+                        </button>
+                    )}
+                </section>
+            )}
+
+            {member && !proofCode && (
                 <section className="mord-card mord-mcard">
                     <div className="mord-mcard__text">
                         <strong>Your membership card</strong>

@@ -98,9 +98,7 @@
             last = Date.now();
             registration.update().catch(function () { });
           });
-        }).catch(function (error) {
-          console.log('SW registration failed: ', error);
-        });
+        }).catch(function () { });
       });
     }
   </script>

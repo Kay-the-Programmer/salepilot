@@ -45,7 +45,7 @@ const RewardCodeBar: React.FC<{
         return (
             <button type="button" className="cart__reward cart__reward--ask" onClick={() => setOpen(true)}>
                 <PosIcon name="redeem" size={18} />
-                <span>Customer has a reward code?</span>
+                <span>Customer has a code?</span>
             </button>
         );
     }
@@ -62,7 +62,7 @@ const RewardCodeBar: React.FC<{
                 value={typed}
                 disabled={busy}
                 placeholder="WELCOME-7KQ2"
-                aria-label="Reward code"
+                aria-label="Reward or member code"
                 // Read off a phone and typed in by somebody else: never fight
                 // them over case or the dash.
                 onChange={e => setTyped(e.target.value.toUpperCase())}

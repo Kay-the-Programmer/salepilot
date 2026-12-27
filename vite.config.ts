@@ -44,7 +44,7 @@ const swPrecache = (): Plugin => {
   };
 };
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   return {
     plugins: [react(), swPrecache()],
     resolve: {
@@ -54,7 +54,12 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       }
     },
+    // The live app says nothing in the browser's console: orders, customers and
+    // server answers used to be printed there. Crashes still go to Sentry.
+    // `npm run dev` keeps every log.
+    esbuild: command === 'build' ? { drop: ['console', 'debugger'] as ('console' | 'debugger')[] } : {},
     build: {
+      sourcemap: false,
       rollupOptions: {
         output: {
           // Only group what is genuinely shared by every route. The old rule

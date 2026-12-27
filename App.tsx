@@ -21,7 +21,6 @@ const DownloadsPage = lazy(() => import('@/pages/downloads/DownloadsApp'));
 const FeedbackPage = lazy(() => import('@/pages/feedback/FeedbackApp'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'));
-const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'));
 const PrivacyPolicyPage = lazy(() => import('@/pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('@/pages/TermsOfServicePage'));
 const SupportPublicPage = lazy(() => import('@/pages/SupportPublicPage'));
@@ -166,7 +165,8 @@ export default function App() {
                                 {/* Dedicated Auth Pages */}
                                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                                 <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
-                                <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
+                                {/* Old links: accounts are confirmed with a typed code now. */}
+                                <Route path="/auth/verify-email" element={<Navigate to="/login" replace />} />
 
                                 <Route path="/setup-store" element={<Dashboard />} />
 

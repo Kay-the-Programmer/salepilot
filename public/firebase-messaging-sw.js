@@ -19,8 +19,6 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((rawData) => {
-    console.log('[firebase-messaging-sw.js] Received background message ', rawData);
-
     let payload = {
         title: 'SalePilot Notification',
         body: 'You have a new message.',

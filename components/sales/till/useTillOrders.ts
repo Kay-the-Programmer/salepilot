@@ -3,7 +3,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { OpenTab, CustomerOrder, CartItem } from '@/types';
 import { listTabs, tabErrorMessage } from '@/services/tabs';
 import { useOrderQueue } from '@/hooks/useOrderQueue';
-import { lookupReward } from '@/services/qrOrdering';
+import { checkMemberPhone, confirmMemberPhone, lookupReward } from '@/services/qrOrdering';
+import { useConfirm } from '@/components/ui/useConfirm';
 import { UNCOUNTED_CAP, SalesPageProps } from '@/components/sales/till/tillTypes';
 import type { TillScreen } from '@/components/sales/till/useTillScreen';
 
@@ -157,11 +158,27 @@ export const useTillOrders = (
 
     const [rewardBusy, setRewardBusy] = useState(false);
 
+    const { confirm } = useConfirm();
+
+    /** Six digits is a guest's phone asking to see points on a number already on file. */
+    const confirmGuest = async (code: string) => {
+        const guest = await checkMemberPhone(code);
+        const yes = await confirm({
+            title: `Is this ${guest.name}?`,
+            message: `This phone wants to see the points and rewards for ${guest.phone}. They typed the name “${guest.typedName}”. Say yes only if you know it is them.`,
+            confirmLabel: 'Yes, it is them',
+        });
+        if (!yes) return;
+        await confirmMemberPhone(code);
+        showToast(`${guest.name}'s points now show on their phone.`, 'success');
+    };
+
     const useRewardCode = async (typed: string) => {
         const code = typed.trim();
         if (!code) return;
         setRewardBusy(true);
         try {
+            if (/^\d{6}$/.test(code)) { await confirmGuest(code); return; }
             const found = await lookupReward(code);
             if (!found.ok || !found.reward) {
                 showToast(found.reason || 'That code cannot be used.', 'warning');

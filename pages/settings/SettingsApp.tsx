@@ -490,7 +490,7 @@ const SettingsApp: React.FC<SettingsAppProps> = ({ settings, user, onSave, onSet
                       Connect your own Lenco account to take MTN / Airtel Money at checkout. Payments settle directly to you.
                     </p>
                     <Field label="Lenco public key"><input className={inputCls} name="lencoPublicKey" value={currentSettings.lencoPublicKey || ''} onChange={handleChange} placeholder="pk_live_…" /></Field>
-                    <Field label="Lenco secret key"><input className={inputCls} type="password" name="lencoSecretKey" value={currentSettings.lencoSecretKey || ''} onChange={handleChange} placeholder="sk_live_…" /></Field>
+                    <Field label="Lenco secret key"><input className={inputCls} type="password" name="lencoSecretKey" autoComplete="off" value={currentSettings.lencoSecretKey || ''} onChange={handleChange} placeholder={currentSettings.lencoSecretKeySet ? 'Saved. Type a new one to replace it' : 'sk_live_…'} /></Field>
                     <ol className="text-xs m3-text-on-surface-variant mt-1 px-1 list-decimal list-inside space-y-0.5">
                       <li>Sign in to your Lenco account (or open one at lenco.co).</li>
                       <li>Go to <strong>Settings → API keys</strong>.</li>

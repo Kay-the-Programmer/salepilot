@@ -1,7 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { checkReferralCode, rememberReferralCode, rememberedReferralCode } from '../services/referrals';
 import { registerStoreAndRefreshUser, checkStoreNameAvailability } from '../services/storesService';
-import { login, register, verifyRegistration } from '../services/authService';
+import { login, register, resendVerificationEmail, verifyRegistration } from '../services/authService';
+import { BotCheck, botCheckOn } from '../components/BotCheck';
 import { User } from '../types';
 import Logo from '../assets/salepilot.png';
 import { StepArt, StepArtKey } from '../components/registration/StepArt';
@@ -122,7 +123,12 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
 
     const trimmedName = useMemo(() => name.replace(/\s+/g, ' ').trim(), [name]);
 
-    const isAccountValid = emailIsValid(email) && password.length >= 8;
+    const [botToken, setBotToken] = useState<string | null>(null);
+    const [botAttempt, setBotAttempt] = useState(0);
+    // Nobody sees this field. Something that fills in every box does.
+    const [faxNumber, setFaxNumber] = useState('');
+
+    const isAccountValid = emailIsValid(email) && password.length >= 8 && (!botCheckOn || !!botToken);
     // Optional, so an empty field is fine — but a half-typed one is not, and it
     // must not reach the server as something that cannot be called back.
     const phoneError = useMemo(() => phoneErrorFor(phone), [phone]);
@@ -166,7 +172,7 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
         setIsLoading(true);
         try {
             const accountName = ownerName.trim() || email.trim().split('@')[0];
-            const created = await register(accountName, email.trim(), password, referralCode.trim() || undefined);
+            const created = await register(accountName, email.trim(), password, referralCode.trim() || undefined, { botToken: botToken || undefined, faxNumber: faxNumber || undefined });
             setIsPendingOtp(true);
             // The account exists either way, so we still move to the code step -
             // but only say the code was sent when the server says it was.
@@ -178,9 +184,24 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                 showToast('Verification code sent to your email.', 'info');
             }
         } catch (err: any) {
+            setBotAttempt(n => n + 1);
             const msg = err?.message ?? 'Could not create your account.';
             setError(msg);
             showToast(msg, 'error');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const resendCode = async () => {
+        setError(null);
+        setIsLoading(true);
+        try {
+            await resendVerificationEmail(email.trim());
+            setEmailOtp('');
+            showToast('If a new code was due, it is on its way. Check your spam folder too.', 'info');
+        } catch (err: any) {
+            setError(err?.message ?? 'Could not send a new code.');
         } finally {
             setIsLoading(false);
         }
@@ -393,6 +414,17 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                             </div>
 
                             {referralField}
+
+                            <div className="absolute -left-[9999px]" aria-hidden="true">
+                                <label>Fax number
+                                    <input name="faxNumber" tabIndex={-1} autoComplete="off" value={faxNumber} onChange={(e) => setFaxNumber(e.target.value)} />
+                                </label>
+                            </div>
+                            <BotCheck
+                                attempt={botAttempt}
+                                onToken={setBotToken}
+                                onFailed={() => setError('The security check could not load. Turn off any ad blocker for this page, then refresh it.')}
+                            />
                         </div>
                     )}
 
@@ -416,6 +448,10 @@ const StoreRegistrationPage: React.FC<StoreRegistrationPageProps> = ({
                                 onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                 disabled={isLoading}
                             />
+                            <p className="text-center text-xs text-brand-text-muted">
+                                The code works for 10 minutes.{' '}
+                                <button type="button" onClick={resendCode} disabled={isLoading} className="font-semibold text-primary disabled:opacity-50">Send a new code</button>
+                            </p>
                         </div>
                     )}
 

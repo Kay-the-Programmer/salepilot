@@ -631,7 +631,8 @@ export interface StoreSettings {
 
     // Integrations
     lencoPublicKey?: string; // Merchant's own public key for direct settlement
-    lencoSecretKey?: string; // Merchant's own secret key for direct settlement. Managers only
+    lencoSecretKey?: string; // Only what is being typed: the server never sends the saved one back
+    lencoSecretKeySet?: boolean;
     /** Both keys are saved, so automatic payments can be taken and checked. */
     lencoReady?: boolean;
 

@@ -52,7 +52,7 @@ const AccountVerificationSection: React.FC<AccountVerificationSectionProps> = ({
         try {
             const cred = await confirmationResult.confirm(otp);
             const idToken = await cred.user.getIdToken();
-            await api.post('/auth/verify-phone', { phoneIdToken: idToken, phoneNumber: phone });
+            await api.post('/verification/verify-phone', { phoneIdToken: idToken, phoneNumber: phone });
             setPhoneStep('done'); onRefresh();
         } catch (err: any) {
             setError(err?.message ?? 'Invalid code. Please try again.'); setPhoneStep('enter_otp');
